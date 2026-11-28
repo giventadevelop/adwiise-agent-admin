@@ -366,6 +366,27 @@ function parseTenantSettingsApiError(errorText: string, action: 'create' | 'upda
   return action === 'create' ? 'Failed to create tenant settings.' : 'Failed to update tenant settings.';
 }
 
+async function repositoryProjectFolderForSave(
+  requested: unknown,
+  existingFolder: string | null | undefined,
+): Promise<string | null> {
+  const access = await getCurrentAdminAccess();
+  if (!access.isPlatformSuperAdmin) {
+    const kept = existingFolder?.trim();
+    return kept && kept.length > 0 ? kept : null;
+  }
+  if (typeof requested !== 'string') {
+    const kept = existingFolder?.trim();
+    return kept && kept.length > 0 ? kept : null;
+  }
+  const trimmed = requested.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 1024) {
+    throw new Error('Repository project folder must be 1024 characters or less.');
+  }
+  return trimmed;
+}
+
 async function repositoryUrlForSave(
   requested: unknown,
   existingUrl: string | null | undefined,
@@ -418,10 +439,12 @@ export async function createTenantSetting(data: TenantSettingsFormDTO): Promise<
     const tenantOrganization = { id: data.organizationId } as TenantOrganizationDTO;
 
     const repositoryUrl = await repositoryUrlForSave(data.repositoryUrl, null);
+    const repositoryProjectFolder = await repositoryProjectFolderForSave(data.repositoryProjectFolder, null);
     const payload = withTenantId({
       ...stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)),
       ...heroDefaults,
       repositoryUrl,
+      repositoryProjectFolder,
       displayEventHeroImages: data.displayEventHeroImages ?? true,
       tenantOrganization: tenantOrganization || null,
       createdAt: new Date().toISOString(),
@@ -490,10 +513,15 @@ export async function updateTenantSetting(
     }
 
     const repositoryUrl = await repositoryUrlForSave(data.repositoryUrl, existingSetting.repositoryUrl);
+    const repositoryProjectFolder = await repositoryProjectFolderForSave(
+      data.repositoryProjectFolder,
+      existingSetting.repositoryProjectFolder,
+    );
     const payload = withTenantId({
       // A full save keeps the stored suspension; only the super admin suspension tool changes it.
       ...keepStoredSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>), existingSetting),
       repositoryUrl,
+      repositoryProjectFolder,
       id,
       createdAt: existingSetting.createdAt, // Preserve original createdAt
       updatedAt: new Date().toISOString(),
@@ -566,9 +594,14 @@ export async function patchTenantSetting(
       'repositoryUrl' in data ? data.repositoryUrl : existingSetting.repositoryUrl,
       existingSetting.repositoryUrl,
     );
+    const repositoryProjectFolder = await repositoryProjectFolderForSave(
+      'repositoryProjectFolder' in data ? data.repositoryProjectFolder : existingSetting.repositoryProjectFolder,
+      existingSetting.repositoryProjectFolder,
+    );
     const payload = withTenantId({
       ...stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)),
       repositoryUrl,
+      repositoryProjectFolder,
       id,
       updatedAt: new Date().toISOString(),
       // Include the tenantOrganization relationship (either existing or newly fetched)

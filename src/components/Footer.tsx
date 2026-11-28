@@ -15,9 +15,18 @@ const DEFAULT_CONTACT: FooterContactProps = {
   description: null,
 };
 
+function formatPhoneDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const local = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  if (local.length !== 10) return phone;
+  return `+1 (${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}`;
+}
+
 function formatTelHref(phone: string): string {
-  const digits = phone.replace(/[^\d+]/g, "");
-  return digits.startsWith("+") ? `tel:${digits}` : `tel:${digits.replace(/\D/g, "")}`;
+  const digits = phone.replace(/\D/g, "");
+  const local = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  if (local.length === 10) return `tel:+1${local}`;
+  return digits.startsWith("1") ? `tel:+${digits}` : `tel:${digits}`;
 }
 
 function AddressLines({ address }: { address: string }) {
@@ -94,7 +103,11 @@ const BackToTopButton = () => {
 
 const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
   const pathname = usePathname();
-  const onHub = pathname === "/" || pathname.startsWith("/admin");
+  const onHub =
+    pathname === "/" ||
+    pathname === "/about" ||
+    pathname === "/contact" ||
+    pathname.startsWith("/admin");
   const usePlaceholderContact = contact === undefined;
   const resolved: FooterContactProps = {
     formattedAddress: usePlaceholderContact
@@ -115,12 +128,28 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
     resolved.email?.toLowerCase() === "giventauser@gmail.com"
       ? "sales@giventa.com"
       : resolved.email;
+  const bodyText = onHub ? "text-[#FFF8F4]" : "text-gray-400";
+  const quietText = onHub ? "text-[#FFF6F0]" : "text-gray-500";
+  const linkText = onHub
+    ? "text-[#FFF8F4] hover:text-white"
+    : "text-gray-300 hover:text-white";
+  const softLink = onHub
+    ? "text-[#FFF8F4] hover:text-white"
+    : "text-gray-400 hover:text-gray-200";
+  const socialButton = onHub
+    ? "bg-[#FFF6EE] hover:bg-white focus:ring-offset-[#A3124F]"
+    : "bg-gray-800 focus:ring-offset-gray-900";
+  const contactLink = onHub
+    ? "text-[#FFE98A] hover:text-white underline underline-offset-2 focus:text-white"
+    : "text-blue-400 hover:text-blue-300 focus:text-blue-300";
+  const contactIcon = onHub ? "text-[#19E6FF]" : "text-blue-400";
+  const contactIconSize = onHub ? 32 : 18;
 
   return (
     <footer className={`${onHub ? "footer-on-hub bg-[#A3124F]" : "bg-gray-900"} text-gray-300 footer-edge-to-edge mt-20`} data-testid="main-footer" role="contentinfo">
       {/* Main Footer Content */}
       <div className={`w-full ${onHub ? "bg-[#A3124F]" : "bg-gray-900"}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
+        <div className={`${onHub ? "w-full mx-auto px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} pt-16 pb-12`}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
 
             {/* Column 1: Logos and Social Media */}
@@ -159,14 +188,14 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
                   <li>
                     <a
                       href="#"
-                      className="
+                      className={`
                         flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-600
+                        ${onHub ? "text-[#1877F2]" : "text-gray-400 hover:text-white hover:bg-blue-600"}
+                        ${socialButton}
                         rounded-lg transition-all duration-300
                         hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
+                        focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2
+                      `}
                       aria-label="Follow us on Facebook"
                     >
                       <Facebook size={18} strokeWidth={2} />
@@ -175,14 +204,14 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
                   <li>
                     <a
                       href="#"
-                      className="
+                      className={`
                         flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-400
+                        ${onHub ? "text-[#111827]" : "text-gray-400 hover:text-white hover:bg-blue-400"}
+                        ${socialButton}
                         rounded-lg transition-all duration-300
                         hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
+                        focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2
+                      `}
                       aria-label="Follow us on Twitter"
                     >
                       <Twitter size={18} strokeWidth={2} />
@@ -191,14 +220,14 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
                   <li>
                     <a
                       href="#"
-                      className="
+                      className={`
                         flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-blue-700
+                        ${onHub ? "text-[#0A66C2]" : "text-gray-400 hover:text-white hover:bg-blue-700"}
+                        ${socialButton}
                         rounded-lg transition-all duration-300
                         hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
+                        focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2
+                      `}
                       aria-label="Connect with us on LinkedIn"
                     >
                       <Linkedin size={18} strokeWidth={2} />
@@ -207,14 +236,14 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
                   <li>
                     <a
                       href="#"
-                      className="
+                      className={`
                         flex items-center justify-center w-10 h-10
-                        text-gray-400 hover:text-white
-                        bg-gray-800 hover:bg-red-600
+                        ${onHub ? "text-[#FF0000]" : "text-gray-400 hover:text-white hover:bg-red-600"}
+                        ${socialButton}
                         rounded-lg transition-all duration-300
                         hover:scale-110 active:scale-95
-                        focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 focus:ring-offset-gray-900
-                      "
+                        focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2
+                      `}
                       aria-label="Subscribe to our YouTube channel"
                     >
                       <Youtube size={18} strokeWidth={2} />
@@ -230,8 +259,8 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
               <div className="space-y-4">
                 <div className="flex items-start space-x-3">
-                  <MapPin size={18} className="text-blue-400 mt-1 flex-shrink-0" strokeWidth={2} />
-                  <p className="text-gray-400 font-inter text-sm leading-relaxed">
+                  <MapPin size={contactIconSize} className={`${contactIcon} mt-1 flex-shrink-0`} strokeWidth={2.25} />
+                  <p className={`${bodyText} font-inter text-sm leading-relaxed`}>
                     {resolved.formattedAddress ? (
                       <AddressLines address={resolved.formattedAddress} />
                     ) : (
@@ -242,14 +271,14 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
                 {resolved.phoneNumber && (
                 <div className="flex items-center space-x-3">
-                  <Phone size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} />
+                  <Phone size={contactIconSize} className={`${contactIcon} flex-shrink-0`} strokeWidth={2.25} />
                   <div className="space-y-1">
                     <p>
                       <a
                         href={formatTelHref(resolved.phoneNumber)}
-                        className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
+                        className={`${linkText} font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white`}
                       >
-                        {resolved.phoneNumber}
+                        {formatPhoneDisplay(resolved.phoneNumber)}
                       </a>
                     </p>
                   </div>
@@ -258,11 +287,11 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
                 {footerEmail && (
                 <div className="flex items-center space-x-3">
-                  <Mail size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} />
+                  <Mail size={contactIconSize} className={`${contactIcon} flex-shrink-0`} strokeWidth={2.25} />
                   <p>
                     <a
                       href={`mailto:${footerEmail}`}
-                      className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300"
+                      className={`${contactLink} font-inter text-sm transition-colors duration-300 focus:outline-none`}
                     >
                       {footerEmail}
                     </a>
@@ -272,13 +301,13 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
                 {resolved.websiteUrl && (
                 <div className="flex items-center space-x-3">
-                  <Globe size={18} className="text-blue-400 flex-shrink-0" strokeWidth={2} />
+                  <Globe size={contactIconSize} className={`${contactIcon} flex-shrink-0`} strokeWidth={2.25} />
                   <p>
                     <a
                       href={resolved.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-400 hover:text-blue-300 font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-blue-300"
+                      className={`${contactLink} font-inter text-sm transition-colors duration-300 focus:outline-none`}
                     >
                       {resolved.websiteUrl.replace(/^https?:\/\//, "")}
                     </a>
@@ -295,16 +324,16 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
                 <ul className="space-y-3">
                   <li>
                     <Link
-                      href="/home#about-us"
-                      className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 hover:translate-x-1 transform focus:outline-none focus:text-white block"
+                      href="/about"
+                      className={`${linkText} font-inter text-sm transition-colors duration-300 hover:translate-x-1 transform focus:outline-none focus:text-white block`}
                     >
                       About
                     </Link>
                   </li>
                   <li>
                     <Link
-                      href="/home#contact"
-                      className="text-gray-300 hover:text-white font-inter text-sm transition-colors duration-300 hover:translate-x-1 transform focus:outline-none focus:text-white block"
+                      href="/contact"
+                      className={`${linkText} font-inter text-sm transition-colors duration-300 hover:translate-x-1 transform focus:outline-none focus:text-white block`}
                     >
                       Contact
                     </Link>
@@ -319,10 +348,10 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
       {/* Copyright Section */}
       <div className={`${onHub ? "bg-[#A3124F] border-white/20" : "bg-gray-900 border-gray-800"} border-t w-full`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className={`${onHub ? "w-full mx-auto px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} py-8`}>
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex flex-col items-center md:items-start gap-1">
-            <p className="text-gray-400 font-inter text-sm text-center md:text-left">
+            <p className={`${bodyText} font-inter text-sm text-center md:text-left`}>
               © {new Date().getFullYear()}{' '}
               <Link
                 href="/"
@@ -332,24 +361,24 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
               </Link>
               . All rights reserved.
             </p>
-            <p className="text-gray-500 font-inter text-[11px] md:text-xs text-center md:text-left">
+            <p className={`${quietText} font-inter text-[11px] md:text-xs text-center md:text-left`}>
               Powered by{' '}
               <a
                 href="https://www.giventa.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-gray-400 hover:text-gray-200 underline-offset-2 hover:underline"
+                className={`${softLink} underline-offset-2 hover:underline`}
               >
                 Giventa Inc., USA
               </a>
               .
             </p>
-            <p className="text-gray-500 font-inter text-[11px] md:text-xs text-center md:text-left">
+            <p className={`${quietText} font-inter text-[11px] md:text-xs text-center md:text-left`}>
               <a
                 href="https://www.giventa.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-gray-400 hover:text-gray-200 underline-offset-2 hover:underline"
+                className={`${softLink} underline-offset-2 hover:underline`}
               >
                 www.giventa.com
               </a>
@@ -359,19 +388,19 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
             <nav className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-6">
               <Link
                 href="#privacy"
-                className="text-gray-400 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
+                className={`${softLink} font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white`}
               >
                 Privacy Policy
               </Link>
               <Link
                 href="#terms"
-                className="text-gray-400 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
+                className={`${softLink} font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white`}
               >
                 Terms of Service
               </Link>
               <Link
                 href="#accessibility"
-                className="text-gray-400 hover:text-white font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white"
+                className={`${softLink} font-inter text-sm transition-colors duration-300 focus:outline-none focus:text-white`}
               >
                 Accessibility
               </Link>

@@ -21,7 +21,7 @@ const navItemCatalog = [
   {
     key: 'about' as const,
     name: 'About',
-    href: '/home#about-us',
+    href: '/about',
     active: false,
     dropdown: [] as { name: string; href: string }[],
   },
@@ -76,7 +76,7 @@ const navItemCatalog = [
   {
     key: 'contact' as const,
     name: 'Contact',
-    href: '/home#contact',
+    href: '/contact',
     active: false,
   },
 ];
@@ -838,7 +838,7 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
     contact: showHeaderContact,
   };
 
-  const hubLanding = pathname === '/';
+  const hubLanding = pathname === '/' || pathname === '/about' || pathname === '/contact';
   // Public header keeps About and Contact. Home, Events, Features, Calendar,
   // Gallery, and the other catalog items are not shown.
   const hubNavKeys = new Set<(typeof navItemCatalog)[number]['key']>(['about', 'contact']);
@@ -862,7 +862,7 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
   return (
     <>
       <header className={`fixed top-0 left-0 right-0 z-50 header-glass${hubLanding ? ' header-on-hub' : ''}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className={hubLanding ? "w-full mx-auto px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
           <div className="flex flex-nowrap items-center justify-between h-[4.5rem]">
             {/* Left side - Unite India Text Logo with Editorial Typography */}
             <div className="flex items-center h-full">

@@ -72,6 +72,8 @@ export interface TenantSettingsDTO {
   suspendedAt?: string | null;
   /** Git repository URL for the project that belongs to this tenant. Empty when no dedicated repo exists. */
   repositoryUrl?: string | null;
+  /** Local project folder path or folder name for this tenant. */
+  repositoryProjectFolder?: string | null;
   allowUserRegistration?: boolean;
   requireAdminApproval?: boolean;
   enableWhatsappIntegration?: boolean;

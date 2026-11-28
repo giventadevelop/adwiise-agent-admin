@@ -127,6 +127,7 @@ export default function TenantSettingsForm({
       tenantId: initialData?.tenantId || '',
       organizationId: initialData?.organizationId,
       repositoryUrl: initialData?.repositoryUrl || '',
+      repositoryProjectFolder: initialData?.repositoryProjectFolder || '',
       allowUserRegistration: initialData?.allowUserRegistration ?? true,
       requireAdminApproval: initialData?.requireAdminApproval ?? false,
       enableWhatsappIntegration: initialData?.enableWhatsappIntegration ?? false,
@@ -964,6 +965,36 @@ export default function TenantSettingsForm({
               {errors.repositoryUrl && (
                     <p className="mt-1 text-sm text-red-600">{errors.repositoryUrl.message}</p>
                   )}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="repositoryProjectFolder">
+                Repository project folder
+              </label>
+              <input
+                id="repositoryProjectFolder"
+                type="text"
+                readOnly={!canEditRepositoryUrl}
+                {...register('repositoryProjectFolder', {
+                  maxLength: {
+                    value: 1024,
+                    message: 'Repository project folder must be 1024 characters or less',
+                  },
+                })}
+                className={`mt-1 block w-full border rounded-xl px-4 py-3 text-base font-mono ${
+                  canEditRepositoryUrl
+                    ? 'border-gray-400 bg-white focus:border-blue-500 focus:ring-blue-500'
+                    : 'border-gray-300 bg-gray-50 text-gray-700'
+                }`}
+                placeholder={canEditRepositoryUrl ? 'F:\\project_workspace\\adwiise-agent-batch-jobs' : ''}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                {canEditRepositoryUrl
+                  ? 'Full local path or folder name. Leave empty when no local checkout is known. Only a platform super admin can change this.'
+                  : 'Repository project folder can be changed only by a platform super admin.'}
+              </p>
+              {errors.repositoryProjectFolder && (
+                <p className="mt-1 text-sm text-red-600">{errors.repositoryProjectFolder.message}</p>
+              )}
             </div>
 
             <div>

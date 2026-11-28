@@ -1,3 +1,13 @@
+/* 50px inset on both sides at every width. */
+.aa-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding-left: 50px;
+  padding-right: 50px;
+  box-sizing: border-box;
+}
+
 /* Animations and breakpoints for the hub landing page (src/components/hub-landing). */
 html { scroll-behavior: smooth; }
 .aa-landing p a { color: #4A21E0; }
