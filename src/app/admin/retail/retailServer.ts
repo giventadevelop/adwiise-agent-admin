@@ -6,6 +6,7 @@ import { appendAdminTenantFilter, getCurrentAdminAccess } from '@/app/admin/admi
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl } from '@/lib/env';
 import { pickAllUserProfiles } from '@/lib/pickFirstUserProfile';
+import { rolesOfProfile } from '@/lib/utils';
 import {
   RETAIL_REGIONAL_MANAGER_ROLE,
   RETAIL_STORE_MANAGER_ROLE,
@@ -129,7 +130,14 @@ export const getRetailMorningAccess = cache(async (tenantId?: string): Promise<R
     profiles = await listProfiles(byEmail);
   }
   const profile = profiles[0];
-  const role = profile?.userRole ?? null;
+  // A profile can hold several roles; use the one with the widest retail scope.
+  const roles = rolesOfProfile(profile);
+  const role =
+    roles.find(r => retailScopeForRole(r) === 'ALL') ??
+    roles.find(r => r === RETAIL_REGIONAL_MANAGER_ROLE) ??
+    roles.find(r => r === RETAIL_STORE_MANAGER_ROLE) ??
+    profile?.userRole ??
+    null;
   const scope = retailScopeForRole(role);
   if (scope === 'ALL') {
     return { scope, allowedLocationIds: null, canAssign: true, role };

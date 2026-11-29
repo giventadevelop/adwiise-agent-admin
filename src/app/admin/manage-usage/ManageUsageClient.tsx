@@ -11,6 +11,7 @@ import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { fetchUsersServer, patchUserProfileServer, bulkUploadUsersServer, deleteUserProfileServer } from './ApiServerActions';
 import { fetchAssignableAccessRoles } from '@/app/admin/access-catalogs/ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
+import { rolesOfProfile } from '@/lib/utils';
 import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidance';
 
 // Import UserDetailsTooltip and EditUserModal from the same file or extract if needed
@@ -133,18 +134,30 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
   roleOptions: { code: string; label: string }[],
   isPlatformSuperAdmin: boolean,
 }) {
-  const [form, setForm] = useState<Partial<UserProfileDTO>>(user || {});
+  const [form, setForm] = useState<Partial<UserProfileDTO>>(user ? { ...user, userRoles: rolesOfProfile(user) } : {});
   useEffect(() => {
-    setForm(user || {});
+    setForm(user ? { ...user, userRoles: rolesOfProfile(user) } : {});
   }, [user]);
   if (!open || !user) return null;
+  const currentRoles = rolesOfProfile(user);
   const roleLocked =
-    !isPlatformSuperAdmin && isSuperAdminRole(user.userRole);
-  const selectableRoles = withCurrentRole(
+    !isPlatformSuperAdmin && currentRoles.some(isSuperAdminRole);
+  // Keep showing roles the user already has (for example a locked SUPER_ADMIN), but only offer the rest for new assignment.
+  const selectableRoles = currentRoles.reduce(
+    (options, role) => withCurrentRole(options, role),
     rolesAssignableByCaller(roleOptions, isPlatformSuperAdmin),
-    // Keep showing the current SUPER_ADMIN value when locked, but do not offer it for new assignment.
-    roleLocked ? user.userRole : form.userRole,
   );
+  const selectedRoles = form.userRoles ?? [];
+  const toggleRole = (code: string) => {
+    setForm((f) => {
+      const current = f.userRoles ?? [];
+      const picked = current.includes(code) ? current.filter((r) => r !== code) : [...current, code];
+      // Keep the list in catalog order; the primary role stays put while it is still picked.
+      const ordered = selectableRoles.map((o) => o.code).filter((c) => picked.includes(c));
+      const primary = f.userRole && ordered.includes(f.userRole) ? f.userRole : ordered[0];
+      return { ...f, userRoles: ordered, userRole: primary };
+    });
+  };
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 p-4 overflow-y-auto">
       <div className="bg-white rounded-lg shadow-md w-full max-w-lg relative my-auto max-h-[90vh] flex flex-col">
@@ -168,6 +181,7 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
             id="edit-user-form"
             onSubmit={e => {
               e.preventDefault();
+              if (!form.userRoles || form.userRoles.length === 0) return;
               onSave(form);
             }}
             className="space-y-4"
@@ -337,19 +351,33 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-              <select 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base disabled:bg-gray-100 disabled:cursor-not-allowed" 
-                value={form.userRole || ''} 
-                disabled={roleLocked}
-                onChange={e => setForm(f => ({ ...f, userRole: e.target.value }))}
+              <span className="block text-sm font-medium text-gray-700 mb-1">Roles</span>
+              <div
+                role="group"
+                aria-label="Roles"
+                className={`mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-400 bg-white px-3 py-2 space-y-1 ${roleLocked ? 'bg-gray-100' : ''}`}
               >
-                <option value="">Select Role</option>
                 {selectableRoles.map((option) => (
-                  <option key={option.code} value={option.code}>{option.label}</option>
+                  <label key={option.code} className="flex items-center gap-2 py-1 text-sm text-gray-800">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-400"
+                      checked={selectedRoles.includes(option.code)}
+                      disabled={roleLocked}
+                      onChange={() => toggleRole(option.code)}
+                    />
+                    <span>{option.label}</span>
+                    {form.userRole === option.code && selectedRoles.length > 1 ? (
+                      <span className="ml-auto text-xs font-semibold text-blue-700">primary</span>
+                    ) : null}
+                  </label>
                 ))}
-              </select>
+              </div>
+              {selectedRoles.length === 0 ? (
+                <p className="mt-1.5 text-xs font-semibold text-red-600">Pick at least one role.</p>
+              ) : null}
               <p className="mt-1.5 text-xs text-gray-500 leading-snug">
+                A user can hold several roles, for example Gas Station Admin and Retail Owner.{' '}
                 {roleLocked ? (
                   <>Only a Super Admin can change a SUPER_ADMIN user.</>
                 ) : !isPlatformSuperAdmin ? (
@@ -453,18 +481,27 @@ const EDIT_FIELD_LABELS: Partial<Record<keyof UserProfileDTO, string>> = {
   educationalInstitution: 'Educational Institution',
   profileImageUrl: 'Profile Image URL',
   notes: 'Notes',
-  userRole: 'Role',
+  userRole: 'Primary role',
   userStatus: 'Status',
 };
 
 function changedEditFields(user: UserProfileDTO, updated: Partial<UserProfileDTO>) {
-  return (Object.keys(EDIT_FIELD_LABELS) as (keyof UserProfileDTO)[])
+  const changes = (Object.keys(EDIT_FIELD_LABELS) as (keyof UserProfileDTO)[])
     .filter((key) => key in updated && String(updated[key] ?? '') !== String(user[key] ?? ''))
     .map((key) => ({
       label: EDIT_FIELD_LABELS[key] as string,
       from: String(user[key] ?? '') || '(empty)',
       to: String(updated[key] ?? '') || '(empty)',
     }));
+  if (updated.userRoles) {
+    const before = rolesOfProfile(user);
+    const after = updated.userRoles;
+    const same = before.length === after.length && before.every((role) => after.includes(role));
+    if (!same) {
+      changes.push({ label: 'Roles', from: before.join(', ') || '(none)', to: after.join(', ') || '(none)' });
+    }
+  }
+  return changes;
 }
 
 const CONFIRM_STYLES = {
@@ -795,14 +832,15 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
 
   async function handleEditSave(updated: Partial<UserProfileDTO>) {
     if (!editUser?.id) return;
-    const nextRole = updated.userRole ?? editUser.userRole;
+    const nextRoles = rolesOfProfile({ userRole: updated.userRole ?? editUser.userRole, userRoles: updated.userRoles });
+    const currentRoles = rolesOfProfile(editUser);
     if (!isPlatformSuperAdmin) {
-      if (isSuperAdminRole(nextRole) && !isSuperAdminRole(editUser.userRole)) {
+      if (nextRoles.some(isSuperAdminRole) && !currentRoles.some(isSuperAdminRole)) {
         setBulkMessage('Only a Super Admin can promote a user to SUPER_ADMIN.');
         setTimeout(() => setBulkMessage(null), 4000);
         return;
       }
-      if (isSuperAdminRole(editUser.userRole)) {
+      if (currentRoles.some(isSuperAdminRole)) {
         setBulkMessage('Only a Super Admin can change a SUPER_ADMIN user.');
         setTimeout(() => setBulkMessage(null), 4000);
         return;
@@ -1261,7 +1299,13 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   {listingAllTenants && (
                     <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-700 border-r border-gray-200">{user.tenantId || 'N/A'}</td>
                   )}
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderRoleBadge(user.userRole)}</td>
+                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">
+                    <div className="flex flex-wrap gap-1">
+                      {(rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole]).map((r, i) => (
+                        <span key={`${r}-${i}`}>{renderRoleBadge(r)}</span>
+                      ))}
+                    </div>
+                  </td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderStatusBadge(user.userStatus)}</td>
                   <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-500 border-r border-gray-200">
                     {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}

@@ -12,6 +12,7 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { effectiveTenantId, appendTenantIfPresent, getDefaultPageSize, getBackendApiUrl, getTenantIdOptional } from '@/lib/env';
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
 import { UserProfileDTO } from '@/types';
+import { isAdminRole, rolesOfProfile } from '@/lib/utils';
 
 const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 
@@ -24,11 +25,11 @@ function isSuperAdminRole(role: string | null | undefined): boolean {
  * Tenant ADMIN (and lower) must not promote others to SUPER_ADMIN.
  */
 async function assertSuperAdminRoleChangeAllowed(
-  nextRole: string | null | undefined,
-  existingRole?: string | null,
+  nextRoles: string[],
+  existingRoles: string[],
 ): Promise<void> {
-  const elevatingToSuperAdmin = isSuperAdminRole(nextRole);
-  const touchingExistingSuperAdmin = isSuperAdminRole(existingRole);
+  const touchingExistingSuperAdmin = existingRoles.some(isSuperAdminRole);
+  const elevatingToSuperAdmin = !touchingExistingSuperAdmin && nextRoles.some(isSuperAdminRole);
   if (!elevatingToSuperAdmin && !touchingExistingSuperAdmin) return;
 
   const access = await getCurrentAdminAccess();
@@ -194,8 +195,8 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   const tid = await resolveAdminMutationTenantId(tenantId);
   const access = await getCurrentAdminAccess();
 
-  // Load current role so non-super admins cannot elevate to or alter SUPER_ADMIN.
-  let existingRole: string | null | undefined;
+  // Load current roles so non-super admins cannot elevate to or alter SUPER_ADMIN.
+  let existingRoles: string[] = [];
   let existingTenantId: string | undefined;
   let loadedExisting = false;
   try {
@@ -206,7 +207,7 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
     });
     if (existingRes.ok) {
       const existing = (await existingRes.json()) as UserProfileDTO;
-      existingRole = existing?.userRole;
+      existingRoles = rolesOfProfile(existing);
       existingTenantId = existing?.tenantId;
       loadedExisting = true;
     }
@@ -218,14 +219,18 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   if (!access.canQueryAllTenants && (!loadedExisting || !isTenantIdAllowed(access, existingTenantId))) {
     throw new Error('That user does not belong to a tenant you administer.');
   }
-  if (!access.isPlatformSuperAdmin && !loadedExisting && payload.userRole !== undefined) {
+  const changesRoles = payload.userRole !== undefined || payload.userRoles !== undefined;
+  if (!access.isPlatformSuperAdmin && !loadedExisting && changesRoles) {
     // Fail closed: without the current role we cannot prove this is not a SUPER_ADMIN change.
     throw new Error('Unable to verify current user role before update. Please try again.');
   }
 
-  const nextRole =
-    payload.userRole !== undefined ? payload.userRole : existingRole;
-  await assertSuperAdminRoleChangeAllowed(nextRole, existingRole);
+  const nextRoles = payload.userRoles
+    ? rolesOfProfile({ userRole: payload.userRole, userRoles: payload.userRoles })
+    : payload.userRole !== undefined
+      ? [payload.userRole]
+      : existingRoles;
+  await assertSuperAdminRoleChangeAllowed(nextRoles, existingRoles);
 
   const finalPayload = {
     ...payload,
@@ -274,12 +279,12 @@ export async function deleteUserProfileServer(
   if (!access.canQueryAllTenants && !isTenantIdAllowed(access, existing.tenantId)) {
     return { ok: false, error: 'That user does not belong to a tenant you administer.' };
   }
-  if (isSuperAdminRole(existing.userRole) && !access.isPlatformSuperAdmin) {
+  const existingRoles = rolesOfProfile(existing);
+  if (existingRoles.some(isSuperAdminRole) && !access.isPlatformSuperAdmin) {
     return { ok: false, error: 'Only a Super Admin can delete a SUPER_ADMIN user.' };
   }
   const { userId: signedInUserId } = await auth();
-  const role = String(existing.userRole || '').trim().toUpperCase();
-  if (signedInUserId && existing.userId === signedInUserId && (role === 'ADMIN' || isSuperAdminRole(role))) {
+  if (signedInUserId && existing.userId === signedInUserId && existingRoles.some((role) => isAdminRole(role))) {
     return { ok: false, error: 'You cannot delete your own admin profile.' };
   }
 

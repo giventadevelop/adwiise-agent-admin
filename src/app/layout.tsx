@@ -18,7 +18,7 @@ import { logServerFetchFailure } from "@/lib/logServerFetchFailure";
 import { getAllowedRedirectOrigins, isKnownSatelliteHost } from "@/lib/satelliteConfig";
 import { getMergedSatelliteConfigs } from "@/lib/satelliteConfigRuntime";
 import { fetchFooterContactPropsServer } from "@/app/ApiServerActions";
-import { isAdminRole } from "@/lib/utils";
+import { profileHasAdminRole } from "@/lib/utils";
 import { fetchAccessRoles } from "@/app/admin/access-catalogs/ApiServerActions";
 import { pickAllUserProfiles, pickFirstUserProfile } from "@/lib/pickFirstUserProfile";
 import { buildClerkProfileInsert, decideClerkProfileIdentity } from "@/lib/clerkProfileIdentity";
@@ -231,7 +231,7 @@ export default async function RootLayout({
                 const matched = emailRows.find((row) => row.userId === userId || row.clerkUserId === userId);
 
                 if (decision.action === 'use' && matched) {
-                  isTenantAdmin = isAdminRole(matched.userRole, grantsAdminRoles);
+                  isTenantAdmin = profileHasAdminRole(matched, grantsAdminRoles);
                 } else if (decision.action === 'patch') {
                   const existingProfile = decision.row;
                   console.log('[Layout] Production pool updating userId on the email row', existingProfile.id);
@@ -273,7 +273,7 @@ export default async function RootLayout({
 
                   if (updateRes.ok) {
                     const updated = await updateRes.json();
-                    isTenantAdmin = isAdminRole(updated?.userRole, grantsAdminRoles);
+                    isTenantAdmin = profileHasAdminRole(updated, grantsAdminRoles);
                   } else {
                     const errorText = await updateRes.text();
                     console.error('[Layout] Failed to update userId:', updateRes.status, errorText);
@@ -300,7 +300,7 @@ export default async function RootLayout({
                     console.error('[Layout] Failed to create user profile:', createRes.status);
                   } else {
                     const created = await createRes.json().catch(() => null);
-                    isTenantAdmin = isAdminRole(created?.userRole ?? payload.userRole, grantsAdminRoles);
+                    isTenantAdmin = profileHasAdminRole(created ?? payload, grantsAdminRoles);
                     console.log('[Layout] Successfully created new user profile');
                   }
                 }
@@ -323,11 +323,11 @@ export default async function RootLayout({
             tenantId: p?.tenantId,
             rawProfile: JSON.stringify(p, null, 2)
           });
-          isTenantAdmin = isAdminRole(p?.userRole, grantsAdminRoles);
+          isTenantAdmin = profileHasAdminRole(p, grantsAdminRoles);
           console.log('[Layout] ✅ Found existing profile. Admin status:', {
             isTenantAdmin,
             userRole: p?.userRole,
-            roleMatch: isAdminRole(p?.userRole, grantsAdminRoles),
+            roleMatch: profileHasAdminRole(p, grantsAdminRoles),
             roleType: typeof p?.userRole,
             roleValue: JSON.stringify(p?.userRole)
           });
