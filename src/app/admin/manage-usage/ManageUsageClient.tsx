@@ -606,6 +606,20 @@ const renderRoleBadge = (role: string | null | undefined) => {
   }
 };
 
+const renderEnvironmentBadge = (environment: string | null | undefined) => {
+  const baseClasses = 'px-2 py-1 text-xs font-semibold rounded-full';
+  switch (environment) {
+    case 'PRODUCTION':
+      return <span className={`bg-green-100 text-green-800 ${baseClasses}`} title="Signed up with the live Clerk keys">PRODUCTION</span>;
+    case 'DEVELOPMENT':
+      return <span className={`bg-amber-100 text-amber-800 ${baseClasses}`} title="Signed up on a hosted dev site with Clerk test keys">DEVELOPMENT</span>;
+    case 'LOCAL':
+      return <span className={`bg-purple-100 text-purple-800 ${baseClasses}`} title="Signed up on localhost with Clerk test keys">LOCAL</span>;
+    default:
+      return <span className={`bg-gray-100 text-gray-500 italic ${baseClasses}`} title="Not recorded for this profile">UNKNOWN</span>;
+  }
+};
+
 const renderStatusBadge = (status: string | null | undefined) => {
   const baseClasses = 'px-2 py-1 text-xs font-semibold rounded-full';
   switch (status) {
@@ -1253,6 +1267,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                 <tr>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Name</th>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Contact</th>
+                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Environment</th>
                   {listingAllTenants && (
                     <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Tenant ID</th>
                   )}
@@ -1267,6 +1282,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                 <tr key={`skel-${i}`} className={`${i % 2 === 0 ? 'bg-white' : 'bg-blue-50'} border-b border-gray-300`}>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div></td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-full animate-pulse"></div></td>
+                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-24 animate-pulse"></div></td>
                   {listingAllTenants && (
                     <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
                   )}
@@ -1297,6 +1313,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200" onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>
                     <div className="text-xs text-gray-900">{user.phone}</div>
                   </td>
+                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderEnvironmentBadge(user.clerkEnvironment)}</td>
                   {listingAllTenants && (
                     <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-700 border-r border-gray-200">{user.tenantId || 'N/A'}</td>
                   )}

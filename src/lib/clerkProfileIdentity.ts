@@ -1,3 +1,4 @@
+import { clerkEnvironmentField } from '@/lib/clerkEnvironment';
 import { isAllTenantsAdmin } from '@/lib/env';
 
 /**
@@ -94,5 +95,6 @@ export function buildClerkProfileInsert(input: {
     tenantId: input.tenantId,
     createdAt: now,
     updatedAt: now,
+    ...clerkEnvironmentField(),
   };
 }

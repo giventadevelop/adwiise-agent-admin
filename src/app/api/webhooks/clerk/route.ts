@@ -1,3 +1,4 @@
+import { clerkEnvironmentField } from '@/lib/clerkEnvironment';
 import { WebhookEvent } from '@clerk/nextjs/server';
 import { Webhook } from 'svix';
 import { getTenantId } from '@/lib/env';
@@ -285,6 +286,7 @@ export async function POST(request: Request) {
             profileImageUrl: image_url,
             userRole: 'MEMBER',
             userStatus: 'PENDING_APPROVAL',
+            ...clerkEnvironmentField(),
             tenantId,
             createdAt: now,
             updatedAt: now,
@@ -378,6 +380,7 @@ export async function POST(request: Request) {
             profileImageUrl: image_url,
             userRole: 'MEMBER',
             userStatus: 'PENDING_APPROVAL',
+            ...clerkEnvironmentField(),
             tenantId: getTenantId(),
             createdAt: now,
             updatedAt: now,
@@ -528,6 +531,7 @@ export async function POST(request: Request) {
                   profileImageUrl: clerkUser.image_url || '',
                   userRole: 'MEMBER',
                   userStatus: 'PENDING_APPROVAL',
+                  ...clerkEnvironmentField(),
                   createdAt: now,
                   updatedAt: now,
                 });
