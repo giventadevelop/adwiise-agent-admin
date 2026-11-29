@@ -862,38 +862,6 @@ export interface UserPaymentTransactionDTO {
   ticketTransaction?: EventTicketTransactionDTO;
 }
 
-export interface UserRegistrationRequestDTO {
-  id?: number;
-  tenantId: string;
-  requestId: string;
-  userId: string;
-  firstName?: string;
-  lastName?: string;
-  email: string;
-  phone?: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  country?: string;
-  familyName?: string;
-  cityTown?: string;
-  district?: string;
-  educationalInstitution?: string;
-  profileImageUrl?: string;
-  requestReason?: string;
-  status: string;
-  adminComments?: string;
-  submittedAt: string;
-  reviewedAt?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  reviewedBy?: UserProfileDTO;
-}
-
 /**
  * DTO for discount codes, matches backend schema.
  */
