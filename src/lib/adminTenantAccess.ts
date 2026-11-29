@@ -1,4 +1,4 @@
-import { isAdminRole } from '@/lib/utils';
+import { profileHasAdminRole, rolesOfProfile } from '@/lib/utils';
 import type { UserProfileDTO } from '@/types';
 
 /**
@@ -60,12 +60,12 @@ export function resolveAdminAccessFromProfiles(
   profiles: UserProfileDTO[],
   allTenantsHub: boolean,
 ): AdminTenantAccess {
-  const adminProfiles = profiles.filter((p) => isAdminRole(p.userRole));
+  const adminProfiles = profiles.filter((p) => profileHasAdminRole(p));
   if (adminProfiles.length === 0) {
     return emptyAdminTenantAccess();
   }
 
-  const isPlatformSuperAdmin = adminProfiles.some((p) => p.userRole === 'SUPER_ADMIN');
+  const isPlatformSuperAdmin = adminProfiles.some((p) => rolesOfProfile(p).includes('SUPER_ADMIN'));
   const allowedTenantIds = uniqueTenantIds(adminProfiles.map((p) => p.tenantId));
   const canQueryAllTenants = isPlatformSuperAdmin && allTenantsHub;
 

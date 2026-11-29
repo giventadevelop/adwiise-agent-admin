@@ -113,6 +113,8 @@ export default function AdminTenantWorkspacePicker({
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
+  /** Organization whose tenant IDs are being chosen from (only for organizations with more than one). */
+  const [pickingOrg, setPickingOrg] = useState<OrganizationCard | null>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const didAutoSelectRef = useRef(false);
   const onSelectionChangeRef = useRef(onSelectionChange);
@@ -278,6 +280,7 @@ export default function AdminTenantWorkspacePicker({
       }
       setSessionTenantId(result.tenantId);
       setSessionAllTenants(result.allTenants);
+      setPickingOrg(null);
       // Always clear search after a session pick so the grid shows the full
       // paginated list again (Return to all tenants / card click).
       clearTenantSearch();
@@ -289,6 +292,21 @@ export default function AdminTenantWorkspacePicker({
       setSaving(null);
     }
   };
+
+  // An organization with several tenant IDs asks which one to work on; a single one is picked at once.
+  const handleOrgClick = (org: OrganizationCard) => {
+    if (org.tenantIds.length > 1) {
+      setError(null);
+      setPickingOrg(org);
+      return;
+    }
+    void handleSelect(org.representativeTenantId);
+  };
+
+  const selectedOrg =
+    !sessionAllTenants && sessionTenantId
+      ? organizations.find((org) => org.tenantIds.includes(sessionTenantId)) ?? null
+      : null;
 
   if (loading) {
     return (
@@ -326,14 +344,28 @@ export default function AdminTenantWorkspacePicker({
             <span>
               Working on{' '}
               <span className="font-semibold">
-                {sessionAllTenants
-                  ? 'all tenants'
-                  : organizations.find((org) => org.tenantIds.includes(sessionTenantId || ''))?.organizationName ||
-                    'this organization'}
+                {sessionAllTenants ? 'all tenants' : selectedOrg?.organizationName || 'this organization'}
               </span>
               {!sessionAllTenants && sessionTenantId ? ` (${sessionTenantId})` : null}
             </span>
           </div>
+          {selectedOrg && selectedOrg.tenantIds.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => setPickingOrg(selectedOrg)}
+              disabled={saving !== null}
+              className="flex-shrink-0 h-14 rounded-xl bg-amber-100 hover:bg-amber-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              title="Pick another tenant ID in this organization"
+              aria-label="Change tenant ID"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-amber-800">Change tenant ID ({selectedOrg.tenantIds.length})</span>
+            </button>
+          ) : null}
           {!sessionAllTenants && sessionTenantId ? (
             <Link
               href="/admin/tenant-management/settings"
@@ -405,7 +437,7 @@ export default function AdminTenantWorkspacePicker({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && organizations.length === 1) {
                   e.preventDefault();
-                  void handleSelect(organizations[0].representativeTenantId);
+                  handleOrgClick(organizations[0]);
                   setSearchOpen(false);
                 } else if (e.key === 'Escape') {
                   setSearchOpen(false);
@@ -453,7 +485,7 @@ export default function AdminTenantWorkspacePicker({
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            void handleSelect(org.representativeTenantId);
+                            handleOrgClick(org);
                             setSearchOpen(false);
                           }}
                           className={`w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors ${
@@ -509,7 +541,7 @@ export default function AdminTenantWorkspacePicker({
             <button
               key={org.key}
               type="button"
-              onClick={() => handleSelect(org.representativeTenantId)}
+              onClick={() => handleOrgClick(org)}
               disabled={saving !== null}
               className={`flex flex-col items-center justify-center ${colors.card} rounded-lg shadow-md p-4 text-xs transition-all group ${
                 selected ? `ring-4 ${colors.ring}` : ''
@@ -529,7 +561,8 @@ export default function AdminTenantWorkspacePicker({
                 <span className="mt-0.5 text-center opacity-80">{org.domain}</span>
               ) : null}
               <span className="mt-1 font-medium">{org.role}</span>
-              {saving === org.representativeTenantId ? <span className="mt-1">Selecting…</span> : null}
+              {org.tenantIds.length > 1 ? <span className="mt-1 opacity-80">Click to pick a tenant ID</span> : null}
+              {saving && org.tenantIds.includes(saving) ? <span className="mt-1">Selecting…</span> : null}
             </button>
           );
         })}
@@ -582,6 +615,55 @@ export default function AdminTenantWorkspacePicker({
                 <span className="font-bold text-blue-600">{totalCount}</span> organizations
               </span>
             </div>
+          </div>
+        </div>
+      )}
+
+      {pickingOrg && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-tenant-id-picker-heading"
+          onClick={() => saving === null && setPickingOrg(null)}
+        >
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 id="admin-tenant-id-picker-heading" className="text-lg font-bold text-indigo-900">
+              Which tenant ID of {pickingOrg.organizationName}?
+            </h3>
+            <p className="mt-1 mb-4 text-sm text-gray-600">
+              This organization has {pickingOrg.tenantIds.length} tenant IDs. The admin tools work on the one you pick.
+            </p>
+            <ul className="space-y-2 max-h-80 overflow-y-auto">
+              {pickingOrg.tenantIds.map((tenantId) => {
+                const current = !sessionAllTenants && sessionTenantId === tenantId;
+                return (
+                  <li key={tenantId}>
+                    <button
+                      type="button"
+                      onClick={() => void handleSelect(tenantId)}
+                      disabled={saving !== null}
+                      className={`w-full flex items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-colors disabled:opacity-50 ${
+                        current ? 'border-green-400 bg-green-50' : 'border-indigo-200 bg-indigo-50 hover:bg-indigo-100'
+                      }`}
+                    >
+                      <span className="font-mono text-sm text-gray-900">{tenantId}</span>
+                      <span className="text-xs font-semibold text-gray-600">
+                        {saving === tenantId ? 'Selecting…' : current ? 'Current' : 'Work on this'}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setPickingOrg(null)}
+              disabled={saving !== null}
+              className="mt-4 w-full h-11 rounded-xl bg-gray-200 hover:bg-gray-300 font-semibold text-gray-800 disabled:opacity-50"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}

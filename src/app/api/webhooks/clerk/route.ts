@@ -1,6 +1,8 @@
+import { clerkEnvironmentField } from '@/lib/clerkEnvironment';
 import { WebhookEvent } from '@clerk/nextjs/server';
 import { Webhook } from 'svix';
 import { getTenantId } from '@/lib/env';
+import { shouldCreateProfileOnSignIn } from '@/lib/clerkProfileIdentity';
 import type { UserProfileDTO } from '@/types';
 import { withTenantId } from '@/lib/withTenantId';
 
@@ -269,6 +271,8 @@ export async function POST(request: Request) {
             body: JSON.stringify(withTenantId(updatedProfile)),
           }, 'webhook-user-created-UPDATE');
           console.log('Updated existing user profile record');
+        } else if (!shouldCreateProfileOnSignIn()) {
+          console.log('[CLERK-WEBHOOK] [USER-CREATED] All-tenants admin hub: not creating a profile in its own tenant');
         } else {
           // 4. Create new profile
           const now = new Date().toISOString();
@@ -282,6 +286,7 @@ export async function POST(request: Request) {
             profileImageUrl: image_url,
             userRole: 'MEMBER',
             userStatus: 'PENDING_APPROVAL',
+            ...clerkEnvironmentField(),
             tenantId,
             createdAt: now,
             updatedAt: now,
@@ -361,6 +366,8 @@ export async function POST(request: Request) {
             body: JSON.stringify(withTenantId(updatedProfile)),
           }, 'webhook-user-updated-PUT');
           console.log('Updated user profile record');
+        } else if (!shouldCreateProfileOnSignIn()) {
+          console.log('[CLERK-WEBHOOK] [USER-UPDATED] All-tenants admin hub: not creating a profile in its own tenant');
         } else {
           console.log('[CLERK-WEBHOOK] [USER-UPDATED] No profile found for user, creating new one');
           // Create new profile if none exists
@@ -373,6 +380,7 @@ export async function POST(request: Request) {
             profileImageUrl: image_url,
             userRole: 'MEMBER',
             userStatus: 'PENDING_APPROVAL',
+            ...clerkEnvironmentField(),
             tenantId: getTenantId(),
             createdAt: now,
             updatedAt: now,
@@ -510,6 +518,8 @@ export async function POST(request: Request) {
                 } else {
                   console.log('[CLERK-WEBHOOK] [SESSION-CREATED] [ASYNC] Profile is already up-to-date, no reconciliation needed');
                 }
+              } else if (!shouldCreateProfileOnSignIn()) {
+                console.log('[CLERK-WEBHOOK] [SESSION-CREATED] [ASYNC] All-tenants admin hub: not creating a profile in its own tenant');
               } else {
                 console.log('[CLERK-WEBHOOK] [SESSION-CREATED] [ASYNC] No existing tenant-scoped profile found by email, creating new');
                 const now = new Date().toISOString();
@@ -521,6 +531,7 @@ export async function POST(request: Request) {
                   profileImageUrl: clerkUser.image_url || '',
                   userRole: 'MEMBER',
                   userStatus: 'PENDING_APPROVAL',
+                  ...clerkEnvironmentField(),
                   createdAt: now,
                   updatedAt: now,
                 });

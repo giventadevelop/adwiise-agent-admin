@@ -1,3 +1,15 @@
+import { clerkEnvironmentField } from '@/lib/clerkEnvironment';
+import { isAllTenantsAdmin } from '@/lib/env';
+
+/**
+ * The all-tenants admin hub never creates a profile in its own tenant when someone signs in.
+ * Admin access there comes from ADMIN rows in the tenant sites, so a MEMBER row in the hub tenant
+ * would only clutter Manage Users. Tenant sites keep creating profiles on sign-up.
+ */
+export function shouldCreateProfileOnSignIn(): boolean {
+  return !isAllTenantsAdmin();
+}
+
 /**
  * Dev Clerk (clerk.dev.adwiiseagent.ai) and production Clerk issue different user ids for one email.
  * The dev database is a copy of production, so a dev sign-in inserts a row and leaves the production user id in place.
@@ -83,5 +95,6 @@ export function buildClerkProfileInsert(input: {
     tenantId: input.tenantId,
     createdAt: now,
     updatedAt: now,
+    ...clerkEnvironmentField(),
   };
 }

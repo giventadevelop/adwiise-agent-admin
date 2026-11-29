@@ -1,7 +1,7 @@
 "use server";
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getTenantId, getApiBaseUrl, getAppUrl } from '@/lib/env';
-import { buildClerkProfileInsert, decideClerkProfileIdentity } from '@/lib/clerkProfileIdentity';
+import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from '@/lib/clerkProfileIdentity';
 import { pickAllUserProfiles } from '@/lib/pickFirstUserProfile';
 
 const API_BASE_URL = getApiBaseUrl();
@@ -98,6 +98,7 @@ export async function bootstrapUserProfile({
             }
 
             if (decision.action === 'insert') {
+              if (!shouldCreateProfileOnSignIn()) return;
               const payload = buildClerkProfileInsert({
                 userId,
                 email,
@@ -215,7 +216,8 @@ export async function bootstrapUserProfile({
           }
         }
       }
-      // 3. If not found by email, create minimal profile
+      // 3. If not found by email, create minimal profile (tenant sites only, not the all-tenants admin hub)
+      if (!shouldCreateProfileOnSignIn()) return;
       const payload = buildClerkProfileInsert({
         userId,
         email,

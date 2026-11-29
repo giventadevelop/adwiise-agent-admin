@@ -7,6 +7,7 @@ import {
   buildClerkProfileInsert,
   decideClerkProfileIdentity,
   profileMatchesClerkUser,
+  shouldCreateProfileOnSignIn,
 } from '@/lib/clerkProfileIdentity';
 import type { UserProfileDTO } from '@/types';
 
@@ -128,6 +129,12 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (!shouldCreateProfileOnSignIn()) {
+      return NextResponse.json({
+        message: 'All-tenants admin hub does not create profiles in its own tenant',
+        reconciliationNeeded: false,
+      });
+    }
     const payload = buildClerkProfileInsert({
       userId,
       email,

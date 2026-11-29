@@ -7,7 +7,7 @@ import { Search, ChevronDown, X, LogOut, User } from 'lucide-react';
 import { useAuth, useClerk, useUser } from '@clerk/nextjs';
 import { useTenantSettings } from '@/components/TenantSettingsProvider';
 import Image from 'next/image';
-import { isAdminRole } from '@/lib/utils';
+import { profileHasAdminRole, rolesOfProfile } from '@/lib/utils';
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
 import { BRAND_LOGO_PATH, BRAND_MARK_PATH, BRAND_NAME, BRAND_PRIMARY_HOST } from '@/lib/brand';
 
@@ -602,7 +602,7 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
 
         // Duplicate MEMBER rows are newer and fill an unfiltered first page.
         // Ask for admin roles directly so a super-admin row is not skipped.
-        if (!isAdminRole(profile?.userRole) && (email || userId)) {
+        if (!profileHasAdminRole(profile) && (email || userId)) {
           const roleQuery = new URLSearchParams();
           if (email) roleQuery.set('email.equals', email);
           else roleQuery.set('userId.equals', userId);
@@ -620,8 +620,8 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
           }
         }
 
-        const isAdminUser = profile ? isAdminRole(profile.userRole) : false;
-        const isSuperAdminUser = profile?.userRole === 'SUPER_ADMIN';
+        const isAdminUser = profile ? profileHasAdminRole(profile) : false;
+        const isSuperAdminUser = rolesOfProfile(profile).includes('SUPER_ADMIN');
         if (profile) {
           console.log('[Header] Admin status check result:', {
             userId,

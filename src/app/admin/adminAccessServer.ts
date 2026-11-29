@@ -18,7 +18,7 @@ import {
   resolveAdminTenantFilter,
   type AdminTenantAccess,
 } from '@/lib/adminTenantAccess';
-import { isAdminRole } from '@/lib/utils';
+import { isAdminRole, rolesOfProfile } from '@/lib/utils';
 import type { UserProfileDTO } from '@/types';
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { websiteTenantIdsOf } from '@/app/admin/tenant-management/organizations/websiteTenantIds';
@@ -260,10 +260,13 @@ export const fetchAdminWorkspaceTenants = cache(async (): Promise<{
   const roleByTenant = new Map<string, string>();
   for (const profile of profiles) {
     const tid = profile.tenantId?.trim();
-    if (!tid || !isAdminRole(profile.userRole)) continue;
+    // A profile may hold several roles; show its strongest admin role on the organization card.
+    const adminRoles = rolesOfProfile(profile).filter((role) => isAdminRole(role));
+    if (!tid || adminRoles.length === 0) continue;
+    const role = adminRoles.includes('SUPER_ADMIN') ? 'SUPER_ADMIN' : adminRoles[0];
     const existing = roleByTenant.get(tid);
-    if (!existing || profile.userRole === 'SUPER_ADMIN') {
-      roleByTenant.set(tid, profile.userRole || 'ADMIN');
+    if (!existing || role === 'SUPER_ADMIN') {
+      roleByTenant.set(tid, role);
     }
   }
 

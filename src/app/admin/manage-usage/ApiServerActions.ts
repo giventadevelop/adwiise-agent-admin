@@ -1,5 +1,6 @@
 'use server';
 // This file was renamed from actions.ts to ApiServerActions.ts as a standard for server-side API calls in this module.
+import { auth } from '@clerk/nextjs/server';
 import {
   appendAdminTenantFilter,
   getCurrentAdminAccess,
@@ -11,6 +12,7 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { effectiveTenantId, appendTenantIfPresent, getDefaultPageSize, getBackendApiUrl, getTenantIdOptional } from '@/lib/env';
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
 import { UserProfileDTO } from '@/types';
+import { isAdminRole, rolesOfProfile } from '@/lib/utils';
 
 const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 
@@ -23,11 +25,11 @@ function isSuperAdminRole(role: string | null | undefined): boolean {
  * Tenant ADMIN (and lower) must not promote others to SUPER_ADMIN.
  */
 async function assertSuperAdminRoleChangeAllowed(
-  nextRole: string | null | undefined,
-  existingRole?: string | null,
+  nextRoles: string[],
+  existingRoles: string[],
 ): Promise<void> {
-  const elevatingToSuperAdmin = isSuperAdminRole(nextRole);
-  const touchingExistingSuperAdmin = isSuperAdminRole(existingRole);
+  const touchingExistingSuperAdmin = existingRoles.some(isSuperAdminRole);
+  const elevatingToSuperAdmin = !touchingExistingSuperAdmin && nextRoles.some(isSuperAdminRole);
   if (!elevatingToSuperAdmin && !touchingExistingSuperAdmin) return;
 
   const access = await getCurrentAdminAccess();
@@ -193,8 +195,8 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   const tid = await resolveAdminMutationTenantId(tenantId);
   const access = await getCurrentAdminAccess();
 
-  // Load current role so non-super admins cannot elevate to or alter SUPER_ADMIN.
-  let existingRole: string | null | undefined;
+  // Load current roles so non-super admins cannot elevate to or alter SUPER_ADMIN.
+  let existingRoles: string[] = [];
   let existingTenantId: string | undefined;
   let loadedExisting = false;
   try {
@@ -205,7 +207,7 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
     });
     if (existingRes.ok) {
       const existing = (await existingRes.json()) as UserProfileDTO;
-      existingRole = existing?.userRole;
+      existingRoles = rolesOfProfile(existing);
       existingTenantId = existing?.tenantId;
       loadedExisting = true;
     }
@@ -217,14 +219,18 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   if (!access.canQueryAllTenants && (!loadedExisting || !isTenantIdAllowed(access, existingTenantId))) {
     throw new Error('That user does not belong to a tenant you administer.');
   }
-  if (!access.isPlatformSuperAdmin && !loadedExisting && payload.userRole !== undefined) {
+  const changesRoles = payload.userRole !== undefined || payload.userRoles !== undefined;
+  if (!access.isPlatformSuperAdmin && !loadedExisting && changesRoles) {
     // Fail closed: without the current role we cannot prove this is not a SUPER_ADMIN change.
     throw new Error('Unable to verify current user role before update. Please try again.');
   }
 
-  const nextRole =
-    payload.userRole !== undefined ? payload.userRole : existingRole;
-  await assertSuperAdminRoleChangeAllowed(nextRole, existingRole);
+  const nextRoles = payload.userRoles
+    ? rolesOfProfile({ userRole: payload.userRole, userRoles: payload.userRoles })
+    : payload.userRole !== undefined
+      ? [payload.userRole]
+      : existingRoles;
+  await assertSuperAdminRoleChangeAllowed(nextRoles, existingRoles);
 
   const finalPayload = {
     ...payload,
@@ -247,6 +253,57 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
     throw new Error('Failed to update user profile');
   }
   return res.json();
+}
+
+/**
+ * Permanently delete one user profile. Same access rules as an edit: an organization admin may only
+ * delete profiles in their own tenants, and only a platform SUPER_ADMIN may delete a SUPER_ADMIN.
+ * An admin cannot delete their own ADMIN or SUPER_ADMIN profile, since that would lock them out.
+ */
+export async function deleteUserProfileServer(
+  profileId: number,
+  tenantId?: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const access = await getCurrentAdminAccess();
+  if (!access.isAdmin) return { ok: false, error: 'Admin access required.' };
+
+  const url = `${getBackendApiUrl()}/api/user-profiles/${profileId}`;
+  const existingRes = await fetchWithJwtRetry(url, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(tenantId),
+    cache: 'no-store',
+  });
+  if (!existingRes.ok) return { ok: false, error: 'Could not load that user. Refresh and try again.' };
+  const existing = (await existingRes.json()) as UserProfileDTO;
+
+  if (!access.canQueryAllTenants && !isTenantIdAllowed(access, existing.tenantId)) {
+    return { ok: false, error: 'That user does not belong to a tenant you administer.' };
+  }
+  const existingRoles = rolesOfProfile(existing);
+  if (existingRoles.some(isSuperAdminRole) && !access.isPlatformSuperAdmin) {
+    return { ok: false, error: 'Only a Super Admin can delete a SUPER_ADMIN user.' };
+  }
+  const { userId: signedInUserId } = await auth();
+  if (signedInUserId && existing.userId === signedInUserId && existingRoles.some((role) => isAdminRole(role))) {
+    return { ok: false, error: 'You cannot delete your own admin profile.' };
+  }
+
+  const res = await fetchWithJwtRetry(url, {
+    method: 'DELETE',
+    headers: await headersForAdminTenantScope(existing.tenantId || tenantId),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    console.error(`[deleteUserProfileServer] Failed to delete user profile ${profileId}:`, res.status, body);
+    // Most failures are foreign keys: tickets, media, events or other records still point at this profile.
+    return {
+      ok: false,
+      error:
+        'This user could not be deleted, most likely because tickets, media, events or other records still point to them. Set their status to INACTIVE or BANNED instead.',
+    };
+  }
+  return { ok: true };
 }
 
 export async function bulkUploadUsersServer(users: any[], tenantId?: string) {

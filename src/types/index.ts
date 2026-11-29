@@ -54,7 +54,11 @@ export interface UserProfileDTO {
   emailSubscriptionToken?: string;
   isEmailSubscriptionTokenUsed?: boolean;
   userStatus?: string; // varchar(50)
-  userRole?: string;   // varchar(50)
+  userRole?: string;   // varchar(50), the primary role
+  /** Every role of the profile (user_profile_access_role), primary first. Omit on save to leave roles unchanged. */
+  userRoles?: string[];
+  /** Clerk environment the user signed up in: PRODUCTION, DEVELOPMENT or LOCAL. Missing when unknown. */
+  clerkEnvironment?: string;
   reviewedByAdminAt?: string; // ISO date string (date)
   reviewedByAdminId?: number; // int8, references admin user id
   createdAt: string;
@@ -858,38 +862,6 @@ export interface UserPaymentTransactionDTO {
   updatedAt: string;
   event?: EventDetailsDTO;
   ticketTransaction?: EventTicketTransactionDTO;
-}
-
-export interface UserRegistrationRequestDTO {
-  id?: number;
-  tenantId: string;
-  requestId: string;
-  userId: string;
-  firstName?: string;
-  lastName?: string;
-  email: string;
-  phone?: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  country?: string;
-  familyName?: string;
-  cityTown?: string;
-  district?: string;
-  educationalInstitution?: string;
-  profileImageUrl?: string;
-  requestReason?: string;
-  status: string;
-  adminComments?: string;
-  submittedAt: string;
-  reviewedAt?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  reviewedBy?: UserProfileDTO;
 }
 
 /**
