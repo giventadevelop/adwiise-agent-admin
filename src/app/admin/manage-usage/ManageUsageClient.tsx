@@ -152,9 +152,10 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
     setForm((f) => {
       const current = f.userRoles ?? [];
       const picked = current.includes(code) ? current.filter((r) => r !== code) : [...current, code];
-      // Keep the list in catalog order; the primary role stays put while it is still picked.
+      // Keep the list in catalog order. The first one (strongest, e.g. ADMIN before MEMBER) becomes the
+      // primary user_role, so tenant sites that only read user_role still see an admin as an admin.
       const ordered = selectableRoles.map((o) => o.code).filter((c) => picked.includes(c));
-      const primary = f.userRole && ordered.includes(f.userRole) ? f.userRole : ordered[0];
+      const primary = ordered[0];
       return { ...f, userRoles: ordered, userRole: primary };
     });
   };
