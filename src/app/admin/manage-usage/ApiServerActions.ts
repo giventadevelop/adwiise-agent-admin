@@ -1,5 +1,6 @@
 'use server';
 // This file was renamed from actions.ts to ApiServerActions.ts as a standard for server-side API calls in this module.
+import { auth } from '@clerk/nextjs/server';
 import {
   appendAdminTenantFilter,
   getCurrentAdminAccess,
@@ -247,6 +248,57 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
     throw new Error('Failed to update user profile');
   }
   return res.json();
+}
+
+/**
+ * Permanently delete one user profile. Same access rules as an edit: an organization admin may only
+ * delete profiles in their own tenants, and only a platform SUPER_ADMIN may delete a SUPER_ADMIN.
+ * An admin cannot delete their own ADMIN or SUPER_ADMIN profile, since that would lock them out.
+ */
+export async function deleteUserProfileServer(
+  profileId: number,
+  tenantId?: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const access = await getCurrentAdminAccess();
+  if (!access.isAdmin) return { ok: false, error: 'Admin access required.' };
+
+  const url = `${getBackendApiUrl()}/api/user-profiles/${profileId}`;
+  const existingRes = await fetchWithJwtRetry(url, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(tenantId),
+    cache: 'no-store',
+  });
+  if (!existingRes.ok) return { ok: false, error: 'Could not load that user. Refresh and try again.' };
+  const existing = (await existingRes.json()) as UserProfileDTO;
+
+  if (!access.canQueryAllTenants && !isTenantIdAllowed(access, existing.tenantId)) {
+    return { ok: false, error: 'That user does not belong to a tenant you administer.' };
+  }
+  if (isSuperAdminRole(existing.userRole) && !access.isPlatformSuperAdmin) {
+    return { ok: false, error: 'Only a Super Admin can delete a SUPER_ADMIN user.' };
+  }
+  const { userId: signedInUserId } = await auth();
+  const role = String(existing.userRole || '').trim().toUpperCase();
+  if (signedInUserId && existing.userId === signedInUserId && (role === 'ADMIN' || isSuperAdminRole(role))) {
+    return { ok: false, error: 'You cannot delete your own admin profile.' };
+  }
+
+  const res = await fetchWithJwtRetry(url, {
+    method: 'DELETE',
+    headers: await headersForAdminTenantScope(existing.tenantId || tenantId),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    console.error(`[deleteUserProfileServer] Failed to delete user profile ${profileId}:`, res.status, body);
+    // Most failures are foreign keys: tickets, media, events or other records still point at this profile.
+    return {
+      ok: false,
+      error:
+        'This user could not be deleted, most likely because tickets, media, events or other records still point to them. Set their status to INACTIVE or BANNED instead.',
+    };
+  }
+  return { ok: true };
 }
 
 export async function bulkUploadUsersServer(users: any[], tenantId?: string) {

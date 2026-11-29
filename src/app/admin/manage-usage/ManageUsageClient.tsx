@@ -8,7 +8,7 @@ import * as XLSX from 'xlsx';
 import { useAdminAccess, useAdminTenantId } from '../AdminTenantContext';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
-import { fetchUsersServer, patchUserProfileServer, bulkUploadUsersServer } from './ApiServerActions';
+import { fetchUsersServer, patchUserProfileServer, bulkUploadUsersServer, deleteUserProfileServer } from './ApiServerActions';
 import { fetchAssignableAccessRoles } from '@/app/admin/access-catalogs/ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
 import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidance';
@@ -432,6 +432,120 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
   );
 }
 
+type PendingUserAction =
+  | { kind: 'approve' | 'reject' | 'delete'; user: UserProfileDTO }
+  | { kind: 'edit'; user: UserProfileDTO; updated: Partial<UserProfileDTO> };
+
+const EDIT_FIELD_LABELS: Partial<Record<keyof UserProfileDTO, string>> = {
+  firstName: 'First Name',
+  lastName: 'Last Name',
+  email: 'Email',
+  phone: 'Phone',
+  addressLine1: 'Address Line 1',
+  addressLine2: 'Address Line 2',
+  city: 'City',
+  state: 'State',
+  zipCode: 'Zip Code',
+  country: 'Country',
+  familyName: 'Family Name',
+  cityTown: 'City/Town',
+  district: 'District',
+  educationalInstitution: 'Educational Institution',
+  profileImageUrl: 'Profile Image URL',
+  notes: 'Notes',
+  userRole: 'Role',
+  userStatus: 'Status',
+};
+
+function changedEditFields(user: UserProfileDTO, updated: Partial<UserProfileDTO>) {
+  return (Object.keys(EDIT_FIELD_LABELS) as (keyof UserProfileDTO)[])
+    .filter((key) => key in updated && String(updated[key] ?? '') !== String(user[key] ?? ''))
+    .map((key) => ({
+      label: EDIT_FIELD_LABELS[key] as string,
+      from: String(user[key] ?? '') || '(empty)',
+      to: String(updated[key] ?? '') || '(empty)',
+    }));
+}
+
+const CONFIRM_STYLES = {
+  approve: { title: 'Approve this user?', button: 'Approve', tone: 'bg-green-100 hover:bg-green-200 text-green-800' },
+  reject: { title: 'Reject this user?', button: 'Reject', tone: 'bg-red-100 hover:bg-red-200 text-red-800' },
+  delete: { title: 'Delete this user permanently?', button: 'Delete permanently', tone: 'bg-red-600 hover:bg-red-700 text-white' },
+  edit: { title: 'Save these changes?', button: 'Save changes', tone: 'bg-green-100 hover:bg-green-200 text-green-800' },
+} as const;
+
+function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
+  action: PendingUserAction;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const style = CONFIRM_STYLES[action.kind];
+  const { user } = action;
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
+  const changes = action.kind === 'edit' ? changedEditFields(user, action.updated) : [];
+  return ReactDOM.createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-user-action-title">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+        <h3 id="confirm-user-action-title" className="text-xl font-bold text-gray-900 mb-3">{style.title}</h3>
+        <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 mb-4">
+          <div className="font-semibold">{name}</div>
+          {user.email ? <div className="text-gray-600">{user.email}</div> : null}
+          <div className="text-gray-600">
+            Tenant ID: <span className="font-mono">{user.tenantId || 'N/A'}</span> · Role: {user.userRole || 'NOT SET'} · Status: {user.userStatus || 'NOT SET'}
+          </div>
+        </div>
+        {action.kind === 'approve' && (
+          <p className="text-sm text-gray-700">Their status becomes <strong>APPROVED</strong> in this tenant.</p>
+        )}
+        {action.kind === 'reject' && (
+          <p className="text-sm text-gray-700">Their status becomes <strong>REJECTED</strong> in this tenant. You can approve them again later.</p>
+        )}
+        {action.kind === 'delete' && (
+          <p className="text-sm text-red-700">
+            This removes their profile from tenant <strong>{user.tenantId || 'N/A'}</strong> and <strong>cannot be undone</strong>. Their
+            profiles in other tenants are not touched. If they have tickets, media or other records, the delete is refused; set
+            their status to INACTIVE or BANNED instead.
+          </p>
+        )}
+        {action.kind === 'edit' && (
+          changes.length === 0 ? (
+            <p className="text-sm text-gray-700">Nothing has changed.</p>
+          ) : (
+            <ul className="text-sm text-gray-700 space-y-1 max-h-60 overflow-y-auto">
+              {changes.map((change) => (
+                <li key={change.label}>
+                  <span className="font-semibold">{change.label}:</span>{' '}
+                  <span className="line-through text-gray-500">{change.from}</span> → <span className="font-medium">{change.to}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        <div className="flex gap-3 mt-6">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="flex-1 h-12 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy || (action.kind === 'edit' && changes.length === 0)}
+            className={`flex-1 h-12 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${style.tone}`}
+          >
+            {busy ? 'Working…' : style.button}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 const renderRoleBadge = (role: string | null | undefined) => {
   const baseClasses = 'px-2 py-1 text-xs font-semibold rounded-full';
   switch (role) {
@@ -507,6 +621,8 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const [loading, setLoading] = useState(false);
   const [approvingId, setApprovingId] = useState<number | null>(null);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingUserAction | null>(null);
   const [hoveredUserId, setHoveredUserId] = useState<number | null>(null);
   const [popoverAnchor, setPopoverAnchor] = useState<DOMRect | null>(null);
   const [popoverUser, setPopoverUser] = useState<UserProfileDTO | null>(null);
@@ -706,6 +822,45 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
       setEditLoading(false);
     }
   }
+
+  async function handleDelete(user: UserProfileDTO) {
+    if (!user.id) {
+      setBulkMessage('Selected user record missing id.');
+      return;
+    }
+    setDeletingId(user.id);
+    try {
+      const res = await deleteUserProfileServer(user.id, user.tenantId || tenantId);
+      if (res.ok) {
+        await fetchUsers();
+      } else {
+        setBulkMessage(res.error);
+        setTimeout(() => setBulkMessage(null), 8000);
+      }
+    } catch (err: any) {
+      setBulkMessage('Delete error: ' + (err?.message || err));
+      setTimeout(() => setBulkMessage(null), 8000);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function runPendingAction() {
+    const action = pendingAction;
+    if (!action) return;
+    if (action.kind === 'approve') await handleApprove(action.user);
+    else if (action.kind === 'reject') await handleReject(action.user);
+    else if (action.kind === 'delete') await handleDelete(action.user);
+    else if ('updated' in action) await handleEditSave(action.updated);
+    setPendingAction(null);
+  }
+
+  const pendingActionBusy =
+    pendingAction != null &&
+    (approvingId === pendingAction.user.id ||
+      rejectingId === pendingAction.user.id ||
+      deletingId === pendingAction.user.id ||
+      (pendingAction.kind === 'edit' && editLoading));
 
   async function handleBulkUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -1126,7 +1281,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                       </button>
 
                       <button
-                        onClick={() => handleApprove(user)}
+                        onClick={() => setPendingAction({ kind: 'approve', user })}
                         disabled={approvingId === user.id || user.userStatus === 'ACTIVE' || user.userStatus === 'APPROVED'}
                         className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label="Approve User"
@@ -1141,7 +1296,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                         )}
                       </button>
                       <button
-                        onClick={() => handleReject(user)}
+                        onClick={() => setPendingAction({ kind: 'reject', user })}
                         disabled={rejectingId === user.id || user.userStatus === 'REJECTED'}
                         className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label="Reject User"
@@ -1155,7 +1310,21 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                           </svg>
                         )}
                       </button>
-
+                      <button
+                        onClick={() => setPendingAction({ kind: 'delete', user })}
+                        disabled={deletingId === user.id || (!isPlatformSuperAdmin && isSuperAdminRole(user.userRole))}
+                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label="Delete User"
+                        title="Delete User"
+                      >
+                        {deletingId === user.id ? (
+                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-600"></div>
+                        ) : (
+                          <svg className="w-9 h-9 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        )}
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -1256,10 +1425,19 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
           user={editUser}
           open={!!editUser}
           onClose={() => setEditUser(null)}
-          onSave={handleEditSave}
+          onSave={(updated) => setPendingAction({ kind: 'edit', user: editUser, updated })}
           loading={editLoading}
           roleOptions={roleOptions}
           isPlatformSuperAdmin={isPlatformSuperAdmin}
+        />
+      )}
+
+      {pendingAction && (
+        <ConfirmUserActionDialog
+          action={pendingAction}
+          busy={pendingActionBusy}
+          onConfirm={() => void runPendingAction()}
+          onCancel={() => setPendingAction(null)}
         />
       )}
     </div>
