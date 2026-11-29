@@ -1050,7 +1050,7 @@ export default function AdminPage() {
 
       {!workspaceReady && (
         <p className="text-center text-sm text-gray-600 mb-6">
-          Select a tenant ID above to open admin tools for that organization.
+          Select an organization above to turn on the admin tools for it.
         </p>
       )}
 
@@ -1102,7 +1102,10 @@ export default function AdminPage() {
       </div>
 
       {/* Responsive Button Group */}
-      <div className={`w-full mb-8 ${workspaceReady ? '' : 'pointer-events-none opacity-40'}`}>
+      <div
+        className={`w-full mb-8 ${workspaceReady ? '' : 'pointer-events-none opacity-40'}`}
+        aria-disabled={!workspaceReady}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleButtons.map((button) => {
             const colorClasses = getColorClasses(button.color);
@@ -1116,6 +1119,11 @@ export default function AdminPage() {
                 href={button.href}
                 className={`relative flex flex-col items-center justify-center ${colorClasses} rounded-lg shadow-md p-5 text-sm transition-all group`}
                 aria-label={`${button.label}: ${button.hint}`}
+                aria-disabled={!workspaceReady}
+                tabIndex={workspaceReady ? undefined : -1}
+                onClick={(event) => {
+                  if (!workspaceReady) event.preventDefault();
+                }}
                 onMouseEnter={(event) => moveCursorTip(button.hint, event)}
                 onMouseMove={(event) => moveCursorTip(button.hint, event)}
                 onMouseLeave={() => setCursorTip(null)}
@@ -1130,7 +1138,7 @@ export default function AdminPage() {
               >
                 <span
                   role="button"
-                  tabIndex={0}
+                  tabIndex={workspaceReady ? 0 : -1}
                   aria-label={`Guide for ${button.label}`}
                   className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-sky-400 text-sm font-bold text-sky-500 hover:border-sky-500 hover:text-sky-600"
                   onMouseEnter={(event) => {

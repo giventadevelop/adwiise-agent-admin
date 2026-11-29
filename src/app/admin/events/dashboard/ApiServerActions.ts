@@ -1,4 +1,5 @@
 'use server';
+import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
 import type { EventDetailsDTO, EventAttendeeDTO, EventAttendeeGuestDTO } from '@/types';
@@ -61,7 +62,9 @@ export async function fetchEventDashboardData(eventId: number | null): Promise<E
     // Create abort controller for timeout
     const eventsController = new AbortController();
     const eventsTimeout = setTimeout(() => eventsController.abort(), 15000);
-    const eventsResponse = await fetch(`${baseUrl}/api/proxy/event-details?sort=startDate,desc&size=50`, {
+    const eventsParams = new URLSearchParams({ sort: 'startDate,desc', size: '50' });
+    await appendAdminTenantFilter(eventsParams);
+    const eventsResponse = await fetch(`${baseUrl}/api/proxy/event-details?${eventsParams.toString()}`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
@@ -77,13 +80,13 @@ export async function fetchEventDashboardData(eventId: number | null): Promise<E
     const eventsArray = Array.isArray(events) ? events : [];
 
     // Fetch one small page of recent attendees; exact totals come from X-Total-Count
-    const attendeeParams = eventId
-      ? `eventId.equals=${eventId}&sort=registrationDate,desc&size=20`
-      : 'sort=registrationDate,desc&size=20';
+    const attendeeParams = new URLSearchParams({ sort: 'registrationDate,desc', size: '20' });
+    if (eventId) attendeeParams.set('eventId.equals', String(eventId));
+    await appendAdminTenantFilter(attendeeParams);
 
     const attendeesController = new AbortController();
     const attendeesTimeout = setTimeout(() => attendeesController.abort(), 15000);
-    const attendeesResponse = await fetch(`${baseUrl}/api/proxy/event-attendees?${attendeeParams}`, {
+    const attendeesResponse = await fetch(`${baseUrl}/api/proxy/event-attendees?${attendeeParams.toString()}`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
@@ -99,13 +102,13 @@ export async function fetchEventDashboardData(eventId: number | null): Promise<E
     const attendeesArray = Array.isArray(attendees) ? attendees : [];
 
     // Fetch one small page of guests; exact totals come from X-Total-Count
-    const guestParams = eventId
-      ? `eventAttendee.eventId.equals=${eventId}&size=20`
-      : 'size=20';
+    const guestParams = new URLSearchParams({ size: '20' });
+    if (eventId) guestParams.set('eventAttendee.eventId.equals', String(eventId));
+    await appendAdminTenantFilter(guestParams);
 
     const guestsController = new AbortController();
     const guestsTimeout = setTimeout(() => guestsController.abort(), 15000);
-    const guestsResponse = await fetch(`${baseUrl}/api/proxy/event-attendee-guests?${guestParams}`, {
+    const guestsResponse = await fetch(`${baseUrl}/api/proxy/event-attendee-guests?${guestParams.toString()}`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',

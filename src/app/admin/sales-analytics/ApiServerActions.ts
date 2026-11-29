@@ -1,5 +1,9 @@
 'use server';
-import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
+import {
+  appendAdminTenantFilter,
+  resolveAdminMutationTenantId,
+  scopedAdminTenantId,
+} from '@/app/admin/adminAccessServer';
 
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
@@ -7,6 +11,16 @@ import type { EventTicketTransactionDTO, EventDetailsDTO, ManualPaymentRequestDT
 
 function requireApiBaseUrl(): string {
   return getApiBaseUrl();
+}
+
+/** The selected tenant or, when none is selected (all tenants), the tenant that owns the event. */
+async function tenantIdForEvent(eventId: string | number): Promise<string> {
+  const selected = await scopedAdminTenantId();
+  if (selected) return selected;
+  const res = await fetchWithJwtRetry(`${requireApiBaseUrl()}/api/event-details/${eventId}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Failed to load event ${eventId}: ${res.status}`);
+  const event: { tenantId?: string } = await res.json();
+  return resolveAdminMutationTenantId(event.tenantId);
 }
 
 export interface SalesAnalyticsOptions {
@@ -108,6 +122,8 @@ export async function fetchSalesDataServer(
     params.append('sort', 'purchaseDate,desc');
   }
 
+  await appendAdminTenantFilter(params);
+
   const url = `${requireApiBaseUrl()}/api/event-ticket-transactions?${params.toString()}`;
   const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
 
@@ -133,7 +149,7 @@ async function fetchManualPaymentSummaryForAnalytics(
   startDate?: string,
   endDate?: string
 ): Promise<{ summary: ManualPaymentSummaryReportDTO[]; fromFallback: boolean }> {
-  const tenantId = await resolveAdminMutationTenantId();
+  const tenantId = await tenantIdForEvent(eventId);
   
   try {
     // Try to fetch from summary table first
@@ -259,7 +275,7 @@ export async function calculateSalesMetricsServer(
   endDate?: string
 ): Promise<SalesMetrics> {
   try {
-    const tenantId = await resolveAdminMutationTenantId();
+    const tenantId = await tenantIdForEvent(eventId);
     
     // Step 1 & 2: Fetch transactions and manual payment summary in parallel for better performance
     const stripeParams = new URLSearchParams({
@@ -273,6 +289,8 @@ export async function calculateSalesMetricsServer(
     if (endDate) {
       stripeParams.append('purchaseDate.lessThanOrEqual', endDate);
     }
+
+    await appendAdminTenantFilter(stripeParams);
 
     const stripeUrl = `${requireApiBaseUrl()}/api/event-ticket-transactions?${stripeParams.toString()}`;
     
@@ -791,7 +809,7 @@ export async function calculateSalesMetricsServer(
  */
 export async function fetchEventDetailsForPaymentFlow(eventId: number): Promise<EventDetailsDTO | null> {
   try {
-    const tenantId = await resolveAdminMutationTenantId();
+    const tenantId = await tenantIdForEvent(eventId);
     const url = `${requireApiBaseUrl()}/api/event-details/${eventId}?tenantId.equals=${tenantId}`;
     const res = await fetchWithJwtRetry(url, { cache: 'no-store' });
     if (!res.ok) {

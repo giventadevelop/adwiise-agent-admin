@@ -191,7 +191,8 @@ export default function AdminTenantWorkspacePicker({
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
+    // An organization admin's own list is already complete, so only a super admin needs the server search.
+    if (!trimmed || !canQueryAllTenants) {
       setSearchHits([]);
       return;
     }
@@ -210,7 +211,7 @@ export default function AdminTenantWorkspacePicker({
       }
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [query, tenants]);
+  }, [query, tenants, canQueryAllTenants]);
 
   const filteredTenants = useMemo(() => {
     const localHits = tenants.filter((t) => tenantMatchesQuery(t, query));
@@ -330,6 +331,7 @@ export default function AdminTenantWorkspacePicker({
                   : organizations.find((org) => org.tenantIds.includes(sessionTenantId || ''))?.organizationName ||
                     'this organization'}
               </span>
+              {!sessionAllTenants && sessionTenantId ? ` (${sessionTenantId})` : null}
             </span>
           </div>
           {!sessionAllTenants && sessionTenantId ? (

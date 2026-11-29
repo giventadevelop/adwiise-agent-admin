@@ -1,4 +1,5 @@
 'use server';
+import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
 import type { EventAttendeeDTO, EventAttendeeGuestDTO, EventDetailsDTO } from '@/types';
@@ -38,6 +39,7 @@ export async function fetchRegistrationManagementData(
     const eventsParams = new URLSearchParams();
     eventsParams.append('sort', 'startDate,desc');
     eventsParams.append('size', '50');
+    await appendAdminTenantFilter(eventsParams);
 
     const eventsResponse = await fetchWithJwtRetry(
       `${API_BASE_URL}/api/event-details?${eventsParams.toString()}`,
@@ -93,6 +95,8 @@ export async function fetchRegistrationManagementData(
     if (status) {
       params.append('registrationStatus.equals', status);
     }
+
+    await appendAdminTenantFilter(params);
 
     // Fetch attendees using fetchWithJwtRetry
     const attendeesResponse = await fetchWithJwtRetry(
@@ -184,6 +188,7 @@ export async function searchEvents(
     const params = new URLSearchParams();
     params.append('sort', 'startDate,desc');
     params.append('size', '50'); // Limit to 50 events
+    await appendAdminTenantFilter(params);
 
     if (eventId) {
       params.append('id.equals', eventId);
@@ -258,6 +263,8 @@ export async function exportRegistrationsToCSV(
     if (status) {
       params.append('registrationStatus.equals', status);
     }
+
+    await appendAdminTenantFilter(params);
 
     // Fetch all attendees for export
     const attendeesResponse = await fetch(`${baseUrl}/api/proxy/event-attendees?${params.toString()}`, {

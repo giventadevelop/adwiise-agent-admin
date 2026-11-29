@@ -6,6 +6,7 @@ import {
   headersForAdminTenantScope,
   resolveAdminMutationTenantId,
 } from '@/app/admin/adminAccessServer';
+import { isTenantIdAllowed } from '@/lib/adminTenantAccess';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { effectiveTenantId, appendTenantIfPresent, getDefaultPageSize, getBackendApiUrl, getTenantIdOptional } from '@/lib/env';
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
@@ -95,9 +96,11 @@ export async function fetchUsersServer({ search, searchField, status, role, page
   if (role) params.append('userRole.equals', role);
   params.append('page', String((page ?? 1) - 1));
   params.append('size', String(pageSize ?? getDefaultPageSize()));
+  // Stable order so pages do not overlap when listing every tenant.
+  params.append('sort', 'id,desc');
+  // A platform super admin with no tenant selected lists every tenant, so do not require one here.
   await appendAdminTenantFilter(params, tenantId);
   const url = `${getBackendApiUrl()}/api/user-profiles?${params.toString()}`;
-  const tid = await resolveAdminMutationTenantId(tenantId);
   const res = await fetchWithJwtRetry(url, {
     cache: 'no-store',
     headers: await headersForAdminTenantScope(tenantId),
@@ -107,7 +110,7 @@ export async function fetchUsersServer({ search, searchField, status, role, page
   const parsedTotal = totalCount ? parseInt(totalCount, 10) : (Array.isArray(data) ? data.length : 0);
   console.log('[ManageUsage fetchUsersServer]', {
     url,
-    scopedTenantId: tid ?? null,
+    requestedTenantId: tenantId ?? null,
     status: res.status,
     totalCount: parsedTotal,
     rowCount: Array.isArray(data) ? data.length : null,
@@ -188,9 +191,11 @@ export async function searchUsersForTypeaheadServer(
 export async function patchUserProfileServer(userId: number, payload: Partial<UserProfileDTO>, tenantId?: string) {
   const url = `${getBackendApiUrl()}/api/user-profiles/${userId}`;
   const tid = await resolveAdminMutationTenantId(tenantId);
+  const access = await getCurrentAdminAccess();
 
   // Load current role so non-super admins cannot elevate to or alter SUPER_ADMIN.
   let existingRole: string | null | undefined;
+  let existingTenantId: string | undefined;
   let loadedExisting = false;
   try {
     const existingRes = await fetchWithJwtRetry(url, {
@@ -201,13 +206,17 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
     if (existingRes.ok) {
       const existing = (await existingRes.json()) as UserProfileDTO;
       existingRole = existing?.userRole;
+      existingTenantId = existing?.tenantId;
       loadedExisting = true;
     }
   } catch (error) {
     console.warn('[patchUserProfileServer] Could not load existing profile for role check:', error);
   }
 
-  const access = await getCurrentAdminAccess();
+  // An organization admin may only change profiles that belong to one of their own tenants.
+  if (!access.canQueryAllTenants && (!loadedExisting || !isTenantIdAllowed(access, existingTenantId))) {
+    throw new Error('That user does not belong to a tenant you administer.');
+  }
   if (!access.isPlatformSuperAdmin && !loadedExisting && payload.userRole !== undefined) {
     // Fail closed: without the current role we cannot prove this is not a SUPER_ADMIN change.
     throw new Error('Unable to verify current user role before update. Please try again.');

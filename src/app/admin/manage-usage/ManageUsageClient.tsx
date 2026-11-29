@@ -476,7 +476,9 @@ const renderStatusBadge = (status: string | null | undefined) => {
 
 export default function ManageUsageClient({ adminProfile }: { adminProfile: UserProfileDTO | null }) {
   const tenantId = useAdminTenantId();
-  const { isPlatformSuperAdmin } = useAdminAccess();
+  const { isPlatformSuperAdmin, canQueryAllTenants } = useAdminAccess();
+  // Platform super admin with no tenant selected: the list spans every tenant.
+  const listingAllTenants = canQueryAllTenants && !tenantId;
   const [roleOptions, setRoleOptions] = useState(() =>
     rolesAssignableByCaller(FALLBACK_ACCESS_ROLES, false),
   );
@@ -515,9 +517,12 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(1); // 1-indexed for UI
   const pageSize = 10;
+  /** Only the newest request may update the table, so a slow earlier search cannot overwrite it. */
+  const fetchSequence = useRef(0);
 
   // Fetch users (paginated)
   async function fetchUsers() {
+    const sequence = ++fetchSequence.current;
     setLoading(true);
     try {
       const { data, totalCount } = await fetchUsersServer({
@@ -529,6 +534,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         pageSize,
         tenantId,
       });
+      if (sequence !== fetchSequence.current) return;
 
       // Support both pageable and array fallback
       if (Array.isArray(data)) {
@@ -542,11 +548,12 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         setTotalUsers(0);
       }
     } catch (error) {
+      if (sequence !== fetchSequence.current) return;
       console.error("Failed to fetch users:", error);
       setUsers([]);
       setTotalUsers(0);
     } finally {
-      setLoading(false);
+      if (sequence === fetchSequence.current) setLoading(false);
     }
   }
 
@@ -561,6 +568,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
       setPage(page - 1);
     }
   };
+
+  useEffect(() => {
+    setPage(1);
+  }, [tenantId]);
 
   useEffect(() => {
     fetchUsers();
@@ -617,7 +628,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         reviewedByAdminAt: now,
         updatedAt: now,
       });
-      const res = await patchUserProfileServer(user.id, payload, tenantId);
+      const res = await patchUserProfileServer(user.id, payload, user.tenantId || tenantId);
       if (res && !res.error) {
         setUsers(users => users.map(u => u.id === user.id ? { ...u, userStatus: 'APPROVED', reviewedByAdminId: adminProfile?.id, reviewedByAdminAt: now, updatedAt: now } : u));
       } else {
@@ -650,7 +661,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         reviewedByAdminAt: now,
         updatedAt: now,
       });
-      const res = await patchUserProfileServer(user.id, payload, tenantId);
+      const res = await patchUserProfileServer(user.id, payload, user.tenantId || tenantId);
       if (res && !res.error) {
         setUsers(users => users.map(u => u.id === user.id ? { ...u, userStatus: 'REJECTED', reviewedByAdminId: adminProfile?.id, reviewedByAdminAt: now, updatedAt: now } : u));
       } else {
@@ -682,7 +693,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
     }
     setEditLoading(true);
     try {
-      const res = await patchUserProfileServer(editUser.id, { ...editUser, ...updated }, tenantId);
+      const res = await patchUserProfileServer(editUser.id, { ...editUser, ...updated }, editUser.tenantId || tenantId);
       if (res && !res.error) {
         setUsers(users => users.map(u => u.id === editUser.id ? { ...u, ...updated } : u));
         setEditUser(null);
@@ -778,7 +789,13 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
-      <AdminNavigation contextLine="User profiles for this tenant — roles, approval status, and contact details." />
+      <AdminNavigation
+        contextLine={
+          listingAllTenants
+            ? 'User profiles across all tenants — roles, approval status, and contact details.'
+            : 'User profiles for this tenant — roles, approval status, and contact details.'
+        }
+      />
       {/* Page Header */}
       <div className="mb-4 sm:mb-6 md:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
@@ -795,9 +812,9 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         <div className="flex items-center gap-2">
           <button
             onClick={() => fileInputRef.current?.click()}
-            disabled={bulkLoading}
+            disabled={bulkLoading || listingAllTenants}
             className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            title="Bulk Upload User List"
+            title={listingAllTenants ? 'Select a Tenant ID first. Uploaded users are added to one tenant.' : 'Bulk Upload User List'}
             aria-label="Bulk Upload User List"
             type="button"
           >
@@ -824,6 +841,12 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             <span className="font-semibold text-blue-700">Download Bulk Upload Template File</span>
           </a>
         </div>
+        {listingAllTenants && (
+          <p className="mt-2 mb-4 text-sm text-gray-600">
+            Showing users from all tenants. Search by name, email, or phone across every tenant, or pick a Tenant ID to
+            narrow the list. Bulk upload needs a Tenant ID.
+          </p>
+        )}
 
       {/* Filter and Action Controls */}
       <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
@@ -839,7 +862,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             <div className="flex h-12 min-w-0">
               <select
                 value={searchField}
-                onChange={(e) => setSearchField(e.target.value)}
+                onChange={(e) => {
+                  setSearchField(e.target.value);
+                  setPage(1);
+                }}
                 className="box-border h-12 shrink-0 border border-gray-400 border-r-0 rounded-l-xl focus:ring-blue-500 focus:border-blue-500 px-3 text-base bg-white"
                 aria-label="Search by field"
               >
@@ -850,11 +876,20 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   type="text"
                   placeholder={`Search by ${SEARCH_FIELDS.find(f => f.value === searchField)?.label}...`}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   className="box-border block h-12 w-full min-w-0 border border-gray-400 rounded-r-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 text-base bg-white"
                 />
                 {search ? (
-                  <SearchFieldClearButton label="Clear user search" onClear={() => setSearch('')} />
+                  <SearchFieldClearButton
+                    label="Clear user search"
+                    onClear={() => {
+                      setSearch('');
+                      setPage(1);
+                    }}
+                  />
                 ) : null}
               </div>
             </div>
@@ -868,7 +903,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             <select
               id="manage-usage-status"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
               className="box-border block w-full h-12 border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 text-base bg-white"
             >
               <option value="">All Statuses</option>
@@ -890,7 +928,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             <select
               id="manage-usage-role"
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => {
+                setRole(e.target.value);
+                setPage(1);
+              }}
               className="box-border block w-full h-12 border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 text-base bg-white"
             >
               <option value="">All Roles</option>
@@ -1013,6 +1054,9 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                 <tr>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Name</th>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Contact</th>
+                  {listingAllTenants && (
+                    <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Tenant ID</th>
+                  )}
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Role</th>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Status</th>
                   <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Joined</th>
@@ -1024,6 +1068,9 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                 <tr key={`skel-${i}`} className={`${i % 2 === 0 ? 'bg-white' : 'bg-blue-50'} border-b border-gray-300`}>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div></td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-full animate-pulse"></div></td>
+                  {listingAllTenants && (
+                    <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
+                  )}
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
@@ -1052,6 +1099,9 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                     <div className="text-xs text-gray-900">{user.phone}</div>
                     <div className="text-xs text-gray-500">{user.city}, {user.state}</div>
                   </td>
+                  {listingAllTenants && (
+                    <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-700 border-r border-gray-200">{user.tenantId || 'N/A'}</td>
+                  )}
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderRoleBadge(user.userRole)}</td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderStatusBadge(user.userStatus)}</td>
                   <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-500 border-r border-gray-200">

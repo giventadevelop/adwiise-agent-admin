@@ -1,6 +1,7 @@
 "use server";
 import { getApiBaseUrl } from '@/lib/env';
 
+import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import type { EventTicketTransactionDTO } from '@/types';
 
@@ -59,6 +60,8 @@ export async function fetchCheckInHistoryServer(
     params.append('sort', 'checkInTime,desc');
   }
 
+  await appendAdminTenantFilter(params);
+
   const url = `${requireApiBaseUrl()}/api/event-ticket-transactions?${params.toString()}`;
   const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
 
@@ -97,6 +100,8 @@ export async function fetchCheckInAnalyticsServer(
     'size': '1000', // Get all for analytics
   });
 
+  await appendAdminTenantFilter(allParams);
+
   const allUrl = `${requireApiBaseUrl()}/api/event-ticket-transactions?${allParams.toString()}`;
   const allResponse = await fetchWithJwtRetry(allUrl, { cache: 'no-store' });
 
@@ -113,6 +118,8 @@ export async function fetchCheckInAnalyticsServer(
     'checkInStatus.equals': 'CHECKED_IN',
     'size': '1000',
   });
+
+  await appendAdminTenantFilter(checkedInParams);
 
   const checkedInUrl = `${requireApiBaseUrl()}/api/event-ticket-transactions?${checkedInParams.toString()}`;
   const checkedInResponse = await fetchWithJwtRetry(checkedInUrl, { cache: 'no-store' });

@@ -1,5 +1,6 @@
 import { getAppUrl } from '@/lib/env';
 import AdminNavigation from '@/components/AdminNavigation';
+import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 
 async function fetchGroup(baseUrl: string, id: string) {
   try {
@@ -19,7 +20,9 @@ async function fetchLinkedEvents(baseUrl: string, id: string) {
 
 async function fetchAllEvents(baseUrl: string) {
   try {
-    const res = await fetch(`${baseUrl}/api/proxy/event-details?sort=startDate,desc&page=0&size=100`, { cache: 'no-store' });
+    const params = new URLSearchParams({ sort: 'startDate,desc', page: '0', size: '100' });
+    await appendAdminTenantFilter(params);
+    const res = await fetch(`${baseUrl}/api/proxy/event-details?${params.toString()}`, { cache: 'no-store' });
     if (!res.ok) return [];
     return Array.isArray(await res.json()) ? await res.json() : [];
   } catch { return []; }

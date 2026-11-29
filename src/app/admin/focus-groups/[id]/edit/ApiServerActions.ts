@@ -1,4 +1,5 @@
 "use server";
+import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getAppUrl, getApiBaseUrl } from '@/lib/env';
 import type { EventDetailsDTO, EventFocusGroupDTO } from '@/types';
@@ -225,6 +226,7 @@ export async function searchEvents(
   } else {
     params.append('title.contains', searchTerm);
   }
+  await appendAdminTenantFilter(params);
 
   const url = `${baseUrl}/api/proxy/event-details?${params.toString()}`;
   const res = await fetchWithJwtRetry(url, { cache: 'no-store' });
