@@ -1102,7 +1102,6 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   </td>
                   <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200" onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>
                     <div className="text-xs text-gray-900">{user.phone}</div>
-                    <div className="text-xs text-gray-500">{user.city}, {user.state}</div>
                   </td>
                   {listingAllTenants && (
                     <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-700 border-r border-gray-200">{user.tenantId || 'N/A'}</td>
