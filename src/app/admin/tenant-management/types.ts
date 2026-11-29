@@ -177,21 +177,16 @@ export interface TenantSettingsDTO {
   retailAiEngineApiKeyRef?: string;
   retailAiEngineWebhookToken?: string;
   retailDailyBriefHourLocal?: number;
-  // Contact and operational fields (email, phone remain on settings)
+  // Contact fields for this tenant ID (website): email, phone and postal address
   /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   description?: string | null;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
+  /** Postal address for this tenant ID. The organization address lives on tenant_organization. */
   addressLine1?: string;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   addressLine2?: string;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   city?: string | null;
   phoneNumber?: string;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   zipCode?: string;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   country?: string;
-  /** @deprecated v2.0 — canonical source is tenant_organization; read fallback only */
   stateProvince?: string;
   email?: string;
   /** Public name for this tenant ID. */

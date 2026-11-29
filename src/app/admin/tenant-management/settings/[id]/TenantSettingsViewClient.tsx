@@ -10,6 +10,7 @@ import TenantDefaultHeroView from '@/app/admin/tenant-management/components/Tena
 import TenantSubscriptionPanel from '@/app/admin/tenant-management/components/TenantSubscriptionPanel';
 import { tenantSettingsTabQuery, type TenantSettingsTab } from '@/lib/tenantSettingsTabs';
 import { SocialUrlList } from '@/app/admin/tenant-management/components/SocialUrlFields';
+import { formatOrganizationAddress } from '@/lib/formatOrganizationAddress';
 
 const REGISTRAR_NOTES_PROMPT =
   'Paste the registrar name, the domain, the name servers, and any URL-forwarding notes. You can update this later on the request.';
@@ -286,7 +287,7 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
               <div className="sm:col-span-2">
                 <dt className="text-sm font-medium text-gray-500">Organization identity</dt>
                 <dd className="mt-1 text-sm text-gray-600">
-                  Description, address, and website are on the{' '}
+                  Description and website are on the{' '}
                   <Link
                     href={`/admin/tenant-management/organizations/${organization.id}`}
                     className="text-blue-600 hover:text-blue-800 font-medium"
@@ -307,6 +308,14 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
               <div>
                 <dt className="text-sm font-medium text-gray-500">Phone Number</dt>
                 <dd className="mt-1 text-sm text-gray-900">{settings.phoneNumber}</dd>
+              </div>
+            )}
+            {settings && formatOrganizationAddress(settings) && (
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Address</dt>
+                <dd className="mt-1 whitespace-pre-line text-sm text-gray-900">
+                  {formatOrganizationAddress(settings)}
+                </dd>
               </div>
             )}
             <SocialUrlList

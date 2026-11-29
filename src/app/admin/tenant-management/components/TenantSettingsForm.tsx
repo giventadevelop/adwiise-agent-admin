@@ -215,6 +215,12 @@ export default function TenantSettingsForm({
       displayEventHeroImages: initialData?.displayEventHeroImages ?? true,
       phoneNumber: initialData?.phoneNumber || '',
       email: initialData?.email || '',
+      addressLine1: initialData?.addressLine1 || '',
+      addressLine2: initialData?.addressLine2 || '',
+      city: initialData?.city || '',
+      stateProvince: initialData?.stateProvince || '',
+      zipCode: initialData?.zipCode || '',
+      country: initialData?.country || '',
       tenantName: initialData?.tenantName || '',
       whatsappUrl: initialData?.whatsappUrl || '',
       facebookUrl: initialData?.facebookUrl || '',
@@ -885,7 +891,7 @@ export default function TenantSettingsForm({
             )}
 
             <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-              Organization description, address, and website URL are managed under{' '}
+              Organization description, organization address, and website URL are managed under{' '}
               <Link
                 href="/admin/tenant-management/organizations"
                 className="font-semibold text-blue-700 underline hover:text-blue-900"
@@ -1053,6 +1059,137 @@ export default function TenantSettingsForm({
                 {errors.phoneNumber && (
                   <p className="mt-1 text-sm text-red-600">{errors.phoneNumber.message}</p>
                 )}
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h5 className="text-sm font-semibold text-gray-800">Address</h5>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Postal address for this tenant ID. The organization&apos;s own address is edited on the organization.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="addressLine1">
+                    Address line 1
+                  </label>
+                  <input
+                    id="addressLine1"
+                    type="text"
+                    {...register('addressLine1', {
+                      maxLength: {
+                        value: 255,
+                        message: 'Address line 1 must be 255 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="123 Main Street"
+                  />
+                  {errors.addressLine1 && (
+                    <p className="mt-1 text-sm text-red-600">{errors.addressLine1.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="addressLine2">
+                    Address line 2
+                  </label>
+                  <input
+                    id="addressLine2"
+                    type="text"
+                    {...register('addressLine2', {
+                      maxLength: {
+                        value: 255,
+                        message: 'Address line 2 must be 255 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="Suite, unit, building (optional)"
+                  />
+                  {errors.addressLine2 && (
+                    <p className="mt-1 text-sm text-red-600">{errors.addressLine2.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="city">
+                    City
+                  </label>
+                  <input
+                    id="city"
+                    type="text"
+                    {...register('city', {
+                      maxLength: {
+                        value: 255,
+                        message: 'City must be 255 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="City"
+                  />
+                  {errors.city && (
+                    <p className="mt-1 text-sm text-red-600">{errors.city.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="stateProvince">
+                    State / province
+                  </label>
+                  <input
+                    id="stateProvince"
+                    type="text"
+                    {...register('stateProvince', {
+                      maxLength: {
+                        value: 255,
+                        message: 'State / province must be 255 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="State, province, or region"
+                  />
+                  {errors.stateProvince && (
+                    <p className="mt-1 text-sm text-red-600">{errors.stateProvince.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="zipCode">
+                    ZIP / postal code
+                  </label>
+                  <input
+                    id="zipCode"
+                    type="text"
+                    {...register('zipCode', {
+                      maxLength: {
+                        value: 20,
+                        message: 'ZIP / postal code must be 20 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="ZIP or postal code"
+                  />
+                  {errors.zipCode && (
+                    <p className="mt-1 text-sm text-red-600">{errors.zipCode.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="country">
+                    Country
+                  </label>
+                  <input
+                    id="country"
+                    type="text"
+                    {...register('country', {
+                      maxLength: {
+                        value: 100,
+                        message: 'Country must be 100 characters or less'
+                      }
+                    })}
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                    placeholder="Country"
+                  />
+                  {errors.country && (
+                    <p className="mt-1 text-sm text-red-600">{errors.country.message}</p>
+                  )}
+                </div>
+                </div>
               </div>
 
               <div>
