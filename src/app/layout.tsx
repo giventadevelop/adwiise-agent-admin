@@ -21,7 +21,7 @@ import { fetchFooterContactPropsServer } from "@/app/ApiServerActions";
 import { profileHasAdminRole } from "@/lib/utils";
 import { fetchAccessRoles } from "@/app/admin/access-catalogs/ApiServerActions";
 import { pickAllUserProfiles, pickFirstUserProfile } from "@/lib/pickFirstUserProfile";
-import { buildClerkProfileInsert, decideClerkProfileIdentity } from "@/lib/clerkProfileIdentity";
+import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from "@/lib/clerkProfileIdentity";
 import { fetchAdminAccessForClerkUser } from "@/app/admin/adminAccessServer";
 import { BRAND_NAME, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
 import type { Metadata } from "next";
@@ -278,6 +278,8 @@ export default async function RootLayout({
                     const errorText = await updateRes.text();
                     console.error('[Layout] Failed to update userId:', updateRes.status, errorText);
                   }
+                } else if (!shouldCreateProfileOnSignIn()) {
+                  console.log('[Layout] All-tenants admin hub: not creating a profile in its own tenant for', userId);
                 } else {
                   console.log('[Layout] Inserting profile for Clerk user', userId);
                   const payload = buildClerkProfileInsert({
