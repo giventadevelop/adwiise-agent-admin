@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Facebook, Twitter, Linkedin, Youtube, ArrowUp, Mail, Phone, MapPin, Globe } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type { FooterContactProps } from "@/lib/footerContactTypes";
+import { BRAND_LOGO_TAGLINE_ON_DARK_PATH } from "@/lib/brand";
 
 const DEFAULT_CONTACT: FooterContactProps = {
   formattedAddress: "123 Charity Lane\nHope City, HC 12345\nUnited States",
@@ -155,15 +156,13 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
             {/* Column 1: Logos and Social Media */}
             <div className="lg:col-span-1">
               <div className="flex flex-col items-start gap-3 mb-6">
-                <Link href="/" className="inline-flex items-center bg-white rounded-lg px-3 py-2">
+                <Link href="/" className="inline-flex items-center">
                   <Image
-                    src="/images/adwiise-agent/adwiise-agent-logo.svg"
-                    alt="Adwiise Agent"
-                    width={220}
-                    height={40}
-                    priority
-                    unoptimized
-                    className="h-9 w-auto"
+                    src={BRAND_LOGO_TAGLINE_ON_DARK_PATH}
+                    alt="Adwiise Agent. Apps and websites by AI agents."
+                    width={480}
+                    height={144}
+                    className="h-auto w-full max-w-[480px]"
                   />
                 </Link>
                 <a

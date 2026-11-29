@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="712" height="200" viewBox="0 0 712 200" role="img" aria-label="Adwiise Agent. Apps and websites by AI agents.">
+  <style>@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&amp;family=Sora:wght@700&amp;display=swap");</style>
+  <g transform="scale(2.1739)">
+<rect x="3" y="3" width="86" height="86" rx="20" fill="#A3124F" stroke="#FFFFFF" stroke-width="3"/>
+<circle cx="46" cy="46" r="32" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+<circle cx="46" cy="78" r="7" fill="#FFFFFF" stroke="#A3124F" stroke-width="3"/>
+<circle cx="18.3" cy="30" r="7" fill="#FFFFFF" stroke="#A3124F" stroke-width="3"/>
+<circle cx="73.7" cy="30" r="7" fill="#FF8AD0" stroke="#A3124F" stroke-width="3"/>
+<path d="M46 24L51.2 40.8L68 46L51.2 51.2L46 68L40.8 51.2L24 46L40.8 40.8Z" fill="#FFE98A"/>
+<path d="M60 53.5L61.8 58.2L66.5 60L61.8 61.8L60 66.5L58.2 61.8L53.5 60L58.2 58.2Z" fill="#FFE98A"/>
+<path d="M33.5 28.5L34.9 32.1L38.5 33.5L34.9 34.9L33.5 38.5L32.1 34.9L28.5 33.5L32.1 32.1Z" fill="#FFFFFF"/>
+  </g>
+  <g font-family="Sora, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="68">
+    <text x="228.0" y="105.6" fill="#7A0C3A" textLength="274.5" lengthAdjust="spacingAndGlyphs">Adwiise</text>
+    <text x="502.5" y="105.6" fill="#E0218A" textLength="205.3" lengthAdjust="spacingAndGlyphs">Agent</text>
+  </g>
+  <g font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="19">
+    <text x="231.0" y="147.6" fill="#7A0C3A" textLength="269.4" lengthAdjust="spacing">APPS AND WEBSITES BY</text>
+    <text x="508.7" y="147.6" fill="#D6187F" textLength="118.3" lengthAdjust="spacing">AI AGENTS</text>
+  </g>
+</svg>

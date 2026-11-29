@@ -9,7 +9,7 @@ import { useTenantSettings } from '@/components/TenantSettingsProvider';
 import Image from 'next/image';
 import { isAdminRole } from '@/lib/utils';
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
-import { BRAND_LOGO_PATH, BRAND_NAME, BRAND_PRIMARY_HOST } from '@/lib/brand';
+import { BRAND_LOGO_PATH, BRAND_MARK_PATH, BRAND_NAME, BRAND_PRIMARY_HOST } from '@/lib/brand';
 
 const navItemCatalog = [
   {
@@ -866,23 +866,30 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
           <div className="flex flex-nowrap items-center justify-between h-[4.5rem]">
             {/* Left side - Unite India Text Logo with Editorial Typography */}
             <div className="flex items-center h-full">
-              <Link href="/home" className="group flex items-center gap-3 h-full">
-                {/* Unite India logo icon - full header height, 102px wide */}
-                <div className={`flex items-center justify-center h-full w-[102px] min-w-[102px] rounded-xl flex-shrink-0 overflow-hidden transition-all duration-300 group-hover:scale-105${hubLanding ? ' bg-white px-1' : ''}`}>
-                  <Image
-                    src={headerLogoSrc}
-                    alt={`${BRAND_NAME} logo`}
-                    width={102}
-                    height={72}
-                    className="w-full h-full object-contain"
-                    unoptimized={headerLogoSrc.endsWith('.svg')}
-                    onError={() => {
-                      setHeaderLogoSrc((prev) =>
-                        prev === HEADER_LOGO_FALLBACK ? prev : HEADER_LOGO_FALLBACK
-                      );
-                    }}
-                  />
-                </div>
+              <Link href="/home" aria-label={`${BRAND_NAME} home`} className="group flex items-center gap-3 h-full">
+                {/* Brand logo: the mark as an image, the name and slogan as live text so the slogan stays readable */}
+                <Image
+                  src={BRAND_MARK_PATH}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="h-12 w-12 sm:h-16 sm:w-16 flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
+                  unoptimized
+                />
+                <span className="flex flex-col justify-center gap-[5px] sm:gap-[6px] whitespace-nowrap">
+                  <span
+                    className={`text-[22px] sm:text-[31px] ${hubLanding ? 'text-white' : 'text-[#7A0C3A]'}`}
+                    style={{ fontFamily: "'Sora', sans-serif", fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em' }}
+                  >
+                    Adwiise<span className={hubLanding ? 'text-[#FFE98A]' : 'text-[#D6187F]'}>Agent</span>
+                  </span>
+                  <span
+                    className={`${hubLanding ? 'block text-white' : 'hidden xl:block text-[#7A0C3A]'} uppercase text-[8px] sm:text-[12.5px]`}
+                    style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontWeight: 700, lineHeight: 1, letterSpacing: '0.09em' }}
+                  >
+                    Apps and websites by <span className={hubLanding ? 'text-[#FFE98A]' : 'text-[#C2136F]'}>AI agents</span>
+                  </span>
+                </span>
               </Link>
             </div>
 
@@ -1147,12 +1154,12 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
           {/* Mobile Menu Header */}
           <div className="flex items-center justify-between p-5 border-b border-[var(--header-border)]">
             <Link href="/home" className="flex items-center gap-2.5" onClick={closeMobileMenu}>
-              <div className="flex items-center justify-center w-[86px] min-w-[86px] h-14 rounded-lg flex-shrink-0 overflow-hidden">
+              <div className="flex items-center justify-center w-[150px] min-w-[150px] h-14 flex-shrink-0 overflow-hidden">
                 <Image
                   src={headerLogoSrc}
                   alt={`${BRAND_NAME} logo`}
-                  width={86}
-                  height={56}
+                  width={150}
+                  height={43}
                   className="w-full h-full object-contain"
                   unoptimized={headerLogoSrc.endsWith('.svg')}
                   onError={() => {
