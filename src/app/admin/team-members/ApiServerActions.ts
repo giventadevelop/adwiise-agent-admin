@@ -255,8 +255,6 @@ export async function updateTeamMemberAchievement(
   return await response.json();
 }
 
-const publicOriginCache = new Map<string, string | null>();
-
 function originFromOrganization(row: Record<string, unknown> | null): string | null {
   const website = typeof row?.websiteUrl === 'string' ? row.websiteUrl.trim() : '';
   const domain = typeof row?.domain === 'string' ? row.domain.trim() : '';
@@ -269,11 +267,10 @@ function originFromOrganization(row: Record<string, unknown> | null): string | n
 async function fetchTenantPublicOrigin(tenantId?: string | null): Promise<string | null> {
   const key = tenantId?.trim() || '';
   if (!key) return null;
-  if (publicOriginCache.has(key)) return publicOriginCache.get(key) ?? null;
+  // Not cached: tenant -> organization -> domain must reflect the database right now.
   try {
     await headersForAdminTenantScope(key);
     const origin = originFromOrganization(((await loadOrganizationForTenantId(key)) as Record<string, unknown> | null) ?? null);
-    publicOriginCache.set(key, origin);
     return origin;
   } catch (error) {
     console.error('[fetchTenantPublicOrigin]', error);
