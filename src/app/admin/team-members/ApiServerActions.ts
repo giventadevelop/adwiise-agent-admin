@@ -10,6 +10,8 @@ import type { TeamMemberAchievementDTO } from '@/types/teamMemberAchievement';
 
 /** Optional filters for admin list; tenant only when `?tenant=` is passed (see effectiveTenantId). */
 export interface TeamMemberListFilters {
+  /** Matches several text fields at once. */
+  search?: string;
   tenantId?: string;
   teamGroupId?: number;
   firstName?: string;
@@ -61,6 +63,7 @@ export async function fetchTeamMembersPage(
       params.append('id.equals', idTrim);
     }
 
+    appendContainsIfTrimmed(params, 'search', filters?.search);
     appendContainsIfTrimmed(params, 'firstName', filters?.firstName);
     appendContainsIfTrimmed(params, 'lastName', filters?.lastName);
     appendContainsIfTrimmed(params, 'email', filters?.email);

@@ -245,6 +245,8 @@ export interface TenantSettingsFilters {
   search?: string;
   tenantId?: string;
   tenantIdContains?: string;
+  /** Matches tenant ID, organization name, email, phone and address fields at once. */
+  searchContains?: string;
   idEquals?: number;
   emailContains?: string;
   phoneNumberContains?: string;

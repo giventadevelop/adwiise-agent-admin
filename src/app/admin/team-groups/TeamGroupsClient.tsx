@@ -13,7 +13,7 @@ import {
   type TeamGroupListFilters,
 } from './ApiServerActions';
 
-type SearchField = 'name' | 'slug' | 'teamType' | 'id';
+type SearchField = 'all' | 'name' | 'slug' | 'teamType' | 'id';
 
 interface TeamGroupsClientProps {
   initialGroups: TeamGroupDTO[];
@@ -42,7 +42,8 @@ function buildListFilters(
     filters.id = q;
     return filters;
   }
-  if (searchField === 'name') filters.name = q;
+  if (searchField === 'all') filters.search = q;
+  else if (searchField === 'name') filters.name = q;
   else if (searchField === 'slug') filters.slug = q;
   else if (searchField === 'teamType') filters.teamType = q.toUpperCase();
 
@@ -61,7 +62,7 @@ export default function TeamGroupsClient({
   const [page, setPage] = useState(0);
   const [listLoading, setListLoading] = useState(false);
 
-  const [searchField, setSearchField] = useState<SearchField>('name');
+  const [searchField, setSearchField] = useState<SearchField>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState('displayOrder,asc');
   const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all');
@@ -122,6 +123,7 @@ export default function TeamGroupsClient({
                 value={searchField}
                 onChange={(e) => setSearchField(e.target.value as SearchField)}
               >
+                <option value="all">All fields</option>
                 <option value="name">Name</option>
                 <option value="slug">Slug</option>
                 <option value="teamType">Team type</option>

@@ -47,6 +47,7 @@ function withCurrentRole(options: { code: string; label: string }[], current?: s
 }
 
 const SEARCH_FIELDS = [
+  { label: 'All fields', value: 'all' },
   { label: 'First Name', value: 'firstName' },
   { label: 'Last Name', value: 'lastName' },
   { label: 'Email', value: 'email' },
@@ -500,7 +501,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const [users, setUsers] = useState<UserProfileDTO[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [search, setSearch] = useState('');
-  const [searchField, setSearchField] = useState('firstName');
+  const [searchField, setSearchField] = useState('all');
   const [status, setStatus] = useState('');
   const [role, setRole] = useState('');
   const [loading, setLoading] = useState(false);
@@ -874,7 +875,11 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
               <div className="relative min-w-0 flex-1">
                 <input
                   type="text"
-                  placeholder={`Search by ${SEARCH_FIELDS.find(f => f.value === searchField)?.label}...`}
+                  placeholder={
+                    searchField === 'all'
+                      ? 'Name, email, phone or user ID...'
+                      : `Search by ${SEARCH_FIELDS.find(f => f.value === searchField)?.label}...`
+                  }
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);

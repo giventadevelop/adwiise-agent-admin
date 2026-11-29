@@ -7,6 +7,8 @@ import type { ExecutiveCommitteeTeamMemberDTO } from '@/types/executiveCommittee
 
 /** Optional filters for admin list; tenant only when `?tenant=` is passed (see effectiveTenantId). */
 export interface ExecutiveCommitteeListFilters {
+  /** Matches several text fields at once. */
+  search?: string;
   tenantId?: string;
   firstName?: string;
   lastName?: string;
@@ -54,6 +56,7 @@ export async function fetchExecutiveCommitteeMembersPage(
       params.append('id.equals', idTrim);
     }
 
+    appendContainsIfTrimmed(params, 'search', filters?.search);
     appendContainsIfTrimmed(params, 'firstName', filters?.firstName);
     appendContainsIfTrimmed(params, 'lastName', filters?.lastName);
     appendContainsIfTrimmed(params, 'title', filters?.title);

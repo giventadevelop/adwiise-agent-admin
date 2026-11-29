@@ -16,7 +16,7 @@ import {
 } from './ApiServerActions';
 import { sportLabelsForMember } from '@/lib/sportsCategories';
 
-type SearchField = 'firstName' | 'lastName' | 'email' | 'position' | 'instrument' | 'id';
+type SearchField = 'all' | 'firstName' | 'lastName' | 'email' | 'position' | 'instrument' | 'id';
 
 interface TeamMembersClientProps {
   initialMembers: TeamMemberDTO[];
@@ -49,7 +49,8 @@ function buildListFilters(
     filters.id = q;
     return filters;
   }
-  if (searchField === 'firstName') filters.firstName = q;
+  if (searchField === 'all') filters.search = q;
+  else if (searchField === 'firstName') filters.firstName = q;
   else if (searchField === 'lastName') filters.lastName = q;
   else if (searchField === 'email') filters.email = q;
   else if (searchField === 'position') filters.position = q;
@@ -74,7 +75,7 @@ export default function TeamMembersClient({
   const [listLoading, setListLoading] = useState(false);
 
   const [groupFilter, setGroupFilter] = useState<number | ''>(filterGroupId ?? '');
-  const [searchField, setSearchField] = useState<SearchField>('firstName');
+  const [searchField, setSearchField] = useState<SearchField>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState('priorityOrder,asc');
   const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all');
@@ -159,6 +160,7 @@ export default function TeamMembersClient({
                 value={searchField}
                 onChange={(e) => setSearchField(e.target.value as SearchField)}
               >
+                <option value="all">All fields</option>
                 <option value="firstName">First name</option>
                 <option value="lastName">Last name</option>
                 <option value="email">Email</option>
@@ -179,7 +181,7 @@ export default function TeamMembersClient({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleApplySearch();
                 }}
-                placeholder={searchField === 'id' ? 'Numeric id' : `Search ${searchField}`}
+                placeholder={searchField === 'id' ? 'Numeric id' : searchField === 'all' ? 'Name, email, position...' : `Search ${searchField}`}
               />
             </div>
             <div>

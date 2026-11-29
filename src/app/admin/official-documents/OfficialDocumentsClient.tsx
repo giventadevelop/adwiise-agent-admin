@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 const DOCUMENT_SEARCH_FIELDS: { label: string; value: OfficialDocumentSearchField }[] = [
+  { label: 'All fields', value: 'all' },
   { label: 'Title', value: 'title' },
   { label: 'Description', value: 'description' },
   { label: 'Media ID', value: 'id' },
@@ -193,7 +194,7 @@ export default function OfficialDocumentsClient({
 
   const [filterYear, setFilterYear] = useState<number | ''>('');
   const [filterCategoryId, setFilterCategoryId] = useState<number | ''>('');
-  const [searchField, setSearchField] = useState<OfficialDocumentSearchField>('title');
+  const [searchField, setSearchField] = useState<OfficialDocumentSearchField>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterIsPublic, setFilterIsPublic] = useState<'' | 'true' | 'false'>('');
   const [bundleError, setBundleError] = useState<string | null>(null);

@@ -10,6 +10,7 @@ import { useAdminHoverTooltip } from '@/lib/admin/useAdminHoverTooltip';
 import TenantSettingsDetailsTooltip from './TenantSettingsDetailsTooltip';
 
 type SearchField =
+  | 'all'
   | 'tenantId'
   | 'id'
   | 'organization'
@@ -47,7 +48,9 @@ function buildTenantSettingsListFilters(
 
   const q = searchQuery.trim();
   if (q) {
-    if (searchField === 'tenantId') {
+    if (searchField === 'all') {
+      out.searchContains = q;
+    } else if (searchField === 'tenantId') {
       out.tenantIdContains = q;
     } else if (searchField === 'id') {
       const n = parseInt(q, 10);
@@ -106,7 +109,7 @@ export default function TenantSettingsList({
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(10);
 
-  const [searchField, setSearchField] = useState<SearchField>('tenantId');
+  const [searchField, setSearchField] = useState<SearchField>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [allowUserRegistration, setAllowUserRegistration] = useState<Tri>('all');
   const [requireAdminApproval, setRequireAdminApproval] = useState<Tri>('all');
@@ -310,6 +313,7 @@ export default function TenantSettingsList({
                 value={searchField}
                 onChange={(e) => setSearchField(e.target.value as SearchField)}
               >
+                <option value="all">All fields</option>
                 <option value="tenantId">Tenant ID (contains)</option>
                 <option value="id">Settings ID</option>
                 <option value="organization">Organization name</option>

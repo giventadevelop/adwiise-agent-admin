@@ -234,7 +234,7 @@ export type OfficialDocumentsPageResult = {
 };
 
 /** Criteria fields supported for admin document search (Spring Data REST). */
-export type OfficialDocumentSearchField = 'title' | 'description' | 'id' | 'eventMediaType';
+export type OfficialDocumentSearchField = 'all' | 'title' | 'description' | 'id' | 'eventMediaType';
 
 function appendOfficialDocumentSearchCriteria(
   params: URLSearchParams,
@@ -246,6 +246,9 @@ function appendOfficialDocumentSearchCriteria(
 
   const field = searchField ?? 'title';
   switch (field) {
+    case 'all':
+      params.append('search.contains', term);
+      break;
     case 'title':
       params.append('title.contains', term);
       break;

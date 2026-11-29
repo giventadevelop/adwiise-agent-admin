@@ -153,6 +153,11 @@ export default function AdminTenantFilterField({
 
   cachedOrgsRef.current = cachedOrgs;
 
+  /** Set below; lets the debounced search and blur handler apply an exactly typed tenant ID. */
+  const applyExactMatchRef = useRef<(typed: string, orgs: TenantOrganizationDTO[], onlyIfUnambiguous: boolean) => boolean>(
+    () => false,
+  );
+
   const selectedOrg = useMemo(
     () =>
       cachedOrgs.find((org) => websiteTenantIdsOf(org).includes(selectedTenantId.trim())) ?? null,
@@ -289,6 +294,7 @@ export default function AdminTenantFilterField({
         // Prefer server hits; keep local matches so a slow/empty name-only API never blanks ID matches
         const merged = mergeOrgs(results, filter(localMatches)).slice(0, MAX_SUGGESTIONS);
         setDisplayOrgs(merged);
+        if (isTypingRef.current) applyExactMatchRef.current(trimmed, merged, true);
         if (results.length > 0) {
           setCachedOrgs((prev) => mergeOrgs(prev, results));
         }
@@ -347,6 +353,17 @@ export default function AdminTenantFilterField({
     commitToUrl(next);
   };
 
+  applyExactMatchRef.current = (typed, orgs, onlyIfUnambiguous) => {
+    const id = typed.trim();
+    if (!id || id === selectedTenantId.trim()) return false;
+    const exact = orgs.find((org) => org.tenantId?.trim() === id);
+    if (!exact) return false;
+    // "..._1" may be the start of "..._10": while still typing, wait until no longer ID matches.
+    if (onlyIfUnambiguous && orgs.some((org) => org !== exact && org.tenantId?.startsWith(id))) return false;
+    applyTenant(id, exact);
+    return true;
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
     isTypingRef.current = true;
@@ -359,6 +376,7 @@ export default function AdminTenantFilterField({
   const handleBlur = () => {
     window.setTimeout(() => {
       if (!containerRef.current?.contains(document.activeElement)) {
+        if (isTypingRef.current && applyExactMatchRef.current(inputValue, cachedOrgsRef.current, false)) return;
         setOpen(false);
         isTypingRef.current = false;
         if (selectedOrg) {

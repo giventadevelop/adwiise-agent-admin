@@ -212,6 +212,8 @@ export async function deleteCalendarEventForEventServer(event: EventDetailsDTO, 
 }
 
 export async function fetchEventsFilteredServer(params: {
+  /** Matches title or caption. */
+  search?: string,
   title?: string,
   id?: string,
   caption?: string,
@@ -230,6 +232,7 @@ export async function fetchEventsFilteredServer(params: {
   });
   await appendAdminTenantFilter(queryParams, params.tenantId);
 
+  if (params.search) queryParams.append('search.contains', params.search);
   if (params.title) queryParams.append('title.contains', params.title);
   if (params.id) queryParams.append('id.equals', params.id);
   if (params.caption) queryParams.append('caption.contains', params.caption);

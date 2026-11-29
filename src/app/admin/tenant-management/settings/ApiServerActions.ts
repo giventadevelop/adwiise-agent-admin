@@ -118,6 +118,9 @@ export async function fetchTenantSettings(
         params.append('tenantId.contains', tenantIdContains);
       }
     }
+    if (filters.searchContains?.trim()) {
+      params.append('search.contains', filters.searchContains.trim());
+    }
     if (filters.idEquals != null && !Number.isNaN(filters.idEquals)) {
       params.append('id.equals', String(filters.idEquals));
     }

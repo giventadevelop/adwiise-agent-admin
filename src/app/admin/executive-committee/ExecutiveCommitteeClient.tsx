@@ -16,7 +16,7 @@ import {
   type ExecutiveCommitteeListFilters,
 } from './ApiServerActions';
 
-type SearchField = 'firstName' | 'lastName' | 'title' | 'email' | 'department' | 'designation' | 'id';
+type SearchField = 'all' | 'firstName' | 'lastName' | 'title' | 'email' | 'department' | 'designation' | 'id';
 
 interface ExecutiveCommitteeClientProps {
   initialMembers: ExecutiveCommitteeTeamMemberDTO[];
@@ -45,7 +45,8 @@ function buildListFilters(
     filters.id = q;
     return filters;
   }
-  if (searchField === 'firstName') filters.firstName = q;
+  if (searchField === 'all') filters.search = q;
+  else if (searchField === 'firstName') filters.firstName = q;
   else if (searchField === 'lastName') filters.lastName = q;
   else if (searchField === 'title') filters.title = q;
   else if (searchField === 'email') filters.email = q;
@@ -67,7 +68,7 @@ export default function ExecutiveCommitteeClient({
   const [page, setPage] = useState(0);
   const [listLoading, setListLoading] = useState(false);
 
-  const [searchField, setSearchField] = useState<SearchField>('firstName');
+  const [searchField, setSearchField] = useState<SearchField>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState('priorityOrder,asc');
   const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all');
@@ -172,6 +173,7 @@ export default function ExecutiveCommitteeClient({
                 value={searchField}
                 onChange={(e) => setSearchField(e.target.value as SearchField)}
               >
+                <option value="all">All fields</option>
                 <option value="firstName">First name</option>
                 <option value="lastName">Last name</option>
                 <option value="title">Title</option>
@@ -192,7 +194,7 @@ export default function ExecutiveCommitteeClient({
                   className="border px-3 py-2 pr-8 rounded w-48 min-w-[12rem]"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={searchField === 'id' ? 'Numeric id' : `Search ${searchField}`}
+                  placeholder={searchField === 'id' ? 'Numeric id' : searchField === 'all' ? 'Name, title, email...' : `Search ${searchField}`}
                   aria-label="Search team members"
                 />
                 {searchQuery ? (

@@ -46,7 +46,7 @@ export default function ManageEventsPage() {
   const [searchEndDate, setSearchEndDate] = useState('');
   const [searchAdmissionType, setSearchAdmissionType] = useState('');
   const [sort, setSort] = useState('startDate,asc');
-  const [searchField, setSearchField] = useState<'title' | 'caption'>('title');
+  const [searchField, setSearchField] = useState<'all' | 'title' | 'caption'>('all');
   const [searchId, setSearchId] = useState('');
   const [showPastEvents, setShowPastEvents] = useState(false);
   // Track event counts for both future and past to determine auto-switch and messages
@@ -139,7 +139,9 @@ export default function ManageEventsPage() {
 
       if (searchStartDate) filterParams.startDate = searchStartDate;
       if (searchEndDate) filterParams.endDate = searchEndDate;
-      if (searchField === 'title' && searchTitle) filterParams.title = searchTitle;
+      // "All fields" and "Title" share one text box.
+      if (searchField === 'all' && searchTitle) filterParams.search = searchTitle;
+      else if (searchField === 'title' && searchTitle) filterParams.title = searchTitle;
       else if (searchField === 'caption' && searchCaption) filterParams.caption = searchCaption;
       if (lookupByEventId) filterParams.id = searchId.trim();
 
@@ -412,7 +414,7 @@ export default function ManageEventsPage() {
     Boolean(searchEndDate) ||
     Boolean(searchAdmissionType) ||
     Boolean(tenantId) ||
-    searchField !== 'title' ||
+    searchField !== 'all' ||
     sort !== 'startDate,asc';
 
   function handleClearSearchForm() {
@@ -422,7 +424,7 @@ export default function ManageEventsPage() {
     setSearchStartDate('');
     setSearchEndDate('');
     setSearchAdmissionType('');
-    setSearchField('title');
+    setSearchField('all');
     setSort('startDate,asc');
     setPage(0);
     lastCountCheckTenantRef.current = null;
@@ -496,30 +498,31 @@ export default function ManageEventsPage() {
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">Search By</label>
-              <select className="border px-3 py-2 rounded w-40" value={searchField} onChange={e => setSearchField(e.target.value as 'title' | 'caption')}>
+              <select className="border px-3 py-2 rounded w-40" value={searchField} onChange={e => setSearchField(e.target.value as 'all' | 'title' | 'caption')}>
+                <option value="all">All fields</option>
                 <option value="title">Title</option>
                 <option value="caption">Caption</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">{searchField.charAt(0).toUpperCase() + searchField.slice(1)}</label>
+              <label className="block text-xs font-semibold mb-1">{searchField === 'all' ? 'Title or caption' : searchField.charAt(0).toUpperCase() + searchField.slice(1)}</label>
               <div className="relative">
                 <input
                   type="text"
                   className="border px-3 py-2 pr-8 rounded w-48"
-                  value={searchField === 'title' ? searchTitle : searchCaption}
+                  value={searchField === 'caption' ? searchCaption : searchTitle}
                   onChange={e => {
-                    if (searchField === 'title') setSearchTitle(e.target.value);
-                    else setSearchCaption(e.target.value);
+                    if (searchField === 'caption') setSearchCaption(e.target.value);
+                    else setSearchTitle(e.target.value);
                   }}
-                  placeholder={`Search by ${searchField}`}
+                  placeholder={searchField === 'all' ? 'Search title or caption' : `Search by ${searchField}`}
                 />
-                {(searchField === 'title' ? searchTitle : searchCaption) ? (
+                {(searchField === 'caption' ? searchCaption : searchTitle) ? (
                   <SearchFieldClearButton
                     label="Clear event search"
                     onClear={() => {
-                      if (searchField === 'title') setSearchTitle('');
-                      else setSearchCaption('');
+                      if (searchField === 'caption') setSearchCaption('');
+                      else setSearchTitle('');
                     }}
                   />
                 ) : null}

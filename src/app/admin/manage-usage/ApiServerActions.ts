@@ -90,7 +90,7 @@ export async function fetchUsersServer({ search, searchField, status, role, page
 }) {
   const params = new URLSearchParams();
   if (search && searchField) {
-    params.append(`${searchField}.contains`, search);
+    params.append(searchField === 'all' ? 'search.contains' : `${searchField}.contains`, search);
   }
   if (status) params.append('userStatus.equals', status);
   if (role) params.append('userRole.equals', role);

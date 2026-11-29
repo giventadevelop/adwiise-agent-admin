@@ -8,6 +8,8 @@ import type { TeamGroupDTO } from '@/types/teamGroup';
 
 /** Optional filters for admin list; tenant only when `?tenant=` is passed (see effectiveTenantId). */
 export interface TeamGroupListFilters {
+  /** Matches several text fields at once. */
+  search?: string;
   tenantId?: string;
   name?: string;
   slug?: string;
@@ -52,6 +54,7 @@ export async function fetchTeamGroupsPage(
       params.append('id.equals', idTrim);
     }
 
+    appendContainsIfTrimmed(params, 'search', filters?.search);
     appendContainsIfTrimmed(params, 'name', filters?.name);
     appendContainsIfTrimmed(params, 'slug', filters?.slug);
 
