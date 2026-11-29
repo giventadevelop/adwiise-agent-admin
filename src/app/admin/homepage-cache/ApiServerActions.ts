@@ -4,6 +4,7 @@ import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
 import { appendTenantIfPresent, effectiveTenantId } from '@/lib/env';
 import type { TenantSettingsDTO } from '@/app/admin/tenant-management/types';
+import { fetchTenantSettingsRowById } from '@/lib/admin/tenantSettingsRowById';
 
 function parseTenantSettingsList(data: unknown): TenantSettingsDTO[] {
   if (data == null) return [];
@@ -90,19 +91,12 @@ export async function fetchHomepageCacheSettingsPage(
 export async function refreshHomepageCacheServer(settingsId: number): Promise<{ version: number }> {
   const baseUrl = await getAdminProxyBaseUrl();
 
-  const getRes = await fetch(`${baseUrl}/api/proxy/tenant-settings/${settingsId}`, {
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!getRes.ok) {
-    if (getRes.status === 404) {
-      throw new Error('Tenant setting not found');
-    }
-    throw new Error(`Failed to load tenant setting: ${getRes.statusText}`);
+  // List query, not GET /{id}: the by-id endpoint is cached on the backend and can
+  // return another tenant's row after ids change in the database.
+  const existing = await fetchTenantSettingsRowById(settingsId);
+  if (!existing) {
+    throw new Error('Tenant setting not found');
   }
-
-  const existing = (await getRes.json()) as TenantSettingsDTO;
   const currentVersion =
     typeof existing.homepageCacheVersion === 'number' ? existing.homepageCacheVersion : 0;
   const newVersion = currentVersion + 1;

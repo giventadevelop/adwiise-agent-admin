@@ -3,6 +3,7 @@ import { appendAdminTenantFilter, getCurrentAdminAccess, resolveAdminMutationTen
 import { isTenantIdAllowed } from '@/lib/adminTenantAccess';
 
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
+import { fetchTenantSettingsRowById } from '@/lib/admin/tenantSettingsRowById';
 import { withTenantId } from '@/lib/withTenantId';
 import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl, getAppUrl } from '@/lib/env';
 import { fetchTenantOrganizationByTenantId, fetchTenantOrganizations } from '@/app/admin/tenant-management/organizations/ApiServerActions';
@@ -262,20 +263,14 @@ export async function fetchTenantSettings(
  */
 export async function fetchTenantSetting(id: number): Promise<TenantSettingsDTO | null> {
   try {
-    const response = await fetchWithJwtRetry(
-      `${API_BASE_URL}/api/tenant-settings/${id}`,
-      { cache: 'no-store' }
-    );
-
-    if (response.status === 404) {
+    // Read through the list query, not GET /{id}: the by-id endpoint is cached on the
+    // backend and can return another tenant's row after ids change in the database.
+    const row = await fetchTenantSettingsRowById(id);
+    if (!row) {
       return null;
     }
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch tenant setting: ${response.statusText}`);
-    }
-
-    const setting = withSocialFields((await response.json()) as TenantSettingsDTO);
+    const setting = withSocialFields(row);
     const access = await getCurrentAdminAccess();
     if (!isTenantIdAllowed(access, setting.tenantId)) {
       return null;
@@ -501,6 +496,7 @@ export async function updateTenantSetting(
     if (!existingSetting) {
       throw new Error('Tenant setting not found');
     }
+    assertSameTenantForSave(id, existingSetting.tenantId, data.tenantId);
 
     // If tenantOrganization is missing or incomplete, try to fetch it by tenantId
     let tenantOrganization = existingSetting.tenantOrganization;
@@ -560,10 +556,28 @@ export async function updateTenantSetting(
     maybeRevalidateSatelliteAuthBranding(data);
     return result;
   } catch (error) {
+    if (error instanceof TenantMismatchError) throw new Error(error.message);
     console.error('Error updating tenant setting:', error);
     throw new Error('Failed to update tenant setting');
   }
 }
+
+/**
+ * Refuse a save whose form tenant differs from the row's stored tenant. A page rendered from
+ * a stale backend cache can hold another tenant's data under this id; saving it would copy
+ * that tenant onto this row.
+ */
+function assertSameTenantForSave(id: number, storedTenantId: string | undefined, formTenantId: unknown) {
+  const stored = storedTenantId?.trim() || '';
+  const incoming = typeof formTenantId === 'string' ? formTenantId.trim() : '';
+  if (stored && incoming && stored !== incoming) {
+    throw new TenantMismatchError(
+      `Settings #${id} belong to tenant ${stored}, but this form was opened for ${incoming}. Reload the page and edit again.`,
+    );
+  }
+}
+
+class TenantMismatchError extends Error {}
 
 /**
  * Partially update an existing tenant setting
@@ -579,6 +593,7 @@ export async function patchTenantSetting(
     if (!existingSetting) {
       throw new Error('Tenant setting not found');
     }
+    assertSameTenantForSave(id, existingSetting.tenantId, data.tenantId);
 
     // If tenantOrganization is missing or incomplete, try to fetch it by tenantId
     let tenantOrganization = existingSetting.tenantOrganization;
@@ -639,6 +654,7 @@ export async function patchTenantSetting(
     maybeRevalidateSatelliteAuthBranding(data);
     return result;
   } catch (error) {
+    if (error instanceof TenantMismatchError) throw new Error(error.message);
     console.error('Error patching tenant setting:', error);
     throw new Error('Failed to update tenant setting');
   }

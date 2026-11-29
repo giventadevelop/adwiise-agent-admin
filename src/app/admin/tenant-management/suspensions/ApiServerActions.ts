@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
 import { getApiBaseUrl, getTenantIdOptional } from '@/lib/env';
+import { fetchTenantSettingsRowById } from '@/lib/admin/tenantSettingsRowById';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { withTenantId } from '@/lib/withTenantId';
 import { clearTenantSuspensionCache } from '@/lib/tenantSuspension/server';
@@ -49,10 +50,11 @@ async function readJson<T>(response: Response, failure: string): Promise<T> {
 }
 
 async function fetchSettingsById(settingsId: number): Promise<TenantSettingsDTO> {
-  const response = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/tenant-settings/${settingsId}`, {
-    cache: 'no-store',
-  });
-  return readJson<TenantSettingsDTO>(response, 'Could not load that tenant ID');
+  // List query, not GET /{id}: the by-id endpoint is cached on the backend and can
+  // return another tenant's row after ids change in the database.
+  const row = await fetchTenantSettingsRowById(settingsId);
+  if (!row) throw new Error('Could not load that tenant ID');
+  return row as unknown as TenantSettingsDTO;
 }
 
 async function fetchSettingsByTenantId(tenantId: string): Promise<TenantSettingsDTO | null> {
