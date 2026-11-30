@@ -21,6 +21,7 @@ const SOURCE_LABELS: Record<ProfileAudienceContactSource, string> = {
   CSV_IMPORT: 'CSV',
   GATED_DOWNLOAD: 'Download',
   ADMIN_MANUAL: 'Manual',
+  BOOKING: 'Booking',
 };
 
 interface Props {

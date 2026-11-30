@@ -162,6 +162,7 @@ export default function TenantSettingsForm({
       showProfileFamilySection: initialData?.showProfileFamilySection ?? false,
       showProfilePortfolioSection: initialData?.showProfilePortfolioSection ?? false,
       showProfileStatsSection: initialData?.showProfileStatsSection ?? false,
+      showProfileBookingSection: initialData?.showProfileBookingSection ?? false,
       // Header menu (null/undefined → form defaults match app null-safe defaults)
       showHeaderHome: initialData?.showHeaderHome ?? true,
       showHeaderAbout: initialData?.showHeaderAbout ?? true,
@@ -178,6 +179,7 @@ export default function TenantSettingsForm({
       showHeaderAffiliations: initialData?.showHeaderAffiliations ?? false,
       showHeaderProjects: initialData?.showHeaderProjects ?? false,
       showHeaderFamily: initialData?.showHeaderFamily ?? false,
+      showHeaderBooking: initialData?.showHeaderBooking ?? false,
       showHeaderTournament: initialData?.showHeaderTournament ?? false,
       showHeaderLeagues: initialData?.showHeaderLeagues ?? false,
       showNewsAdvertisements: initialData?.showNewsAdvertisements !== false,
@@ -1371,6 +1373,7 @@ export default function TenantSettingsForm({
                   ['showHeaderAffiliations', 'Affiliations', 'Show Affiliations (boards, communities, orgs)'],
                   ['showHeaderProjects', 'Projects', 'Show Projects (case studies)'],
                   ['showHeaderFamily', 'Family', 'Show Family (spouse, children, parents, siblings)'],
+                  ['showHeaderBooking', 'Book', 'Show Book an appointment (opens the booking section or booking link)'],
                   ['showHeaderTournament', 'Tournament', 'Show the featured tournament in the header (sports team sites)'],
                   ['showHeaderLeagues', 'Leagues', 'Show Leagues in the header (sports team sites)'],
                   ['showNewsAdvertisements', 'News advertisements', 'Show advertisement slots on the news page. Off hides every ad for this tenant.'],
@@ -1503,6 +1506,16 @@ export default function TenantSettingsForm({
                   description="Display season and career numbers (athletes)"
                   checked={watchedValues.showProfileStatsSection || false}
                   onChange={(checked) => setValue('showProfileStatsSection', checked)}
+                />
+              </div>
+
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <ToggleSwitch
+                  name="showProfileBookingSection"
+                  label="Show Book an Appointment Section"
+                  description="Display the owner's booking page (Calendly etc.) when a booking link is set on the profile"
+                  checked={watchedValues.showProfileBookingSection || false}
+                  onChange={(checked) => setValue('showProfileBookingSection', checked)}
                 />
               </div>
             </div>
