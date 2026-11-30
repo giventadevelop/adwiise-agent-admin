@@ -143,6 +143,8 @@ export interface TenantSettingsDTO {
   showProfileProjectsSection?: boolean;
   showProfileServicesSection?: boolean;
   showProfileFamilySection?: boolean;
+  showProfilePortfolioSection?: boolean;
+  showProfileStatsSection?: boolean;
   // Header menu visibility (null = app default: legacy items ON; news/downloads/links/services/catalogs OFF)
   showHeaderHome?: boolean | null;
   showHeaderAbout?: boolean | null;

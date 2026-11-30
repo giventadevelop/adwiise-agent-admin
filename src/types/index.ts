@@ -340,6 +340,8 @@ export interface GalleryAlbumDTO {
   coverImageUrl?: string;
   /** When true, album is visible on the public gallery. */
   isPublic?: boolean;
+  /** When true, a personal profile site shows this album in its homepage portfolio strip. */
+  isFeatured?: boolean;
   displayOrder?: number;
   createdAt: string;
   updatedAt: string;
@@ -779,6 +781,10 @@ export interface TenantSettingsDTO {
   showProfileProjectsSection?: boolean;
   showProfileServicesSection?: boolean;
   showProfileFamilySection?: boolean;
+  /** Homepage strip of featured gallery albums (photographer pack). */
+  showProfilePortfolioSection?: boolean;
+  /** Homepage season and career stats (athlete pack). */
+  showProfileStatsSection?: boolean;
   // Header menu visibility (null = app default: legacy items ON; news/downloads/links/services/catalogs OFF)
   showHeaderHome?: boolean | null;
   showHeaderAbout?: boolean | null;

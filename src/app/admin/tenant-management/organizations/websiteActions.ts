@@ -148,6 +148,8 @@ export async function createWebsiteForOrganization(organizationId: number, tenan
     showProfileMediaDownloadsSection: false,
     showProfileContactSection: false,
     showProfileFamilySection: false,
+    showProfilePortfolioSection: false,
+    showProfileStatsSection: false,
     showProfileProjectsSection: false,
     showProfileServicesSection: false,
     showLeagueStandingsSectionInHomePage: false,

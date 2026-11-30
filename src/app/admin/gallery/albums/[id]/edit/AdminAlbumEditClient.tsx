@@ -36,6 +36,7 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
     description: initialAlbum.description || '',
     coverImageUrl: initialAlbum.coverImageUrl || '',
     isPublic: initialAlbum.isPublic ?? true,
+    isFeatured: initialAlbum.isFeatured ?? false,
     displayOrder: initialAlbum.displayOrder || 0,
     galleryCategoryId: initialAlbum.galleryCategoryId
       ? String(initialAlbum.galleryCategoryId)
@@ -80,6 +81,7 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
           description: formData.description || undefined,
           coverImageUrl: formData.coverImageUrl || undefined,
           isPublic: formData.isPublic,
+          isFeatured: formData.isFeatured,
           displayOrder: formData.displayOrder,
           galleryCategoryId: formData.galleryCategoryId
             ? Number(formData.galleryCategoryId)
@@ -284,6 +286,21 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
             </select>
             <p className="mt-1 text-xs text-gray-500">
               Uses the album <code className="text-xs">isPublic</code> flag. Private albums stay in admin but are hidden on the public site.
+            </p>
+          </div>
+
+          <div>
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700" htmlFor="isFeatured">
+              <input
+                id="isFeatured"
+                type="checkbox"
+                checked={formData.isFeatured}
+                onChange={(e) => setFormData((prev) => ({ ...prev, isFeatured: e.target.checked }))}
+              />
+              Featured in portfolio
+            </label>
+            <p className="mt-1 text-xs text-gray-500">
+              On a personal profile site, featured albums show in the homepage portfolio strip when the portfolio section is on.
             </p>
           </div>
 

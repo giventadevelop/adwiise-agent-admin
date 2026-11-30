@@ -2,6 +2,12 @@
 
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
+import { getProfilePackPresetSettings } from '@/lib/siteTypePresets';
+import { fetchRosterCatalog } from '@/app/admin/roster-catalogs/ApiServerActions';
+import {
+  fetchTenantSettingsByTenantId,
+  patchTenantSetting,
+} from '@/app/admin/tenant-management/settings/ApiServerActions';
 import type {
   PublicProfileDTO,
   ProfileWritingDTO,
@@ -11,6 +17,7 @@ import type {
   ProfileProjectDTO,
   ProfileAudienceContactDTO,
   ProfileAudienceBulkImportResultDTO,
+  ProfilePackDTO,
 } from '@/types/profileSite';
 
 const API_BASE_URL = getApiBaseUrl();
@@ -21,7 +28,9 @@ export type ProfileCollectionPath =
   | '/api/profile-affiliations'
   | '/api/profile-media-assets'
   | '/api/profile-projects'
-  | '/api/profile-services';
+  | '/api/profile-services'
+  | '/api/profile-family-members'
+  | '/api/profile-stats';
 
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -327,5 +336,70 @@ export async function sendToProfileAudienceServer(
   } catch (error) {
     console.error('[sendToProfileAudienceServer]', error);
     return { success: false, message: String(error) };
+  }
+}
+
+/** Choices for the profile page dropdowns. Catalogs include shared rows plus this tenant's own. */
+export interface ProfileLookupOption {
+  value: string;
+  label: string;
+}
+
+export interface ProfileLookups {
+  packs: ProfileLookupOption[];
+  achievementCategories: ProfileLookupOption[];
+  sportsCategories: ProfileLookupOption[];
+  galleryAlbums: ProfileLookupOption[];
+}
+
+export async function fetchProfileLookupsServer(tenantId: string): Promise<ProfileLookups> {
+  const headers = { 'X-Tenant-ID': tenantId };
+  const packs = fetchWithJwtRetry(`${API_BASE_URL}/api/profile-packs?size=500&sort=sortOrder,asc`, {
+    cache: 'no-store',
+    headers,
+  })
+    .then(async (res) => (res.ok ? normalizeList<ProfilePackDTO>(await res.json()) : []))
+    .catch(() => [] as ProfilePackDTO[]);
+  const albumParams = new URLSearchParams({ 'tenantId.equals': tenantId, size: '500', sort: 'displayOrder,asc' });
+  const albums = fetchWithJwtRetry(`${API_BASE_URL}/api/gallery-albums?${albumParams}`, { cache: 'no-store', headers })
+    .then(async (res) => (res.ok ? normalizeList<{ id: number; title: string }>(await res.json()) : []))
+    .catch(() => [] as { id: number; title: string }[]);
+  const catalog = (resource: 'achievement-categories' | 'sports-categories') =>
+    fetchRosterCatalog(resource, tenantId).catch(() => []);
+  const [packRows, albumRows, achievementRows, sportRows] = await Promise.all([
+    packs,
+    albums,
+    catalog('achievement-categories'),
+    catalog('sports-categories'),
+  ]);
+  const byId = (rows: { id?: number | null; label: string; isActive?: boolean | null }[]) =>
+    rows
+      .filter((row) => row.id != null && row.isActive !== false)
+      .map((row) => ({ value: String(row.id), label: row.label }));
+  return {
+    packs: packRows
+      .filter((row) => row.isActive !== false)
+      .map((row) => ({ value: row.code, label: row.hint ? `${row.label} (${row.hint})` : row.label })),
+    achievementCategories: byId(achievementRows),
+    sportsCategories: byId(sportRows),
+    galleryAlbums: albumRows.map((row) => ({ value: String(row.id), label: row.title })),
+  };
+}
+
+/**
+ * Turn on the homepage sections and header links that suit a profile pack.
+ * Returns false when the pack has no preset of its own or the settings row is missing.
+ */
+export async function applyProfilePackPresetsServer(tenantId: string, packCode: string): Promise<boolean> {
+  const preset = getProfilePackPresetSettings(packCode);
+  if (!preset) return false;
+  try {
+    const settings = await fetchTenantSettingsByTenantId(tenantId);
+    if (!settings?.id) return false;
+    await patchTenantSetting(settings.id, { ...preset, tenantId });
+    return true;
+  } catch (error) {
+    console.error('[applyProfilePackPresetsServer]', error);
+    return false;
   }
 }

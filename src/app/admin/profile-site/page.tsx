@@ -12,7 +12,10 @@ import {
   createProfileItemServer,
   updateProfileItemServer,
   deleteProfileItemServer,
+  fetchProfileLookupsServer,
+  applyProfilePackPresetsServer,
   type ProfileCollectionPath,
+  type ProfileLookups,
 } from './ApiServerActions';
 import ProfileAudiencePanel from './ProfileAudiencePanel';
 
@@ -23,8 +26,10 @@ import ProfileAudiencePanel from './ProfileAudiencePanel';
 interface FieldConfig {
   name: string;
   label: string;
-  type: 'text' | 'date' | 'number' | 'checkbox' | 'select' | 'textarea';
+  /** lookup: a dropdown of catalog rows by id (see ProfileLookups); the value is sent as a number */
+  type: 'text' | 'date' | 'number' | 'checkbox' | 'select' | 'textarea' | 'lookup';
   options?: string[];
+  lookup?: keyof ProfileLookups;
   required?: boolean;
 }
 
@@ -34,7 +39,11 @@ interface CollectionConfig {
   path: ProfileCollectionPath;
   columns: { name: string; label: string }[];
   fields: FieldConfig[];
+  /** Rows belong to the public profile (publicProfileId is sent on create) */
+  needsProfileId?: boolean;
 }
+
+const EMPTY_LOOKUPS: ProfileLookups = { packs: [], achievementCategories: [], sportsCategories: [], galleryAlbums: [] };
 
 const COLLECTIONS: CollectionConfig[] = [
   {
@@ -69,6 +78,7 @@ const COLLECTIONS: CollectionConfig[] = [
     columns: [
       { name: 'title', label: 'Title' },
       { name: 'category', label: 'Category' },
+      { name: 'resultLabel', label: 'Result' },
       { name: 'issuer', label: 'Issuer' },
       { name: 'achievementDate', label: 'Date' },
       { name: 'displayOrder', label: 'Order' },
@@ -76,11 +86,36 @@ const COLLECTIONS: CollectionConfig[] = [
     fields: [
       { name: 'title', label: 'Title', type: 'text', required: true },
       { name: 'category', label: 'Category', type: 'select', options: ['AWARD', 'HONOR', 'SPEAKING', 'EDUCATION', 'OTHER'] },
+      { name: 'achievementCategoryId', label: 'Sport / award type', type: 'lookup', lookup: 'achievementCategories' },
+      { name: 'competitionName', label: 'Competition / exhibition', type: 'text' },
+      { name: 'resultLabel', label: 'Result (Gold, 1st, 10.21 s)', type: 'text' },
+      { name: 'location', label: 'Location', type: 'text' },
       { name: 'issuer', label: 'Issuer', type: 'text' },
       { name: 'achievementDate', label: 'Date', type: 'date' },
       { name: 'description', label: 'Description', type: 'textarea' },
       { name: 'url', label: 'URL', type: 'text' },
       { name: 'imageUrl', label: 'Image URL', type: 'text' },
+      { name: 'displayOrder', label: 'Display order', type: 'number' },
+      { name: 'isFeatured', label: 'Featured', type: 'checkbox' },
+    ],
+  },
+  {
+    key: 'stats',
+    title: 'Stats (season and career)',
+    path: '/api/profile-stats',
+    needsProfileId: true,
+    columns: [
+      { name: 'statLabel', label: 'Stat' },
+      { name: 'statValue', label: 'Value' },
+      { name: 'seasonLabel', label: 'Season' },
+      { name: 'sportsCategoryId', label: 'Sport' },
+      { name: 'displayOrder', label: 'Order' },
+    ],
+    fields: [
+      { name: 'statLabel', label: 'Stat (e.g. Goals)', type: 'text', required: true },
+      { name: 'statValue', label: 'Value (e.g. 14 or 10.21 s)', type: 'text', required: true },
+      { name: 'seasonLabel', label: 'Season (e.g. 2025-26 or Career)', type: 'text' },
+      { name: 'sportsCategoryId', label: 'Sport', type: 'lookup', lookup: 'sportsCategories' },
       { name: 'displayOrder', label: 'Display order', type: 'number' },
       { name: 'isFeatured', label: 'Featured', type: 'checkbox' },
     ],
@@ -113,7 +148,8 @@ const COLLECTIONS: CollectionConfig[] = [
     path: '/api/profile-projects',
     columns: [
       { name: 'title', label: 'Title' },
-      { name: 'role', label: 'Role' },
+      { name: 'clientName', label: 'Client' },
+      { name: 'projectDate', label: 'Date' },
       { name: 'isFeatured', label: 'Featured' },
       { name: 'displayOrder', label: 'Order' },
     ],
@@ -124,6 +160,9 @@ const COLLECTIONS: CollectionConfig[] = [
       { name: 'summary', label: 'Summary', type: 'textarea' },
       { name: 'coverImageUrl', label: 'Cover image URL', type: 'text' },
       { name: 'projectUrl', label: 'Project URL', type: 'text' },
+      { name: 'clientName', label: 'Client', type: 'text' },
+      { name: 'projectDate', label: 'Date', type: 'date' },
+      { name: 'galleryAlbumId', label: 'Photo album', type: 'lookup', lookup: 'galleryAlbums' },
       {
         name: 'outcomeMetricsJson',
         label: 'Outcome metrics JSON',
@@ -151,7 +190,7 @@ const COLLECTIONS: CollectionConfig[] = [
         name: 'category',
         label: 'Category',
         type: 'select',
-        options: ['TAX', 'FINANCIAL', 'LEGAL', 'CONSULTING', 'COACHING', 'TECHNOLOGY', 'HEALTHCARE', 'EDUCATION', 'OTHER'],
+        options: ['TAX', 'FINANCIAL', 'LEGAL', 'CONSULTING', 'COACHING', 'TECHNOLOGY', 'HEALTHCARE', 'EDUCATION', 'CREATIVE', 'SPORTS', 'OTHER'],
       },
       { name: 'summary', label: 'Summary', type: 'textarea' },
       { name: 'description', label: 'Description', type: 'textarea' },
@@ -231,7 +270,21 @@ type ItemRecord = Record<string, unknown> & { id?: number | null };
 const inputClass =
   'mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-2 text-sm';
 
-function CollectionSection({ config, tenantId }: { config: CollectionConfig; tenantId: string }) {
+function CollectionSection({
+  config,
+  tenantId,
+  lookups,
+  publicProfileId,
+}: {
+  config: CollectionConfig;
+  tenantId: string;
+  lookups: ProfileLookups;
+  publicProfileId?: number | null;
+}) {
+  const lookupLabel = (f: FieldConfig | undefined, value: unknown) => {
+    if (!f?.lookup || value == null || value === '') return null;
+    return lookups[f.lookup].find((o) => o.value === String(value))?.label ?? String(value);
+  };
   const [items, setItems] = useState<ItemRecord[]>([]);
   const [form, setForm] = useState<ItemRecord | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -255,6 +308,7 @@ function CollectionSection({ config, tenantId }: { config: CollectionConfig; ten
     const initial: ItemRecord = {};
     for (const f of config.fields) {
       if (f.type === 'checkbox') initial[f.name] = f.name === 'isActive';
+      else if (f.type === 'lookup') initial[f.name] = '';
       else if (f.type === 'select' && f.options?.length) initial[f.name] = f.options[0];
       else initial[f.name] = '';
     }
@@ -277,14 +331,19 @@ function CollectionSection({ config, tenantId }: { config: CollectionConfig; ten
         return;
       }
     }
+    if (config.needsProfileId && !publicProfileId) {
+      setError('Save the public profile above first');
+      return;
+    }
     setError('');
     // Strip empty strings so optional date/number fields don't fail backend validation
     const payload: ItemRecord = {};
     for (const f of config.fields) {
       const v = form[f.name];
       if (v === '' || v == null) continue;
-      payload[f.name] = f.type === 'number' ? Number(v) : v;
+      payload[f.name] = f.type === 'number' || f.type === 'lookup' ? Number(v) : v;
     }
+    if (config.needsProfileId) payload.publicProfileId = publicProfileId;
     startTransition(async () => {
       const result = editingId
         ? await updateProfileItemServer(config.path, editingId, tenantId, payload)
@@ -330,7 +389,20 @@ function CollectionSection({ config, tenantId }: { config: CollectionConfig; ten
                   {f.label}
                   {f.required ? ' *' : ''}
                 </label>
-                {f.type === 'select' ? (
+                {f.type === 'lookup' ? (
+                  <select
+                    value={String(form[f.name] ?? '')}
+                    onChange={(e) => setForm((p) => (p ? { ...p, [f.name]: e.target.value } : p))}
+                    className={inputClass}
+                  >
+                    <option value="">None</option>
+                    {(f.lookup ? lookups[f.lookup] : []).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.type === 'select' ? (
                   <select
                     value={String(form[f.name] ?? '')}
                     onChange={(e) => setForm((p) => (p ? { ...p, [f.name]: e.target.value } : p))}
@@ -422,7 +494,8 @@ function CollectionSection({ config, tenantId }: { config: CollectionConfig; ten
                       ? item[c.name]
                         ? 'Yes'
                         : 'No'
-                      : String(item[c.name] ?? '—')}
+                      : (lookupLabel(config.fields.find((f) => f.name === c.name), item[c.name]) ??
+                        String(item[c.name] ?? '—'))}
                   </td>
                 ))}
                 <td className="px-3 py-2 text-sm text-right whitespace-nowrap">
@@ -479,6 +552,8 @@ const PROFILE_FIELDS: FieldConfig[] = [
 export default function ProfileSiteAdminPage() {
   const tenantId = useAdminTenantId();
   const [profile, setProfile] = useState<Partial<PublicProfileDTO>>({});
+  const [savedPackCode, setSavedPackCode] = useState('');
+  const [lookups, setLookups] = useState<ProfileLookups>(EMPTY_LOOKUPS);
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState('');
   const [isPending, startTransition] = useTransition();
@@ -494,8 +569,12 @@ export default function ProfileSiteAdminPage() {
     fetchPublicProfileServer(tenantId).then((p) => {
       if (!cancelled) {
         setProfile(p ?? {});
+        setSavedPackCode(p?.profilePackCode ?? '');
         setLoaded(true);
       }
+    });
+    fetchProfileLookupsServer(tenantId).then((l) => {
+      if (!cancelled) setLookups(l);
     });
     return () => {
       cancelled = true;
@@ -508,13 +587,26 @@ export default function ProfileSiteAdminPage() {
       setMessage('Display name is required');
       return;
     }
+    const packCode = profile.profilePackCode ?? '';
     startTransition(async () => {
       const result = await upsertPublicProfileServer(tenantId, {
         ...profile,
+        // An empty pack clears it on the server
+        profilePackCode: packCode,
         displayName: profile.displayName as string,
       });
-      setMessage(result ? 'Profile saved.' : 'Save failed.');
-      if (result) setProfile(result);
+      if (!result) {
+        setMessage('Save failed.');
+        return;
+      }
+      setProfile(result);
+      let note = 'Profile saved.';
+      if (packCode && packCode !== savedPackCode) {
+        const applied = await applyProfilePackPresetsServer(tenantId, packCode);
+        if (applied) note = 'Profile saved. Homepage sections and header links were set for this profile type.';
+      }
+      setSavedPackCode(result.profilePackCode ?? '');
+      setMessage(note);
     });
   };
 
@@ -530,8 +622,8 @@ export default function ProfileSiteAdminPage() {
           </h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
             Administer a tenant&apos;s public personal-profile site (PERSONAL_PROFILE / HYBRID site
-            types): hero profile, writings, achievements, affiliations, projects, media/talks, and
-            audience CRM
+            types): profile type, hero profile, writings, achievements, stats, affiliations, projects,
+            media/talks, and audience CRM
           </p>
         </div>
 
@@ -563,6 +655,29 @@ export default function ProfileSiteAdminPage() {
 
               {loaded && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-medium text-gray-600">Profile type</label>
+                    <select
+                      value={profile.profilePackCode ?? ''}
+                      onChange={(e) => setProfile((p) => ({ ...p, profilePackCode: e.target.value }))}
+                      className={inputClass}
+                    >
+                      <option value="">General profile</option>
+                      {lookups.packs.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                      {profile.profilePackCode &&
+                        !lookups.packs.some((o) => o.value === profile.profilePackCode) && (
+                          <option value={profile.profilePackCode}>{profile.profilePackCode}</option>
+                        )}
+                    </select>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Choosing a new type sets the homepage sections and header links that suit it when you save. You can
+                      still change each one in Tenant Settings.
+                    </p>
+                  </div>
                   {PROFILE_FIELDS.map((f) => (
                     <div key={f.name} className={f.type === 'textarea' ? 'md:col-span-3' : ''}>
                       <label className="block text-xs font-medium text-gray-600">
@@ -602,7 +717,13 @@ export default function ProfileSiteAdminPage() {
             </div>
 
             {COLLECTIONS.map((c) => (
-              <CollectionSection key={c.key} config={c} tenantId={tenantId} />
+              <CollectionSection
+                key={c.key}
+                config={c}
+                tenantId={tenantId}
+                lookups={lookups}
+                publicProfileId={profile.id ?? null}
+              />
             ))}
 
             <ProfileAudiencePanel tenantId={tenantId} setMessage={setMessage} />

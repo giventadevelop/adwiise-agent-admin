@@ -14,6 +14,8 @@ export interface SiteTypePresetSettings {
   showProfileProjectsSection?: boolean;
   showProfileServicesSection?: boolean;
   showProfileFamilySection?: boolean;
+  showProfilePortfolioSection?: boolean;
+  showProfileStatsSection?: boolean;
   showHeaderHome?: boolean;
   showHeaderAbout?: boolean;
   showHeaderEvents?: boolean;
@@ -49,6 +51,8 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showProfileProjectsSection: false,
   showProfileServicesSection: false,
   showProfileFamilySection: false,
+  showProfilePortfolioSection: false,
+  showProfileStatsSection: false,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: true,
@@ -84,6 +88,8 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showProfileProjectsSection: false,
   showProfileServicesSection: false,
   showProfileFamilySection: false,
+  showProfilePortfolioSection: false,
+  showProfileStatsSection: false,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: true,
@@ -131,6 +137,8 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showProfileProjectsSection: true,
   showProfileServicesSection: true,
   showProfileFamilySection: true,
+  showProfilePortfolioSection: false,
+  showProfileStatsSection: false,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: false,
@@ -176,6 +184,8 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showProfileProjectsSection: false,
   showProfileServicesSection: false,
   showProfileFamilySection: false,
+  showProfilePortfolioSection: false,
+  showProfileStatsSection: false,
   showHeaderHome: true,
   showHeaderAbout: false,
   showHeaderEvents: false,
@@ -251,4 +261,55 @@ export function isProfileSiteType(siteType?: string | null, moduleKey?: string |
   const moduleName = (moduleKey || '').trim().toUpperCase();
   if (moduleName === 'PROFILE' || moduleName === 'HYBRID') return true;
   return siteType === 'PERSONAL_PROFILE' || siteType === 'HYBRID';
+}
+
+/** Homepage sections a profile pack turns on. Every other profile section is turned off. */
+type ProfileSection =
+  | 'writings'
+  | 'achievements'
+  | 'affiliations'
+  | 'media'
+  | 'projects'
+  | 'services'
+  | 'family'
+  | 'portfolio'
+  | 'stats';
+
+const PROFILE_PACK_SECTIONS: Record<string, ProfileSection[]> = {
+  ATHLETE: ['achievements', 'stats', 'affiliations', 'media'],
+  PHOTOGRAPHER: ['portfolio', 'projects', 'services', 'achievements'],
+  ARTIST: ['portfolio', 'projects', 'achievements', 'affiliations'],
+  MUSICIAN: ['media', 'achievements', 'affiliations', 'services'],
+  AUTHOR: ['writings', 'media', 'achievements', 'affiliations'],
+  SPEAKER: ['media', 'writings', 'achievements', 'services'],
+};
+
+/**
+ * Homepage and header switches for a profile pack (public_profile.profile_pack_code), applied on top of
+ * the PERSONAL_PROFILE / HYBRID preset. Returns null for no pack or a pack without its own preset
+ * (PROFESSIONAL and tenant packs), which keep the site type preset. Hero and contact stay on.
+ */
+export function getProfilePackPresetSettings(packCode?: string | null): SiteTypePresetSettings | null {
+  const sections = PROFILE_PACK_SECTIONS[(packCode || '').trim().toUpperCase()];
+  if (!sections) return null;
+  const on = (section: ProfileSection) => sections.includes(section);
+  return {
+    showPublicProfileHeroSection: true,
+    showProfileContactSection: true,
+    showProfileWritingsSection: on('writings'),
+    showProfileAchievementsSection: on('achievements'),
+    showProfileAffiliationsSection: on('affiliations'),
+    showProfileMediaDownloadsSection: on('media'),
+    showProfileProjectsSection: on('projects'),
+    showProfileServicesSection: on('services'),
+    showProfileFamilySection: on('family'),
+    showProfilePortfolioSection: on('portfolio'),
+    showProfileStatsSection: on('stats'),
+    showHeaderGallery: true,
+    showHeaderAchievements: on('achievements'),
+    showHeaderAffiliations: on('affiliations'),
+    showHeaderProjects: on('projects'),
+    showHeaderServices: on('services'),
+    showHeaderFamily: on('family'),
+  };
 }

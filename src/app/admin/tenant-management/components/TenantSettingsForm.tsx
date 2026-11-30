@@ -160,6 +160,8 @@ export default function TenantSettingsForm({
       showProfileProjectsSection: initialData?.showProfileProjectsSection ?? false,
       showProfileServicesSection: initialData?.showProfileServicesSection ?? false,
       showProfileFamilySection: initialData?.showProfileFamilySection ?? false,
+      showProfilePortfolioSection: initialData?.showProfilePortfolioSection ?? false,
+      showProfileStatsSection: initialData?.showProfileStatsSection ?? false,
       // Header menu (null/undefined → form defaults match app null-safe defaults)
       showHeaderHome: initialData?.showHeaderHome ?? true,
       showHeaderAbout: initialData?.showHeaderAbout ?? true,
@@ -1475,6 +1477,26 @@ export default function TenantSettingsForm({
                   description="Display family members (spouse, children, parents, siblings) on the homepage"
                   checked={watchedValues.showProfileFamilySection || false}
                   onChange={(checked) => setValue('showProfileFamilySection', checked)}
+                />
+              </div>
+
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <ToggleSwitch
+                  name="showProfilePortfolioSection"
+                  label="Show Portfolio Section"
+                  description="Display featured gallery albums as a portfolio strip (photographers, artists)"
+                  checked={watchedValues.showProfilePortfolioSection || false}
+                  onChange={(checked) => setValue('showProfilePortfolioSection', checked)}
+                />
+              </div>
+
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <ToggleSwitch
+                  name="showProfileStatsSection"
+                  label="Show Stats Section"
+                  description="Display season and career numbers (athletes)"
+                  checked={watchedValues.showProfileStatsSection || false}
+                  onChange={(checked) => setValue('showProfileStatsSection', checked)}
                 />
               </div>
             </div>
