@@ -19,6 +19,7 @@ const BUTTON_GUIDES: Record<string, string> = {
   'membership-subscriptions': 'Who has an active, pending, or canceled membership. Check a person here; create the plan on Membership Plans.',
   'tenant-email-addresses': 'Official email addresses for this organization, used as senders or public contacts. Not a one-off campaign.',
   'bulk-email': 'Send one announcement to many people. Use Email Addresses for the organization inbox, and this screen for the send.',
+  'whatsapp-send': 'Send a WhatsApp message, with an optional image, to one number as a test, then to many members. Shows delivery status for each number.',
   'test-stripe': 'Run a test card payment in Stripe. Confirm checkout works before a real ticket sale.',
   'media-management': 'Upload images and files used by events and pages. Public photo albums are managed under Gallery Albums.',
   'gallery-albums': 'Group public photos into albums shown on the gallery page.',
@@ -241,6 +242,16 @@ export default function AdminPage() {
       searchTerms: ['campaign', 'newsletter', 'email'],
       color: 'yellow',
       key: 'bulk-email'
+    },
+    {
+      href: '/admin/whatsapp/send',
+      icon: 'chatBubble',
+      label: 'WhatsApp',
+      hint: 'Send WhatsApp messages and images',
+      summary: 'Test one number, then send to many',
+      searchTerms: ['whatsapp', 'sms', 'text message', 'bulk message', 'twilio'],
+      color: 'green',
+      key: 'whatsapp-send'
     },
     {
       href: '/admin/test-stripe',
@@ -940,6 +951,8 @@ export default function AdminPage() {
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>;
       case 'envelope':
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>;
+      case 'chatBubble':
+        return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>;
       case 'creditCard':
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>;
       case 'image':
