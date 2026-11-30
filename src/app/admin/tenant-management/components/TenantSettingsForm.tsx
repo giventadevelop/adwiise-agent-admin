@@ -49,7 +49,7 @@ interface TenantSettingsFormProps {
   availableOrganizations?: TenantOrganizationDTO[];
   settingsId?: number; // Pass settingsId explicitly for uploads
   initialTab?: TenantSettingsTab;
-  /** Platform super admin may edit the project repository URL. */
+  /** Platform super admin: may edit the repository URL and folder and the subscription, and open organization pages. */
   canEditRepositoryUrl?: boolean;
 }
 
@@ -883,7 +883,7 @@ export default function TenantSettingsForm({
 
             {mode === 'edit' && (
               <TenantSubscriptionPanel
-                editable
+                editable={canEditRepositoryUrl}
                 organization={
                   initialData?.tenantOrganization ||
                   availableOrganizations.find((org) => (org.websiteTenantIds || []).includes(initialData?.tenantId || '')) ||
@@ -893,14 +893,20 @@ export default function TenantSettingsForm({
             )}
 
             <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-              Organization description, organization address, and website URL are managed under{' '}
-              <Link
-                href="/admin/tenant-management/organizations"
-                className="font-semibold text-blue-700 underline hover:text-blue-900"
-              >
-                Tenant Organizations → Edit
-              </Link>
-              .
+              {canEditRepositoryUrl ? (
+                <>
+                  Organization description, organization address, and website URL are managed under{' '}
+                  <Link
+                    href="/admin/tenant-management/organizations"
+                    className="font-semibold text-blue-700 underline hover:text-blue-900"
+                  >
+                    Tenant Organizations → Edit
+                  </Link>
+                  .
+                </>
+              ) : (
+                'Organization description, organization address, website URL, and subscription are managed by a platform super admin.'
+              )}
             </div>
 
             {/* Tenant Selection (for create mode) */}

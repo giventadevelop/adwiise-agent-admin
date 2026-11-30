@@ -381,34 +381,14 @@ export async function updateTenantOrganization(
 /**
  * Partially update an existing tenant organization
  */
-const ORGANIZATION_SUBSCRIPTION_FIELDS = [
-  'subscriptionPlan',
-  'subscriptionStatus',
-  'subscriptionStartDate',
-  'subscriptionEndDate',
-  'monthlyFeeUsd',
-  'billingScope',
-  'stripeCustomerId',
-  'stripeSubscriptionId',
-] as const;
-
 export async function patchTenantOrganization(
   id: number,
   data: Partial<TenantOrganizationFormDTO>
 ): Promise<TenantOrganizationDTO> {
   const access = await getCurrentAdminAccess();
+  // Subscription, fee and Stripe fields are platform billing, so organization admins may not change them.
   if (!access.isPlatformSuperAdmin) {
-    const existing = await fetchTenantOrganization(id);
-    if (!existing || !organizationIsVisible(existing, access)) {
-      throw new Error('That tenant is not in your organization.');
-    }
-    const limited: Partial<TenantOrganizationFormDTO> = {};
-    for (const field of ORGANIZATION_SUBSCRIPTION_FIELDS) {
-      if (field in data) {
-        (limited as Record<string, unknown>)[field] = data[field];
-      }
-    }
-    data = limited;
+    throw new Error('Only a platform super admin can change the organization or its subscription.');
   }
   try {
     const existingOrganization = await fetchTenantOrganization(id);

@@ -25,6 +25,7 @@ const CARD_COLORS = [
 
 const SEARCH_DEBOUNCE_MS = 280;
 const PAGE_SIZE = 8;
+const TENANT_ID_PAGE_SIZE = 8;
 
 function tenantMatchesQuery(tenant: AdminWorkspaceTenant, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
@@ -115,6 +116,8 @@ export default function AdminTenantWorkspacePicker({
   const [searchOpen, setSearchOpen] = useState(false);
   /** Organization whose tenant IDs are being chosen from (only for organizations with more than one). */
   const [pickingOrg, setPickingOrg] = useState<OrganizationCard | null>(null);
+  const [tenantIdQuery, setTenantIdQuery] = useState('');
+  const [tenantIdPage, setTenantIdPage] = useState(0);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const didAutoSelectRef = useRef(false);
   const onSelectionChangeRef = useRef(onSelectionChange);
@@ -232,6 +235,24 @@ export default function AdminTenantWorkspacePicker({
     setPage(0);
   }, [query]);
 
+  // Each time the tenant ID dialog opens it starts with an empty search on page 1.
+  useEffect(() => {
+    setTenantIdQuery('');
+    setTenantIdPage(0);
+  }, [pickingOrg]);
+
+  const pickingTenantIds = useMemo(() => {
+    if (!pickingOrg) return [];
+    const q = tenantIdQuery.trim().toLowerCase();
+    return q ? pickingOrg.tenantIds.filter((id) => id.toLowerCase().includes(q)) : pickingOrg.tenantIds;
+  }, [pickingOrg, tenantIdQuery]);
+  const tenantIdTotalPages = Math.ceil(pickingTenantIds.length / TENANT_ID_PAGE_SIZE) || 1;
+  const tenantIdCurrentPage = Math.min(tenantIdPage, tenantIdTotalPages - 1);
+  const pageTenantIds = pickingTenantIds.slice(
+    tenantIdCurrentPage * TENANT_ID_PAGE_SIZE,
+    tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + TENANT_ID_PAGE_SIZE,
+  );
+
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
@@ -346,7 +367,12 @@ export default function AdminTenantWorkspacePicker({
               <span className="font-semibold">
                 {sessionAllTenants ? 'all tenants' : selectedOrg?.organizationName || 'this organization'}
               </span>
-              {!sessionAllTenants && sessionTenantId ? ` (${sessionTenantId})` : null}
+              {!sessionAllTenants && sessionTenantId ? (
+                <>
+                  {' '}
+                  (Tenant ID: <span className="font-mono font-semibold">{sessionTenantId}</span>)
+                </>
+              ) : null}
             </span>
           </div>
           {selectedOrg && selectedOrg.tenantIds.length > 1 ? (
@@ -634,8 +660,53 @@ export default function AdminTenantWorkspacePicker({
             <p className="mt-1 mb-4 text-sm text-gray-600">
               This organization has {pickingOrg.tenantIds.length} tenant IDs. The admin tools work on the one you pick.
             </p>
-            <ul className="space-y-2 max-h-80 overflow-y-auto">
-              {pickingOrg.tenantIds.map((tenantId) => {
+            {pickingOrg.tenantIds.length > TENANT_ID_PAGE_SIZE ? (
+              <div className="relative mb-3">
+                <input
+                  type="text"
+                  value={tenantIdQuery}
+                  onChange={(e) => {
+                    setTenantIdQuery(e.target.value);
+                    setTenantIdPage(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && pickingTenantIds.length === 1) {
+                      e.preventDefault();
+                      void handleSelect(pickingTenantIds[0]);
+                    }
+                  }}
+                  placeholder="Search tenant IDs…"
+                  aria-label="Search tenant IDs"
+                  autoFocus
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`box-border block w-full h-11 border rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-9 text-base font-mono ${
+                    tenantIdQuery.trim() ? 'border-blue-500 bg-blue-50' : 'border-gray-400 bg-white'
+                  }`}
+                />
+                {tenantIdQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTenantIdQuery('');
+                      setTenantIdPage(0);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-gray-400 hover:text-gray-700"
+                    title="Clear search"
+                    aria-label="Clear tenant ID search"
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {pickingTenantIds.length === 0 ? (
+              <p className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+                No tenant IDs match your search.
+              </p>
+            ) : null}
+            <ul className="space-y-2">
+              {pageTenantIds.map((tenantId) => {
                 const current = !sessionAllTenants && sessionTenantId === tenantId;
                 return (
                   <li key={tenantId}>
@@ -656,6 +727,49 @@ export default function AdminTenantWorkspacePicker({
                 );
               })}
             </ul>
+            {pickingTenantIds.length > TENANT_ID_PAGE_SIZE ? (
+              <div className="mt-4">
+                <div className="flex justify-between items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTenantIdPage(Math.max(0, tenantIdCurrentPage - 1))}
+                    disabled={tenantIdCurrentPage === 0 || saving !== null}
+                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300"
+                    title="Previous Page"
+                    aria-label="Previous page of tenant IDs"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Previous</span>
+                  </button>
+                  <span className="text-sm font-bold text-blue-700">
+                    Page {tenantIdCurrentPage + 1} of {tenantIdTotalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTenantIdPage(Math.min(tenantIdTotalPages - 1, tenantIdCurrentPage + 1))}
+                    disabled={tenantIdCurrentPage >= tenantIdTotalPages - 1 || saving !== null}
+                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300"
+                    title="Next Page"
+                    aria-label="Next page of tenant IDs"
+                  >
+                    <span>Next</span>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+                <p className="mt-2 text-center text-sm text-gray-700">
+                  Showing{' '}
+                  <span className="font-bold text-blue-600">{tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + 1}</span> to{' '}
+                  <span className="font-bold text-blue-600">
+                    {tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + pageTenantIds.length}
+                  </span>{' '}
+                  of <span className="font-bold text-blue-600">{pickingTenantIds.length}</span> tenant IDs
+                </p>
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() => setPickingOrg(null)}

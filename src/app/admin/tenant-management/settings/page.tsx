@@ -5,7 +5,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import SatelliteDomainsGuidance from '@/components/admin/SatelliteDomainsGuidance';
 import Link from 'next/link';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
-import { readAdminSessionTenantCookie } from '@/app/admin/adminAccessServer';
+import { getCurrentAdminAccess, readAdminSessionTenantCookie } from '@/app/admin/adminAccessServer';
 import { isAdminSessionAllTenants } from '@/lib/adminSessionTenant';
 import { loadOrganizationForTenantId } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
 import OrganizationTenantIdList from '@/app/admin/tenant-management/organizations/OrganizationTenantIdList';
@@ -25,6 +25,7 @@ export default async function TenantSettingsPage({ searchParams }: PageProps) {
   const workspaceTenant = queryTenant || (cookieTenant && !isAdminSessionAllTenants(cookieTenant) ? cookieTenant : '');
 
   if (workspaceTenant) {
+    const access = await getCurrentAdminAccess();
     const organization = await loadOrganizationForTenantId(workspaceTenant).catch(() => null);
     const tenantCount = organization?.id != null
       ? (await fetchOrganizationTenantIdsPage(organization.id, 0, 1).catch(() => null))?.totalCount ?? 0
@@ -49,7 +50,10 @@ export default async function TenantSettingsPage({ searchParams }: PageProps) {
             </p>
           </div>
           {organization?.id != null ? (
-            <OrganizationTenantIdList organizationId={organization.id} />
+            <OrganizationTenantIdList
+              organizationId={organization.id}
+              canManageSuspensions={access.isPlatformSuperAdmin}
+            />
           ) : (
             <p className="text-sm text-gray-600">This organization has no tenant IDs yet.</p>
           )}

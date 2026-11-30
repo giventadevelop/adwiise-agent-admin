@@ -12,7 +12,14 @@ import type { OrganizationTenantSuspensionRow } from '@/types/tenantSuspension';
 
 const PAGE_SIZE = 10;
 
-export default function OrganizationTenantIdList({ organizationId }: { organizationId: number }) {
+export default function OrganizationTenantIdList({
+  organizationId,
+  canManageSuspensions = true,
+}: {
+  organizationId: number;
+  /** Suspensions are platform super admin only; their server actions send anyone else back to /admin. */
+  canManageSuspensions?: boolean;
+}) {
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<OrganizationTenantIdRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -30,6 +37,7 @@ export default function OrganizationTenantIdList({ organizationId }: { organizat
         if (cancelled) return;
         setRows(result.rows);
         setTotalCount(result.totalCount);
+        if (!canManageSuspensions) return;
         fetchOrganizationTenantSuspensions(organizationId, result.rows.map((row) => row.tenantId))
           .then((list) => {
             if (!cancelled) setSuspensions(Object.fromEntries(list.map((item) => [item.tenantId, item])));
@@ -48,7 +56,7 @@ export default function OrganizationTenantIdList({ organizationId }: { organizat
     return () => {
       cancelled = true;
     };
-  }, [organizationId, page, reloadKey]);
+  }, [organizationId, page, reloadKey, canManageSuspensions]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const startItem = totalCount > 0 ? page * PAGE_SIZE + 1 : 0;
@@ -59,8 +67,8 @@ export default function OrganizationTenantIdList({ organizationId }: { organizat
       <div className="px-6 py-4 border-b border-gray-200">
         <h3 className="text-lg font-medium text-gray-900">Tenant IDs</h3>
         <p className="text-sm text-gray-600 mt-1">
-          Each tenant ID is a tenant settings row for this organization. Use Suspend on a row to turn off just that
-          site or its dashboard.
+          Each tenant ID is a tenant settings row for this organization.
+          {canManageSuspensions ? ' Use Suspend on a row to turn off just that site or its dashboard.' : ''}
         </p>
       </div>
       <div className="px-6 py-4">
@@ -126,6 +134,7 @@ export default function OrganizationTenantIdList({ organizationId }: { organizat
                           </div>
                           <span className="font-semibold text-blue-700">Edit</span>
                         </Link>
+                        {canManageSuspensions ? (
                         <SuspensionDialogButton
                           compact
                           key={`${row.settingsId}-${String(suspensions[row.tenantId]?.tenant.websiteSuspended)}-${String(suspensions[row.tenantId]?.tenant.dashboardSuspended)}`}
@@ -133,6 +142,7 @@ export default function OrganizationTenantIdList({ organizationId }: { organizat
                           current={suspensions[row.tenantId]?.tenant}
                           onSaved={() => setReloadKey((value) => value + 1)}
                         />
+                        ) : null}
                       </div>
                     </td>
                   </tr>
