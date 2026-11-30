@@ -660,7 +660,7 @@ export default function AdminTenantWorkspacePicker({
             <p className="mt-1 mb-4 text-sm text-gray-600">
               This organization has {pickingOrg.tenantIds.length} tenant IDs. The admin tools work on the one you pick.
             </p>
-            {pickingOrg.tenantIds.length > TENANT_ID_PAGE_SIZE ? (
+            {/* Search and pager always show, even for an organization with only a few tenant IDs. */}
               <div className="relative mb-3">
                 <input
                   type="text"
@@ -699,7 +699,6 @@ export default function AdminTenantWorkspacePicker({
                   </button>
                 ) : null}
               </div>
-            ) : null}
             {pickingTenantIds.length === 0 ? (
               <p className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800">
                 No tenant IDs match your search.
@@ -727,7 +726,6 @@ export default function AdminTenantWorkspacePicker({
                 );
               })}
             </ul>
-            {pickingTenantIds.length > TENANT_ID_PAGE_SIZE ? (
               <div className="mt-4">
                 <div className="flex justify-between items-center gap-2">
                   <button
@@ -769,7 +767,6 @@ export default function AdminTenantWorkspacePicker({
                   of <span className="font-bold text-blue-600">{pickingTenantIds.length}</span> tenant IDs
                 </p>
               </div>
-            ) : null}
             <button
               type="button"
               onClick={() => setPickingOrg(null)}
