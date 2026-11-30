@@ -90,6 +90,8 @@ Pack-specific emphasis (design guidance, still driven by data):
 
 Each owner uses **their own Calendly** (or Cal.com, Google, Microsoft) account. The platform never hosts a calendar.
 
+Full guide with the owner's steps, the SQL and settings for each environment, every endpoint, and troubleshooting: `adwiise-agent-admin/documentation/personal_profile_site/appointment_booking_calendly.md`.
+
 - **Minimum setup** (admin → Personal Profile Site → Appointment booking): paste the booking page link, pick how it shows, keep "Show the Book an appointment section" on. A calendly.com or cal.com link sets `booking_provider` automatically.
 - **Site**: `src/components/profile/ProfileBookingSection.tsx`. CALENDLY: INLINE uses `Calendly.initInlineWidget`, POPUP uses `Calendly.initPopupWidget` (script `assets.calendly.com/assets/external/widget.js`, loaded `lazyOnload`); listens for `calendly.event_scheduled`. CAL_COM INLINE is an iframe with `?embed=true`. Anything else, and BUTTON mode, opens the link in a new tab. A service's own Book link is `profile_service.cta_url`.
 - **Optional capture** of bookings into the admin: the owner pastes a Calendly personal access token once ("Connect Calendly"). The service (`CalendlyBookingService`) validates it, stores it encrypted in `profile_booking_integration`, creates a webhook (`invitee.created`, `invitee.canceled`) to `POST /api/webhooks/calendly/{integrationId}` (public; HMAC `Calendly-Webhook-Signature` checked), and copies the next 60 days. Rows land in `profile_appointment` (unique per Calendly invitee URI), bookers in `profile_audience_contact` with source `BOOKING` and opt-in `PENDING`.
