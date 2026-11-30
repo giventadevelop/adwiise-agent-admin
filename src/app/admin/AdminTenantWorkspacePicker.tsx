@@ -653,15 +653,43 @@ export default function AdminTenantWorkspacePicker({
           aria-labelledby="admin-tenant-id-picker-heading"
           onClick={() => saving === null && setPickingOrg(null)}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 id="admin-tenant-id-picker-heading" className="text-lg font-bold text-indigo-900">
-              Which tenant ID of {pickingOrg.organizationName}?
-            </h3>
-            <p className="mt-1 mb-4 text-sm text-gray-600">
-              This organization has {pickingOrg.tenantIds.length} tenant IDs. The admin tools work on the one you pick.
-            </p>
-            {/* Search and pager always show, even for an organization with only a few tenant IDs. */}
-              <div className="relative mb-3">
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border-2 border-indigo-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start gap-4 bg-gradient-to-r from-indigo-100 via-violet-100 to-teal-100 px-6 py-5">
+              <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-indigo-200 flex items-center justify-center">
+                <svg className="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                <h3 id="admin-tenant-id-picker-heading" className="text-lg font-bold text-indigo-900 leading-snug">
+                  Which tenant ID of {pickingOrg.organizationName}?
+                </h3>
+                <p className="mt-1 text-sm text-indigo-800">
+                  This organization has{' '}
+                  <span className="inline-flex items-center rounded-full bg-violet-200 px-2 py-0.5 text-xs font-bold text-violet-800">
+                    {pickingOrg.tenantIds.length} tenant {pickingOrg.tenantIds.length === 1 ? 'ID' : 'IDs'}
+                  </span>
+                  . The admin tools work on the one you pick.
+                </p>
+              </div>
+            </div>
+
+            <div className="px-6 py-5">
+              {/* Search (always shown, even for an organization with only a few tenant IDs) */}
+              <div className="relative mb-4">
+                <svg
+                  className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-indigo-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
                 <input
                   type="text"
                   value={tenantIdQuery}
@@ -680,8 +708,8 @@ export default function AdminTenantWorkspacePicker({
                   autoFocus
                   autoComplete="off"
                   spellCheck={false}
-                  className={`box-border block w-full h-11 border rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-9 text-base font-mono ${
-                    tenantIdQuery.trim() ? 'border-blue-500 bg-blue-50' : 'border-gray-400 bg-white'
+                  className={`box-border block w-full h-12 border-2 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 pl-10 pr-10 text-base font-mono ${
+                    tenantIdQuery.trim() ? 'border-indigo-500 bg-indigo-50' : 'border-indigo-200 bg-white'
                   }`}
                 />
                 {tenantIdQuery ? (
@@ -691,48 +719,93 @@ export default function AdminTenantWorkspacePicker({
                       setTenantIdQuery('');
                       setTenantIdPage(0);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-gray-400 hover:text-gray-700"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-rose-100 hover:bg-rose-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
                     title="Clear search"
                     aria-label="Clear tenant ID search"
                   >
-                    ×
+                    <svg className="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                   </button>
                 ) : null}
               </div>
-            {pickingTenantIds.length === 0 ? (
-              <p className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-                No tenant IDs match your search.
-              </p>
-            ) : null}
-            <ul className="space-y-2">
-              {pageTenantIds.map((tenantId) => {
-                const current = !sessionAllTenants && sessionTenantId === tenantId;
-                return (
-                  <li key={tenantId}>
-                    <button
-                      type="button"
-                      onClick={() => void handleSelect(tenantId)}
-                      disabled={saving !== null}
-                      className={`w-full flex items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-colors disabled:opacity-50 ${
-                        current ? 'border-green-400 bg-green-50' : 'border-indigo-200 bg-indigo-50 hover:bg-indigo-100'
-                      }`}
-                    >
-                      <span className="font-mono text-sm text-gray-900">{tenantId}</span>
-                      <span className="text-xs font-semibold text-gray-600">
-                        {saving === tenantId ? 'Selecting…' : current ? 'Current' : 'Work on this'}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-              <div className="mt-4">
+
+              {pickingTenantIds.length === 0 ? (
+                <p className="rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+                  No tenant IDs match your search.
+                </p>
+              ) : null}
+
+              {/* Tenant ID rows */}
+              <ul className="space-y-3">
+                {pageTenantIds.map((tenantId, index) => {
+                  const current = !sessionAllTenants && sessionTenantId === tenantId;
+                  const colors = CARD_COLORS[(tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + index) % CARD_COLORS.length];
+                  return (
+                    <li key={tenantId}>
+                      <button
+                        type="button"
+                        onClick={() => void handleSelect(tenantId)}
+                        disabled={saving !== null}
+                        className={`group w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left shadow-sm transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${
+                          current ? 'bg-green-50 ring-4 ring-green-300' : colors.card
+                        }`}
+                        title={`Work on ${tenantId}`}
+                        aria-label={`Work on tenant ID ${tenantId}`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300 ${
+                            current ? 'bg-green-200' : colors.icon
+                          }`}
+                        >
+                          <svg className={`w-6 h-6 ${current ? 'text-green-600' : colors.iconText}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                          </svg>
+                        </div>
+                        <span className="flex-1 min-w-0 break-all font-mono text-sm font-semibold text-gray-900">{tenantId}</span>
+                        <span
+                          className={`flex-shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                            current ? 'bg-green-200 text-green-800' : 'bg-white/80 text-indigo-700'
+                          }`}
+                        >
+                          {saving === tenantId ? (
+                            <>
+                              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                              </svg>
+                              Selecting…
+                            </>
+                          ) : current ? (
+                            <>
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                              </svg>
+                              Current
+                            </>
+                          ) : (
+                            <>
+                              Work on this
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                              </svg>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Pager (always shown) */}
+              <div className="mt-5">
                 <div className="flex justify-between items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setTenantIdPage(Math.max(0, tenantIdCurrentPage - 1))}
                     disabled={tenantIdCurrentPage === 0 || saving !== null}
-                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300"
+                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300 hover:scale-105 disabled:hover:scale-100"
                     title="Previous Page"
                     aria-label="Previous page of tenant IDs"
                   >
@@ -741,14 +814,17 @@ export default function AdminTenantWorkspacePicker({
                     </svg>
                     <span>Previous</span>
                   </button>
-                  <span className="text-sm font-bold text-blue-700">
-                    Page {tenantIdCurrentPage + 1} of {tenantIdTotalPages}
-                  </span>
+                  <div className="px-3 py-1.5 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                    <span className="text-sm font-bold text-blue-700">
+                      Page <span className="text-blue-600">{tenantIdCurrentPage + 1}</span> of{' '}
+                      <span className="text-blue-600">{tenantIdTotalPages}</span>
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setTenantIdPage(Math.min(tenantIdTotalPages - 1, tenantIdCurrentPage + 1))}
                     disabled={tenantIdCurrentPage >= tenantIdTotalPages - 1 || saving !== null}
-                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300"
+                    className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-1 transition-all duration-300 hover:scale-105 disabled:hover:scale-100"
                     title="Next Page"
                     aria-label="Next page of tenant IDs"
                   >
@@ -758,23 +834,42 @@ export default function AdminTenantWorkspacePicker({
                     </svg>
                   </button>
                 </div>
-                <p className="mt-2 text-center text-sm text-gray-700">
-                  Showing{' '}
-                  <span className="font-bold text-blue-600">{tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + 1}</span> to{' '}
-                  <span className="font-bold text-blue-600">
-                    {tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + pageTenantIds.length}
-                  </span>{' '}
-                  of <span className="font-bold text-blue-600">{pickingTenantIds.length}</span> tenant IDs
-                </p>
+                <div className="text-center mt-3">
+                  <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                    <span className="text-sm text-gray-700">
+                      Showing{' '}
+                      <span className="font-bold text-blue-600">
+                        {pickingTenantIds.length > 0 ? tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + 1 : 0}
+                      </span>{' '}
+                      to{' '}
+                      <span className="font-bold text-blue-600">
+                        {tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + pageTenantIds.length}
+                      </span>{' '}
+                      of <span className="font-bold text-blue-600">{pickingTenantIds.length}</span> tenant IDs
+                    </span>
+                  </div>
+                </div>
               </div>
-            <button
-              type="button"
-              onClick={() => setPickingOrg(null)}
-              disabled={saving !== null}
-              className="mt-4 w-full h-11 rounded-xl bg-gray-200 hover:bg-gray-300 font-semibold text-gray-800 disabled:opacity-50"
-            >
-              Cancel
-            </button>
+
+              {/* Footer */}
+              <div className="mt-5 flex flex-row gap-3 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={() => setPickingOrg(null)}
+                  disabled={saving !== null}
+                  className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  title="Close without changing the tenant ID"
+                  aria-label="Cancel"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-blue-700">Cancel</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
