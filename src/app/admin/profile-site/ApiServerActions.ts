@@ -3,6 +3,7 @@
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
 import { getProfilePackPresetSettings } from '@/lib/siteTypePresets';
+import { assertCanEditProfileSite } from './profileOwnerServer';
 import { fetchRosterCatalog } from '@/app/admin/roster-catalogs/ApiServerActions';
 import {
   fetchTenantSettingsByTenantId,
@@ -32,6 +33,21 @@ export type ProfileCollectionPath =
   | '/api/profile-family-members'
   | '/api/profile-stats';
 
+/**
+ * Load a row by id and check the caller may edit its tenant (admin of that tenant, or its
+ * PROFILE_OWNER). When expectedTenantId is given, the row must belong to that tenant.
+ */
+async function assertRowInTenant(path: string, id: number, expectedTenantId?: string): Promise<void> {
+  const res = await fetchWithJwtRetry(`${API_BASE_URL}${path}/${id}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Row ${id} not found`);
+  const row = (await res.json()) as { tenantId?: string | null };
+  const rowTenant = row.tenantId?.trim();
+  if (!rowTenant || (expectedTenantId && rowTenant !== expectedTenantId.trim())) {
+    throw new Error('Row belongs to another tenant');
+  }
+  await assertCanEditProfileSite(rowTenant);
+}
+
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
   if (data && typeof data === 'object') {
@@ -48,6 +64,7 @@ function normalizeList<T>(data: unknown): T[] {
 
 export async function fetchPublicProfileServer(tenantId: string): Promise<PublicProfileDTO | null> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const params = new URLSearchParams({ 'tenantId.equals': tenantId, size: '1' });
     const res = await fetchWithJwtRetry(`${API_BASE_URL}/api/public-profiles?${params}`, {
       cache: 'no-store',
@@ -66,6 +83,7 @@ export async function upsertPublicProfileServer(
   payload: Partial<PublicProfileDTO> & { displayName: string }
 ): Promise<PublicProfileDTO | null> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const existing = await fetchPublicProfileServer(tenantId);
     const body = {
       ...payload,
@@ -102,6 +120,7 @@ export async function fetchProfileCollectionServer<T>(
   tenantId: string
 ): Promise<T[]> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const params = new URLSearchParams({
       'tenantId.equals': tenantId,
       sort: 'displayOrder,asc',
@@ -122,6 +141,7 @@ export async function createProfileItemServer<T extends object>(
   data: T
 ): Promise<T | null> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const body = {
       ...data,
       tenantId,
@@ -148,6 +168,7 @@ export async function updateProfileItemServer<T extends object>(
   data: Partial<T>
 ): Promise<T | null> {
   try {
+    await assertRowInTenant(path, id, tenantId);
     const payload = { ...data, id, tenantId, updatedAt: new Date().toISOString() };
     const res = await fetchWithJwtRetry(`${API_BASE_URL}${path}/${id}`, {
       method: 'PATCH',
@@ -167,6 +188,7 @@ export async function deleteProfileItemServer(
   id: number
 ): Promise<boolean> {
   try {
+    await assertRowInTenant(path, id);
     const res = await fetchWithJwtRetry(`${API_BASE_URL}${path}/${id}`, { method: 'DELETE' });
     return res.ok;
   } catch (error) {
@@ -197,6 +219,7 @@ export async function fetchProfileAudienceContactsServer(
   params?: { emailContains?: string; page?: number; size?: number }
 ): Promise<{ contacts: ProfileAudienceContactDTO[]; totalCount: number }> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const qs = new URLSearchParams({
       'tenantId.equals': tenantId,
       sort: 'createdAt,desc',
@@ -228,6 +251,7 @@ export async function createProfileAudienceContactServer(
   data: Omit<ProfileAudienceContactDTO, 'id' | 'tenantId' | 'createdAt' | 'updatedAt'>
 ): Promise<ProfileAudienceContactDTO | null> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const profile = await fetchPublicProfileServer(tenantId);
     if (!profile?.id) return null;
     const body = {
@@ -258,6 +282,7 @@ export async function updateProfileAudienceContactServer(
   data: Partial<ProfileAudienceContactDTO>
 ): Promise<ProfileAudienceContactDTO | null> {
   try {
+    await assertRowInTenant('/api/profile-audience-contacts', id, tenantId);
     const payload = { ...data, id, tenantId, updatedAt: new Date().toISOString() };
     const res = await fetchWithJwtRetry(`${API_BASE_URL}/api/profile-audience-contacts/${id}`, {
       method: 'PATCH',
@@ -274,6 +299,7 @@ export async function updateProfileAudienceContactServer(
 
 export async function deleteProfileAudienceContactServer(id: number): Promise<boolean> {
   try {
+    await assertRowInTenant('/api/profile-audience-contacts', id);
     const res = await fetchWithJwtRetry(`${API_BASE_URL}/api/profile-audience-contacts/${id}`, {
       method: 'DELETE',
     });
@@ -289,6 +315,7 @@ export async function bulkImportProfileAudienceServer(
   contacts: Partial<ProfileAudienceContactDTO>[]
 ): Promise<ProfileAudienceBulkImportResultDTO | null> {
   try {
+    await assertCanEditProfileSite(tenantId);
     const profile = await fetchPublicProfileServer(tenantId);
     if (!profile?.id) return null;
     const payload = contacts
@@ -322,6 +349,7 @@ export async function sendToProfileAudienceServer(
   templateId: number
 ): Promise<{ success: boolean; message?: string }> {
   try {
+    await assertRowInTenant('/api/promotion-email-templates', templateId);
     const baseUrl = getAppUrl();
     const url = `${baseUrl}/api/proxy/promotion-email-templates/${templateId}/send-to-profile-audience`;
     const res = await fetch(url, {
@@ -353,6 +381,11 @@ export interface ProfileLookups {
 }
 
 export async function fetchProfileLookupsServer(tenantId: string): Promise<ProfileLookups> {
+  try {
+    await assertCanEditProfileSite(tenantId);
+  } catch {
+    return { packs: [], achievementCategories: [], sportsCategories: [], galleryAlbums: [] };
+  }
   const headers = { 'X-Tenant-ID': tenantId };
   const packs = fetchWithJwtRetry(`${API_BASE_URL}/api/profile-packs?size=500&sort=sortOrder,asc`, {
     cache: 'no-store',
@@ -394,6 +427,7 @@ export async function applyProfilePackPresetsServer(tenantId: string, packCode: 
   const preset = getProfilePackPresetSettings(packCode);
   if (!preset) return false;
   try {
+    await assertCanEditProfileSite(tenantId);
     const settings = await fetchTenantSettingsByTenantId(tenantId);
     if (!settings?.id) return false;
     await patchTenantSetting(settings.id, { ...preset, tenantId });

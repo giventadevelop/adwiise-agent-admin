@@ -12,6 +12,7 @@ import {
   fetchSiteTypes,
   fetchDomainOwnerships,
   fetchSubscriptionPlans,
+  fetchProfilePacks,
 } from '../ApiServerActions';
 
 const TITLES: Record<string, string> = {
@@ -22,6 +23,7 @@ const TITLES: Record<string, string> = {
   'retailer-types': 'Retailer packs',
   'retailer-size-bands': 'Size bands',
   'recommendation-categories': 'Recommendation categories',
+  'profile-packs': 'Profile types',
 };
 
 export default async function AccessCatalogSectionPage({
@@ -37,7 +39,7 @@ export default async function AccessCatalogSectionPage({
   if (!userId) redirect('/sign-in');
 
   const access = await getCurrentAdminAccess();
-  const [roles, retailers, siteTypes, plans, ownerships, sizeBands, categories] = await Promise.all([
+  const [roles, retailers, siteTypes, plans, ownerships, sizeBands, categories, packs] = await Promise.all([
     fetchAccessRoles().catch(() => []),
     fetchRetailerTypes().catch(() => []),
     fetchSiteTypes().catch(() => []),
@@ -45,6 +47,7 @@ export default async function AccessCatalogSectionPage({
     fetchDomainOwnerships().catch(() => []),
     fetchRetailerSizeBands().catch(() => []),
     fetchRecommendationCategories().catch(() => []),
+    fetchProfilePacks().catch(() => []),
   ]);
 
   return (
@@ -65,6 +68,7 @@ export default async function AccessCatalogSectionPage({
         initialOwnerships={ownerships}
         initialSizeBands={sizeBands}
         initialCategories={categories}
+        initialPacks={packs}
         canEditGlobal={access.isPlatformSuperAdmin}
         only={section as AccessCatalogSection}
       />

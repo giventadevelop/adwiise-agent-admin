@@ -3,14 +3,14 @@ import { redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
 import { getCurrentAdminAccess } from '../adminAccessServer';
 import AccessCatalogsClient from './AccessCatalogsClient';
-import { fetchAccessRoles, fetchDomainOwnerships, fetchRecommendationCategories, fetchRetailerSizeBands, fetchRetailerTypes, fetchSiteTypes, fetchSubscriptionPlans } from './ApiServerActions';
+import { fetchAccessRoles, fetchDomainOwnerships, fetchRecommendationCategories, fetchRetailerSizeBands, fetchRetailerTypes, fetchSiteTypes, fetchSubscriptionPlans, fetchProfilePacks } from './ApiServerActions';
 
 export default async function AccessCatalogsPage() {
   const { userId } = await auth();
   if (!userId) redirect('/sign-in');
 
   const access = await getCurrentAdminAccess();
-  const [roles, retailers, siteTypes, plans, ownerships, sizeBands, categories] = await Promise.all([
+  const [roles, retailers, siteTypes, plans, ownerships, sizeBands, categories, packs] = await Promise.all([
     fetchAccessRoles().catch(() => []),
     fetchRetailerTypes().catch(() => []),
     fetchSiteTypes().catch(() => []),
@@ -18,6 +18,7 @@ export default async function AccessCatalogsPage() {
     fetchDomainOwnerships().catch(() => []),
     fetchRetailerSizeBands().catch(() => []),
     fetchRecommendationCategories().catch(() => []),
+    fetchProfilePacks().catch(() => []),
   ]);
 
   return (
@@ -40,6 +41,7 @@ export default async function AccessCatalogsPage() {
         initialOwnerships={ownerships}
         initialSizeBands={sizeBands}
         initialCategories={categories}
+        initialPacks={packs}
         canEditGlobal={access.isPlatformSuperAdmin}
       />
     </div>

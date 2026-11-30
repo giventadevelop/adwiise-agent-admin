@@ -8,7 +8,7 @@ import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { CatalogCheck, CatalogHubCard } from '@/app/admin/catalogChrome';
 import { CatalogTable } from '@/app/admin/CatalogTable';
-import type { AccessRoleDTO, DomainOwnershipCatalogDTO, RecommendationCategoryDTO, RetailerSizeBandDTO, RetailerTypeDTO, SiteTypeCatalogDTO, SubscriptionPlanCatalogDTO } from '@/types/accessCatalog';
+import type { AccessRoleDTO, DomainOwnershipCatalogDTO, ProfilePackCatalogDTO, RecommendationCategoryDTO, RetailerSizeBandDTO, RetailerTypeDTO, SiteTypeCatalogDTO, SubscriptionPlanCatalogDTO } from '@/types/accessCatalog';
 import {
   deleteAccessRole,
   deleteRecommendationCategory,
@@ -17,6 +17,7 @@ import {
   deleteSiteType,
   deleteDomainOwnership,
   deleteSubscriptionPlan,
+  deleteProfilePack,
   fetchAccessRoles,
   fetchRecommendationCategories,
   fetchRetailerSizeBands,
@@ -24,6 +25,7 @@ import {
   fetchSiteTypes,
   fetchDomainOwnerships,
   fetchSubscriptionPlans,
+  fetchProfilePacks,
   saveAccessRole,
   saveRecommendationCategory,
   saveRetailerSizeBand,
@@ -31,6 +33,7 @@ import {
   saveSiteType,
   saveDomainOwnership,
   saveSubscriptionPlan,
+  saveProfilePack,
 } from './ApiServerActions';
 
 const inputClass =
@@ -1605,6 +1608,190 @@ function SubscriptionPlanSection({
   );
 }
 
+const BUILT_IN_PACKS = new Set<string>();
+
+function ProfilePackSection({
+  rows,
+  canEditGlobal,
+  fullPage = false,
+  onChange,
+}: {
+  rows: ProfilePackCatalogDTO[];
+  canEditGlobal: boolean;
+  fullPage?: boolean;
+  onChange: (rows: ProfilePackCatalogDTO[]) => void;
+}) {
+  const tenantId = useAdminTenantId();
+  const emptyPack = (): ProfilePackCatalogDTO => ({ code: '', label: '', hint: '', siteTypeCode: 'PERSONAL_PROFILE', sortOrder: 0, isActive: true });
+  const [draft, setDraft] = useState<ProfilePackCatalogDTO>({ ...emptyPack(), sortOrder: rows.length });
+  const [editing, setEditing] = useState<ProfilePackCatalogDTO | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [shared, setShared] = useState(false);
+  const [editShared, setEditShared] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  const reload = async () => onChange(await fetchProfilePacks(tenantId));
+  const persist = async (row: ProfilePackCatalogDTO, asShared: boolean, announce = false) => {
+    setSaving(true);
+    setError('');
+    try {
+      await saveProfilePack(row, asShared, tenantId);
+      await reload();
+      if (row.id == null) {
+        setDraft(emptyPack());
+        setShared(false);
+        setAdding(false);
+      } else {
+        setEditing((current) => (current?.id === row.id ? null : current));
+        setEditShared(false);
+      }
+      if (announce) setSaved(row.id != null ? 'The profile type was updated.' : 'The profile type was added.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!fullPage) {
+    return (
+      <CatalogHubCard
+        id="profile-packs"
+        title="Profile types"
+        hint="Kinds of person a personal profile site is for, such as Athlete or Photographer. Each type picks homepage sections on the Personal Profile Site page."
+        count={rows.length}
+        href="/admin/access-catalogs/profile-packs"
+        manageLabel="Manage profile types"
+        tone="violet"
+        icon={
+          <svg className="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A9 9 0 0112 15a9 9 0 016.879 2.804M15 9a3 3 0 11-6 0 3 3 0 016 0zm6 3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      />
+    );
+  }
+
+  return (
+    <section id="profile-packs" className="scroll-mt-44 overflow-hidden rounded-xl border-2 border-violet-700 bg-violet-200 text-violet-950 shadow-lg">
+      <div className="flex items-center gap-3 bg-violet-700 px-6 py-4 text-white">
+        <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-violet-800 text-white">
+          <svg className="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A9 9 0 0112 15a9 9 0 016.879 2.804M15 9a3 3 0 11-6 0 3 3 0 016 0zm6 3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h2 className="text-2xl font-semibold">Profile types</h2>
+      </div>
+      <div className="p-6">
+        <p className="mb-4 rounded-lg border-2 border-violet-700 bg-violet-200 px-4 py-3 text-base text-violet-950">
+          These names fill the Profile type list on the Personal Profile Site page. The public profile stores the code. Shared rows are edited by a platform super admin. A type that a profile uses is deactivated, not removed. Homepage presets exist for ATHLETE, PHOTOGRAPHER, ARTIST, MUSICIAN, AUTHOR and SPEAKER; other types keep the site type preset.
+        </p>
+        <AddCatalogButton
+          label="Add profile type"
+          tone="violet"
+          onClick={() => {
+            setDraft(emptyPack());
+            setShared(false);
+            setEditing(null);
+            setAdding(true);
+          }}
+        />
+        <CatalogTable
+          rows={rows}
+          itemLabel="profile types"
+          searchText={(row) => `${row.code} ${row.label} ${row.hint || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+        >
+          {(pageRows) => (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-base">
+                <thead>
+                  <tr className="text-left font-semibold">
+                    <th className="py-2 pr-4">Code</th>
+                    <th className="py-2 pr-4">Label</th>
+                    <th className="py-2 pr-4">Scope</th>
+                    <th className="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {pageRows.map((row) => (
+                    <tr key={row.id ?? row.code}>
+                      <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
+                      <td className="py-2 pr-4">{row.label}</td>
+                      <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
+                      <td className="py-2 text-right">
+                        {editable(row, canEditGlobal) ? (
+                          <CatalogActions
+                            onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                            onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                            onRemove={async () => {
+                              setSaving(true);
+                              setError('');
+                              try {
+                                await deleteProfilePack(row);
+                                await reload();
+                              } catch (e) {
+                                setError(e instanceof Error ? e.message : 'Remove failed');
+                              } finally {
+                                setSaving(false);
+                              }
+                            }}
+                          />
+                        ) : (
+                          <span className="font-medium">Shared</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CatalogTable>
+        <CatalogEditDialog
+          open={adding}
+          title="Add profile type"
+          saving={saving}
+          tone="violet"
+          editing={false}
+          addLabel="Add profile type"
+          updateLabel="Update profile type"
+          onClose={() => {
+            setAdding(false);
+            setDraft(emptyPack());
+            setShared(false);
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            persist(draft, shared, true);
+          }}
+        >
+          <HintCatalogFields row={draft} shared={shared} canEditGlobal={canEditGlobal} builtIn={BUILT_IN_PACKS} onChange={setDraft} onShared={setShared} />
+        </CatalogEditDialog>
+        <CatalogEditDialog
+          open={editing != null}
+          title={editing ? `Edit profile type ${editing.code}` : 'Edit profile type'}
+          saving={saving}
+          tone="violet"
+          updateLabel="Update profile type"
+          onClose={() => { setEditing(null); setEditShared(false); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (editing) persist(editing, editShared, true);
+          }}
+        >
+          {editing && (
+            <HintCatalogFields row={editing} shared={editShared} canEditGlobal={canEditGlobal} builtIn={BUILT_IN_PACKS} onChange={setEditing} onShared={setEditShared} />
+          )}
+        </CatalogEditDialog>
+      </div>
+      <SavedNotice message={saved} onClose={() => setSaved(null)} />
+      <ErrorDialog isOpen={error.length > 0} onClose={() => setError('')} title="Could not save" message={error} />
+    </section>
+  );
+}
+
 const BUILT_IN_OWNERSHIP = new Set(['CUSTOMER_REGISTRAR', 'PLATFORM_REGISTERS', 'ALREADY_IN_PLATFORM']);
 
 function DomainOwnershipSection({
@@ -1796,7 +1983,8 @@ export type AccessCatalogSection =
   | 'domain-ownerships'
   | 'retailer-types'
   | 'retailer-size-bands'
-  | 'recommendation-categories';
+  | 'recommendation-categories'
+  | 'profile-packs';
 
 export default function AccessCatalogsClient({
   initialRoles,
@@ -1806,6 +1994,7 @@ export default function AccessCatalogsClient({
   initialOwnerships,
   initialSizeBands,
   initialCategories,
+  initialPacks = [],
   canEditGlobal,
   only,
 }: {
@@ -1816,6 +2005,7 @@ export default function AccessCatalogsClient({
   initialOwnerships: DomainOwnershipCatalogDTO[];
   initialSizeBands: RetailerSizeBandDTO[];
   initialCategories: RecommendationCategoryDTO[];
+  initialPacks?: ProfilePackCatalogDTO[];
   canEditGlobal: boolean;
   only?: AccessCatalogSection;
 }) {
@@ -1826,6 +2016,7 @@ export default function AccessCatalogsClient({
   const [ownerships, setOwnerships] = useState(initialOwnerships);
   const [sizeBands, setSizeBands] = useState(initialSizeBands);
   const [categories, setCategories] = useState(initialCategories);
+  const [packs, setPacks] = useState(initialPacks);
   const tenantId = useAdminTenantId();
 
   useEffect(() => {
@@ -1844,8 +2035,9 @@ export default function AccessCatalogsClient({
       fetchDomainOwnerships(tenantId),
       fetchRetailerSizeBands(),
       fetchRecommendationCategories(),
+      fetchProfilePacks(tenantId),
     ])
-      .then(([nextRoles, nextRetailers, nextSiteTypes, nextPlans, nextOwnerships, nextBands, nextCategories]) => {
+      .then(([nextRoles, nextRetailers, nextSiteTypes, nextPlans, nextOwnerships, nextBands, nextCategories, nextPacks]) => {
         if (cancelled) return;
         setRoles(nextRoles);
         setRetailers(nextRetailers);
@@ -1854,6 +2046,7 @@ export default function AccessCatalogsClient({
         setOwnerships(nextOwnerships);
         setSizeBands(nextBands);
         setCategories(nextCategories);
+        setPacks(nextPacks);
       })
       .catch((error) => console.error('[AccessCatalogs] reload failed', error));
     return () => {
@@ -1886,6 +2079,9 @@ export default function AccessCatalogsClient({
       )}
       {(!only || only === 'retailer-size-bands') && (
         <SizeBandSection rows={sizeBands} retailers={retailers} canEditGlobal={canEditGlobal} fullPage={only === 'retailer-size-bands'} onChange={setSizeBands} />
+      )}
+      {(!only || only === 'profile-packs') && (
+        <ProfilePackSection rows={packs} canEditGlobal={canEditGlobal} fullPage={only === 'profile-packs'} onChange={setPacks} />
       )}
       {(!only || only === 'recommendation-categories') && (
         <CategorySection rows={categories} canEditGlobal={canEditGlobal} fullPage={only === 'recommendation-categories'} onChange={setCategories} />

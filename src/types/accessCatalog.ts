@@ -73,3 +73,15 @@ export interface RecommendationCategoryDTO {
   sortOrder?: number | null;
   isActive?: boolean | null;
 }
+
+/** profile_pack catalog row: the kind of person a personal profile site is for (ATHLETE, PHOTOGRAPHER, ...). */
+export interface ProfilePackCatalogDTO {
+  id?: number | null;
+  tenantId?: string | null;
+  code: string;
+  label: string;
+  hint?: string | null;
+  siteTypeCode?: string | null;
+  sortOrder?: number | null;
+  isActive?: boolean | null;
+}

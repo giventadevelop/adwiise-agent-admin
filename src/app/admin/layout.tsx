@@ -6,6 +6,7 @@ import { bootstrapUserProfile } from '@/components/ProfileBootstrapperApiServerA
 import { AdminTenantLayoutClient } from './AdminTenantContext';
 import { fetchAdminAccessForClerkUser, resolveSessionTenantForAccess } from './adminAccessServer';
 import { fetchRetailProfilesForClerkUser } from './retail/retailServer';
+import { fetchProfileOwnerTenantIds, isProfileOwnerPath } from './profile-site/profileOwnerServer';
 import { isPlatformOnlyAdminPath } from '@/lib/adminTenantAccess';
 import { tenantHasLockedPlatformBilling } from '@/app/admin/platform-billing/ApiServerActions';
 import { getTenantSuspension } from '@/lib/tenantSuspension/server';
@@ -82,7 +83,11 @@ export default async function AdminLayout({
       .map(profile => profile.tenantId?.trim())
       .filter((tenantId): tenantId is string => Boolean(tenantId));
     const retailOnly = !access.isAdmin && retailTenantIds.length > 0;
-    if (!access.isAdmin && !retailOnly) {
+    // PROFILE_OWNER: the person a personal profile site is about may edit only that site's profile page.
+    const profileOwnerTenantIds =
+      access.isAdmin || retailOnly ? [] : await fetchProfileOwnerTenantIds(userId, clerkEmail);
+    const profileOwnerOnly = profileOwnerTenantIds.length > 0;
+    if (!access.isAdmin && !retailOnly && !profileOwnerOnly) {
       console.warn(
         `[AdminLayout] User ${userId} attempted to access admin route but has no ADMIN/SUPER_ADMIN profile.`
       );
@@ -98,6 +103,10 @@ export default async function AdminLayout({
     ) {
       const retailTenant = retailTenantIds[0];
       redirect(retailTenant ? `/admin/retail?tenant=${encodeURIComponent(retailTenant)}` : '/admin/retail');
+    }
+
+    if (profileOwnerOnly && pathOnlyEarly && !isProfileOwnerPath(pathOnlyEarly)) {
+      redirect(`/admin/profile-site?tenant=${encodeURIComponent(profileOwnerTenantIds[0])}`);
     }
 
     if (isPlatformOnlyAdminPath(pathname) && !access.isPlatformSuperAdmin) {
@@ -124,6 +133,8 @@ export default async function AdminLayout({
       const candidates = new Set<string>();
       if (retailOnly) {
         candidates.add(queryTenant && retailTenantIds.includes(queryTenant) ? queryTenant : retailTenantIds[0] || '');
+      } else if (profileOwnerOnly) {
+        profileOwnerTenantIds.forEach((tenantId) => candidates.add(tenantId));
       } else {
         if (session.tenantId) candidates.add(session.tenantId);
         if (queryTenant && (access.allowedTenantIds.includes(queryTenant) || retailTenantIds.includes(queryTenant))) {
@@ -154,8 +165,12 @@ export default async function AdminLayout({
         showTenantSelector={true}
         isPlatformSuperAdmin={access.isPlatformSuperAdmin}
         canQueryAllTenants={access.canQueryAllTenants}
-        allowedTenantIds={Array.from(new Set([...access.allowedTenantIds, ...retailTenantIds]))}
-        defaultTenantId={session.tenantId ?? access.defaultTenantId ?? retailTenantIds[0]}
+        allowedTenantIds={Array.from(
+          new Set([...access.allowedTenantIds, ...retailTenantIds, ...profileOwnerTenantIds])
+        )}
+        defaultTenantId={
+          session.tenantId ?? access.defaultTenantId ?? retailTenantIds[0] ?? profileOwnerTenantIds[0]
+        }
         limitNavToRetail={retailOnly}
       >
         {suspendedDashboardTenantId ? (

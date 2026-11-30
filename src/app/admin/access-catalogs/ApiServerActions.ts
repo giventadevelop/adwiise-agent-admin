@@ -3,9 +3,9 @@
 import { getCurrentAdminAccess, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { getApiBaseUrl } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
-import type { AccessRoleDTO, DomainOwnershipCatalogDTO, RecommendationCategoryDTO, RetailerSizeBandDTO, RetailerTypeDTO, SiteTypeCatalogDTO, SubscriptionPlanCatalogDTO } from '@/types/accessCatalog';
+import type { AccessRoleDTO, DomainOwnershipCatalogDTO, ProfilePackCatalogDTO, RecommendationCategoryDTO, RetailerSizeBandDTO, RetailerTypeDTO, SiteTypeCatalogDTO, SubscriptionPlanCatalogDTO } from '@/types/accessCatalog';
 
-type CatalogRow = AccessRoleDTO | RetailerTypeDTO | RetailerSizeBandDTO | RecommendationCategoryDTO | SiteTypeCatalogDTO | SubscriptionPlanCatalogDTO | DomainOwnershipCatalogDTO;
+type CatalogRow = AccessRoleDTO | RetailerTypeDTO | RetailerSizeBandDTO | RecommendationCategoryDTO | SiteTypeCatalogDTO | SubscriptionPlanCatalogDTO | DomainOwnershipCatalogDTO | ProfilePackCatalogDTO;
 
 function asList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -182,4 +182,17 @@ export async function saveRecommendationCategory(row: RecommendationCategoryDTO)
 
 export async function deleteRecommendationCategory(row: RecommendationCategoryDTO) {
   return deleteCatalog('recommendation-categories', row);
+}
+
+/** Profile types for personal profile sites (profile_pack). */
+export async function fetchProfilePacks(tenantId?: string | null): Promise<ProfilePackCatalogDTO[]> {
+  return fetchCatalog<ProfilePackCatalogDTO>('profile-packs', tenantId);
+}
+
+export async function saveProfilePack(row: ProfilePackCatalogDTO, shared: boolean, tenantId?: string | null) {
+  return saveCatalog('profile-packs', { ...row, siteTypeCode: row.siteTypeCode || 'PERSONAL_PROFILE' }, shared, tenantId);
+}
+
+export async function deleteProfilePack(row: ProfilePackCatalogDTO) {
+  return deleteCatalog('profile-packs', row);
 }
