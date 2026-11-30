@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Membership SSO and Third-Party Membership Analysis</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1f2933; background: #f4f7fb; margin: 0; padding: 20px; }
+.container { max-width: 1200px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+h1 { color: #0d3b66; border-bottom: 3px solid #0066cc; padding-bottom: 10px; font-size: 2.1em; }
+h2 { color: #0d3b66; margin-top: 40px; border-left: 4px solid #0066cc; padding-left: 12px; font-size: 1.6em; }
+h3 { color: #0052a3; margin-top: 28px; font-size: 1.25em; }
+a { color: #0052a3; }
+code, .code-highlight { background-color: #e8f4f8; color: #0d3b66; padding: 2px 6px; border-radius: 3px; border: 1px solid #b8d4e3; font-family: 'Courier New', monospace; font-size: 0.9em; }
+pre.code-block { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; border-radius: 6px; padding: 15px; overflow-x: auto; font-size: 0.88em; }
+pre.code-block code { background: transparent; border: 0; padding: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: top; }
+th { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: white; font-weight: bold; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.5px; }
+tr:nth-child(even) td { background: #f8fbfd; }
+tr:hover td { background: #eef6fb; }
+.section-intro { background: linear-gradient(135deg, #e8f4f8 0%, #d1e7f0 100%); border-left: 4px solid #0066cc; border-radius: 8px; padding: 20px; margin: 20px 0; box-shadow: 0 2px 8px rgba(0,102,204,0.1); }
+.success-box { background: #d4edda; border-left: 4px solid #28a745; border-radius: 6px; padding: 15px 20px; margin: 20px 0; color: #155724; }
+.warning-box { background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 6px; padding: 15px 20px; margin: 20px 0; color: #664d03; }
+.info-box { background: #d1ecf1; border-left: 4px solid #0c5460; border-radius: 6px; padding: 15px 20px; margin: 20px 0; color: #0c5460; }
+
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Membership SSO and Third-Party Membership Analysis</h1>
+<div class="info-box"><ul><li><strong>Date:</strong> 2026-11-30</li><li><strong>Status:</strong> Analysis only. No code changed. Decisions on hold until Gain reviews.</li><li><strong>HTML version:</strong> <code class="code-highlight">MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.html</code> (same folder)</li><li><strong>Earlier setup doc (site repos):</strong> <code class="code-highlight">documentation/domain_agnostic_payment/membership_susbscription/memberstack_or_other/CLERK_MEMBERSTACK_INTEGRATION_FEASIBILITY_AND_SETUP.html</code> in kcnj-prod, kcnj-temp, mcefee-temp, mosc-temp, bst-school-demo</li></ul></div>
+<h2>1. Summary</h2>
+<div class="section-intro">
+<p>The third-party product is <strong>Memberstack</strong>. It lives only on a <code class="code-highlight">/member-portal</code> page in the tenant sites. Members never arrive signed in because Memberstack cannot accept Clerk as a login source: its "Custom SSO" feature works the other way round (Memberstack is the identity provider that logs people into Circle, Discourse and similar apps). No configuration on our side can fix that direction.</p>
+<p>We already own a working Clerk + Stripe membership system (plans, subscriptions, Stripe Checkout, webhooks, a renewal batch job, admin screens). It runs on each tenant site under the same Clerk session, so sign-in is already seamless there.</p>
+</div>
+<div class="success-box"><p><strong>Recommendation:</strong> retire Memberstack and finish the in-house Clerk + Stripe path. Remaining work: member-only page gating, a Stripe Customer Portal button, one-live-subscription protection, webhook idempotency, admin polish.</p></div>
+<h2>2. How it is integrated today</h2>
+<h3>2.1 Memberstack (the "link out")</h3>
+<div class="table-wrap"><table><thead><tr><th>Area</th><th>What exists</th></tr></thead><tbody><tr><td>Code</td><td><code class="code-highlight">src/app/member-portal/MemberPortalClient.tsx</code> in kcnj-prod, kcnj-temp, mcefee-temp, mosc-temp, md-strikers, roy-and-bindu-productions, bst-school-demo. Loads <code class="code-highlight">@memberstack/dom</code> and opens Memberstack's own LOGIN / SIGNUP / PROFILE modals and <code class="code-highlight">purchasePlansWithCheckout</code>. Header shows a "Members" link to <code class="code-highlight">/member-portal</code> for signed-in users.</td></tr><tr><td>Clerk link</td><td>None in code. The page tells users to pick "Sign in with Clerk" in the Memberstack modal if an admin set it up. No Clerk token, user id or email is passed to Memberstack.</td></tr><tr><td>Config</td><td><code class="code-highlight">NEXT_PUBLIC_MEMBERSTACK_PUBLIC_KEY</code>, <code class="code-highlight">NEXT_PUBLIC_MEMBERSTACK_FREE_PLAN_ID</code>, <code class="code-highlight">NEXT_PUBLIC_MEMBERSTACK_BRONZE_PRICE_ID</code> in <code class="code-highlight">next.config.mjs</code> and <code class="code-highlight">.env.production</code>. Every site and the admin app use the same Memberstack app id.</td></tr><tr><td>Admin, service, batch jobs, database</td><td>No Memberstack code, tables or columns. Memberstack members and payments are invisible to our database, admin screens and reports.</td></tr></tbody></table></div>
+<h3>2.2 In-house membership (already working)</h3>
+<div class="table-wrap"><table><thead><tr><th>Layer</th><th>What exists</th></tr></thead><tbody><tr><td>Database</td><td><code class="code-highlight">membership_plan</code> (per tenant, <code class="code-highlight">stripe_price_id</code>, <code class="code-highlight">stripe_product_id</code>), <code class="code-highlight">membership_subscription</code> (per <code class="code-highlight">user_profile</code>, Stripe subscription and customer ids, status, periods, reconciliation fields), <code class="code-highlight">membership_subscription_reconciliation_log</code>. <code class="code-highlight">tenant_settings.is_membership_subscription_enabled</code> turns the feature on.</td></tr><tr><td>adwiise-agent-service</td><td><code class="code-highlight">MembershipPlanResource</code>, <code class="code-highlight">MembershipSubscriptionResource</code>, <code class="code-highlight">StripeSubscriptionWebhookHandler</code> (<code class="code-highlight">checkout.session.completed</code>, <code class="code-highlight">customer.subscription.created/updated/deleted</code>, <code class="code-highlight">invoice.payment_succeeded/failed</code>), keyed by <code class="code-highlight">tenantId</code>, <code class="code-highlight">userProfileId</code>, <code class="code-highlight">membershipPlanId</code> in Stripe metadata.</td></tr><tr><td>adwiise-agent-batch-jobs</td><td><code class="code-highlight">SubscriptionRenewalJobConfig</code> (reader, processor, writer) reconciles periods and status with Stripe.</td></tr><tr><td>Tenant sites</td><td><code class="code-highlight">/membership</code>, <code class="code-highlight">/membership/plans</code>, <code class="code-highlight">/membership/subscribe/[planId]</code>, <code class="code-highlight">/membership/manage</code>, <code class="code-highlight">/membership/success</code>, <code class="code-highlight">/membership/qr</code>, <code class="code-highlight">/api/stripe/membership-checkout</code>, <code class="code-highlight">/api/stripe/membership-payment-intent</code>. Users are signed in with Clerk (including Google), so there is no handoff.</td></tr><tr><td>Admin</td><td><code class="code-highlight">/admin/membership/plans</code>, <code class="code-highlight">/admin/membership/subscriptions</code>, "Enable Membership Subscription" switch in Tenant Settings.</td></tr><tr><td>Evidence (local DB, 2026-11-30)</td><td>8 plans across 4 tenants, all with Stripe price ids. 2 ACTIVE subscriptions with Stripe subscription ids (tenant_demo_002, mosc_malankara_orthodox_2).</td></tr></tbody></table></div>
+<h2>3. Why the sign-in handoff fails</h2>
+<ol><li><strong>Wrong direction (main cause).</strong> Memberstack Custom SSO makes Memberstack the OpenID Connect provider for other apps. It does not accept an outside provider such as Clerk. Memberstack staff say the same in community answers. The Clerk OAuth application created for it is valid, but Memberstack has no field to use it. The earlier setup doc (section 5a) recorded this: the Edit SSO App screen only shows Memberstack's own generated Client ID and Secret.</li><li><strong>No token handoff in code.</strong> <code class="code-highlight">/member-portal</code> never sends the Clerk session anywhere, and the <code class="code-highlight">/member-portal/callback</code> route named in the setup doc does not exist.</li><li><strong>Two accounts per person.</strong> A member has a Clerk account (our sites) and a separate Memberstack account with its own password or social login, with no link between them.</li><li><strong>Config defects.</strong> <code class="code-highlight">MEMBERSTACK_SECRET_KEY</code> holds the public key (<code class="code-highlight">pk_...</code>), not a secret key (<code class="code-highlight">sk_...</code>). <code class="code-highlight">MEMBERSTACK_CLERK_Client ID</code> has a space in its name, so it never loads. These would break any server-side Memberstack call.</li><li><strong>Not multi-tenant.</strong> One shared Memberstack project for every tenant mixes all tenants' members, plans and payouts.</li></ol>
+<div class="warning-box"><p><strong>Can it be fixed?</strong> Not as designed. The only Memberstack-compatible route is the reverse: make Memberstack the login for everything and drop Clerk, which would undo the Clerk multi-role and satellite-domain work. Not recommended.</p></div>
+<h2>4. Alternatives compared</h2>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>SSO from Clerk</th><th>Recurring billing</th><th>Multi-tenant fit</th><th>Data in our DB</th><th>Cost</th></tr></thead><tbody><tr><td>Memberstack (today)</td><td>No, it is IdP only</td><td>Yes, its own Stripe</td><td>One project per tenant needed</td><td>No</td><td>About $25-79/mo per project plus fees</td></tr><tr><td>Memberful</td><td>Generic OIDC SSO option, built around Memberful's hosted sign-in and checkout</td><td>Yes (Stripe)</td><td>One account per tenant</td><td>Only via webhooks/API</td><td>Monthly fee plus percentage per transaction</td></tr><tr><td>Outseta</td><td>Mainly acts as its own IdP; accepting Clerk is not its normal mode</td><td>Yes (all-in-one)</td><td>One account per tenant</td><td>Only via webhooks/API</td><td>Monthly fee plus percentage</td></tr><tr><td><strong>Clerk + Stripe (in-house)</strong></td><td><strong>Yes, same session, nothing to hand off</strong></td><td><strong>Yes, already built</strong></td><td><strong>Native (tenant_id everywhere)</strong></td><td><strong>Yes</strong></td><td><strong>Stripe fees only</strong></td></tr></tbody></table></div>
+<p>Any third-party platform also needs its own vendor account, plans and payout setup per tenant, plus a sync job back into <code class="code-highlight">membership_subscription</code> for admin reports. That is more work than closing the gaps below.</p>
+<h2>5. Recommendation: finish Clerk + Stripe</h2>
+<h3>5.1 Database changes</h3>
+<p>Follow <code class="code-highlight">database_schema_guidelines.mdc</code> and the canonical schema file's current style (per-table <code class="code-highlight">*_id_seq</code>, CREATE TABLE only, DROP at top in reverse order, <code class="code-highlight">tenant_id varchar(255)</code>, <code class="code-highlight">created_at</code>/<code class="code-highlight">updated_at</code> with the update trigger).</p>
+<p><strong>1. One live subscription per member per tenant</strong> (stops double charges from repeated checkouts):</p>
+<pre class="code-block"><code>CREATE UNIQUE INDEX ux_membership_subscription__tenant_user_live
+    ON public.membership_subscription (tenant_id, user_profile_id)
+    WHERE subscription_status IN (&#x27;ACTIVE&#x27;, &#x27;TRIAL&#x27;, &#x27;PAST_DUE&#x27;);</code></pre>
+<p><strong>2. Webhook idempotency</strong> for Stripe membership events (same pattern as <code class="code-highlight">clerk_webhook_event</code> and <code class="code-highlight">givebutter_webhook_event</code>):</p>
+<pre class="code-block"><code>CREATE SEQUENCE IF NOT EXISTS public.stripe_webhook_event_id_seq START WITH 1 INCREMENT BY 1;
+
+CREATE TABLE public.stripe_webhook_event (
+    id bigint DEFAULT nextval(&#x27;public.stripe_webhook_event_id_seq&#x27;::regclass) NOT NULL,
+    tenant_id character varying(255),
+    stripe_event_id character varying(255) NOT NULL,
+    event_type character varying(100) NOT NULL,
+    stripe_object_id character varying(255),
+    processing_status character varying(20) DEFAULT &#x27;RECEIVED&#x27; NOT NULL,
+    error_message text,
+    payload_json text,
+    received_at timestamp without time zone DEFAULT now() NOT NULL,
+    processed_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    CONSTRAINT stripe_webhook_event_pkey PRIMARY KEY (id),
+    CONSTRAINT ux_stripe_webhook_event__event_id UNIQUE (stripe_event_id),
+    CONSTRAINT check_stripe_webhook_event_status CHECK (processing_status IN (&#x27;RECEIVED&#x27;, &#x27;PROCESSED&#x27;, &#x27;FAILED&#x27;, &#x27;SKIPPED&#x27;))
+);</code></pre>
+<p><strong>3. What a plan unlocks</strong> (optional; skip if every paid plan unlocks the same things and gate on "has a live subscription"):</p>
+<pre class="code-block"><code>CREATE SEQUENCE IF NOT EXISTS public.membership_plan_benefit_id_seq START WITH 1 INCREMENT BY 1;
+
+CREATE TABLE public.membership_plan_benefit (
+    id bigint DEFAULT nextval(&#x27;public.membership_plan_benefit_id_seq&#x27;::regclass) NOT NULL,
+    tenant_id character varying(255) NOT NULL,
+    membership_plan_id bigint NOT NULL,
+    benefit_code character varying(100) NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL,
+    CONSTRAINT membership_plan_benefit_pkey PRIMARY KEY (id),
+    CONSTRAINT ux_membership_plan_benefit__plan_code UNIQUE (tenant_id, membership_plan_id, benefit_code),
+    CONSTRAINT fk_membership_plan_benefit__plan_id FOREIGN KEY (membership_plan_id) REFERENCES public.membership_plan(id) ON DELETE CASCADE
+);</code></pre>
+<p>Example <code class="code-highlight">benefit_code</code> values: <code class="code-highlight">MEMBER_CONTENT</code>, <code class="code-highlight">MEMBER_DIRECTORY</code>, <code class="code-highlight">EVENT_DISCOUNT</code>.</p>
+<p><strong>4. Small fixes:</strong> <code class="code-highlight">membership_subscription_reconciliation_log.id</code> has no default (give it its own sequence). <code class="code-highlight">promotion_email_template.id</code> borrows <code class="code-highlight">membership_subscription_id_seq</code> (give it its own).</p>
+<p>No change to <code class="code-highlight">user_profile</code>: <code class="code-highlight">membership_subscription.stripe_customer_id</code> already ties a member to Stripe.</p>
+<h3>5.2 adwiise-agent-service</h3>
+<ul><li>Record each Stripe event in <code class="code-highlight">stripe_webhook_event</code> and skip duplicates before <code class="code-highlight">StripeSubscriptionWebhookHandler</code> runs.</li><li>Add <code class="code-highlight">GET /api/membership-subscriptions/me/status?tenantId=</code> returning live status, plan, period end and benefit codes, for page gating.</li><li>Add a Stripe Customer Portal session endpoint (or do it in the site route) for card changes and cancellation.</li><li>Turn a one-live-subscription index violation into a friendly "you already have a membership" error instead of a 500.</li><li>CRUD for <code class="code-highlight">membership_plan_benefit</code> if that table is adopted.</li></ul>
+<h3>5.3 Tenant sites (every repo with <code class="code-highlight">/membership</code>)</h3>
+<ul><li>Server helper <code class="code-highlight">getMembershipStatus()</code> and a <code class="code-highlight">&lt;MembersOnly&gt;</code> server wrapper to gate member pages. Signed-out visitors go to Clerk sign-in with a return URL; non-members go to <code class="code-highlight">/membership/plans</code>.</li><li>Point the header "Members" link at the gated member area. Add "Manage billing" on <code class="code-highlight">/membership/manage</code> (Stripe Customer Portal).</li><li>Remove <code class="code-highlight">/member-portal</code>, <code class="code-highlight">@memberstack/dom</code>, the Memberstack <code class="code-highlight">next.config.mjs</code> entries and env vars.</li></ul>
+<h3>5.4 Admin app</h3>
+<ul><li>Remove Memberstack env vars from <code class="code-highlight">.env.local</code> and <code class="code-highlight">.env.production</code>.</li><li>Membership Subscriptions: filter by status, show Stripe links, add "Cancel at period end" and "Resync from Stripe".</li><li>Membership Plans: benefits picker if <code class="code-highlight">membership_plan_benefit</code> is adopted; warn when a plan has no <code class="code-highlight">stripe_price_id</code>.</li><li>Tenant Settings: when membership is enabled, warn if the tenant has no Stripe <code class="code-highlight">payment_provider_config</code> or no active plan.</li></ul>
+<h3>5.5 Batch jobs</h3>
+<ul><li>Keep <code class="code-highlight">SubscriptionRenewalJob</code> as the safety net; mark subscriptions <code class="code-highlight">EXPIRED</code> when the period has ended and Stripe shows no renewal.</li></ul>
+<h3>5.6 Rough size</h3>
+<p>About 2-4 days: schema plus service (1 day), site gating and portal button rolled out to every tenant repo (1-2 days), admin polish and Memberstack removal (half to one day).</p>
+<h2>6. Open decisions (on hold for Gain)</h2>
+<ol><li>Retire Memberstack and go in-house (recommended), or keep evaluating a vendor.</li><li>Gate by "any live membership" (simpler) or by per-plan benefits (<code class="code-highlight">membership_plan_benefit</code>).</li><li>Which tenant pilots first (mosc_malankara_orthodox_2 already has an active subscription locally).</li></ol>
+<h2>7. Sources</h2>
+<ul><li><a href="https://docs.memberstack.com/hc/en-us/articles/8161104982043" target="_blank" rel="noopener">Memberstack: Custom SSO Integrations</a></li><li><a href="https://docs.memberstack.com/hc/en-us/community/posts/22628281359003-How-to-configure-Memberstack-to-receive-OpenID-tokens-for-user-creation" target="_blank" rel="noopener">Memberstack community: receiving OpenID tokens for user creation</a></li><li><a href="https://docs.memberstack.com/hc/en-us/community/posts/11531153824155-How-to-use-Memberstack-as-identity-provider-for-Softr-site-and-Circle-community-with-single-sign-on-across-platforms" target="_blank" rel="noopener">Memberstack as IdP for Softr and Circle</a></li><li><a href="https://memberful.com/docs/integrations/sso/generic" target="_blank" rel="noopener">Memberful: generic OIDC SSO</a></li><li><a href="https://go.outseta.com/support/kb/articles/amRZYjmJ/how-to-enable-single-sign-on-sso-via-openid-connect-to-authenticate-users-into-multiple-platforms" target="_blank" rel="noopener">Outseta: SSO via OpenID Connect</a></li></ul>
+</div>
+</body>
+</html>
