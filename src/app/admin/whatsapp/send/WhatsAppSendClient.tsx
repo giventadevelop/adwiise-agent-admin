@@ -19,12 +19,14 @@ import type {
   WhatsAppLogRowDTO,
   WhatsAppMemberRecipientDTO,
   WhatsAppSendResultDTO,
+  WhatsAppTemplateDTO,
 } from '@/types';
 import { useAdminTenantId } from '../../AdminTenantContext';
 import {
   fetchWhatsAppCampaignProgressServer,
   fetchWhatsAppLogsServer,
   fetchWhatsAppMemberRecipientsServer,
+  fetchWhatsAppTemplatesServer,
   refreshWhatsAppMessageStatusServer,
   sendWhatsAppBulkServer,
   sendWhatsAppMessageServer,
@@ -142,6 +144,9 @@ export default function WhatsAppSendClient() {
 
   const [body, setBody] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
+  const [templates, setTemplates] = useState<WhatsAppTemplateDTO[]>([]);
+  const [templateId, setTemplateId] = useState('');
+  const [templateVars, setTemplateVars] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -171,7 +176,17 @@ export default function WhatsAppSendClient() {
     return Array.from(new Set([...parseNumbers(pasted), ...fromMembers]));
   }, [pasted, members, selectedMembers]);
 
-  const hasContent = body.trim() !== '' || mediaUrl.trim() !== '';
+  const template = templates.find((t) => t.id === templateId) || null;
+  const templatePreview = template?.content
+    ? template.content.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => templateVars[k] || m)
+    : '';
+  const templateReady = !!template && (template.parameters || []).every((p) => (templateVars[p] || '').trim() !== '');
+  const hasContent = template ? templateReady : body.trim() !== '' || mediaUrl.trim() !== '';
+  /** What goes in the send request: an approved template, or free text with an optional image. */
+  const content = () =>
+    template
+      ? { contentSid: template.id, contentVariables: templateVars }
+      : { messageBody: body.trim() || undefined, mediaUrl: mediaUrl.trim() || undefined };
   const ready = !!connection?.success;
 
   const loadLogs = useCallback(async () => {
@@ -209,6 +224,11 @@ export default function WhatsAppSendClient() {
     fetchWhatsAppMemberRecipientsServer(tenantId)
       .then(setMembers)
       .catch(() => setMembers([]));
+    setTemplateId('');
+    setTemplateVars({});
+    fetchWhatsAppTemplatesServer(tenantId)
+      .then(setTemplates)
+      .catch(() => setTemplates([]));
   }, [tenantId, runConnectionTest, loadLogs]);
 
   // Poll bulk progress until the campaign leaves SENDING.
@@ -257,8 +277,7 @@ export default function WhatsAppSendClient() {
       const res = await sendWhatsAppMessageServer({
         tenantId,
         to: testNumber,
-        messageBody: body.trim() || undefined,
-        mediaUrl: mediaUrl.trim() || undefined,
+        ...content(),
       });
       setTestResult(res);
       loadLogs();
@@ -279,8 +298,7 @@ export default function WhatsAppSendClient() {
       const res = await sendWhatsAppBulkServer({
         tenantId,
         recipients: bulkRecipients,
-        messageBody: body.trim() || undefined,
-        mediaUrl: mediaUrl.trim() || undefined,
+        ...content(),
         campaignName: campaignName.trim() || undefined,
       });
       if (res.ok) {
@@ -366,6 +384,54 @@ export default function WhatsAppSendClient() {
       {/* Message */}
       <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-900 mb-3">Message</h2>
+        <label htmlFor="wa-template" className="block text-sm font-medium text-gray-700 mb-1">
+          Approved template (needed for anyone who has not messaged you in the last 24 hours)
+        </label>
+        <select
+          id="wa-template"
+          value={templateId}
+          onChange={(e) => {
+            setTemplateId(e.target.value);
+            setTemplateVars({});
+          }}
+          className="w-full rounded-lg border border-gray-300 p-2 text-sm mb-1 focus:border-green-500 focus:ring-green-500"
+        >
+          <option value="">No template: free text and image (24 hour window only)</option>
+          {templates.map((t) => (
+            <option key={t.id} value={t.id} disabled={t.status !== 'APPROVED'}>
+              {t.name} ({t.status.toLowerCase()})
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-gray-500 mb-4">
+          {templates.length === 0
+            ? 'No templates on this Twilio account yet. '
+            : `${templates.filter((t) => t.status === 'APPROVED').length} of ${templates.length} approved. `}
+          Create and submit templates in Twilio Console, Messaging, Content Template Builder.
+        </p>
+        {template && (
+          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3">
+            {(template.parameters || []).map((p) => (
+              <div key={p} className="mb-2">
+                <label htmlFor={`wa-var-${p}`} className="block text-sm font-medium text-gray-700 mb-1">
+                  {`{{${p}}}`}
+                </label>
+                <input
+                  id={`wa-var-${p}`}
+                  value={templateVars[p] || ''}
+                  onChange={(e) => setTemplateVars((prev) => ({ ...prev, [p]: e.target.value }))}
+                  className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:border-green-500 focus:ring-green-500"
+                />
+              </div>
+            ))}
+            <p className="text-sm text-gray-800 whitespace-pre-wrap">
+              <span className="font-medium">Preview: </span>
+              {templatePreview || '(no text preview for this template type)'}
+            </p>
+            <p className="text-xs text-gray-500 mt-1">Every recipient gets the same values. Text and image below are not used with a template.</p>
+          </div>
+        )}
+        <fieldset disabled={!!template} className={template ? 'opacity-50' : ''}>
         <label htmlFor="wa-body" className="block text-sm font-medium text-gray-700 mb-1">
           Text
         </label>
@@ -418,6 +484,7 @@ export default function WhatsAppSendClient() {
             </div>
           )}
         </div>
+        </fieldset>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -631,7 +698,7 @@ export default function WhatsAppSendClient() {
           <AlertDialogHeader>
             <AlertDialogTitle>Send to {bulkRecipients.length} WhatsApp numbers?</AlertDialogTitle>
             <AlertDialogDescription>
-              Each number gets this message{mediaUrl.trim() ? ' and the image' : ''}, about one per second. A sent WhatsApp message cannot be
+              Each number gets {template ? `the template "${template.name}"` : 'this message'}{!template && mediaUrl.trim() ? ' and the image' : ''}, about one per second. A sent WhatsApp message cannot be
               taken back.
             </AlertDialogDescription>
           </AlertDialogHeader>

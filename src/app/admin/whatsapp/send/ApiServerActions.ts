@@ -13,6 +13,7 @@ import type {
   WhatsAppMemberRecipientDTO,
   WhatsAppSendRequestDTO,
   WhatsAppSendResultDTO,
+  WhatsAppTemplateDTO,
 } from '@/types';
 
 /**
@@ -51,6 +52,19 @@ export async function testWhatsAppConnectionServer(tenantId?: string): Promise<W
     return { success: false, message: await readError(res), tenantId: tid };
   }
   return res.json();
+}
+
+/** Templates on the tenant's Twilio account with their WhatsApp approval status. */
+export async function fetchWhatsAppTemplatesServer(tenantId?: string): Promise<WhatsAppTemplateDTO[]> {
+  const tid = await resolveAdminMutationTenantId(tenantId);
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/whatsapp/templates?tenantId=${encodeURIComponent(tid)}`,
+    { headers: tenantHeaders(tid), cache: 'no-store' },
+    'whatsapp-templates'
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
 }
 
 /** Send one message (the test send). */

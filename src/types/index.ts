@@ -2305,3 +2305,14 @@ export interface WhatsAppMemberRecipientDTO {
   name: string;
   phone: string;
 }
+
+/** GET /api/whatsapp/templates: Twilio Content Template Builder entries with WhatsApp approval status. */
+export interface WhatsAppTemplateDTO {
+  id: string; // Twilio Content SID (HX...), sent as contentSid
+  name: string;
+  content?: string | null;
+  category?: string | null;
+  language?: string | null;
+  status: string; // APPROVED, PENDING, REJECTED, UNSUBMITTED
+  parameters?: string[];
+}
