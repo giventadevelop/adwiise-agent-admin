@@ -838,7 +838,11 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
     contact: showHeaderContact,
   };
 
-  const hubLanding = pathname === '/' || pathname === '/about' || pathname === '/contact';
+  const hubLanding =
+    pathname === '/' ||
+    pathname === '/about' ||
+    pathname === '/contact' ||
+    pathname === '/creator-analytics';
   // Public header keeps About and Contact. Home, Events, Features, Calendar,
   // Gallery, and the other catalog items are not shown.
   const hubNavKeys = new Set<(typeof navItemCatalog)[number]['key']>(['about', 'contact']);
