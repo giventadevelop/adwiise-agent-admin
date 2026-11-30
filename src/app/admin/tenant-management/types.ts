@@ -98,7 +98,16 @@ export interface TenantSettingsDTO {
   // Enhanced WhatsApp Integration Fields
   whatsappPhoneNumber?: string;
   twilioAccountSid?: string;
+  /** Write-only: a new token to save (stored encrypted). The API never returns it; see twilioAuthTokenSet. */
   twilioAuthToken?: string;
+  /** Read-only: a Twilio auth token is saved for this tenant. */
+  twilioAuthTokenSet?: boolean;
+  /** WhatsApp number that sends, e.g. whatsapp:+15558394609 (own account), or a platform sender. */
+  twilioWhatsappFrom?: string;
+  /** PLATFORM = shared platform sender, TENANT = this tenant's own Twilio account. */
+  whatsappSenderMode?: 'PLATFORM' | 'TENANT';
+  /** Read-only: last successful Test connection with the tenant's own account. */
+  whatsappCredentialsVerifiedAt?: string | null;
   enableWhatsappNotifications?: boolean;
   enableWhatsappMarketing?: boolean;
   whatsappDefaultTemplate?: string;

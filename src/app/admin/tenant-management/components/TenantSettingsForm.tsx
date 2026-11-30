@@ -67,6 +67,7 @@ export default function TenantSettingsForm({
   const router = useRouter();
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<TenantSettingsTab>(initialTab);
+  const [removeSavedTwilioToken, setRemoveSavedTwilioToken] = useState(false);
   const selectTab = useCallback(
     (tab: TenantSettingsTab) => {
       setActiveTab(tab);
@@ -195,7 +196,9 @@ export default function TenantSettingsForm({
       // Enhanced WhatsApp Integration Fields
       whatsappPhoneNumber: initialData?.whatsappPhoneNumber || '',
       twilioAccountSid: initialData?.twilioAccountSid || '',
-      twilioAuthToken: initialData?.twilioAuthToken || '',
+      twilioAuthToken: '', // write-only: never prefilled
+      twilioWhatsappFrom: (initialData?.twilioWhatsappFrom || '').replace(/^whatsapp:/i, ''),
+      whatsappSenderMode: initialData?.whatsappSenderMode || 'PLATFORM',
       enableWhatsappNotifications: initialData?.enableWhatsappNotifications ?? false,
       enableWhatsappMarketing: initialData?.enableWhatsappMarketing ?? false,
       whatsappDefaultTemplate: initialData?.whatsappDefaultTemplate || '',
@@ -291,9 +294,12 @@ export default function TenantSettingsForm({
     try {
       const whatsappValidation = validateWhatsappIntegrationForSave({
         enableWhatsappIntegration: data.enableWhatsappIntegration,
-        whatsappPhoneNumber: data.whatsappPhoneNumber,
+        whatsappSenderMode: data.whatsappSenderMode,
+        twilioWhatsappFrom: data.twilioWhatsappFrom,
         twilioAccountSid: data.twilioAccountSid,
         twilioAuthToken: data.twilioAuthToken,
+        twilioAuthTokenSet: initialData?.twilioAuthTokenSet,
+        removeSavedToken: removeSavedTwilioToken,
       });
       if (!whatsappValidation.valid) {
         selectTab('integrations');
@@ -345,10 +351,18 @@ export default function TenantSettingsForm({
         data.googleAdsensePublisherId = '';
         data.googleAdsensePlacementsJson = '';
       }
-      if (!data.enableWhatsappIntegration) {
-        data.whatsappPhoneNumber = '';
-        data.twilioAccountSid = '';
+      // The auth token is write-only: send it only when typed (replace) or when removal is ticked ('').
+      // Leaving it out keeps the saved, encrypted token. Turning WhatsApp off keeps the credentials.
+      if (removeSavedTwilioToken) {
         data.twilioAuthToken = '';
+      } else if (!data.twilioAuthToken?.trim()) {
+        delete data.twilioAuthToken;
+      } else {
+        data.twilioAuthToken = data.twilioAuthToken.trim();
+      }
+      if (data.twilioWhatsappFrom !== undefined) {
+        const from = data.twilioWhatsappFrom.trim().replace(/^whatsapp:/i, '');
+        data.twilioWhatsappFrom = from ? `whatsapp:${from}` : '';
       }
       if (mode === 'create' && !data.organizationId) {
         setError('organizationId', { type: 'manual', message: 'Choose an existing organization.' });
@@ -1722,96 +1736,115 @@ export default function TenantSettingsForm({
 
               {watchedValues.enableWhatsappIntegration && (
                 <div className="space-y-6 bg-white border border-gray-200 rounded-lg p-6">
-                  {/* Basic Configuration */}
+                  {/* Sender */}
                   <div className="space-y-4">
-                    <h5 className="text-sm font-medium text-gray-900">Basic Configuration</h5>
+                    <h5 className="text-sm font-medium text-gray-900">Which WhatsApp number sends</h5>
 
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        WhatsApp Business Phone Number
-                      </label>
-                      <input
-                        type="text"
-                        {...register('whatsappPhoneNumber', {
-                          validate: (value) => {
-                            if (!watch('enableWhatsappIntegration')) {
-                              return true;
-                            }
-                            const trimmed = value?.trim() ?? '';
-                            if (!trimmed) {
-                              return 'Phone number is required when WhatsApp Integration is enabled';
-                            }
-                            if (!/^\+[1-9]\d{1,14}$/.test(trimmed)) {
-                              return 'Please enter a valid international phone number (e.g., +1234567890)';
-                            }
-                            return true;
-                          },
-                        })}
-                        className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
-                        placeholder="+1234567890"
-                      />
-                      {errors.whatsappPhoneNumber && (
-                        <p className="mt-1 text-sm text-red-600">{errors.whatsappPhoneNumber.message}</p>
-                      )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {([
+                        ['PLATFORM', 'Shared platform sender', 'Messages come from the platform WhatsApp number. Nothing else to set up.'],
+                        ['TENANT', 'Our own WhatsApp number', 'Messages come from this organization\'s own Twilio account and WhatsApp number.'],
+                      ] as const).map(([value, title, hint]) => (
+                        <label
+                          key={value}
+                          className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer ${
+                            (watchedValues.whatsappSenderMode || 'PLATFORM') === value
+                              ? 'border-green-500 bg-green-50'
+                              : 'border-gray-300 bg-white'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            value={value}
+                            checked={(watchedValues.whatsappSenderMode || 'PLATFORM') === value}
+                            onChange={() => setValue('whatsappSenderMode', value)}
+                            className="mt-1"
+                          />
+                          <span>
+                            <span className="block text-sm font-semibold text-gray-900">{title}</span>
+                            <span className="block text-xs text-gray-600">{hint}</span>
+                          </span>
+                        </label>
+                      ))}
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Twilio Account SID
-                      </label>
-                      <input
-                        type="text"
-                        {...register('twilioAccountSid', {
-                          validate: (value) => {
-                            if (!watch('enableWhatsappIntegration')) {
-                              return true;
-                            }
-                            const trimmed = value?.trim() ?? '';
-                            if (!trimmed) {
-                              return 'Account SID is required when WhatsApp Integration is enabled';
-                            }
-                            if (!/^AC[a-f0-9]{32}$/.test(trimmed)) {
-                              return 'Please enter a valid Twilio Account SID';
-                            }
-                            return true;
-                          },
-                        })}
-                        className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
-                        placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                      />
-                      {errors.twilioAccountSid && (
-                        <p className="mt-1 text-sm text-red-600">{errors.twilioAccountSid.message}</p>
-                      )}
-                    </div>
+                    {(watchedValues.whatsappSenderMode || 'PLATFORM') === 'TENANT' && (
+                      <div className="space-y-4">
+                        <p className="text-sm text-gray-600">
+                          Register the number as a WhatsApp sender in your Twilio account first (Twilio Console, Messaging,
+                          Senders, WhatsApp senders). The auth token is stored encrypted and is never shown again.
+                        </p>
 
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Twilio Auth Token
-                      </label>
-                      <input
-                        type="password"
-                        {...register('twilioAuthToken', {
-                          validate: (value) => {
-                            if (!watch('enableWhatsappIntegration')) {
-                              return true;
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">WhatsApp number</label>
+                          <input
+                            type="text"
+                            {...register('twilioWhatsappFrom')}
+                            className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                            placeholder="+15558394609"
+                          />
+                          {errors.twilioWhatsappFrom && (
+                            <p className="mt-1 text-sm text-red-600">{errors.twilioWhatsappFrom.message}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Twilio Account SID</label>
+                          <input
+                            type="text"
+                            {...register('twilioAccountSid')}
+                            className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+                            placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                          />
+                          {errors.twilioAccountSid && (
+                            <p className="mt-1 text-sm text-red-600">{errors.twilioAccountSid.message}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Twilio Auth Token</label>
+                          <input
+                            type="password"
+                            autoComplete="new-password"
+                            {...register('twilioAuthToken')}
+                            disabled={removeSavedTwilioToken}
+                            className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base disabled:bg-gray-100"
+                            placeholder={
+                              initialData?.twilioAuthTokenSet && !removeSavedTwilioToken
+                                ? 'Saved. Leave blank to keep it, or enter a new token to replace it'
+                                : 'Enter your Twilio Auth Token'
                             }
-                            const trimmed = value?.trim() ?? '';
-                            if (!trimmed) {
-                              return 'Auth Token is required when WhatsApp Integration is enabled';
-                            }
-                            if (trimmed.length < 32) {
-                              return 'Auth Token must be at least 32 characters';
-                            }
-                            return true;
-                          },
-                        })}
-                        className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
-                        placeholder="Enter your Twilio Auth Token"
-                      />
-                      {errors.twilioAuthToken && (
-                        <p className="mt-1 text-sm text-red-600">{errors.twilioAuthToken.message}</p>
-                      )}
-                    </div>
+                          />
+                          {errors.twilioAuthToken && (
+                            <p className="mt-1 text-sm text-red-600">{errors.twilioAuthToken.message}</p>
+                          )}
+                          {initialData?.twilioAuthTokenSet && (
+                            <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
+                              <input
+                                type="checkbox"
+                                checked={removeSavedTwilioToken}
+                                onChange={(e) => {
+                                  setRemoveSavedTwilioToken(e.target.checked);
+                                  if (e.target.checked) setValue('twilioAuthToken', '');
+                                }}
+                              />
+                              Remove the saved token
+                            </label>
+                          )}
+                        </div>
+
+                        <p className="text-sm text-gray-600">
+                          {initialData?.whatsappCredentialsVerifiedAt
+                            ? `Last verified ${new Date(initialData.whatsappCredentialsVerifiedAt).toLocaleString()}.`
+                            : 'Not verified yet.'}{' '}
+                          After saving, open the{' '}
+                          <a href="/admin/whatsapp/send" className="text-blue-700 hover:underline">
+                            WhatsApp page
+                          </a>{' '}
+                          and press Test connection to verify the account and number.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Message Settings */}

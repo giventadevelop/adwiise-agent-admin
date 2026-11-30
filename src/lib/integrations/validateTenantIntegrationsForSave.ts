@@ -4,7 +4,7 @@ export function integrationDisableHint(featureToggleLabel: string): string {
 }
 
 export type WhatsappIntegrationField =
-  | 'whatsappPhoneNumber'
+  | 'twilioWhatsappFrom'
   | 'twilioAccountSid'
   | 'twilioAuthToken';
 
@@ -19,45 +19,51 @@ export type WhatsappIntegrationSaveValidationResult =
 
 const WHATSAPP_TOGGLE = 'Enable WhatsApp Integration';
 
-/** Validates WhatsApp config before save (runs even when Integrations tab is not mounted). */
+/**
+ * Validates WhatsApp config before save (runs even when Integrations tab is not mounted).
+ * The shared platform sender (whatsappSenderMode PLATFORM) needs nothing else. A tenant's own Twilio
+ * account (TENANT) needs its WhatsApp number, Account SID, and an auth token unless one is already saved.
+ */
 export function validateWhatsappIntegrationForSave(data: {
   enableWhatsappIntegration?: boolean;
-  whatsappPhoneNumber?: string | null;
+  whatsappSenderMode?: string | null;
+  twilioWhatsappFrom?: string | null;
   twilioAccountSid?: string | null;
   twilioAuthToken?: string | null;
+  twilioAuthTokenSet?: boolean | null;
+  removeSavedToken?: boolean;
 }): WhatsappIntegrationSaveValidationResult {
-  if (!data.enableWhatsappIntegration) {
+  if (!data.enableWhatsappIntegration || (data.whatsappSenderMode || 'PLATFORM') !== 'TENANT') {
     return { valid: true };
   }
 
   const fieldErrors: Partial<Record<WhatsappIntegrationField, string>> = {};
   const missingLabels: string[] = [];
 
-  const phone = data.whatsappPhoneNumber?.trim() ?? '';
+  const phone = (data.twilioWhatsappFrom?.trim() ?? '').replace(/^whatsapp:/i, '');
   const sid = data.twilioAccountSid?.trim() ?? '';
   const token = data.twilioAuthToken?.trim() ?? '';
+  const hasSavedToken = !!data.twilioAuthTokenSet && !data.removeSavedToken;
 
   if (!phone) {
-    missingLabels.push('WhatsApp Business Phone Number');
-    fieldErrors.whatsappPhoneNumber =
-      'Phone number is required when WhatsApp Integration is enabled.';
+    missingLabels.push('WhatsApp number');
+    fieldErrors.twilioWhatsappFrom = 'Enter the WhatsApp number registered in your Twilio account.';
   } else if (!/^\+[1-9]\d{1,14}$/.test(phone)) {
-    fieldErrors.whatsappPhoneNumber =
-      'Enter a valid international phone number (e.g., +1234567890).';
+    fieldErrors.twilioWhatsappFrom = 'Enter a valid international phone number (e.g., +15558394609).';
   }
 
   if (!sid) {
     missingLabels.push('Twilio Account SID');
-    fieldErrors.twilioAccountSid = 'Account SID is required when WhatsApp Integration is enabled.';
+    fieldErrors.twilioAccountSid = 'Account SID is required for your own Twilio account.';
   } else if (!/^AC[a-f0-9]{32}$/.test(sid)) {
     fieldErrors.twilioAccountSid =
       'Enter a valid Twilio Account SID (AC followed by 32 hex characters).';
   }
 
-  if (!token) {
+  if (!token && !hasSavedToken) {
     missingLabels.push('Twilio Auth Token');
-    fieldErrors.twilioAuthToken = 'Auth Token is required when WhatsApp Integration is enabled.';
-  } else if (token.length < 32) {
+    fieldErrors.twilioAuthToken = 'Auth Token is required for your own Twilio account.';
+  } else if (token && token.length < 32) {
     fieldErrors.twilioAuthToken = 'Auth Token must be at least 32 characters.';
   }
 
@@ -69,10 +75,10 @@ export function validateWhatsappIntegrationForSave(data: {
     return {
       valid: false,
       fieldErrors,
-      summary: 'WhatsApp Integration is enabled but required fields are missing.',
+      summary: 'Your own WhatsApp number is selected but required fields are missing.',
       details: [
-        `You turned on ${WHATSAPP_TOGGLE}, so these fields are required: ${missingLabels.join(', ')}.`,
-        'Complete them on the Integrations tab.',
+        `These fields are required: ${missingLabels.join(', ')}.`,
+        'Complete them on the Integrations tab, or choose the shared platform sender.',
         integrationDisableHint(WHATSAPP_TOGGLE),
       ],
     };

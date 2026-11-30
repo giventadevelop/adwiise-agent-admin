@@ -394,12 +394,22 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
                 )}
               </dd>
             </div>
-            {settings?.whatsappPhoneNumber && (
-              <div>
-                <dt className="text-sm font-medium text-gray-500">WhatsApp Phone Number</dt>
-                <dd className="mt-1 text-sm text-gray-900">{settings.whatsappPhoneNumber}</dd>
-              </div>
-            )}
+            <div>
+              <dt className="text-sm font-medium text-gray-500">WhatsApp sender</dt>
+              <dd className="mt-1 text-sm text-gray-900">
+                {settings?.whatsappSenderMode === 'TENANT'
+                  ? `Own Twilio account: ${(settings.twilioWhatsappFrom || 'number missing').replace(/^whatsapp:/i, '')}, token ${
+                      settings.twilioAuthTokenSet ? 'saved' : 'missing'
+                    }, ${
+                      settings.whatsappCredentialsVerifiedAt
+                        ? `verified ${new Date(settings.whatsappCredentialsVerifiedAt).toLocaleString()}`
+                        : 'not verified'
+                    }`
+                  : `Shared platform sender${
+                      settings?.twilioWhatsappFrom ? ` (${settings.twilioWhatsappFrom.replace(/^whatsapp:/i, '')})` : ''
+                    }`}
+              </dd>
+            </div>
             {settings?.whatsappMaxMessagesPerDay && (
               <div>
                 <dt className="text-sm font-medium text-gray-500">Max Messages Per Day</dt>
