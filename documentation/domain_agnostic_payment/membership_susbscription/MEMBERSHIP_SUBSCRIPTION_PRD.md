@@ -1658,7 +1658,12 @@ export interface MembershipSubscriptionDTO {
 
 **End of Document**
 
+---
 
+## Update 2026-12-01: Clerk sign-in and per-tenant Stripe account
 
-
-
+- Payments run in the **platform Stripe account** or the **tenant's own Stripe account**, chosen per tenant (`tenant_settings.membership_stripe_account_mode`). Plans and subscriptions remember the account they live in.
+- Checkout, confirm, billing portal, cancel and member status go through the backend (`/api/membership-billing`); the Next.js apps no longer call Stripe directly for memberships.
+- `/member-portal` is a Clerk-based members page; Memberstack is retired.
+- New tables `membership_stripe_account` and `stripe_webhook_event`; one live membership per member per tenant.
+- Setup guide: `memberstack_or_other/MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.md` section 8.

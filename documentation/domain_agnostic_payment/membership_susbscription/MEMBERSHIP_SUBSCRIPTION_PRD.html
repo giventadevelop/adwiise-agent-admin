@@ -243,6 +243,7 @@
                 font-size: 0.8em;
             }
         }
+            .code-highlight { background-color: #e8f4f8; color: #0d3b66; padding: 2px 6px; border-radius: 3px; border: 1px solid #b8d4e3; }
     </style>
 </head>
 <body>
@@ -675,6 +676,17 @@ ON membership_subscription(user_profile_id);</code></pre>
                 <li><a href="https://stripe.com/docs/webhooks" target="_blank">Stripe Webhooks Documentation</a></li>
                 <li>Database Schema: <code>code_html_template/SQLS/Latest_Schema_Post__Blob_Claude_11.sql</code></li>
                 <li>API Documentation: <code>documentation/Swagger_API_Docs/api-docs.json</code></li>
+            </ul>
+        </div>
+
+        <h2 id="update-2026-12-01">Update 2026-12-01: Clerk sign-in and per-tenant Stripe account</h2>
+        <div class="success-box" style="background:#d4edda;border-left:4px solid #28a745;border-radius:6px;padding:15px 20px;margin:20px 0;color:#155724;">
+            <ul>
+                <li>Payments run in the <strong>platform Stripe account</strong> or the <strong>tenant's own Stripe account</strong>, chosen per tenant (<code class="code-highlight">tenant_settings.membership_stripe_account_mode</code>). Plans and subscriptions remember the account they live in.</li>
+                <li>Checkout, confirm, billing portal, cancel and member status go through the backend (<code class="code-highlight">/api/membership-billing</code>); the Next.js apps no longer call Stripe directly for memberships.</li>
+                <li><code class="code-highlight">/member-portal</code> is a Clerk-based members page; Memberstack is retired.</li>
+                <li>New tables <code class="code-highlight">membership_stripe_account</code> and <code class="code-highlight">stripe_webhook_event</code>; one live membership per member per tenant.</li>
+                <li>Setup guide: <a href="memberstack_or_other/MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.html">MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.html</a>, section 8.</li>
             </ul>
         </div>
 

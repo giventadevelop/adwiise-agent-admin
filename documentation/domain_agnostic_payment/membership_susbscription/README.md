@@ -7,6 +7,15 @@ This directory contains comprehensive documentation for implementing the Members
 - **`MEMBERSHIP_SUBSCRIPTION_PRD.md`** - Complete Product Requirements Document in Markdown format
 - **`MEMBERSHIP_SUBSCRIPTION_PRD.html`** - HTML version of the PRD for easy viewing in browsers
 - **`README.md`** - This file
+- **`memberstack_or_other/MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.md`** (and `.html`) - Membership SSO analysis and the **current setup guide** (section 8): Clerk sign-in, platform or tenant Stripe account, webhooks, environment variables, go-live checklist
+
+## Current setup (2026-12-01)
+
+Memberships run on Clerk sign-in and Stripe subscriptions. Each tenant chooses whether payments go to the
+platform Stripe account or the tenant's own Stripe account (Tenant Settings, Integrations, Membership payments).
+Memberstack is retired. Admin setup, platform environment variables (`STRIPE_PLATFORM_MEMBERSHIP_WEBHOOK_SECRET`),
+webhooks, endpoints, schema and the go-live checklist are in section 8 of
+`memberstack_or_other/MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.md` (HTML: same name, `.html`).
 
 ## Quick Start
 

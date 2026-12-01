@@ -1,7 +1,7 @@
 # Membership SSO and Third-Party Membership Analysis
 
 - **Date:** 2026-11-30
-- **Status:** Analysis only. No code changed. Decisions on hold until Gain reviews.
+- **Status:** Approved 2026-12-01 and implemented (section 8). Sections 1-7 are the original analysis.
 - **HTML version:** `MEMBERSHIP_SSO_THIRD_PARTY_ANALYSIS.html` (same folder)
 - **Earlier setup doc (site repos):** `documentation/domain_agnostic_payment/membership_susbscription/memberstack_or_other/CLERK_MEMBERSTACK_INTEGRATION_FEASIBILITY_AND_SETUP.html` in kcnj-prod, kcnj-temp, mcefee-temp, mosc-temp, bst-school-demo
 
@@ -152,6 +152,115 @@ About 2-4 days: schema plus service (1 day), site gating and portal button rolle
 1. Retire Memberstack and go in-house (recommended), or keep evaluating a vendor.
 2. Gate by "any live membership" (simpler) or by per-plan benefits (`membership_plan_benefit`).
 3. Which tenant pilots first (mosc_malankara_orthodox_2 already has an active subscription locally).
+
+## 8. Implementation and setup (2026-12-01)
+
+Gain approved the recommendation on 2026-12-01 and added one requirement: each tenant chooses whether membership money goes to the **platform Stripe account** (ours, already used for tickets) or to the **tenant's own Stripe account**. Memberstack is retired.
+
+### 8.1 What members see
+
+- Members sign in once with the site's normal sign-in (Clerk, including Google). There is no second login anywhere.
+- **Membership plans** (`/membership`, `/membership/plans`) and **Subscribe** (`/membership/subscribe/[planId]`) send the member to Stripe Checkout. A person who already has a live membership is sent to **Manage membership** instead of paying twice.
+- **Success page** (`/membership/success`) confirms the checkout with the backend, in whichever Stripe account was used.
+- **Manage membership** (`/membership/manage`): **Manage billing** opens the Stripe billing portal (change card, invoices). **Cancel Subscription** now cancels in Stripe at the end of the paid period; before 2026-12-01 it only changed our record and Stripe kept charging.
+- **Members** (`/member-portal`): Clerk-based members page. Signed out: Sign in. Signed in without a membership: See membership plans. Member: plan, renewal date, Manage membership. Replaces the Memberstack widget.
+- Member-only content: wrap any page section in `<MembersOnly>` (`src/components/membership/MembersOnly.tsx`). A live membership is ACTIVE, TRIAL or PAST_DUE.
+
+### 8.2 What admins set up per tenant
+
+1. **Tenant Settings, Features:** turn on **Enable Membership Subscription**.
+2. **Tenant Settings, Integrations, Membership payments:** choose **Platform Stripe account** (nothing else to set up) or **This organization's own Stripe account**. For an own account enter its publishable key (`pk_`), secret key (`sk_`, or restricted `rk_`) and webhook signing secret (`whsec_`), press **Save Stripe keys**, then **Test connection**. Keys are encrypted by the backend and never shown again.
+3. For an own account, in that Stripe Dashboard (Developers, Webhooks) add an endpoint with the URL the panel shows, `https://<admin host>/api/webhooks/stripe/membership?tenantId=<tenant id>`, API version `2023-10-16`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_succeeded`, `invoice.payment_failed`. Paste its signing secret into the panel.
+4. Turn on the **Customer Portal** in that Stripe account (Settings, Billing) so Manage billing works.
+5. **Membership Plans** (`/admin/membership/plans`): create plans. The backend creates the Stripe product and price in the tenant's current account. If the tenant later switches accounts, the next checkout creates a new price in the new account automatically.
+
+Memberships already running keep using the account they started in (`membership_subscription.stripe_account_mode`), so billing, cancel and renewals still work after a switch.
+
+### 8.3 Platform setup (once per environment)
+
+| Item | Local | Dev | Prod |
+|---|---|---|---|
+| `STRIPE_PLATFORM_MEMBERSHIP_WEBHOOK_SECRET` (secret) | unset | Secrets Manager `adwiise-agent/dev/application` | Secrets Manager `adwiise-agent/prod/application` |
+| Platform webhook endpoint (live Giventa account) | `stripe listen` if needed | `https://dev.adwiiseagent.ai/api/webhooks/stripe/membership` | `https://www.adwiiseagent.ai/api/webhooks/stripe/membership` |
+| `STRIPE_PLATFORM_SECRET_KEY` (optional) | unset | unset | unset |
+| `STRIPE_MEMBERSHIP_ENVIRONMENT` (optional) | active profile | `dev` | `prod` |
+
+- The deploy workflows (`deploy-dev.yml`, `deploy-production.yml` in adwiise-agent-service) map `STRIPE_PLATFORM_MEMBERSHIP_WEBHOOK_SECRET` from the application secret into the backend container. Add the key to Secrets Manager **before** the first deploy with that step, or the ECS task will not start.
+- Without `STRIPE_PLATFORM_SECRET_KEY`, the platform account is the tenant's `payment_provider_config` STRIPE row (it holds the platform keys today).
+- Dev and prod admin apps both use the live platform account, so both endpoints receive every event. Checkouts carry `metadata.appEnvironment` and each backend skips events for the other environment.
+- Without the platform webhook secret, memberships are still recorded when the member returns to the success page; renewals, failed payments and cancels made in Stripe are then only picked up by the nightly renewal job.
+- Full environment-variable guidance: application-deployments `documentation/aws-infrastructure/README.md` and the deployment guide section `#membership-stripe-webhook`.
+
+### 8.4 How it works
+
+```
+Member (signed in with Clerk)
+  -> site /membership/subscribe/[planId]  (server action)
+  -> backend POST /api/membership-billing/checkout-session
+       picks the account: tenant_settings.membership_stripe_account_mode
+       PLATFORM -> stripe.platform.secret-key or payment_provider_config STRIPE row
+       TENANT   -> membership_stripe_account (decrypted)
+       makes sure the plan has a Stripe price in that account
+  -> Stripe Checkout (metadata: tenantId, userProfileId, membershipPlanId, stripeAccountMode, appEnvironment)
+  -> site /membership/success -> backend POST /api/membership-billing/confirm-checkout -> membership_subscription row
+Stripe webhook -> admin /api/webhooks/stripe/membership[?tenantId=] -> backend POST /api/membership-billing/webhook
+  -> signature checked against tenant, platform and payment_provider_config secrets
+  -> stripe_webhook_event (each event once) -> StripeSubscriptionWebhookHandler
+Nightly SubscriptionRenewalJob -> reads each subscription in its own account
+```
+
+Every Stripe call sends its own API key (`RequestOptions`); membership code no longer sets the global `Stripe.apiKey`, so tenants on different accounts cannot mix.
+
+### 8.5 Backend endpoints (`/api/membership-billing`, service JWT)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /checkout-session` | Start Stripe Checkout (`tenantId`, `userProfileId`, `membershipPlanId`, `successUrl`, `cancelUrl`); 409 when already a member |
+| `POST /confirm-checkout` | Record the subscription of a finished checkout (`tenantId`, `sessionId`) |
+| `GET /status?tenantId=&userProfileId=` | Is this person a member: plan, status, renewal date |
+| `POST /billing-portal` | Stripe billing portal URL for the member |
+| `GET /stripe-account?tenantId=` | Account mode and the tenant's keys (secrets only as set or not set) |
+| `PUT /stripe-account` | Save the tenant's keys; `null` keeps, `""` removes |
+| `POST /stripe-account/test?tenantId=` | Check the saved key with Stripe |
+| `POST /webhook[?tenantId=]` | Stripe membership webhook (raw body and `Stripe-Signature`) |
+
+### 8.6 Database (migration `20261201090000_membership_stripe_accounts`)
+
+- `tenant_settings.membership_stripe_account_mode` (PLATFORM or TENANT, default PLATFORM)
+- `membership_plan.stripe_account_mode`: account that owns `stripe_price_id`
+- `membership_subscription.stripe_account_mode`: account the subscription lives in
+- `membership_stripe_account`: tenant's own keys, AES-256-GCM encrypted (`PAYMENT_ENCRYPTION_KEY`)
+- `stripe_webhook_event`: each Stripe event processed once
+- `ux_membership_subscription__tenant_user_live`: one ACTIVE, TRIAL or PAST_DUE membership per member per tenant (skipped with a notice if duplicates exist)
+
+The service applies it through Liquibase; the same SQL is in adwiise-agent-database-repo `SQLS/migrations/`.
+
+### 8.7 Where the code is
+
+| Repo | Branch | What |
+|---|---|---|
+| adwiise-agent-database-repo | `feature/membership-stripe-accounts` | migration and canonical schema |
+| adwiise-agent-service | `feature/membership-stripe-accounts` | account resolver, billing and webhook services, endpoints, deploy secret mapping |
+| adwiise-agent-batch-jobs | `feature/membership-stripe-accounts` | renewals read the right account |
+| adwiise-agent-admin | `feature/membership-stripe-accounts` | Tenant Settings panel, member pages, webhook route |
+| kcnj-prod, kcnj-temp, mcefee-temp, mosc-temp, md-strikers, roy-and-bindu-productions, bst-school-demo | `feature/membership-stripe-accounts` | member pages through the backend, Members page without Memberstack |
+| application-deployments | `docs/membership-stripe-webhook-secret` | environment-variable guide |
+
+### 8.8 Go-live checklist
+
+1. Create the platform webhook endpoints (dev and prod) and put their signing secrets in Secrets Manager before deploying the service.
+2. Deploy the service (Liquibase runs the migration), batch jobs, admin and the tenant sites.
+3. Turn on the Customer Portal in the platform Stripe account and in each tenant's own account.
+4. For each tenant with memberships, choose the account in Tenant Settings; for own accounts, save keys, Test connection, add the webhook endpoint.
+5. Test: subscribe with a test card in test mode, see the row in Membership Subscriptions, open Manage billing, cancel, and check the event in `stripe_webhook_event`.
+
+### 8.9 Also fixed
+
+- Membership cancel did not cancel in Stripe.
+- Membership events from Stripe were forwarded to a backend path that does not exist.
+- Quarterly prices billed monthly; they now bill every 3 months.
+- The inline payment-intent flow refuses tenants on their own account (it can only charge the platform account); Stripe Checkout is the flow in use (`NEXT_PUBLIC_USE_STRIPE_CHECKOUT=true`).
+- The per-plan "what it unlocks" table from section 5.1 item 3 was not built; any live membership opens member pages.
 
 ## 7. Sources
 
