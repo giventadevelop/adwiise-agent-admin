@@ -2213,3 +2213,106 @@ export interface GalleryYoutubeVideoDTO {
   updatedAt?: string | null;
 }
 
+
+// ---------------------------------------------------------------------------
+// WhatsApp send page (/admin/whatsapp/send). Shapes match adwiise-agent-service
+// /api/whatsapp/* (TwilioWhatsAppRequestDTO, TwilioWhatsAppResponseDTO, ...).
+// ---------------------------------------------------------------------------
+
+/** POST /api/whatsapp/send-message body. Text, an image URL, or an approved template (contentSid). */
+export interface WhatsAppSendRequestDTO {
+  tenantId: string;
+  to: string;
+  messageBody?: string;
+  mediaUrl?: string;
+  contentSid?: string;
+  contentVariables?: Record<string, string>;
+}
+
+/** POST /api/whatsapp/send-bulk body. */
+export interface WhatsAppBulkSendRequestDTO {
+  tenantId: string;
+  recipients: string[];
+  messageBody?: string;
+  mediaUrl?: string;
+  contentSid?: string;
+  contentVariables?: Record<string, string>;
+  campaignName?: string;
+}
+
+/** One send result. status is Twilio's (QUEUED, SENT, DELIVERED, READ, FAILED, UNDELIVERED). */
+export interface WhatsAppSendResultDTO {
+  messageId?: string | null;
+  status: string;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  sentAt?: string;
+  metadata?: Record<string, unknown>;
+}
+
+/** Bulk send accepted: the service sends in the background; poll the campaign progress. */
+export interface WhatsAppBulkSendResultDTO {
+  campaignId: string;
+  status: string;
+  totalSent: number;
+  totalFailed: number;
+  results: WhatsAppSendResultDTO[];
+}
+
+/** GET /api/whatsapp/test-connection. errorCode is TENANT, PLATFORM or PLATFORM_SANDBOX on success. */
+export interface WhatsAppConnectionStatusDTO {
+  success: boolean;
+  message: string;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  tenantId?: string;
+  accountSid?: string | null;
+  whatsappFrom?: string | null;
+  testedAt?: string;
+}
+
+/** GET /api/whatsapp/campaigns/{id}/progress */
+export interface WhatsAppCampaignProgressDTO {
+  campaignId: number;
+  name: string;
+  status: string;
+  createdAt?: string;
+  sentAt?: string | null;
+  processed: number;
+  byStatus: Record<string, number>;
+}
+
+/** Row of GET /api/whats-app-logs */
+export interface WhatsAppLogRowDTO {
+  id: number;
+  tenantId: string;
+  recipientPhone: string;
+  messageBody?: string | null;
+  sentAt: string;
+  status?: string | null;
+  type?: string | null;
+  campaignId?: number | null;
+  messageSid?: string | null;
+  mediaUrl?: string | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+  statusUpdatedAt?: string | null;
+}
+
+/** A member with a phone number, offered as a bulk WhatsApp recipient. */
+export interface WhatsAppMemberRecipientDTO {
+  id: number;
+  name: string;
+  phone: string;
+}
+
+/** GET /api/whatsapp/templates: Twilio Content Template Builder entries with WhatsApp approval status. */
+export interface WhatsAppTemplateDTO {
+  id: string; // Twilio Content SID (HX...), sent as contentSid
+  name: string;
+  content?: string | null;
+  category?: string | null;
+  language?: string | null;
+  status: string; // APPROVED, PENDING, REJECTED, UNSUBMITTED
+  parameters?: string[];
+}
