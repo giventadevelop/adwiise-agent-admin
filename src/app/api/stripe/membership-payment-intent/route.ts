@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { getAppUrl, getTenantId, getPaymentMethodDomainId } from '@/lib/env';
 import crypto from 'crypto';
+import { fetchWithJwtRetry } from '@/lib/proxyHandler';
+import { getApiBaseUrl } from '@/lib/env';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,6 +15,19 @@ export async function POST(req: NextRequest) {
 
     if (!membershipPlanId) {
       return NextResponse.json({ error: 'Membership plan ID is required' }, { status: 400 });
+    }
+
+    // This inline flow charges the platform Stripe account from this app. A tenant that takes membership
+    // payments in its own Stripe account must use Stripe Checkout (/api/stripe/membership-checkout).
+    const accountRes = await fetchWithJwtRetry(
+      `${getApiBaseUrl()}/api/membership-billing/stripe-account?tenantId=${encodeURIComponent(getTenantId())}`,
+      { cache: 'no-store' }
+    );
+    if (accountRes.ok && (await accountRes.json())?.mode === 'TENANT') {
+      return NextResponse.json(
+        { error: 'This site takes membership payments through Stripe Checkout. Please use Proceed to Checkout.' },
+        { status: 409 }
+      );
     }
 
     const baseUrl = getAppUrl();

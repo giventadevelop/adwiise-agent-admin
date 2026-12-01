@@ -343,7 +343,15 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
         timestamp: new Date().toISOString(),
       });
 
-      const { sessionUrl } = await createSubscriptionCheckoutSessionServer(plan.id!, successUrl, cancelUrl);
+      const result = await createSubscriptionCheckoutSessionServer(plan.id!, successUrl, cancelUrl);
+      if (result.alreadyMember) {
+        router.push('/membership/manage');
+        return;
+      }
+      if (!result.sessionUrl) {
+        throw new Error(result.error || 'Failed to create checkout session');
+      }
+      const sessionUrl = result.sessionUrl;
 
       console.log('[MEMBERSHIP-SUBSCRIBE] Checkout Session created, redirecting to:', sessionUrl);
       window.location.href = sessionUrl;

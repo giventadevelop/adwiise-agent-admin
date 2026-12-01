@@ -1,8 +1,7 @@
 "use server";
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
-import { getApiBaseUrl, getAppUrl, getPaymentMethodDomainId, getTenantId } from '@/lib/env';
-import { auth } from '@clerk/nextjs/server';
-import { stripe } from '@/lib/stripe';
+import { getApiBaseUrl, getAppUrl } from '@/lib/env';
+import { createMembershipCheckout, MembershipBillingError } from '@/lib/membership/membershipBillingServer';
 import { withTenantId } from '@/lib/withTenantId';
 import type { MembershipPlanDTO, UserProfileDTO } from '@/types';
 
@@ -38,185 +37,26 @@ export async function fetchMembershipPlanServer(planId: number): Promise<Members
 }
 
 /**
- * Create a Stripe checkout session for subscription signup
- * CRITICAL: This is a server action - auth() works directly here
+ * Start Stripe Checkout for subscription signup.
+ * The backend creates the session in the tenant's chosen Stripe account (platform or the tenant's own),
+ * so this app never needs the tenant's secret key. Errors come back as { error } because Next.js hides
+ * thrown server action messages in production.
  */
 export async function createSubscriptionCheckoutSessionServer(
   planId: number,
   successUrl: string,
   cancelUrl: string
-): Promise<{ sessionUrl: string }> {
-  // Get authenticated user - auth() works directly in server actions
-  // Next.js 15+ requires headers() to be awaited before auth() uses it
-  const { headers } = await import('next/headers');
-  await headers(); // Ensure headers() is awaited before auth()
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error('Unauthorized - Please sign in');
-  }
-
-  const baseUrl = getAppUrl();
-
-  // Fetch membership plan details from backend
-  const planRes = await fetchWithJwtRetry(
-    `${baseUrl}/api/proxy/membership-plans/${planId}`,
-    { cache: 'no-store' }
-  );
-
-  if (!planRes.ok) {
-    const msg = await planRes.text();
-    console.error('[MEMBERSHIP-CHECKOUT] Failed to fetch membership plan:', planRes.status, msg);
-    throw new Error('Failed to fetch membership plan');
-  }
-
-  const plan: {
-    id: number;
-    price: number;
-    currency: string;
-    planName?: string;
-    stripePriceId?: string;
-    billingInterval?: string;
-  } = await planRes.json();
-
-  // Get tenant ID and Payment Method Domain ID
-  let tenantId: string;
-  let paymentMethodDomainId: string;
-
+): Promise<{ sessionUrl?: string; error?: string; alreadyMember?: boolean }> {
   try {
-    tenantId = getTenantId();
+    const { sessionUrl } = await createMembershipCheckout(planId, successUrl, cancelUrl);
+    return { sessionUrl };
   } catch (error) {
-    console.error('[MEMBERSHIP-CHECKOUT] Missing NEXT_PUBLIC_TENANT_ID:', error);
-    throw new Error('Server configuration error: Tenant ID not configured');
-  }
-
-  try {
-    paymentMethodDomainId = getPaymentMethodDomainId();
-  } catch (error) {
-    console.error('[MEMBERSHIP-CHECKOUT] Missing NEXT_PUBLIC_PAYMENT_METHOD_DOMAIN_ID:', error);
-    throw new Error('Server configuration error: Payment Method Domain ID not configured');
-  }
-
-  // Determine payment methods based on environment
-  const isProduction = process.env.NODE_ENV === 'production';
-  const paymentMethods: ('card' | 'link' | 'cashapp')[] = isProduction
-    ? ['card', 'link', 'cashapp']
-    : ['card', 'link'];
-
-  // Convert billing interval to Stripe interval
-  const stripeInterval = plan.billingInterval === 'MONTHLY' ? 'month' :
-                        plan.billingInterval === 'QUARTERLY' ? 'month' :
-                        plan.billingInterval === 'YEARLY' ? 'year' :
-                        'month';
-  const intervalCount = plan.billingInterval === 'QUARTERLY' ? 3 : 1;
-
-  // Create Stripe Checkout Session
-  // Note: Stripe Checkout automatically enables Apple Pay and Google Pay on mobile devices
-  // when the device/browser supports it and the customer has cards in their wallet.
-  // No additional configuration needed - Stripe handles this automatically.
-  const sessionParams: any = {
-    payment_method_types: paymentMethods,
-    // automatic_payment_methods is not needed for Checkout Sessions - Stripe handles this automatically
-    // Apple Pay and Google Pay will appear automatically on supported devices
-    mode: 'subscription',
-    success_url: successUrl || `${baseUrl}/membership/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: cancelUrl || `${baseUrl}/membership?canceled=true`,
-    billing_address_collection: 'auto',
-    metadata: {
-      membershipPlanId: String(planId),
-      userId: userId,
-      tenantId: tenantId,
-      paymentMethodDomainId: paymentMethodDomainId,
-      metadataSource: 'membership_checkout',
-      timestamp: new Date().toISOString(),
-    },
-    subscription_data: {
-      metadata: {
-        membershipPlanId: String(planId),
-        userId: userId,
-        tenantId: tenantId,
-        paymentMethodDomainId: paymentMethodDomainId,
-      },
-    },
-  };
-
-  // Helper function to create price_data inline
-  const createPriceData = () => ({
-    price_data: {
-      currency: plan.currency?.toLowerCase() || 'usd',
-      product_data: {
-        name: plan.planName || `Membership Plan ${planId}`,
-        description: `Membership subscription - ${plan.billingInterval || 'Monthly'}`,
-      },
-      unit_amount: Math.round(plan.price * 100), // Convert to cents
-      recurring: {
-        interval: stripeInterval,
-        interval_count: intervalCount,
-      },
-    },
-    quantity: 1,
-  });
-
-  // If plan has stripePriceId, try to use it; fall back to price_data on mode mismatch
-  if (plan.stripePriceId) {
-    try {
-      // First attempt: Use the stored price ID
-      sessionParams.line_items = [{
-        price: plan.stripePriceId,
-        quantity: 1,
-      }];
-
-      // Try to create session with price ID
-      const session = await stripe().checkout.sessions.create(sessionParams);
-
-      if (!session.url) {
-        throw new Error('Failed to create checkout session URL');
-      }
-
-      console.log('[MEMBERSHIP-CHECKOUT] Checkout session created with price ID:', {
-        sessionId: session.id,
-        url: session.url,
-        membershipPlanId: planId,
-        priceId: plan.stripePriceId,
-        userId,
-      });
-
-      return { sessionUrl: session.url };
-    } catch (error: any) {
-      // Check if error is due to mode mismatch (test price with live key or vice versa)
-      if (error?.code === 'resource_missing' && error?.type === 'StripeInvalidRequestError') {
-        console.warn('[MEMBERSHIP-CHECKOUT] Price ID mode mismatch detected, falling back to price_data:', {
-          priceId: plan.stripePriceId,
-          error: error.message,
-          membershipPlanId: planId,
-        });
-
-        // Fall back to creating price_data inline
-        sessionParams.line_items = [createPriceData()];
-      } else {
-        // Re-throw other errors
-        throw error;
-      }
+    if (error instanceof MembershipBillingError) {
+      return { error: error.message, alreadyMember: error.status === 409 };
     }
-  } else {
-    // Create price_data inline (for plans without Stripe Price ID)
-    sessionParams.line_items = [createPriceData()];
+    console.error('[MEMBERSHIP-CHECKOUT] Failed to start checkout:', error);
+    return { error: 'Could not start checkout. Please try again.' };
   }
-
-  // Create session (either with price_data fallback or if no price ID was provided)
-  const session = await stripe().checkout.sessions.create(sessionParams);
-
-  if (!session.url) {
-    throw new Error('Failed to create checkout session URL');
-  }
-
-  console.log('[MEMBERSHIP-CHECKOUT] Checkout session created:', {
-    sessionId: session.id,
-    url: session.url,
-    membershipPlanId: planId,
-    userId,
-  });
-
-  return { sessionUrl: session.url };
 }
 
 /**

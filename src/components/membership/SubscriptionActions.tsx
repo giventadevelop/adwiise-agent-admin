@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import type { MembershipSubscriptionDTO } from '@/types';
-import { cancelSubscriptionServer } from '@/app/membership/manage/ApiServerActions';
+import { cancelSubscriptionServer, openMembershipBillingPortalServer } from '@/app/membership/manage/ApiServerActions';
 import { useRouter } from 'next/navigation';
 
 interface SubscriptionActionsProps {
@@ -40,8 +40,40 @@ export function SubscriptionActions({ subscription }: SubscriptionActionsProps) 
     }
   };
 
+  const handleManageBilling = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const result = await openMembershipBillingPortalServer();
+      if (!result.url) {
+        throw new Error(result.error || 'Could not open billing');
+      }
+      window.location.href = result.url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open billing');
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {subscription.stripeCustomerId && (
+        <button
+          type="button"
+          onClick={handleManageBilling}
+          disabled={isLoading}
+          className="inline-flex flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+          title="Manage billing"
+          aria-label="Manage billing"
+        >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+          </div>
+          <span className="font-semibold text-blue-700">Manage billing</span>
+        </button>
+      )}
       {error && (
         <div className="p-3 text-sm text-red-800 bg-red-100 rounded-md">
           {error}

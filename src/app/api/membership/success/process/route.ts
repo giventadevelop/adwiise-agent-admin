@@ -9,11 +9,36 @@ import {
   fetchMembershipSubscriptionDetailsServer,
 } from '@/app/membership/success/ApiServerActions';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
+import { confirmMembershipCheckout } from '@/lib/membership/membershipBillingServer';
 import { getAppUrl, getTenantId } from '@/lib/env';
 import { withTenantId } from '@/lib/withTenantId';
 import type { MembershipSubscriptionDTO } from '@/types';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Checkout Sessions (cs_...) are confirmed by the backend in whichever Stripe account the tenant uses
+ * (platform or the tenant's own); this app has no key for a tenant's account. Returns null to fall back
+ * to the older lookups when the backend does not know the session.
+ */
+async function confirmedCheckoutResponse(sessionId: string | null | undefined): Promise<NextResponse | null> {
+  if (!sessionId || !sessionId.startsWith('cs_')) return null;
+  const confirmed = await confirmMembershipCheckout(sessionId);
+  if (!confirmed) return null;
+  if (confirmed.recorded && confirmed.subscription) {
+    return NextResponse.json({
+      subscription: confirmed.subscription,
+      plan: confirmed.plan ?? null,
+      amount: confirmed.plan?.price ?? null,
+      currency: confirmed.plan?.currency ?? 'USD',
+    });
+  }
+  return NextResponse.json({
+    subscription: null,
+    plan: null,
+    message: `Payment not completed yet. Status: ${confirmed.paymentStatus || 'unknown'}`,
+  });
+}
 
 // Function to get session_id from payment intent
 async function getSessionIdFromPaymentIntent(paymentIntentId: string): Promise<string | null> {
@@ -92,6 +117,11 @@ export async function GET(req: NextRequest) {
 
     if (!session_id && !pi) {
       return NextResponse.json({ error: 'Missing session_id or pi (payment_intent)' }, { status: 400 });
+    }
+
+    const confirmedResponse = await confirmedCheckoutResponse(session_id);
+    if (confirmedResponse) {
+      return confirmedResponse;
     }
 
     // First check if subscription already exists
@@ -911,6 +941,11 @@ export async function POST(req: NextRequest) {
 
     if (!session_id && !pi) {
       return NextResponse.json({ error: 'Missing session_id or pi (payment_intent)' }, { status: 400 });
+    }
+
+    const confirmedResponse = await confirmedCheckoutResponse(session_id);
+    if (confirmedResponse) {
+      return confirmedResponse;
     }
 
     // First check if subscription already exists

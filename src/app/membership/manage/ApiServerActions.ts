@@ -3,6 +3,11 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl, getTenantId } from '@/lib/env';
 import { withTenantId } from '@/lib/withTenantId';
 import type { MembershipSubscriptionDTO } from '@/types';
+import {
+  createMembershipBillingPortalUrl,
+  getCurrentMemberProfileId,
+  MembershipBillingError,
+} from '@/lib/membership/membershipBillingServer';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -86,18 +91,48 @@ export async function updateSubscriptionServer(
 }
 
 /**
- * Cancel subscription
+ * Cancel the signed-in member's subscription at the end of the paid period.
+ * The backend cancels it in Stripe, in the account the subscription lives in (platform or the tenant's own),
+ * so the member is not charged again. The membership stays active until the period ends.
  */
 export async function cancelSubscriptionServer(
   subscriptionId: number,
   cancellationReason?: string
 ): Promise<MembershipSubscriptionDTO> {
-  return updateSubscriptionServer(subscriptionId, {
-    cancelAtPeriodEnd: true,
-    cancellationReason,
-    subscriptionStatus: 'CANCELLED',
-    cancelledAt: new Date().toISOString(),
+  const userProfileId = await getCurrentMemberProfileId();
+  const subRes = await fetchWithJwtRetry(`${API_BASE_URL}/api/membership-subscriptions/${subscriptionId}`, { cache: 'no-store' });
+  const current = subRes.ok ? ((await subRes.json()) as MembershipSubscriptionDTO) : null;
+  if (!userProfileId || !current || current.userProfileId !== userProfileId || current.tenantId !== getTenantId()) {
+    throw new Error('Subscription not found');
+  }
+  const res = await fetchWithJwtRetry(`${API_BASE_URL}/api/membership-subscriptions/${subscriptionId}/cancel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cancellationReason: cancellationReason || null }),
+    cache: 'no-store',
   });
+  if (!res.ok) {
+    console.error('Failed to cancel subscription:', res.status, await res.text());
+    throw new Error('Failed to cancel subscription');
+  }
+  return res.json();
+}
+
+/**
+ * Stripe billing portal for the signed-in member (update card, see invoices, cancel).
+ * Returns { error } instead of throwing so the message reaches the page in production.
+ */
+export async function openMembershipBillingPortalServer(): Promise<{ url?: string; error?: string }> {
+  try {
+    const url = await createMembershipBillingPortalUrl(`${getAppUrl()}/membership/manage`);
+    return { url };
+  } catch (error) {
+    if (error instanceof MembershipBillingError) {
+      return { error: error.message };
+    }
+    console.error('Failed to open billing portal:', error);
+    return { error: 'Could not open billing. Please try again.' };
+  }
 }
 
 /**

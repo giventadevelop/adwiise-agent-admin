@@ -142,12 +142,19 @@ export function MembershipPlansClient({ plans, error, userSubscription, isAuthen
       const successUrl = `${window.location.origin}/membership/success?session_id={CHECKOUT_SESSION_ID}`;
       const cancelUrl = `${window.location.origin}/membership/plans?canceled=true`;
 
-      const { sessionUrl } = await createSubscriptionCheckoutSessionServer(
+      const result = await createSubscriptionCheckoutSessionServer(
         plan.id!,
         successUrl,
         cancelUrl
       );
-      window.location.href = sessionUrl;
+      if (result.alreadyMember) {
+        window.location.href = '/membership/manage';
+        return;
+      }
+      if (!result.sessionUrl) {
+        throw new Error(result.error || 'Failed to create checkout session');
+      }
+      window.location.href = result.sessionUrl;
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : 'Failed to create checkout session');
       setIsLoading(null);

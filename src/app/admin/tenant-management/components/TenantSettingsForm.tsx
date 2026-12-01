@@ -18,6 +18,7 @@ import TenantDefaultHeroManager from '@/app/admin/tenant-management/components/T
 import TenantOrganizationSearchSelect from '@/app/admin/tenant-management/components/TenantOrganizationSearchSelect';
 import TenantSubscriptionPanel from '@/app/admin/tenant-management/components/TenantSubscriptionPanel';
 import TenantPaymentGateways from '@/app/admin/tenant-management/components/TenantPaymentGateways';
+import MembershipStripeAccountPanel from '@/app/admin/tenant-management/components/MembershipStripeAccountPanel';
 import { resolveTenantOrganizationIdentity } from '@/lib/resolveTenantOrganizationIdentity';
 import { buildSiteFooterEmailHtmlFromTenant } from '@/lib/newsletter/siteFooterEmailHtml';
 import { tenantSettingsTabQuery, type TenantSettingsTab } from '@/lib/tenantSettingsTabs';
@@ -151,6 +152,7 @@ export default function TenantSettingsForm({
       showSponsorsSectionInHomePage: initialData?.showSponsorsSectionInHomePage ?? true,
       showLeagueStandingsSectionInHomePage: initialData?.showLeagueStandingsSectionInHomePage ?? false,
       isMembershipSubscriptionEnabled: initialData?.isMembershipSubscriptionEnabled ?? false,
+      membershipStripeAccountMode: initialData?.membershipStripeAccountMode || 'PLATFORM',
       // Personal profile homepage sections (PERSONAL_PROFILE / HYBRID site types)
       showPublicProfileHeroSection: initialData?.showPublicProfileHeroSection ?? false,
       showProfileWritingsSection: initialData?.showProfileWritingsSection ?? false,
@@ -1348,7 +1350,7 @@ export default function TenantSettingsForm({
                 <ToggleSwitch
                   name="isMembershipSubscriptionEnabled"
                   label="Enable Membership Subscription"
-                  description="Enable membership subscription functionality"
+                  description="Members pay a recurring fee by card. Choose the Stripe account on the Integrations tab."
                   checked={watchedValues.isMembershipSubscriptionEnabled || false}
                   onChange={(checked) => setValue('isMembershipSubscriptionEnabled', checked)}
                 />
@@ -1541,6 +1543,13 @@ export default function TenantSettingsForm({
           <div className="space-y-6">
             <h3 className="text-lg font-medium text-gray-900">Integration Settings</h3>
             <TenantPaymentGateways tenantId={tenantIdForUpload} />
+            {watchedValues.isMembershipSubscriptionEnabled && (
+              <MembershipStripeAccountPanel
+                tenantId={tenantIdForUpload}
+                mode={watchedValues.membershipStripeAccountMode || 'PLATFORM'}
+                onModeChange={(value) => setValue('membershipStripeAccountMode', value)}
+              />
+            )}
 
             {/* Gas Station AI Engine (GAS_STATION site type) */}
             <div className="space-y-6">

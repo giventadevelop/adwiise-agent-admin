@@ -274,6 +274,14 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
               </dd>
             </div>
             <div>
+              <dt className="text-sm font-medium text-gray-500">Membership payments go to</dt>
+              <dd className="mt-1 text-sm text-gray-900">
+                {settings?.membershipStripeAccountMode === 'TENANT'
+                  ? "The organization's own Stripe account"
+                  : 'The platform Stripe account'}
+              </dd>
+            </div>
+            <div>
               <dt className="text-sm font-medium text-gray-500">Max Guests Per Attendee</dt>
               <dd className="mt-1 text-sm text-gray-900">
                 {settings?.maxGuestsPerAttendee || 'Not set'}

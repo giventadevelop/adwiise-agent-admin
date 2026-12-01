@@ -95,6 +95,8 @@ export interface TenantSettingsDTO {
   showHeaderLeagues?: boolean;
   showNewsAdvertisements?: boolean;
   isMembershipSubscriptionEnabled?: boolean;
+  /** Stripe account for membership payments: PLATFORM (ours) or TENANT (the tenant's own). */
+  membershipStripeAccountMode?: 'PLATFORM' | 'TENANT';
   // Enhanced WhatsApp Integration Fields
   whatsappPhoneNumber?: string;
   twilioAccountSid?: string;
