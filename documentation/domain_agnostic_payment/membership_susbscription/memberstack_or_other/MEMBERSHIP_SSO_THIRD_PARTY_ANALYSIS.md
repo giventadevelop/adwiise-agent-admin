@@ -233,7 +233,7 @@ Every Stripe call sends its own API key (`RequestOptions`); membership code no l
 - `stripe_webhook_event`: each Stripe event processed once
 - `ux_membership_subscription__tenant_user_live`: one ACTIVE, TRIAL or PAST_DUE membership per member per tenant (skipped with a notice if duplicates exist)
 
-The service applies it through Liquibase; the same SQL is in adwiise-agent-database-repo `SQLS/migrations/`.
+Liquibase is turned off in the dev and prod profiles, so run `adwiise-agent-database-repo/SQLS/migrations/20261201090000_membership_stripe_accounts.sql` by hand on each database (VPC dev, then prod) **before** deploying the new backend; the backend fails without the new columns. The script is safe to run twice. The Liquibase changelog with the same SQL only runs where Liquibase is enabled. Applied so far: local Docker database (2026-12-01).
 
 ### 8.7 Where the code is
 
@@ -248,11 +248,12 @@ The service applies it through Liquibase; the same SQL is in adwiise-agent-datab
 
 ### 8.8 Go-live checklist
 
-1. Create the platform webhook endpoints (dev and prod) and put their signing secrets in Secrets Manager before deploying the service.
-2. Deploy the service (Liquibase runs the migration), batch jobs, admin and the tenant sites.
-3. Turn on the Customer Portal in the platform Stripe account and in each tenant's own account.
-4. For each tenant with memberships, choose the account in Tenant Settings; for own accounts, save keys, Test connection, add the webhook endpoint.
-5. Test: subscribe with a test card in test mode, see the row in Membership Subscriptions, open Manage billing, cancel, and check the event in `stripe_webhook_event`.
+1. Platform webhook endpoints and Secrets Manager keys: done 2026-12-01 for dev and prod; the endpoints are disabled until deploy.
+2. Run the migration SQL by hand on VPC dev, then prod (Liquibase is off there).
+3. Deploy the service, batch jobs, admin and the tenant sites, then enable both endpoints in Stripe (Developers, Webhooks).
+4. Turn on the Customer Portal in the platform Stripe account and in each tenant's own account.
+5. For each tenant with memberships, choose the account in Tenant Settings; for own accounts, save keys, Test connection, add the webhook endpoint.
+6. Test: subscribe with a test card in test mode, see the row in Membership Subscriptions, open Manage billing, cancel, and check the event in `stripe_webhook_event`.
 
 ### 8.9 Also fixed
 
