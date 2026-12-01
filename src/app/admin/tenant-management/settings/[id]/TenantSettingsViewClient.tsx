@@ -20,9 +20,11 @@ interface TenantSettingsViewClientProps {
   settingsId: number;
   organization?: TenantOrganizationDTO | null;
   initialTab?: TenantSettingsTab;
+  /** Organization pages are platform super admin only; organization admins see the name without a link. */
+  isPlatformSuperAdmin?: boolean;
 }
 
-export default function TenantSettingsViewClient({ settings, settingsId, organization, initialTab = 'general' }: TenantSettingsViewClientProps) {
+export default function TenantSettingsViewClient({ settings, settingsId, organization, initialTab = 'general', isPlatformSuperAdmin = false }: TenantSettingsViewClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<TenantSettingsTab>(initialTab);
@@ -179,7 +181,7 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
             <div>
               <dt className="text-sm font-medium text-gray-500">Organization</dt>
               <dd className="mt-1 text-sm text-gray-900">
-                {organization?.id ? (
+                {organization?.id && isPlatformSuperAdmin ? (
                   <Link
                     href={`/admin/tenant-management/organizations/${organization.id}`}
                     className="text-blue-600 hover:text-blue-500"
@@ -283,7 +285,7 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
                 {settings?.defaultEventCapacity || 'Not set'}
               </dd>
             </div>
-            {organization?.id && (
+            {organization?.id && isPlatformSuperAdmin && (
               <div className="sm:col-span-2">
                 <dt className="text-sm font-medium text-gray-500">Organization identity</dt>
                 <dd className="mt-1 text-sm text-gray-600">

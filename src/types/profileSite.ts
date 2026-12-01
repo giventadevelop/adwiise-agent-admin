@@ -38,6 +38,10 @@ export interface PublicProfileDTO {
   contactFormEnabled?: boolean;
   /** Calendly / booking page URL for collaboration CTA */
   bookingUrl?: string;
+  /** Who hosts bookingUrl. Empty is detected from the link (calendly.com, cal.com) or kept as a plain link. */
+  bookingProvider?: BookingProvider | '' | null;
+  /** How the site shows the booking page. */
+  bookingDisplayMode?: BookingDisplayMode | null;
   linkedinUrl?: string;
   twitterUrl?: string;
   facebookUrl?: string;
@@ -212,7 +216,8 @@ export type ProfileAudienceContactSource =
   | 'CONTACT_FORM'
   | 'CSV_IMPORT'
   | 'GATED_DOWNLOAD'
-  | 'ADMIN_MANUAL';
+  | 'ADMIN_MANUAL'
+  | 'BOOKING';
 
 export type ProfileAudienceContactOptInStatus = 'OPTED_IN' | 'OPTED_OUT' | 'PENDING';
 
@@ -227,6 +232,60 @@ export interface ProfileAudienceContactDTO {
   optInStatus: ProfileAudienceContactOptInStatus;
   unsubscribeToken?: string;
   notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type BookingProvider = 'CALENDLY' | 'CAL_COM' | 'GOOGLE' | 'MICROSOFT' | 'OTHER';
+export type BookingDisplayMode = 'BUTTON' | 'INLINE' | 'POPUP';
+export type ProfileAppointmentStatus = 'SCHEDULED' | 'RESCHEDULED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
+
+/** An appointment booked with the site owner (copied from the owner's Calendly, or typed in the admin). */
+export interface ProfileAppointmentDTO {
+  id?: number | null;
+  tenantId: string;
+  publicProfileId?: number | null;
+  profileServiceId?: number | null;
+  audienceContactId?: number | null;
+  source?: 'CALENDLY' | 'ADMIN_MANUAL';
+  status?: ProfileAppointmentStatus;
+  externalEventUri?: string | null;
+  externalInviteeUri?: string | null;
+  eventTypeUri?: string | null;
+  eventTypeName?: string | null;
+  inviteeName?: string | null;
+  inviteeEmail: string;
+  inviteePhone?: string | null;
+  startAt: string;
+  endAt: string;
+  inviteeTimeZone?: string | null;
+  locationType?: string | null;
+  locationValue?: string | null;
+  /** JSON [{"question":"...","answer":"..."}] */
+  answersJson?: string | null;
+  cancelReason?: string | null;
+  cancelledAt?: string | null;
+  rescheduleUrl?: string | null;
+  cancelUrl?: string | null;
+  ownerNotes?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** The owner's Calendly connection. The token is never returned. */
+export interface ProfileBookingIntegrationDTO {
+  id?: number | null;
+  tenantId: string;
+  publicProfileId?: number | null;
+  provider: 'CALENDLY';
+  status: 'CONNECTED' | 'ERROR' | 'DISCONNECTED';
+  accountEmail?: string | null;
+  accountTimeZone?: string | null;
+  externalUserUri?: string | null;
+  externalOrganizationUri?: string | null;
+  webhookSubscriptionUri?: string | null;
+  lastSyncedAt?: string | null;
+  lastError?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

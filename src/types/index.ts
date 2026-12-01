@@ -785,6 +785,7 @@ export interface TenantSettingsDTO {
   showProfilePortfolioSection?: boolean;
   /** Homepage season and career stats (athlete pack). */
   showProfileStatsSection?: boolean;
+  showProfileBookingSection?: boolean;
   // Header menu visibility (null = app default: legacy items ON; news/downloads/links/services/catalogs OFF)
   showHeaderHome?: boolean | null;
   showHeaderAbout?: boolean | null;
@@ -801,6 +802,7 @@ export interface TenantSettingsDTO {
   showHeaderAffiliations?: boolean | null;
   showHeaderProjects?: boolean | null;
   showHeaderFamily?: boolean | null;
+  showHeaderBooking?: boolean | null;
   /** When true, public header may show the featured published tournament. Sports tenants. */
   showHeaderTournament?: boolean | null;
   // Gas station COO module (GAS_STATION site type)

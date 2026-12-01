@@ -16,6 +16,7 @@ export interface SiteTypePresetSettings {
   showProfileFamilySection?: boolean;
   showProfilePortfolioSection?: boolean;
   showProfileStatsSection?: boolean;
+  showProfileBookingSection?: boolean;
   showHeaderHome?: boolean;
   showHeaderAbout?: boolean;
   showHeaderEvents?: boolean;
@@ -31,6 +32,7 @@ export interface SiteTypePresetSettings {
   showHeaderAffiliations?: boolean;
   showHeaderProjects?: boolean;
   showHeaderFamily?: boolean;
+  showHeaderBooking?: boolean;
   showHeaderTournament?: boolean;
   showLeagueStandingsSectionInHomePage?: boolean;
   showHeaderLeagues?: boolean;
@@ -53,6 +55,7 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showProfileFamilySection: false,
   showProfilePortfolioSection: false,
   showProfileStatsSection: false,
+  showProfileBookingSection: false,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: true,
@@ -68,6 +71,7 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showHeaderAffiliations: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
+  showHeaderBooking: false,
   showHeaderTournament: false,
   showLeagueStandingsSectionInHomePage: false,
   showHeaderLeagues: false,
@@ -90,6 +94,7 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showProfileFamilySection: false,
   showProfilePortfolioSection: false,
   showProfileStatsSection: false,
+  showProfileBookingSection: false,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: true,
@@ -105,6 +110,7 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showHeaderAffiliations: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
+  showHeaderBooking: false,
   showHeaderTournament: false,
   showLeagueStandingsSectionInHomePage: false,
   showHeaderLeagues: false,
@@ -139,6 +145,7 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showProfileFamilySection: true,
   showProfilePortfolioSection: false,
   showProfileStatsSection: false,
+  showProfileBookingSection: true,
   showHeaderHome: true,
   showHeaderAbout: true,
   showHeaderEvents: false,
@@ -154,6 +161,7 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showHeaderAffiliations: true,
   showHeaderProjects: true,
   showHeaderFamily: true,
+  showHeaderBooking: true,
   showHeaderTournament: false,
   showLeagueStandingsSectionInHomePage: false,
   showHeaderLeagues: false,
@@ -186,6 +194,7 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showProfileFamilySection: false,
   showProfilePortfolioSection: false,
   showProfileStatsSection: false,
+  showProfileBookingSection: false,
   showHeaderHome: true,
   showHeaderAbout: false,
   showHeaderEvents: false,
@@ -201,6 +210,7 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showHeaderAffiliations: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
+  showHeaderBooking: false,
   showHeaderTournament: false,
   showLeagueStandingsSectionInHomePage: false,
   showHeaderLeagues: false,
@@ -273,15 +283,16 @@ type ProfileSection =
   | 'services'
   | 'family'
   | 'portfolio'
-  | 'stats';
+  | 'stats'
+  | 'booking';
 
 const PROFILE_PACK_SECTIONS: Record<string, ProfileSection[]> = {
   ATHLETE: ['achievements', 'stats', 'affiliations', 'media'],
-  PHOTOGRAPHER: ['portfolio', 'projects', 'services', 'achievements'],
+  PHOTOGRAPHER: ['portfolio', 'projects', 'services', 'achievements', 'booking'],
   ARTIST: ['portfolio', 'projects', 'achievements', 'affiliations'],
-  MUSICIAN: ['media', 'achievements', 'affiliations', 'services'],
+  MUSICIAN: ['media', 'achievements', 'affiliations', 'services', 'booking'],
   AUTHOR: ['writings', 'media', 'achievements', 'affiliations'],
-  SPEAKER: ['media', 'writings', 'achievements', 'services'],
+  SPEAKER: ['media', 'writings', 'achievements', 'services', 'booking'],
 };
 
 /**
@@ -305,11 +316,13 @@ export function getProfilePackPresetSettings(packCode?: string | null): SiteType
     showProfileFamilySection: on('family'),
     showProfilePortfolioSection: on('portfolio'),
     showProfileStatsSection: on('stats'),
+    showProfileBookingSection: on('booking'),
     showHeaderGallery: true,
     showHeaderAchievements: on('achievements'),
     showHeaderAffiliations: on('affiliations'),
     showHeaderProjects: on('projects'),
     showHeaderServices: on('services'),
     showHeaderFamily: on('family'),
+    showHeaderBooking: on('booking'),
   };
 }

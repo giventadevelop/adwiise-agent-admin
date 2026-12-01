@@ -18,6 +18,8 @@ import {
   type ProfileLookups,
 } from './ApiServerActions';
 import ProfileAudiencePanel from './ProfileAudiencePanel';
+import ProfileBookingPanel from './ProfileBookingPanel';
+import ProfileAppointmentsPanel from './ProfileAppointmentsPanel';
 
 /* ------------------------------------------------------------------------ */
 /* Config-driven collection sections                                         */
@@ -533,7 +535,6 @@ const PROFILE_FIELDS: FieldConfig[] = [
   { name: 'headline', label: 'Headline', type: 'text' },
   { name: 'publicSlug', label: 'Public slug', type: 'text' },
   { name: 'contactEmail', label: 'Contact email', type: 'text' },
-  { name: 'bookingUrl', label: 'Booking URL (Calendly etc.)', type: 'text' },
   { name: 'location', label: 'Location', type: 'text' },
   { name: 'profileImageUrl', label: 'Profile image URL', type: 'text' },
   { name: 'coverImageUrl', label: 'Cover image URL', type: 'text' },
@@ -556,6 +557,7 @@ export default function ProfileSiteAdminPage() {
   const [lookups, setLookups] = useState<ProfileLookups>(EMPTY_LOOKUPS);
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState('');
+  const [appointmentsReloadKey, setAppointmentsReloadKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -588,9 +590,14 @@ export default function ProfileSiteAdminPage() {
       return;
     }
     const packCode = profile.profilePackCode ?? '';
+    // Booking fields are saved by the Appointment booking panel; leave them out so a stale copy never overwrites them.
+    const rest = { ...profile };
+    delete rest.bookingUrl;
+    delete rest.bookingProvider;
+    delete rest.bookingDisplayMode;
     startTransition(async () => {
       const result = await upsertPublicProfileServer(tenantId, {
-        ...profile,
+        ...rest,
         // An empty pack clears it on the server
         profilePackCode: packCode,
         displayName: profile.displayName as string,
@@ -715,6 +722,15 @@ export default function ProfileSiteAdminPage() {
 
               {message && <p className="text-sm text-gray-700">{message}</p>}
             </div>
+
+            <ProfileBookingPanel
+              tenantId={tenantId}
+              profile={profile}
+              onProfileSaved={(saved) => setProfile(saved)}
+              onBookingsChanged={() => setAppointmentsReloadKey((k) => k + 1)}
+            />
+
+            <ProfileAppointmentsPanel tenantId={tenantId} reloadKey={appointmentsReloadKey} />
 
             {COLLECTIONS.map((c) => (
               <CollectionSection

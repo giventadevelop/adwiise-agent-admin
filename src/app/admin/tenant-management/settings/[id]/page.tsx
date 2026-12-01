@@ -9,6 +9,7 @@ import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import { parseTenantSettingsTab, tenantSettingsTabQuery } from '@/lib/tenantSettingsTabs';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
 
 interface PageProps {
   params: { id: string };
@@ -38,6 +39,9 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
   if (isNaN(settingsId)) {
     return missingSettings;
   }
+
+  // Organization pages are platform super admin only, so organization admins get no links to them.
+  const { isPlatformSuperAdmin } = await getCurrentAdminAccess();
 
   // Fetch settings data
   let settings: TenantSettingsDTO | null = null;
@@ -218,7 +222,7 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
             </Link>
-            {organization && (
+            {organization && isPlatformSuperAdmin && (
               <Link
                 href={`/admin/tenant-management/organizations/${organization.id}`}
                 className="flex-shrink-0 w-16 h-16 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
@@ -243,6 +247,7 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
               settingsId={settingsId}
               organization={organization}
               initialTab={initialTab}
+              isPlatformSuperAdmin={isPlatformSuperAdmin}
             />
           )}
         </div>
@@ -268,7 +273,7 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
                 </div>
                 <span className="font-semibold text-blue-700">Edit Settings</span>
               </Link>
-              {organization && (
+              {organization && isPlatformSuperAdmin && (
                 <Link
                   href={`/admin/tenant-management/organizations/${organization.id}`}
                   className="w-full flex-shrink-0 min-h-[5rem] rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-4 px-4 py-3 transition-all duration-300 hover:scale-105"
@@ -342,6 +347,7 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
                   <div>
                     <dt className="text-sm font-medium text-gray-500">Name</dt>
                     <dd className="mt-1 text-sm text-gray-900">
+                      {isPlatformSuperAdmin ? (
                       <Link
                         href={`/admin/tenant-management/organizations/${organization.id}`}
                         className="inline-flex items-center gap-2 text-green-600 hover:text-green-700 font-medium"
@@ -353,6 +359,9 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
                         </div>
                         {organization.organizationName}
                       </Link>
+                      ) : (
+                        organization.organizationName
+                      )}
                     </dd>
                   </div>
                   <div>
