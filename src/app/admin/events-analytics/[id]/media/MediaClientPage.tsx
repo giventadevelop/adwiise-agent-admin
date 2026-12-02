@@ -1,4 +1,6 @@
 "use client";
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import React, { useRef, useState, useEffect } from "react";
 import { EventMediaDTO, EventDetailsDTO } from "@/types";
 import { FaEdit, FaTrashAlt, FaUpload, FaFolderOpen, FaSpinner, FaUsers, FaPhotoVideo, FaCalendarAlt, FaBan, FaTicketAlt, FaTimes } from 'react-icons/fa';
@@ -80,6 +82,9 @@ function MediaDetailsTooltip({ media, anchorRect, onClose, onTooltipMouseEnter, 
 }
 
 export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDetails, officialDocsList: initialOfficialDocsList, userProfileId }: MediaClientPageProps) {
+  const adminTenantId = useAdminTenantId();
+  /** Media belongs to the event's tenant, not the .env tenant of this admin app. */
+  const eventTenantId = eventDetails?.tenantId?.trim() || adminTenantId || process.env.NEXT_PUBLIC_TENANT_ID || '';
   const [files, setFiles] = useState<FileList | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -221,10 +226,9 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
         formData.append('files', file);
       });
 
-      // Get tenant ID from environment variable (available on client)
-      const tenantId = process.env.NEXT_PUBLIC_TENANT_ID;
+      const tenantId = eventTenantId;
       if (!tenantId) {
-        throw new Error('NEXT_PUBLIC_TENANT_ID is not set in environment variables');
+        throw new Error('This event has no tenant ID, so the files cannot be uploaded.');
       }
 
       // Get app URL from environment variable (available on client)
@@ -281,6 +285,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
 
       const res = await fetch(url, {
         method: 'POST',
+        headers: { 'X-Tenant-ID': tenantId },
         body: formData,
       });
 
@@ -714,6 +719,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
 
   return (
     <div className="p-8 max-w-4xl mx-auto bg-white rounded shadow" style={{ paddingTop: '118px' }}>
+      <AdminRecordTenantLabel tenantId={eventTenantId} />
       <div className="mb-8">
         <div className="bg-white rounded-lg shadow-md p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -806,6 +812,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
       {/* Upload form */}
       <div ref={uploadFormDivRef} className="mt-8 mb-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm">
         <div className="text-xl font-bold mb-4">Media File Upload Form</div>
+        <AdminRecordTenantLabel tenantId={eventTenantId} />
 
         {/* Hero Image Specifications Tip */}
         <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">

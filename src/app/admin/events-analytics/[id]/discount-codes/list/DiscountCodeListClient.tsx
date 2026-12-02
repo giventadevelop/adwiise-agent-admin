@@ -1,5 +1,6 @@
 'use client';
 
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import React, { useState, useTransition } from 'react';
 import type { DiscountCodeDTO, EventDetailsDTO } from '@/types';
@@ -124,6 +125,7 @@ export default function DiscountCodeListClient({
 
   return (
     <div className="max-w-5xl mx-auto px-8" style={{ paddingTop: '118px', paddingBottom: '32px' }}>
+      <AdminRecordTenantLabel />
       {/* Concise Event Summary */}
       {eventDetails && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">

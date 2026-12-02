@@ -39,7 +39,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
     };
-    const tid = getTenantIdOptional();
+    // Prefer the caller's tenant (the event's tenant on admin record pages), like proxyHandler does.
+    const callerTenantRaw = req.headers['x-tenant-id'];
+    const callerTenant = (Array.isArray(callerTenantRaw) ? callerTenantRaw[0] : callerTenantRaw)?.trim();
+    const tid = callerTenant || getTenantIdOptional();
     if (tid) headers['X-Tenant-ID'] = tid;
 
     // Only copy content-type and content-length if they exist

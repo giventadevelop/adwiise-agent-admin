@@ -1,3 +1,4 @@
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { EventTicketTransactionDTO, EventTicketTransactionStatisticsDTO, EventDetailsDTO, EventTicketTypeDTO } from '@/types';
 import { FaSearch, FaTicketAlt, FaEnvelope, FaUser, FaHashtag, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaUsers, FaPhotoVideo, FaTags, FaPercent, FaHome, FaInfoCircle } from 'react-icons/fa';
@@ -136,6 +137,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
 
   return (
     <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+      <AdminRecordTenantLabel />
       {/* Concise Event Summary */}
       {eventDetails && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">

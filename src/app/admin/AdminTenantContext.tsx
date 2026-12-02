@@ -13,6 +13,8 @@ export type AdminAccessContextValue = {
   allowedTenantIds: string[];
   defaultTenantId?: string;
   limitNavToRetail: boolean;
+  /** Set on record pages (see AdminRecordTenantProvider): the tenant that owns the record. */
+  recordTenantId?: string;
 };
 
 const AdminAccessContext = createContext<AdminAccessContextValue>({
@@ -112,6 +114,48 @@ function isOrganizationRecordPath(pathname: string | null): boolean {
 }
 
 /**
+ * Pages about one record (an event and its sub-pages, one media file, one tenant's billing, one ticket
+ * transaction). The record already belongs to one tenant, so a tenant picker there is misleading:
+ * the page shows a read-only tenant label above its form instead (see AdminRecordTenantLabel).
+ */
+export function isRecordScopedPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    /^\/admin\/events\/\d+(\/|$)/.test(pathname) ||
+    /^\/admin\/events-analytics\/\d+(\/|$)/.test(pathname) ||
+    /^\/admin\/media\/[^/]+\/edit\/?$/.test(pathname) ||
+    /^\/admin\/billing\/[^/]+\/?$/.test(pathname) ||
+    /^\/admin\/platform-billing\/organization\/[^/]+\/?$/.test(pathname) ||
+    (/^\/admin\/platform-billing\/[^/]+\/?$/.test(pathname) &&
+      !/^\/admin\/platform-billing\/(charges|plans|organization)\/?$/.test(pathname)) ||
+    pathname.startsWith('/admin/qrcode-scan/tickets/events/')
+  );
+}
+
+/**
+ * Re-provides the admin context with the tenant that owns the current record (for example the event),
+ * so tenant banners, labels and tenant-scoped saves on record pages use the record's tenant even when
+ * the session is on "all tenants". A tenant ADMIN only gets the override for a tenant they may access.
+ */
+export function AdminRecordTenantProvider({
+  tenantId,
+  children,
+}: {
+  tenantId?: string | null;
+  children: React.ReactNode;
+}) {
+  const parent = useContext(AdminAccessContext);
+  const recordTenantId = tenantId?.trim() || undefined;
+  const allowed =
+    !!recordTenantId && (parent.canQueryAllTenants || parent.allowedTenantIds.includes(recordTenantId));
+  const value = useMemo<AdminAccessContextValue>(
+    () => (allowed ? { ...parent, tenantId: recordTenantId, recordTenantId } : parent),
+    [allowed, parent, recordTenantId],
+  );
+  return <AdminAccessContext.Provider value={value}>{children}</AdminAccessContext.Provider>;
+}
+
+/**
  * Provides selected tenant from URL (?tenant=), falling back to the session workspace
  * (`defaultTenantId` = admin_session_tenant cookie), plus an optional tenant selector bar.
  * Tenant ADMIN cannot clear to "all tenants"; spoofed ?tenant= values are clamped client-side
@@ -134,6 +178,7 @@ export function AdminTenantLayoutClient({
   const showTopTenantBar =
     showTenantSelector &&
     !hasInlineTenantFilter(pathname) &&
+    !isRecordScopedPath(pathname) &&
     !(isPlatformSuperAdmin && isOrganizationRecordPath(pathname));
 
   // Layout server component rebuilds a new array every RSC refresh; stabilize by value.

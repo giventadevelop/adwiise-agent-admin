@@ -1,4 +1,5 @@
 "use client";
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import React, { useRef, useState, useEffect, useCallback, useTransition } from "react";
 import { EventMediaDTO, EventDetailsDTO } from "@/types";
@@ -656,6 +657,7 @@ export default function EventMediaListPage() {
 
   return (
     <div ref={pageTopRef} className="w-[80%] mx-auto py-8" style={{ paddingTop: '118px' }}>
+      <AdminRecordTenantLabel />
       <EventSectionTiles eventId={eventId} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts />
 
       <div className="flex justify-between items-center mb-8">

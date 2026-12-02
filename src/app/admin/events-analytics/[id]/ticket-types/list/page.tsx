@@ -1,3 +1,4 @@
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
@@ -29,6 +30,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
 
     return (
       <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+        <AdminRecordTenantLabel />
         {/* Concise Event Summary */}
         {eventDetails && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
@@ -55,6 +57,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
     console.error('Error fetching data for ticket types list:', error);
     return (
       <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+        <AdminRecordTenantLabel />
         <EventSectionTiles eventId={eventId} current="ticket-types" showTickets showDiscounts  />
 
       <div className="bg-red-50 border border-red-200 rounded-md p-4">

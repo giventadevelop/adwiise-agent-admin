@@ -1,4 +1,5 @@
 'use client';
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -44,6 +45,7 @@ export default function EditEventPage() {
 
   return (
     <div className="min-h-screen p-8 max-w-3xl mx-auto" style={{ paddingTop: '118px' }}>
+      <AdminRecordTenantLabel />
       <EventSectionTiles
         eventId={eventId}
         eventsHref="/admin"

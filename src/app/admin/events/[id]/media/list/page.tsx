@@ -12,7 +12,7 @@ import { Modal } from "@/components/Modal";
 import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
-import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { formatInTimeZone } from 'date-fns-tz';
 
 // Helper function for timezone-aware date formatting
@@ -692,10 +692,7 @@ export default function EventMediaListPage() {
 
   return (
     <div ref={pageTopRef} className="w-[80%] mx-auto py-8" style={{ paddingTop: '118px' }}>
-      <AdminTenantIdBanner
-        tenantId={eventDetails?.tenantId}
-        contextLine="Media files uploaded for this event."
-      />
+      <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       <EventSectionTiles eventId={eventId} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts={false} />
 
       <div className="flex justify-between items-center mb-8">

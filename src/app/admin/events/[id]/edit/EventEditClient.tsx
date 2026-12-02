@@ -15,7 +15,7 @@ import type {
 } from '@/types';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import SaveStatusDialog, { type SaveStatus } from '@/components/SaveStatusDialog';
-import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 
 function parseEventUpdateError(errorText: string): string {
   let errorMessage = 'Failed to update event';
@@ -106,6 +106,7 @@ export default function EventEditClient({
 
   return (
     <div className="min-h-screen p-8 max-w-3xl mx-auto" style={{ paddingTop: '118px' }}>
+      <AdminRecordTenantLabel tenantId={event?.tenantId} />
       <EventSectionTiles
         eventId={eventId}
         showTickets={event?.admissionType === 'ticketed'}
@@ -136,7 +137,7 @@ export default function EventEditClient({
       />
 
       <h1 className="text-2xl font-bold mb-2">Edit Event - ID: {eventId}</h1>
-      <AdminTenantIdBanner tenantId={event?.tenantId} entityLabel="event" className="mb-4" />
+      <AdminRecordTenantLabel tenantId={event?.tenantId} />
       <div className="border rounded p-4 bg-white shadow-sm min-h-[200px]">
         <EventForm
           event={event}
