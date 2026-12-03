@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/env';
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { Metadata } from 'next';
 import { PricingPlans } from '@/components/subscription/PricingPlans';
@@ -69,7 +70,7 @@ export default async function PricingPage(props: any) {
     // Allow unauthenticated users to view pricing (public page)
     // Only fetch user profile and subscription if user is authenticated
     const email = clerkUser?.emailAddresses?.[0]?.emailAddress;
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const baseUrl = getAppUrl();
 
     // Only fetch user profile and subscription if user is authenticated
     if (userId && email && baseUrl) {

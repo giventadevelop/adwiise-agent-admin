@@ -221,7 +221,7 @@ export function manualReminderSteps(
     `Amplify: add the custom domain, then set NEXT_PUBLIC_TENANT_ID=${tid} and the site env vars on the satellite app.`,
     `Clerk: add ${host} as a satellite domain on the ${hubDatabase} Clerk instance and verify its DNS records. Production Clerk waits until the dev path has succeeded.`,
     `Email: verify the sending domain for ${noreply} in SES.`,
-    `Payments: Stripe at launch is ${stripe}. Set up Stripe keys in Tenant Settings when the answer is yes.`,
+    `Payments: Stripe at launch is ${stripe}. When yes, open Tenant Settings → Integrations and save STRIPE with Payment Method Domain ID + webhook secret until the badge is Configured (see documentation/domain_agnostic_payment/SATELLITE_TICKETING_PAYMENT_PROVIDER_CHECKLIST.md).`,
   ];
 }
 

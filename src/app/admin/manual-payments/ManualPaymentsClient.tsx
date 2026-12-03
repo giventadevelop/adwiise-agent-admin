@@ -942,7 +942,11 @@ export default function ManualPaymentsClient({
                           <div className="flex flex-wrap gap-2">
                             {/* View Details Link */}
                             <Link
-                              href={`/admin/manual-payments/${payment.id}`}
+                              href={
+                                payment.eventId
+                                  ? `/admin/manual-payments/${payment.id}?eventId=${payment.eventId}`
+                                  : `/admin/manual-payments/${payment.id}`
+                              }
                               className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 hover:bg-green-200 text-green-700 font-semibold rounded-lg transition-colors"
                               title="View Details"
                             >

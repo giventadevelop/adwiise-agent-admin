@@ -272,8 +272,10 @@ export default function ManualPaymentDetailClient({
 
   if (!payment) {
     return (
-      <div className="text-center py-8">
-        <p className="text-gray-500">Payment not found</p>
+      <div className="text-center py-8 space-y-4">
+        <p className="text-lg font-semibold text-red-800">
+          {initialError || 'Payment not found'}
+        </p>
         <AdminBackButton href="/admin/manual-payments" label="Back to Manual Payments" />
       </div>
     );

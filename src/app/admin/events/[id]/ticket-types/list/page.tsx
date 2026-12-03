@@ -45,7 +45,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
   // If there's an error, display error message
   if (errorMessage) {
     return (
-      <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8" style={{ paddingTop: '180px' }}>
         <EventSectionTiles eventId={eventId} current="ticket-types" showTickets showDiscounts  />
 
       {/* Error Message */}
@@ -73,7 +73,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
 
   // Normal render with data
   return (
-    <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8" style={{ paddingTop: '180px' }}>
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       {/* Concise Event Summary */}
       {eventDetails && (

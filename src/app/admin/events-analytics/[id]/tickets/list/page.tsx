@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/env';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { EventTicketTransactionDTO, EventTicketTransactionStatisticsDTO, EventDetailsDTO, EventTicketTypeDTO } from '@/types';
@@ -32,7 +33,7 @@ function buildQueryString(query: Record<string, any>) {
 }
 
 async function fetchTickets(eventId: string, searchParams: SearchParams) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const baseUrl = getAppUrl();
   // Use 0-based page for API
   const page = Math.max(0, parseInt(searchParams.page || '0', 10));
   const pageSize = parseInt(searchParams.pageSize || PAGE_SIZE.toString(), 10);
@@ -70,14 +71,14 @@ async function fetchTickets(eventId: string, searchParams: SearchParams) {
 }
 
 async function fetchStatistics(eventId: string): Promise<EventTicketTransactionStatisticsDTO | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const baseUrl = getAppUrl();
   const res = await fetch(`${baseUrl}/api/proxy/event-ticket-transactions/statistics/${eventId}`, { cache: 'no-store' });
   if (!res.ok) return null;
   return res.json();
 }
 
 async function fetchTicketTypes(eventId: string): Promise<EventTicketTypeDTO[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const baseUrl = getAppUrl();
   const res = await fetch(`${baseUrl}/api/proxy/event-ticket-types?eventId.equals=${eventId}`, { cache: 'no-store' });
   if (!res.ok) return [];
   return res.json();

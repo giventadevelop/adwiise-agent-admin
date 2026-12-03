@@ -254,6 +254,7 @@ try {
 - `payment_provider_config_ddl.sql` - Full DDL with constraints
 - `payment_provider_config_migration.sql` - Migration script
 - `BACKEND_WEBHOOK_IMPLEMENTATION_PROMPT.md` - Backend webhook implementation guide
+- [Satellite ticketing payment provider checklist](../SATELLITE_TICKETING_PAYMENT_PROVIDER_CHECKLIST.md) — operator go-live steps, Integrations PMD + webhook, hybrid alert/CTA gates ([HTML](../SATELLITE_TICKETING_PAYMENT_PROVIDER_CHECKLIST.html))
 
 ## Summary
 

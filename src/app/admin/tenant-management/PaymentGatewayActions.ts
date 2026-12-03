@@ -3,43 +3,41 @@
 import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl } from '@/lib/env';
+import {
+  mergePaymentMethodDomainIntoConfigJson,
+  type PaymentGatewayOption,
+  type PaymentUseCaseOption,
+  type TenantGatewayRow,
+} from './paymentGatewayShared';
 
-export type PaymentGatewayOption = {
-  code: string;
-  label: string;
-  hint?: string | null;
-  checkoutMode?: string | null;
-};
-
-export type PaymentUseCaseOption = {
-  code: string;
-  label: string;
-  hint?: string | null;
-};
-
-export type TenantGatewayRow = {
-  id?: number | null;
-  providerName: string;
-  paymentUseCase: string;
-  publishableKey: string;
-  configurationJson: string;
-  isActive: boolean;
-  fallbackOrder: number;
-  apiKeyConfigured: boolean;
-  secretKeyConfigured: boolean;
-  webhookSecretConfigured: boolean;
-};
+function pmdFromConfigurationJson(raw: unknown): string {
+  if (!raw || typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const cfg = JSON.parse(raw) as Record<string, unknown>;
+    const value =
+      cfg.paymentMethodDomainId || cfg.payment_method_domain_id || cfg.stripePaymentMethodDomainId;
+    return typeof value === 'string' ? value.trim() : '';
+  } catch {
+    return '';
+  }
+}
 
 function asRows(data: unknown): TenantGatewayRow[] {
   if (!Array.isArray(data)) return [];
   return data.map((item) => {
     const row = item as Record<string, unknown>;
+    const configurationJson = String(row.configurationJson || '');
+    const paymentMethodDomainId =
+      (typeof row.paymentMethodDomainId === 'string' && row.paymentMethodDomainId.trim()) ||
+      pmdFromConfigurationJson(configurationJson) ||
+      '';
     return {
       id: typeof row.id === 'number' ? row.id : null,
       providerName: String(row.providerName || ''),
       paymentUseCase: row.paymentUseCase ? String(row.paymentUseCase) : '',
       publishableKey: String(row.publishableKey || ''),
-      configurationJson: String(row.configurationJson || ''),
+      paymentMethodDomainId,
+      configurationJson,
       isActive: row.isActive !== false,
       fallbackOrder: Number(row.fallbackOrder || 0),
       apiKeyConfigured: Boolean(row.apiKeyConfigured),
@@ -79,6 +77,7 @@ export async function saveTenantPaymentGatewayServer(input: {
   providerName: string;
   paymentUseCase: string;
   publishableKey: string;
+  paymentMethodDomainId?: string;
   configurationJson: string;
   isActive: boolean;
   fallbackOrder: number;
@@ -87,6 +86,11 @@ export async function saveTenantPaymentGatewayServer(input: {
   webhookSecret: string;
 }): Promise<TenantGatewayRow> {
   const tenantId = await resolveAdminMutationTenantId(input.tenantId);
+  const paymentMethodDomainId = (input.paymentMethodDomainId || '').trim();
+  const configurationJson = mergePaymentMethodDomainIntoConfigJson(
+    input.configurationJson || '',
+    paymentMethodDomainId
+  );
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/payment-gateway-credentials`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId },
@@ -95,7 +99,8 @@ export async function saveTenantPaymentGatewayServer(input: {
       providerName: input.providerName,
       paymentUseCase: input.paymentUseCase || null,
       publishableKey: input.publishableKey,
-      configurationJson: input.configurationJson,
+      paymentMethodDomainId: paymentMethodDomainId || null,
+      configurationJson,
       isActive: input.isActive,
       fallbackOrder: input.fallbackOrder,
       apiKey: input.apiKey,

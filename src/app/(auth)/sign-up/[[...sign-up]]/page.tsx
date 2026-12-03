@@ -169,7 +169,7 @@ export default function SignUpPage() {
   if (isLocalhost || isPrimaryDomain) {
     const brandingRedirect = redirectUrl ?? redirectUrlFromQuery;
     return (
-      <main className="flex min-h-screen w-full flex-1 flex-col">
+      <main className="flex min-h-screen w-full flex-1 flex-col pt-24">
         <SatelliteAuthBranding redirectUrl={brandingRedirect} />
         <div className="flex flex-1 flex-col items-center justify-center py-2">
           <div className="mb-8">

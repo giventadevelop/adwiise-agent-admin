@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satellite Ticketing — Payment Provider Readiness Checklist</title>
+  <style>
+    :root {
+      --bg: #f5f9fc;
+      --text: #1a2a3a;
+      --code-bg: #e8f4f8;
+      --code-text: #0d3b66;
+      --code-border: #b8d4e3;
+      --info-bg: #d1ecf1;
+      --info-border: #0c5460;
+      --warn-bg: #fff3cd;
+      --warn-border: #ffc107;
+      --success-bg: #d4edda;
+      --success-border: #28a745;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      margin: 0;
+      padding: 2rem 1rem 3rem;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.25rem; margin-top: 1.75rem; }
+    .section-intro {
+      background: linear-gradient(135deg, #e3f2fd 0%, #e8f4f8 100%);
+      border-left: 4px solid #1976d2;
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1rem 0 1.5rem;
+    }
+    .section-container {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-header {
+      background: linear-gradient(90deg, #1976d2, #42a5f5);
+      color: #fff;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      margin: -0.25rem 0 1rem;
+      font-weight: 600;
+    }
+    .section-header.warn-head {
+      background: linear-gradient(90deg, #f57c00, #ffb74d);
+    }
+    .section-header.success-head {
+      background: linear-gradient(90deg, #2e7d32, #66bb6a);
+    }
+    code, .code-highlight {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+    .script-name {
+      background: linear-gradient(135deg, #7b1fa2, #ab47bc);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 0.15rem 0.45rem;
+      font-family: Consolas, monospace;
+      font-size: 0.85em;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0;
+    }
+    th {
+      background: linear-gradient(90deg, #1565c0, #42a5f5);
+      color: #fff;
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+    }
+    td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #cfe3f0;
+      background: #fff;
+    }
+    tr:hover td { background: #f0f8fc; }
+    .info-box {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+    }
+    .warning-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+    }
+    .success-box {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+    }
+    ol.checklist { padding-left: 1.25rem; }
+    ol.checklist li { margin: 0.4rem 0; }
+    a { color: #1565c0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Satellite Ticketing — Payment Provider Readiness</h1>
+    <div class="section-intro">
+      <p>
+        Before a satellite domain sells tickets (Stripe, Hybrid, Manual Only, or <strong>Add Sold Ticket</strong>),
+        the tenant must have a complete Stripe row in <code class="code-highlight">payment_provider_config</code>.
+        Backend ticket creates require <code class="code-highlight">paymentMethodDomainId</code> and triple-validate
+        <code class="code-highlight">(tenantId, paymentMethodDomainId)</code>.
+      </p>
+      <p>
+        Deep dive:
+        <a href="./Stripe_webhook_issue_analysis/TRIPLE_VALIDATION_SUMMARY.md">Triple Validation Summary</a>
+        · Markdown:
+        <a href="./SATELLITE_TICKETING_PAYMENT_PROVIDER_CHECKLIST.md">checklist.md</a>
+      </p>
+    </div>
+
+    <div class="section-container">
+      <div class="section-header success-head">Ready vs incomplete</div>
+      <div class="success-box">
+        Stripe ticketing is <strong>ready</strong> when the tenant has an <strong>active</strong> Stripe credential with
+        Payment Method Domain ID (<code class="code-highlight">pmd_…</code>) and webhook secret configured.
+      </div>
+      <table>
+        <thead>
+          <tr><th>Requirement</th><th>Where</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Stripe provider row</td><td><code class="code-highlight">provider_name = STRIPE</code></td></tr>
+          <tr><td>Payment Method Domain ID</td><td><code class="code-highlight">payment_method_domain_id</code> (+ JSON mirror)</td></tr>
+          <tr><td>Webhook secret</td><td><code class="code-highlight">webhook_secret_encrypted</code></td></tr>
+          <tr><td>Active</td><td><code class="code-highlight">is_active = true</code></td></tr>
+        </tbody>
+      </table>
+      <p>Admin UI: <strong>Tenant Settings → Integrations → Payment gateways</strong>. Look for the <strong>Configured</strong> badge.</p>
+    </div>
+
+    <div class="section-container">
+      <div class="section-header">Operator checklist</div>
+      <ol class="checklist">
+        <li>Create / approve the satellite tenant (<code class="code-highlight">tenantId</code>, hostname, Clerk satellite).</li>
+        <li>
+          Deploy Amplify with matching
+          <code class="code-highlight">NEXT_PUBLIC_TENANT_ID</code> and
+          <code class="code-highlight">NEXT_PUBLIC_PAYMENT_METHOD_DOMAIN_ID</code>
+          (must match the DB row).
+        </li>
+        <li>In Admin → Tenant Settings → Integrations: add STRIPE, set PMD + webhook secret, save until badge is <strong>Configured</strong>.</li>
+        <li>Only then create ticketed events / enable sales.</li>
+        <li>Verify: Event form has no amber payment banner; Tickets list allows Add Sold Ticket.</li>
+      </ol>
+    </div>
+
+    <div class="section-container">
+      <div class="section-header warn-head">Product gates (hybrid)</div>
+      <table>
+        <thead>
+          <tr><th>Surface</th><th>Behavior</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Event create/edit (ticketed)</td><td><strong>Warn</strong> — banner + Configure payments CTA; draft save allowed</td></tr>
+          <tr><td>Add Sold Ticket</td><td><strong>Hard block</strong> until readiness passes</td></tr>
+          <tr><td>Public Stripe checkout</td><td>Amplify env PMD must stay aligned with DB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-container">
+      <div class="section-header">Local seed (shared test Stripe)</div>
+      <div class="info-box">
+        Prefer Integrations UI after the backend persists PMD. For local Docker Postgres clone:
+      </div>
+      <pre>node scripts/seed-local-payment-provider-config.cjs</pre>
+      <p>Script: <code class="script-name">scripts/seed-local-payment-provider-config.cjs</code></p>
+    </div>
+
+    <div class="section-container">
+      <div class="section-header warn-head">Troubleshooting</div>
+      <table>
+        <thead>
+          <tr><th>Symptom</th><th>Likely cause</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code class="code-highlight">tripleValidationFailed</code></td><td>No row for tenant + PMD, or PMD never written to column</td></tr>
+          <tr><td><code class="code-highlight">missingPaymentMethodDomainId</code></td><td>Create payload omitted PMD</td></tr>
+          <tr><td>Incomplete (webhook)</td><td>Webhook secret not saved</td></tr>
+          <tr><td>Configured but checkout fails</td><td>Amplify PMD env ≠ DB PMD</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

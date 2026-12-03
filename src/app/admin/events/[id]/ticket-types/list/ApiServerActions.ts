@@ -1,14 +1,40 @@
 'use server';
-import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
+import { appendAdminTenantFilter, assertAdminCanAccessTenant, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 
 import { revalidatePath } from 'next/cache';
-import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl } from '@/lib/env';
+import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl, isAllTenantsAdmin } from '@/lib/env';
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
 import { withTenantId } from '@/lib/withTenantId';
 import type { EventTicketTypeDTO, EventTicketTypeFormDTO, EventDetailsDTO } from '@/types';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 
 const API_BASE_URL = getApiBaseUrl();
+
+/**
+ * Checkout filters ticket types by the event's tenant. Admin create must stamp that
+ * tenantId — withTenantId is tenant-agnostic and all-tenants JWT retry does not inject env.
+ */
+async function resolveTenantIdForTicketEvent(eventId: string): Promise<string> {
+  const numericId = parseInt(eventId, 10);
+  if (!Number.isNaN(numericId)) {
+    const event = await fetchEventDetailsForTicketListPage(numericId);
+    if (event?.tenantId && String(event.tenantId).trim() !== '') {
+      const eventTenant = String(event.tenantId).trim();
+      await assertAdminCanAccessTenant(eventTenant);
+      return eventTenant;
+    }
+  }
+  if (isAllTenantsAdmin()) {
+    throw new Error(
+      `Could not resolve tenant for event ${eventId}. Event may be missing or inaccessible.`
+    );
+  }
+  return await resolveAdminMutationTenantId();
+}
+
+function tenantHeaders(tenantId: string): Record<string, string> {
+  return { 'X-Tenant-ID': tenantId };
+}
 
 
 export async function fetchTicketTypesServer(eventId: number, tenantId?: string) {
@@ -29,8 +55,10 @@ export async function fetchTicketTypesServer(eventId: number, tenantId?: string)
 
 export async function createTicketTypeServer(eventId: string, formData: EventTicketTypeFormDTO) {
   try {
+    const tenantId = await resolveTenantIdForTicketEvent(eventId);
     const payload = withTenantId({
       ...formData,
+      tenantId,
       event: { id: parseInt(eventId) },
       price: Number(formData.price),
       availableQuantity: Number(formData.availableQuantity),
@@ -45,6 +73,7 @@ export async function createTicketTypeServer(eventId: string, formData: EventTic
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...tenantHeaders(tenantId),
       },
       body: JSON.stringify(payload),
     });
@@ -152,9 +181,14 @@ export async function updateTicketTypeServer(ticketTypeId: number, eventId: stri
           ? existingTicketType.maxQuantityPerOrder
           : 10);
 
+    const tenantId =
+      (existingTicketType.tenantId && String(existingTicketType.tenantId).trim()) ||
+      (await resolveTenantIdForTicketEvent(eventId));
+
     // Build payload explicitly to ensure all fields are included
     const payload = withTenantId({
       id: ticketTypeId,
+      tenantId,
       name: formData.name || existingTicketType.name,
       code: formData.code || existingTicketType.code,
       description: formData.description ?? existingTicketType.description ?? '',
@@ -179,6 +213,7 @@ export async function updateTicketTypeServer(ticketTypeId: number, eventId: stri
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
+        ...tenantHeaders(tenantId),
       },
       body: JSON.stringify(payload),
       cache: 'no-store',
@@ -357,8 +392,13 @@ export async function updateTicketTypeInventoryServer(
       return { success: false, error: `Ticket type with ID ${ticketTypeId} not found.` };
     }
 
+    const eventId = ticketType.event?.id;
+    const tenantId =
+      (ticketType.tenantId && String(ticketType.tenantId).trim()) ||
+      (eventId != null ? await resolveTenantIdForTicketEvent(String(eventId)) : '');
     const updatedTicketType: EventTicketTypeDTO = {
       ...ticketType,
+      tenantId: tenantId || ticketType.tenantId,
       availableQuantity: (ticketType.availableQuantity ?? 0) - quantitySold,
       soldQuantity: (ticketType.soldQuantity ?? 0) + quantitySold,
       updatedAt: new Date().toISOString(),
@@ -367,7 +407,10 @@ export async function updateTicketTypeInventoryServer(
     const baseUrl = await getAdminProxyBaseUrl();
     const response = await fetch(`${baseUrl}/api/proxy/event-ticket-types/${ticketTypeId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(tenantId ? tenantHeaders(tenantId) : {}),
+      },
       body: JSON.stringify(withTenantId(updatedTicketType)),
     });
 

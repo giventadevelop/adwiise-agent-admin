@@ -74,9 +74,14 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     info: {
       featureKey: 'manage-events',
       label: 'Events',
-      summary: 'Event admin screens including media and analytics under an event.',
-      commonTasks: ['Edit an event', 'Manage event media'],
-      relatedRoutes: ['/admin/manage-events', '/admin/media'],
+      summary:
+        'Event admin screens including Tickets Sold (all ticket transactions, QR email, refunds). Offline request ops live on Manual Payments.',
+      commonTasks: [
+        'Edit an event',
+        'Manage tickets and QR email',
+        'Manage event media',
+      ],
+      relatedRoutes: ['/admin/manage-events', '/admin/media', '/admin/manual-payments'],
       suggestedChips: ['How do I edit an event?', 'How do I add event media?'],
     },
   },
@@ -397,10 +402,19 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     info: {
       featureKey: 'manual-payments',
       label: 'Manual Payments',
-      summary: 'Record payments that skipped the card form (Zelle, Venmo, etc.).',
-      commonTasks: ['Record a manual payment'],
-      relatedRoutes: ['/admin/manual-payments'],
-      suggestedChips: ['When do I use Manual Payments?'],
+      summary:
+        'Offline payment requests (Zelle, Venmo, Cash App, etc.): method, handle, proof, Mark Received / Cancel / Void. Related to but not the same as the event Tickets list.',
+      commonTasks: [
+        'Mark an offline payment received',
+        'Filter REQUESTED payments',
+        'View proof of payment',
+      ],
+      relatedRoutes: ['/admin/manual-payments', '/admin/events', '/admin/manage-events'],
+      suggestedChips: [
+        'When do I use Manual Payments vs Tickets list?',
+        'What statuses do manual payments use?',
+        'What does Mark Received do?',
+      ],
     },
   },
   {

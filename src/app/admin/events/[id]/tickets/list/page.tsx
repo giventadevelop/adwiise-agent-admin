@@ -1,11 +1,21 @@
+import { getApiBaseUrl } from '@/lib/env';
+import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { EventTicketTransactionDTO, EventTicketTransactionStatisticsDTO, EventDetailsDTO, EventTicketTypeDTO } from '@/types';
 import Link from 'next/link';
 import TicketTableClient from './TicketTableClient';
+import TicketsListToolbar from './TicketsListToolbar';
 import { ClearNativeFieldButton } from '@/components/admin/SearchFieldClearButton';
 import BatchRefundSection from './BatchRefundSection';
+import BatchQrEmailSection from './BatchQrEmailSection';
+import ManualPaymentsTicketsGuidance from '@/components/admin/ManualPaymentsTicketsGuidance';
 import { fetchEventDetailsServer } from '@/app/admin/ApiServerActions';
+import { fetchTenantPaymentReadinessServer } from '@/app/admin/payments/TenantPaymentReadinessActions';
+import {
+  eventRequiresStripeProvider,
+  type TenantPaymentReadiness,
+} from '@/lib/payments/tenantPaymentReadiness';
 import { formatInTimeZone } from 'date-fns-tz';
 
 interface SearchParams {
@@ -14,6 +24,7 @@ interface SearchParams {
   email?: string;
   transactionId?: string;
   name?: string;
+  status?: string;
 }
 
 const PAGE_SIZE = 10;
@@ -31,95 +42,103 @@ function buildQueryString(query: Record<string, any>) {
   return params.toString();
 }
 
-async function fetchTickets(eventId: string, searchParams: SearchParams) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  // Use 0-based page for API
-  const page = Math.max(0, parseInt(searchParams.page || '0', 10));
-  const pageSize = parseInt(searchParams.pageSize || PAGE_SIZE.toString(), 10);
+function normalizeTicketRows(data: unknown): EventTicketTransactionDTO[] {
+  if (Array.isArray(data)) return data as EventTicketTransactionDTO[];
+  if (data && typeof data === 'object' && (data as any).id) return [data as EventTicketTransactionDTO];
+  if (data && typeof data === 'object' && Array.isArray((data as any).content)) {
+    return (data as { content: EventTicketTransactionDTO[] }).content;
+  }
+  return [];
+}
+
+async function fetchTicketsPage(
+  eventId: string,
+  page: number,
+  pageSize: number,
+  extra: Record<string, any>
+): Promise<{ rows: EventTicketTransactionDTO[]; totalCount: number }> {
   const query: Record<string, any> = {
     'eventId.equals': eventId,
-    sort: 'createdAt,desc', // Use createdAt for proper sorting
+    sort: 'createdAt,desc',
     page,
     size: pageSize,
+    ...extra,
   };
-  // Note: tenantId.equals is automatically added by the proxy handler
-  // If tickets aren't showing, they might be associated with a different tenant
-  if (searchParams.email) query['email.contains'] = searchParams.email;
-  if (searchParams.transactionId) query['id.equals'] = searchParams.transactionId;
-  if (searchParams.name) {
-    // Search in both firstName and lastName fields
-    query['firstName.contains'] = searchParams.name;
-    // Note: Backend might need OR logic, but we'll try firstName first
-    // If that doesn't work, we may need to search lastName separately or use a different approach
-  }
   const qs = buildQueryString(query);
-  console.log('Fetching tickets with query:', qs);
-  const res = await fetch(`${baseUrl}/api/proxy/event-ticket-transactions?${qs}`, { cache: 'no-store' });
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/event-ticket-transactions?${qs}`,
+    { cache: 'no-store' }
+  );
   if (!res.ok) {
     const errorText = await res.text();
-    console.error('Failed to fetch tickets:', res.status, res.statusText, errorText);
-    throw new Error(`Failed to fetch tickets: ${res.status} ${res.statusText}`);
+    throw new Error(`Failed to fetch tickets: ${res.status} ${res.statusText} ${errorText}`);
   }
-  let rows = await res.json();
-  console.log('Fetched tickets response (raw):', rows);
-  console.log('Response type:', typeof rows, 'Is array:', Array.isArray(rows));
+  const rows = normalizeTicketRows(await res.json());
+  const totalCount = parseInt(res.headers.get('x-total-count') || String(rows.length), 10);
+  return { rows, totalCount };
+}
 
-  // Handle case where backend returns a single object instead of an array
-  if (!Array.isArray(rows)) {
-    if (rows && typeof rows === 'object' && rows.id) {
-      // Single ticket object - wrap in array
-      console.log('Backend returned single ticket object, wrapping in array');
-      rows = [rows];
-    } else if (rows && typeof rows === 'object' && rows.content && Array.isArray(rows.content)) {
-      // Paginated response with content array
-      console.log('Backend returned paginated response with content array');
-      rows = rows.content;
-    } else {
-      // Unexpected format - log and default to empty array
-      console.warn('Unexpected response format, defaulting to empty array:', rows);
-      rows = [];
+/**
+ * Name search: backend criteria has no OR, so we fetch firstName.contains and
+ * lastName.contains in parallel and merge unique by id.
+ */
+async function fetchTickets(eventId: string, searchParams: SearchParams) {
+  const page = Math.max(0, parseInt(searchParams.page || '0', 10));
+  const pageSize = parseInt(searchParams.pageSize || PAGE_SIZE.toString(), 10);
+  const extra: Record<string, any> = {};
+  if (searchParams.email) extra['email.contains'] = searchParams.email;
+  if (searchParams.transactionId) extra['id.equals'] = searchParams.transactionId;
+  if (searchParams.status) extra['status.equals'] = searchParams.status;
+
+  if (searchParams.name) {
+    const name = searchParams.name;
+    const [byFirst, byLast] = await Promise.all([
+      fetchTicketsPage(eventId, page, pageSize, { ...extra, 'firstName.contains': name }),
+      fetchTicketsPage(eventId, page, pageSize, { ...extra, 'lastName.contains': name }),
+    ]);
+    const byId = new Map<number, EventTicketTransactionDTO>();
+    for (const row of [...byFirst.rows, ...byLast.rows]) {
+      if (row.id != null) byId.set(row.id, row);
     }
+    const merged = Array.from(byId.values()).sort((a, b) => {
+      const dateA = new Date(a.createdAt || 0).getTime();
+      const dateB = new Date(b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    // Approximate total: max of the two counts (not exact OR cardinality)
+    const totalCount = Math.max(byFirst.totalCount, byLast.totalCount, merged.length);
+    return { rows: merged.slice(0, pageSize), totalCount };
   }
 
-  console.log('Fetched tickets response (processed):', { rowsCount: rows.length, totalCountHeader: res.headers.get('x-total-count') });
-  // Debug: Log purchase dates to verify sorting
-  if (rows.length > 0) {
-    console.log('Purchase dates from response:', rows.map((row: any) => ({
-      id: row.id,
-      purchaseDate: row.purchaseDate,
-      createdAt: row.createdAt
-    })));
-  }
-
-  // Fallback: Sort consistently by createdAt (descending) if backend sorting doesn't work
-  const sortedRows = Array.isArray(rows) ? rows.sort((a: any, b: any) => {
-    const dateA = new Date(a.createdAt || 0);
-    const dateB = new Date(b.createdAt || 0);
-    return dateB.getTime() - dateA.getTime(); // Descending order
-  }) : [];
-
-  // Read total count from x-total-count header
-  const totalCount = parseInt(res.headers.get('x-total-count') || '0', 10);
-  return { rows: sortedRows, totalCount };
+  const result = await fetchTicketsPage(eventId, page, pageSize, extra);
+  const sortedRows = result.rows.sort((a, b) => {
+    const dateA = new Date(a.createdAt || 0).getTime();
+    const dateB = new Date(b.createdAt || 0).getTime();
+    return dateB - dateA;
+  });
+  return { rows: sortedRows, totalCount: result.totalCount };
 }
 
 async function fetchStatistics(eventId: string): Promise<EventTicketTransactionStatisticsDTO | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const res = await fetch(`${baseUrl}/api/proxy/event-ticket-transactions/statistics/${eventId}`, { cache: 'no-store' });
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/event-ticket-transactions/statistics/${eventId}`,
+    { cache: 'no-store' }
+  );
   if (!res.ok) {
     console.error('Statistics fetch failed:', res.status, res.statusText);
     return null;
   }
-  const stats = await res.json();
-  console.log('Statistics response:', stats);
-  return stats;
+  return res.json();
 }
 
 async function fetchTicketTypes(eventId: string): Promise<EventTicketTypeDTO[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const res = await fetch(`${baseUrl}/api/proxy/event-ticket-types?eventId.equals=${eventId}`, { cache: 'no-store' });
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/event-ticket-types?eventId.equals=${eventId}`,
+    { cache: 'no-store' }
+  );
   if (!res.ok) return [];
-  return res.json();
+  const data = await res.json();
+  return Array.isArray(data) ? data : normalizeTicketRows(data) as unknown as EventTicketTypeDTO[];
 }
 
 export default async function TicketListPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<SearchParams> }) {
@@ -131,6 +150,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const email = (sp.email || '').trim();
   const transactionId = (sp.transactionId || '').trim();
   const name = (sp.name || '').trim();
+  const status = (sp.status || '').trim();
 
   let rows: EventTicketTransactionDTO[] = [];
   let totalCount = 0;
@@ -138,13 +158,24 @@ export default async function TicketListPage({ params, searchParams }: { params:
   let statistics: EventTicketTransactionStatisticsDTO | null = null;
   let eventDetails: EventDetailsDTO | null = null;
   let ticketTypes: EventTicketTypeDTO[] = [];
+  let paymentReadiness: TenantPaymentReadiness | null = null;
   try {
-    const result = await fetchTickets(eventId, { page: page.toString(), pageSize: pageSize.toString(), email, transactionId, name });
+    const result = await fetchTickets(eventId, {
+      page: page.toString(),
+      pageSize: pageSize.toString(),
+      email,
+      transactionId,
+      name,
+      status,
+    });
     rows = Array.isArray(result.rows) ? result.rows : [];
     totalCount = result.totalCount;
     statistics = await fetchStatistics(eventId);
     eventDetails = await fetchEventDetailsServer(Number(eventId));
     ticketTypes = await fetchTicketTypes(eventId);
+    if (eventDetails?.tenantId && eventRequiresStripeProvider(eventDetails.paymentFlowMode)) {
+      paymentReadiness = await fetchTenantPaymentReadinessServer(eventDetails.tenantId).catch(() => null);
+    }
   } catch (err: any) {
     error = err.message || 'Failed to load tickets';
   }
@@ -179,9 +210,16 @@ export default async function TicketListPage({ params, searchParams }: { params:
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       {/* Page Header */}
       <div className="mb-4 sm:mb-6 md:mb-8">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2 text-center sm:text-left">
-          Tickets Sold
-        </h1>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 text-center sm:text-left">
+            Tickets Sold
+          </h1>
+          <ManualPaymentsTicketsGuidance
+            className="flex justify-center sm:justify-end"
+            title="Tickets list help"
+            ariaLabel="Help: Tickets list vs manual payments"
+          />
+        </div>
         <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
           Manage and view all ticket transactions for this event
         </p>
@@ -440,13 +478,16 @@ export default async function TicketListPage({ params, searchParams }: { params:
         </div>
       ) : null}
 
-      {/* Batch Refund Section */}
-      <BatchRefundSection eventId={Number(eventId)} />
+      <BatchQrEmailSection eventId={Number(eventId)} />
+      {eventRequiresStripeProvider(eventDetails?.paymentFlowMode) ? (
+        <BatchRefundSection eventId={Number(eventId)} />
+      ) : null}
 
       {/* Search Form */}
       <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
         <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" method="get">
-          <div className="flex-1 min-w-[200px]">
+          <input type="hidden" name="page" value="0" />
+          <div className="flex-1 min-w-[180px]">
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -465,7 +506,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
               <ClearNativeFieldButton inputId="email" label="Clear email search" />
             </div>
           </div>
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[160px]">
             <label htmlFor="transactionId" className="block text-sm font-medium text-gray-700 mb-1">Transaction ID</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -483,7 +524,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
               />
             </div>
           </div>
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[160px]">
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -502,6 +543,21 @@ export default async function TicketListPage({ params, searchParams }: { params:
               <ClearNativeFieldButton inputId="name" label="Clear name search" />
             </div>
           </div>
+          <div className="flex-1 min-w-[140px]">
+            <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select
+              id="status"
+              name="status"
+              defaultValue={status}
+              className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base"
+            >
+              <option value="">All statuses</option>
+              <option value="PENDING">PENDING</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="CANCELLED">CANCELLED</option>
+              <option value="REFUNDED">REFUNDED</option>
+            </select>
+          </div>
           <button
             type="submit"
             className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
@@ -515,77 +571,24 @@ export default async function TicketListPage({ params, searchParams }: { params:
             </div>
             <span className="font-semibold text-teal-700 hidden sm:inline">Search</span>
           </button>
+          <Link
+            href="?"
+            className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            title="Clear filters"
+            aria-label="Clear filters"
+          >
+            <span className="font-semibold text-gray-700">Clear</span>
+          </Link>
         </form>
       </div>
       <div className="bg-white rounded-lg shadow p-4">
-        {/* Rainbow Gradient Scrollbar CSS */}
-        <style dangerouslySetInnerHTML={{
-          __html: `
-            .table-scroll-container {
-              overflow-x: scroll !important;
-              overflow-y: visible !important;
-              scrollbar-width: thin !important;
-              scrollbar-color: #EC4899 #FCE7F3 !important; /* Pink thumb, pink track (Firefox) */
-              -ms-overflow-style: -ms-autohiding-scrollbar !important;
-            }
-
-            /* WebKit browsers (Chrome, Safari, Edge) */
-            .table-scroll-container::-webkit-scrollbar {
-              height: 20px !important; /* Larger for visibility */
-              display: block !important;
-              -webkit-appearance: none !important;
-              appearance: none !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-track {
-              background: linear-gradient(90deg, #DBEAFE, #E9D5FF, #FCE7F3, #FED7AA) !important;
-              border-radius: 10px !important;
-              -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.15) !important;
-              box-shadow: inset 0 0 6px rgba(0,0,0,0.15) !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-thumb {
-              background: linear-gradient(90deg, #3B82F6, #8B5CF6, #EC4899, #F97316) !important;
-              border-radius: 10px !important;
-              border: 4px solid #F3F4F6 !important;
-              -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
-              box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
-              min-width: 50px !important; /* CRITICAL: Ensures thumb is always visible */
-              background-clip: padding-box !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-thumb:hover {
-              background: linear-gradient(90deg, #2563EB, #7C3AED, #DB2777, #EA580C) !important;
-              border-color: #E5E7EB !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-thumb:active {
-              background: linear-gradient(90deg, #1D4ED8, #6D28D9, #BE185D, #C2410C) !important;
-              border-color: #D1D5DB !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-button {
-              display: none !important;
-            }
-
-            .table-scroll-container::-webkit-scrollbar-corner {
-              background: #E0E7FF !important;
-            }
-
-            /* Flexbox spacer for right-side centering */
-            .table-scroll-container::after {
-              content: '';
-              display: block;
-              width: 100vw; /* Full viewport width of scrollable space */
-              height: 1px;
-              flex-shrink: 0;
-            }
-
-            .table-scroll-container {
-              display: flex !important;
-            }
-          `
-        }} />
+        <TicketsListToolbar
+          eventId={Number(eventId)}
+          tenantId={eventDetails?.tenantId}
+          ticketTypes={ticketTypes}
+          paymentReadiness={paymentReadiness}
+          filters={{ email, transactionId, name, status }}
+        />
 
         {error && (
           <div className="text-red-500 font-semibold mb-4">
@@ -606,65 +609,34 @@ export default async function TicketListPage({ params, searchParams }: { params:
                 <p className="text-yellow-700 text-sm">
                   Statistics show <strong>{statistics.totalTicketsSold} ticket(s)</strong> sold, but the list query returned no results.
                   This may indicate a tenantId mismatch or the tickets may be associated with a different event/tenant.
-                  Check the browser console for detailed query logs.
                 </p>
               </div>
             </div>
           </div>
         )}
-        <div className="text-xs text-gray-500 mb-2">Hover over the <b>ID</b> or <b>Name</b> columns to see full ticket details.</div>
 
-        {/* Outer wrapper with gradient border */}
-        <div className="rounded-lg shadow w-full overflow-hidden" style={{
-          background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-          padding: '4px'
-        }}>
-          {/* Inner scroll container with gradient background */}
-          <div
-            className="w-full table-scroll-container"
-            style={{
-              overflowX: 'scroll',
-              overflowY: 'visible',
-              WebkitOverflowScrolling: 'touch',
-              maxWidth: '100%',
-              display: 'flex',
-              position: 'relative',
-              width: '100%',
-              minHeight: '1px',
-              scrollbarGutter: 'stable',
-              background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-              borderRadius: '8px',
-              padding: '20px'
-            }}
-          >
-            {/* Table with semi-transparent white background */}
-            <table
-              className="divide-y divide-gray-300 border border-gray-300"
-              style={{
-                width: 'max-content',
-                minWidth: 'fit-content', /* Responsive: fits content naturally */
-                flexShrink: 0,
-                background: 'rgba(255, 255, 255, 0.95)', /* Semi-transparent white */
-                borderRadius: '8px',
-                overflow: 'hidden'
-              }}
-            >
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">ID</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Name</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Email</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Quantity</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-300 bg-white">
-            <TicketTableClient rows={rows} />
-          </tbody>
-        </table>
-          </div>
+        <div className="w-full overflow-x-auto rounded-lg border border-gray-300">
+          <table className="w-full min-w-0 table-fixed divide-y divide-gray-300">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">ID</th>
+                <th className="w-[18%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Name</th>
+                <th className="w-[20%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Email</th>
+                <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Qty</th>
+                <th className="w-24 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
+                <th className="w-[16%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
+                <th className="w-28 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
+                <th className="w-40 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-300 bg-white">
+              <TicketTableClient
+                rows={rows}
+                paymentFlowMode={eventDetails?.paymentFlowMode}
+                manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
+              />
+            </tbody>
+          </table>
         </div>
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">

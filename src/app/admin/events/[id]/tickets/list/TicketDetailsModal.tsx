@@ -1,7 +1,7 @@
-"use client";
-import React, { useState, useEffect } from 'react';
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/Modal';
-import { FaTicketAlt, FaUser, FaEnvelope, FaCalendarAlt, FaMoneyBillWave, FaSpinner } from 'react-icons/fa';
 import type { EventTicketTransactionDTO } from '@/types';
 
 interface TicketDetailsModalProps {
@@ -13,43 +13,137 @@ interface TicketDetailsModalProps {
 interface TransactionItem {
   id: number;
   ticketTypeId: number;
-  ticketTypeName: string;
+  ticketTypeName?: string;
   quantity: number;
   pricePerUnit: number;
   totalAmount: number;
-  createdAt: string;
-  updatedAt: string;
+}
+
+interface LinkedManualPayment {
+  id?: number;
+  status?: string;
+  paymentHandle?: string;
+  paymentInstructions?: string;
+  manualPaymentMethodType?: string;
+  paymentMethodType?: string;
+  requesterName?: string;
+  requesterEmail?: string;
+  requesterPhone?: string;
+}
+
+function formatCurrency(amount?: number | null) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount) || 0);
+}
+
+function formatPaymentMethod(value?: string | null) {
+  if (!value) return null;
+  const methodMap: Record<string, string> = {
+    ZELLE_MANUAL: 'Zelle',
+    VENMO_MANUAL: 'Venmo',
+    CASH_APP_MANUAL: 'Cash App',
+    PAYPAL_MANUAL: 'PayPal',
+    CASH: 'Cash',
+    CHECK: 'Check',
+    OTHER_MANUAL: 'Other',
+    STRIPE: 'Stripe',
+    card: 'Card',
+  };
+  return methodMap[value] || value.replace(/_/g, ' ');
+}
+
+function normalizeList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object' && Array.isArray((data as any).content)) {
+    return (data as { content: T[] }).content;
+  }
+  if (data && typeof data === 'object' && Array.isArray((data as any).payments)) {
+    return (data as { payments: T[] }).payments;
+  }
+  if (data && typeof data === 'object' && (data as any).id != null) return [data as T];
+  return [];
+}
+
+function statusBadgeClass(status?: string | null) {
+  const s = (status || '').toUpperCase();
+  if (s === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+  if (s === 'REFUNDED') return 'bg-red-100 text-red-800 border-red-300';
+  if (s === 'CANCELLED') return 'bg-orange-100 text-orange-800 border-orange-300';
+  if (s.includes('PENDING')) return 'bg-amber-100 text-amber-800 border-amber-300';
+  return 'bg-blue-100 text-blue-800 border-blue-300';
+}
+
+function Field({
+  label,
+  value,
+  accent = 'slate',
+}: {
+  label: string;
+  value: React.ReactNode;
+  accent?: 'slate' | 'teal' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'violet';
+}) {
+  const accents: Record<string, string> = {
+    slate: 'border-slate-200 bg-white',
+    teal: 'border-teal-200 bg-teal-50/60',
+    indigo: 'border-indigo-200 bg-indigo-50/60',
+    emerald: 'border-emerald-200 bg-emerald-50/60',
+    amber: 'border-amber-200 bg-amber-50/60',
+    rose: 'border-rose-200 bg-rose-50/60',
+    violet: 'border-violet-200 bg-violet-50/60',
+  };
+  return (
+    <div className={`rounded-xl border px-3 py-2.5 ${accents[accent]}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</div>
+      <div className="mt-1 text-sm font-semibold text-gray-900 break-words">{value}</div>
+    </div>
+  );
 }
 
 export default function TicketDetailsModal({ open, onClose, transaction }: TicketDetailsModalProps) {
   const [transactionItems, setTransactionItems] = useState<TransactionItem[]>([]);
+  const [manualPayment, setManualPayment] = useState<LinkedManualPayment | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && transaction?.id) {
-      fetchTransactionItems();
+      void loadDetails();
+    } else {
+      setTransactionItems([]);
+      setManualPayment(null);
     }
   }, [open, transaction?.id]);
 
-  const fetchTransactionItems = async () => {
+  const loadDetails = async () => {
     if (!transaction?.id) return;
-
     setLoading(true);
     setError(null);
-
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-      const response = await fetch(`${baseUrl}/api/proxy/event-ticket-transaction-items?transactionId.equals=${transaction.id}`, {
-        cache: 'no-store'
-      });
+      const [itemsRes, mpRes] = await Promise.all([
+        fetch(
+          `/api/proxy/event-ticket-transaction-items?transactionId.equals=${transaction.id}`,
+          { cache: 'no-store' }
+        ),
+        fetch(
+          `/api/proxy/manual-payments?ticketTransactionId.equals=${transaction.id}&size=5`,
+          { cache: 'no-store' }
+        ),
+      ]);
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch transaction items');
+      if (!itemsRes.ok) throw new Error('Failed to fetch transaction items');
+      const items = await itemsRes.json();
+      setTransactionItems(normalizeList<TransactionItem>(items));
+
+      if (mpRes.ok) {
+        const payments = normalizeList<LinkedManualPayment>(await mpRes.json());
+        setManualPayment(payments[0] || null);
+      } else {
+        setManualPayment(null);
       }
-
-      const items = await response.json();
-      setTransactionItems(Array.isArray(items) ? items : []);
     } catch (err: any) {
       setError(err.message || 'Failed to load ticket details');
     } finally {
@@ -57,140 +151,238 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
     }
   };
 
+  const isStripe = Boolean(transaction?.stripePaymentIntentId);
+
+  const displayName = useMemo(() => {
+    if (!transaction) return '—';
+    const fromTxn = `${transaction.firstName || ''} ${transaction.lastName || ''}`.trim();
+    if (fromTxn) return fromTxn;
+    if (manualPayment?.requesterName?.trim()) return manualPayment.requesterName.trim();
+    return '—';
+  }, [transaction, manualPayment]);
+
+  const displayPhone = transaction?.phone?.trim() || manualPayment?.requesterPhone?.trim() || '—';
+  const displayEmail = transaction?.email?.trim() || manualPayment?.requesterEmail?.trim() || '—';
+
+  const paymentMethodRaw =
+    transaction?.paymentMethod ||
+    manualPayment?.manualPaymentMethodType ||
+    manualPayment?.paymentMethodType ||
+    (isStripe ? 'STRIPE' : null);
+  const paymentMethodLabel = formatPaymentMethod(paymentMethodRaw) || '—';
+
+  const paymentReference =
+    transaction?.paymentReference ||
+    manualPayment?.paymentHandle ||
+    (manualPayment?.id != null ? `MP-${manualPayment.id}` : null) ||
+    '—';
+
   if (!open || !transaction) return null;
 
   return (
     <Modal open={open} onClose={onClose} title="Ticket Details">
-      <div className="relative p-6">
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <FaTicketAlt className="text-teal-500" />
-            Transaction #{transaction.id}
-          </h2>
-
-          {/* Transaction Summary */}
-          <div className="bg-gray-50 rounded-lg p-4 mb-6">
-            <h3 className="font-semibold text-gray-800 mb-3">Transaction Summary</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-2">
-                <FaUser className="text-gray-500" />
-                <span className="text-sm text-gray-600">Customer:</span>
-                <span className="font-medium">{transaction.firstName} {transaction.lastName}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FaEnvelope className="text-gray-500" />
-                <span className="text-sm text-gray-600">Email:</span>
-                <span className="font-medium">{transaction.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FaCalendarAlt className="text-gray-500" />
-                <span className="text-sm text-gray-600">Purchase Date:</span>
-                <span className="font-medium">
-                  {transaction.purchaseDate ? new Date(transaction.purchaseDate).toLocaleString() : 'N/A'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FaMoneyBillWave className="text-gray-500" />
-                <span className="text-sm text-gray-600">Total Amount:</span>
-                <span className="font-medium">${transaction.finalAmount?.toFixed(2) || transaction.totalAmount?.toFixed(2) || '0.00'}</span>
-              </div>
+      <div className="-mx-1 space-y-4">
+        <div className="rounded-2xl bg-gradient-to-r from-teal-500 via-cyan-500 to-indigo-500 p-[1px] shadow-md">
+          <div className="rounded-2xl bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-teal-600">Transaction</p>
+              <h2 className="text-xl font-bold text-gray-900">#{transaction.id}</h2>
             </div>
-
-            {/* Discount Information */}
-            {transaction.discountAmount && transaction.discountAmount > 0 && (
-              <div className="mt-4 p-3 bg-green-50 rounded border border-green-200">
-                <div className="flex items-center gap-2 text-green-700">
-                  <span className="font-semibold">Discount Applied:</span>
-                  <span className="text-green-600">-${transaction.discountAmount.toFixed(2)}</span>
-                </div>
-                {transaction.discountCodeId && (
-                  <div className="text-sm text-green-600 mt-1">
-                    Discount Code ID: {transaction.discountCodeId}
-                  </div>
-                )}
-              </div>
-            )}
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${statusBadgeClass(transaction.status)}`}
+            >
+              {transaction.status || 'UNKNOWN'}
+            </span>
           </div>
+        </div>
 
-          {/* Ticket Breakdown */}
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-800 mb-3">Ticket Breakdown</h3>
-
-            {loading && (
-              <div className="flex items-center justify-center py-8">
-                <FaSpinner className="animate-spin text-teal-500 text-xl mr-2" />
-                <span className="text-gray-600">Loading ticket details...</span>
-              </div>
-            )}
-
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <div className="text-red-700 font-medium">Error loading ticket details:</div>
-                <div className="text-red-600 text-sm mt-1">{error}</div>
-              </div>
-            )}
-
-            {!loading && !error && transactionItems.length === 0 && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="text-yellow-700">No ticket items found for this transaction.</div>
-              </div>
-            )}
-
-            {!loading && !error && transactionItems.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700">Ticket Type</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700">Quantity</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700">Price Per Unit</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {transactionItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-2 text-sm text-gray-800">
-                          {item.ticketTypeName || `Ticket Type #${item.ticketTypeId}`}
-                        </td>
-                        <td className="px-4 py-2 text-sm text-gray-800">{item.quantity}</td>
-                        <td className="px-4 py-2 text-sm text-gray-800">${item.pricePerUnit.toFixed(2)}</td>
-                        <td className="px-4 py-2 text-sm font-medium text-gray-800">${item.totalAmount.toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50">
-                    <tr>
-                      <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-gray-700 text-right">
-                        Total:
-                      </td>
-                      <td className="px-4 py-2 text-sm font-semibold text-gray-800">
-                        ${transactionItems.reduce((sum, item) => sum + item.totalAmount, 0).toFixed(2)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            )}
+        <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-indigo-800">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </span>
+            Buyer
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Name" value={displayName} accent="indigo" />
+            <Field label="Email" value={displayEmail} accent="indigo" />
+            <Field label="Phone" value={displayPhone} accent="violet" />
+            <Field
+              label="Purchase Date"
+              value={transaction.purchaseDate ? new Date(transaction.purchaseDate).toLocaleString() : '—'}
+              accent="violet"
+            />
           </div>
+        </section>
 
-          {/* Transaction Status */}
-          <div className="bg-blue-50 rounded-lg p-4">
-            <h3 className="font-semibold text-gray-800 mb-2">Transaction Status</h3>
-            <div className="flex items-center gap-2">
-              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${transaction.status === 'COMPLETED' ? 'bg-green-100 text-green-800' :
-                  transaction.status === 'REFUNDED' ? 'bg-red-100 text-red-800' :
-                    'bg-yellow-100 text-yellow-800'
-                }`}>
-                {transaction.status}
-              </span>
-              {transaction.status === 'REFUNDED' && transaction.refundAmount && (
-                <span className="text-sm text-gray-600">
-                  (Refunded: ${transaction.refundAmount.toFixed(2)})
+        <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-emerald-800">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </span>
+            Payment
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field
+              label="Payment Method"
+              value={
+                <span className="inline-flex items-center rounded-lg bg-emerald-100 px-2 py-1 text-emerald-800 border border-emerald-200">
+                  {paymentMethodLabel}
                 </span>
-              )}
-            </div>
+              }
+              accent="emerald"
+            />
+            <Field
+              label="Payment Reference"
+              value={
+                paymentReference !== '—' ? (
+                  paymentReference
+                ) : (
+                  <span className="font-normal text-gray-500">
+                    Not set — optional external proof (Zelle/Venmo confirmation or handle)
+                  </span>
+                )
+              }
+              accent="teal"
+            />
+            <Field label="Transaction Reference" value={transaction.transactionReference || '—'} accent="teal" />
+            <Field
+              label="Stripe Payment Status"
+              value={transaction.stripePaymentStatus || (isStripe ? '—' : 'N/A (manual)')}
+              accent="emerald"
+            />
+            {manualPayment && (
+              <>
+                <Field
+                  label="Manual Payment Status"
+                  value={manualPayment.status || '—'}
+                  accent="violet"
+                />
+                <Field
+                  label="Manual Payment ID"
+                  value={manualPayment.id != null ? String(manualPayment.id) : '—'}
+                  accent="violet"
+                />
+              </>
+            )}
+            {isStripe && (
+              <>
+                <Field label="Stripe Payment Intent" value={transaction.stripePaymentIntentId || '—'} accent="indigo" />
+                <Field label="Stripe Checkout Session" value={transaction.stripeCheckoutSessionId || '—'} accent="indigo" />
+              </>
+            )}
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-amber-800">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+            Amounts
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <Field label="Quantity" value={transaction.quantity} accent="amber" />
+            <Field label="Price / Unit" value={formatCurrency(transaction.pricePerUnit)} accent="amber" />
+            <Field label="Subtotal" value={formatCurrency(transaction.totalAmount)} accent="amber" />
+            <Field label="Tax" value={formatCurrency(transaction.taxAmount)} accent="amber" />
+            <Field label="Discount" value={formatCurrency(transaction.discountAmount)} accent="rose" />
+            <Field label="Final Amount" value={formatCurrency(transaction.finalAmount)} accent="emerald" />
+          </div>
+          {(transaction.discountAmount || 0) > 0 && (
+            <div className="mt-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+              Discount applied{transaction.discountCodeId ? ` (code id ${transaction.discountCodeId})` : ''}: −
+              {formatCurrency(transaction.discountAmount)}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-sky-50 p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-cyan-800">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 text-cyan-600">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+              </svg>
+            </span>
+            Ticket Line Items
+          </h3>
+
+          {loading && (
+            <div className="flex items-center justify-center py-6 text-cyan-700">
+              <svg className="mr-2 h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Loading ticket details...
+            </div>
+          )}
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
+          )}
+          {!loading && !error && transactionItems.length === 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              No ticket line items found for this transaction.
+            </div>
+          )}
+          {!loading && !error && transactionItems.length > 0 && (
+            <div className="overflow-x-auto rounded-xl border border-cyan-200">
+              <table className="min-w-full divide-y divide-cyan-100">
+                <thead className="bg-cyan-100/70">
+                  <tr>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-cyan-900">Ticket Type</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-cyan-900">Qty</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-cyan-900">Unit</th>
+                    <th className="px-3 py-2 text-left text-xs font-bold text-cyan-900">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-cyan-50 bg-white">
+                  {transactionItems.map((item) => (
+                    <tr key={item.id} className="hover:bg-cyan-50/50">
+                      <td className="px-3 py-2 text-sm text-gray-800">
+                        {item.ticketTypeName || `Ticket Type #${item.ticketTypeId}`}
+                      </td>
+                      <td className="px-3 py-2 text-sm text-gray-800">{item.quantity}</td>
+                      <td className="px-3 py-2 text-sm text-gray-800">{formatCurrency(item.pricePerUnit)}</td>
+                      <td className="px-3 py-2 text-sm font-semibold text-gray-900">
+                        {formatCurrency(item.totalAmount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {(transaction.status || '').toUpperCase() === 'REFUNDED' && (
+          <section className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-red-50 p-4">
+            <h3 className="mb-2 text-sm font-bold text-rose-800">Refund</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Refund Amount" value={formatCurrency(transaction.refundAmount)} accent="rose" />
+              <Field
+                label="Refund Date"
+                value={transaction.refundDate ? new Date(transaction.refundDate).toLocaleString() : '—'}
+                accent="rose"
+              />
+              <Field label="Refund Reason" value={transaction.refundReason || '—'} accent="rose" />
+            </div>
+          </section>
+        )}
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-shrink-0 h-12 rounded-xl bg-teal-100 hover:bg-teal-200 px-6 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105"
+          >
+            <span className="font-semibold text-teal-800">Close</span>
+          </button>
         </div>
       </div>
     </Modal>

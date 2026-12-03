@@ -167,6 +167,69 @@ export const MANUAL_PAGE_GUIDES: AdminHelpPageGuide[] = [
       },
     ],
   },
+  {
+    featureKey: 'manual-payments',
+    title: 'Manual Payments',
+    pathPrefixes: ['/admin/manual-payments'],
+    sourceFiles: [
+      'src/app/admin/manual-payments/ManualPaymentsClient.tsx',
+      'src/app/admin/manual-payments/page.tsx',
+      'src/components/admin/ManualPaymentsTicketsGuidance.tsx',
+      'public/documentation/manual_payments_vs_tickets/MANUAL_PAYMENTS_VS_TICKETS_ADMIN_GUIDELINES.html',
+    ],
+    sections: [
+      {
+        slug: 'overview',
+        heading: 'What Manual Payments is for',
+        body: [
+          'Manual Payments lists offline payment requests that skipped the card form (Zelle, Venmo, Cash App, cash, check).',
+          'Use it for method, handle, instructions, proof of payment, Mark Received / Cancel / Void, and batch summary.',
+          'URL: /admin/manual-payments (detail at /admin/manual-payments/[id]).',
+          'It is related to the event Tickets list but not the same page — keep both.',
+        ].join(' '),
+        keywords: ['manual payments', 'offline', 'zelle', 'venmo', 'overview', 'cash app'],
+      },
+      {
+        slug: 'vs-tickets-list',
+        heading: 'Manual Payments vs Tickets list',
+        body: [
+          'Manual Payments tracks offline payment requests with statuses REQUESTED → RECEIVED (also Cancel / Void).',
+          'Tickets list (/admin/events/[id]/tickets/list) tracks ticket transactions: PENDING, COMPLETED, CANCELLED, REFUNDED (card + offline).',
+          'On Tickets list, Mark payment received sets the ticket to COMPLETED and flips any linked manual payment to RECEIVED.',
+          'Use Manual Payments for REQUESTED ops and proof; use Tickets list for all sold tickets, refunds, walk-ins, and QR email.',
+        ].join(' '),
+        keywords: [
+          'tickets list',
+          'two pages',
+          'why two',
+          'mark received',
+          'completed',
+          'requested',
+          'difference',
+        ],
+      },
+      {
+        slug: 'statuses',
+        heading: 'Manual payment statuses',
+        body: [
+          'REQUESTED: buyer submitted an offline request; waiting for funds.',
+          'RECEIVED: admin confirmed money arrived.',
+          'Cancel or Void stops the request; enter a reason when prompted.',
+        ].join(' '),
+        keywords: ['status', 'requested', 'received', 'cancel', 'void'],
+      },
+      {
+        slug: 'bulk-qr',
+        heading: 'Bulk QR email (Tickets list)',
+        body: [
+          'Bulk QR email is not on Manual Payments. Open the event Tickets list and use Bulk QR Email.',
+          'The batch job emails QR codes to COMPLETED ticket holders for that event (skips PENDING, CANCELLED, REFUNDED).',
+          'Per-row Send tickets and QR code remains available for one buyer at a time.',
+        ].join(' '),
+        keywords: ['bulk', 'qr', 'email', 'batch', 'completed', 'tickets list'],
+      },
+    ],
+  },
 ];
 
 type GeneratedGuideJson = {

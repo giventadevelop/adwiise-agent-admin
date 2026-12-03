@@ -35,6 +35,7 @@
     "test:admin": "node TestSprite/admin-tests/comprehensive-admin-test-suite.js",
     "test:admin:dynamic": "node TestSprite/admin-tests/dynamic-event-test-suite.js",
     "test:admin:crud": "node TestSprite/admin-tests/admin-crud-demo-tenant-suite.js",
+    "test:admin:ticket-sold": "node TestSprite/admin-tests/ticket-sold-payment-readiness-suite.js",
     "test:admin:all": "node TestSprite/admin-tests/run-admin-tests-all.js",
     "test:admin:diagnose": "node TestSprite/admin-tests/diagnose-event-discovery.js",
     "test:e2e:full": "node TestSprite/run-e2e-full.js",

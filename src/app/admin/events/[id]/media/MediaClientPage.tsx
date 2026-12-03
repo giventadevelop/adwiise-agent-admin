@@ -1,4 +1,5 @@
 "use client";
+import { getAppUrl } from '@/lib/env';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
@@ -264,7 +265,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
       }
 
       // Get app URL from environment variable (available on client)
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const appUrl = getAppUrl();
 
       // Append other parameters as form data
       formData.append('eventId', eventId);

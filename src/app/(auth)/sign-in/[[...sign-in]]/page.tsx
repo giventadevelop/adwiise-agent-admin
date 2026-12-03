@@ -78,7 +78,7 @@ export default function SignInPage() {
   // Show Clerk component for localhost development
   if (isLocalhost) {
     return (
-      <main className="flex min-h-screen w-full flex-1 flex-col">
+      <main className="flex min-h-screen w-full flex-1 flex-col pt-24">
         <SatelliteAuthBranding redirectUrl={redirectUrlFromQuery} />
         <div className="flex flex-1 flex-col items-center justify-center py-2">
           <div className="mb-8">
@@ -125,7 +125,7 @@ export default function SignInPage() {
     redirectUrlFromQuery && redirectUrlFromQuery.startsWith('http') ? redirectUrlFromQuery : '/admin';
 
   return (
-    <main className="flex min-h-screen w-full flex-1 flex-col">
+    <main className="flex min-h-screen w-full flex-1 flex-col pt-24">
       <SatelliteAuthBranding redirectUrl={redirectUrlFromQuery} />
       <div className="flex flex-1 flex-col items-center justify-center py-2">
         <div className="mb-8">

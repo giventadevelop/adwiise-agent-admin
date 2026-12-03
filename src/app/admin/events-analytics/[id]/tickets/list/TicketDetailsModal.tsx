@@ -1,4 +1,5 @@
 "use client";
+import { getAppUrl } from '@/lib/env';
 import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/Modal';
 import { FaTicketAlt, FaUser, FaEnvelope, FaCalendarAlt, FaMoneyBillWave, FaTimes, FaSpinner } from 'react-icons/fa';
@@ -39,7 +40,7 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
     setError(null);
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const baseUrl = getAppUrl();
       const response = await fetch(`${baseUrl}/api/proxy/event-ticket-transaction-items?transactionId.equals=${transaction.id}`, {
         cache: 'no-store'
       });

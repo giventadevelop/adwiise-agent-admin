@@ -37,14 +37,14 @@ import {
 const MAX_BODY = 1600;
 
 const STATUS_STYLES: Record<string, string> = {
-  QUEUED: 'bg-gray-100 text-gray-700',
-  ACCEPTED: 'bg-gray-100 text-gray-700',
-  SENDING: 'bg-blue-100 text-blue-700',
-  SENT: 'bg-blue-100 text-blue-700',
-  DELIVERED: 'bg-green-100 text-green-700',
-  READ: 'bg-emerald-100 text-emerald-700',
-  FAILED: 'bg-red-100 text-red-700',
-  UNDELIVERED: 'bg-red-100 text-red-700',
+  QUEUED: 'bg-amber-100 text-amber-800',
+  ACCEPTED: 'bg-sky-100 text-sky-800',
+  SENDING: 'bg-blue-100 text-blue-800',
+  SENT: 'bg-blue-100 text-blue-800',
+  DELIVERED: 'bg-green-100 text-green-800',
+  READ: 'bg-emerald-100 text-emerald-800',
+  FAILED: 'bg-red-100 text-red-800',
+  UNDELIVERED: 'bg-rose-100 text-rose-800',
 };
 
 /** Twilio errors an admin is likely to hit while testing, in plain words. */
@@ -61,7 +61,7 @@ const ERROR_HINTS: Record<string, string> = {
 function StatusBadge({ status }: { status?: string | null }) {
   const s = (status || 'UNKNOWN').toUpperCase();
   return (
-    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[s] || 'bg-gray-100 text-gray-700'}`}>
+    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold font-['Plus_Jakarta_Sans'] ${STATUS_STYLES[s] || 'bg-violet-100 text-violet-800'}`}>
       {s}
     </span>
   );
@@ -81,6 +81,39 @@ function parseNumbers(text: string): string[] {
     .filter(Boolean);
 }
 
+type ActionColor = 'green' | 'blue' | 'amber' | 'teal' | 'purple' | 'orange' | 'indigo' | 'cyan' | 'red' | 'fuchsia';
+
+const ACTION_STYLES: Record<ActionColor, [string, string, string, string]> = {
+  green: ['bg-green-200 hover:bg-green-300 border-2 border-green-500 shadow-md', 'bg-green-300', 'text-green-700', 'text-green-900'],
+  blue: ['bg-blue-200 hover:bg-blue-300 border-2 border-blue-500 shadow-md', 'bg-blue-300', 'text-blue-700', 'text-blue-900'],
+  amber: ['bg-amber-200 hover:bg-amber-300 border-2 border-amber-500 shadow-md', 'bg-amber-300', 'text-amber-700', 'text-amber-900'],
+  teal: ['bg-teal-200 hover:bg-teal-300 border-2 border-teal-500 shadow-md', 'bg-teal-300', 'text-teal-700', 'text-teal-900'],
+  purple: ['bg-purple-200 hover:bg-purple-300 border-2 border-purple-500 shadow-md', 'bg-purple-300', 'text-purple-700', 'text-purple-900'],
+  orange: ['bg-orange-200 hover:bg-orange-300 border-2 border-orange-500 shadow-md', 'bg-orange-300', 'text-orange-700', 'text-orange-900'],
+  indigo: ['bg-indigo-200 hover:bg-indigo-300 border-2 border-indigo-500 shadow-md', 'bg-indigo-300', 'text-indigo-700', 'text-indigo-900'],
+  cyan: ['bg-cyan-200 hover:bg-cyan-300 border-2 border-cyan-500 shadow-md', 'bg-cyan-300', 'text-cyan-700', 'text-cyan-900'],
+  red: ['bg-red-200 hover:bg-red-300 border-2 border-red-500 shadow-md', 'bg-red-300', 'text-red-700', 'text-red-900'],
+  fuchsia: ['bg-fuchsia-200 hover:bg-fuchsia-300 border-2 border-fuchsia-500 shadow-md', 'bg-fuchsia-300', 'text-fuchsia-700', 'text-fuchsia-900'],
+};
+
+function ActionIcon({ color, path, busy }: { color: ActionColor; path: string; busy?: boolean }) {
+  const styles = ACTION_STYLES[color];
+  return (
+    <div className={`flex-shrink-0 w-10 h-10 rounded-lg ${styles[1]} flex items-center justify-center`}>
+      {busy ? (
+        <svg className={`animate-spin w-6 h-6 ${styles[2]}`} fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+      ) : (
+        <svg className={`w-6 h-6 ${styles[2]}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={path} />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 function ActionButton({
   color,
   label,
@@ -89,21 +122,14 @@ function ActionButton({
   busy,
   iconPath,
 }: {
-  color: 'green' | 'blue' | 'gray' | 'teal' | 'purple';
+  color: ActionColor;
   label: string;
   onClick: () => void;
   disabled?: boolean;
   busy?: boolean;
   iconPath: string;
 }) {
-  // Full class names so Tailwind keeps them (no dynamic class building).
-  const styles = {
-    green: ['bg-green-100 hover:bg-green-200', 'bg-green-200', 'text-green-600', 'text-green-700'],
-    blue: ['bg-blue-100 hover:bg-blue-200', 'bg-blue-200', 'text-blue-600', 'text-blue-700'],
-    gray: ['bg-gray-100 hover:bg-gray-200', 'bg-gray-200', 'text-gray-600', 'text-gray-700'],
-    teal: ['bg-teal-100 hover:bg-teal-200', 'bg-teal-200', 'text-teal-600', 'text-teal-700'],
-    purple: ['bg-purple-100 hover:bg-purple-200', 'bg-purple-200', 'text-purple-600', 'text-purple-700'],
-  }[color];
+  const styles = ACTION_STYLES[color];
   return (
     <button
       type="button"
@@ -111,21 +137,10 @@ function ActionButton({
       disabled={disabled || busy}
       title={label}
       aria-label={label}
-      className={`w-full flex-shrink-0 h-14 rounded-xl ${styles[0]} flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
+      className={`w-full flex-shrink-0 h-14 rounded-xl ${styles[0]} flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 px-4`}
     >
-      <div className={`flex-shrink-0 w-10 h-10 rounded-lg ${styles[1]} flex items-center justify-center`}>
-        {busy ? (
-          <svg className={`animate-spin w-6 h-6 ${styles[2]}`} fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-        ) : (
-          <svg className={`w-6 h-6 ${styles[2]}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={iconPath} />
-          </svg>
-        )}
-      </div>
-      <span className={`font-semibold ${styles[3]}`}>{label}</span>
+      <ActionIcon color={color} path={iconPath} busy={busy} />
+      <span className={`font-['DM_Serif_Display'] font-semibold text-lg ${styles[3]}`}>{label}</span>
     </button>
   );
 }
@@ -135,6 +150,15 @@ const ICON_REFRESH = 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-
 const ICON_PLUG = 'M13 10V3L4 14h7v7l9-11h-7z';
 const ICON_USERS =
   'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z';
+const ICON_UPLOAD = 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12';
+const ICON_TRASH = 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16';
+const ICON_SETTINGS = 'M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14';
+const ICON_CHECK = 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z';
+
+const fieldClass =
+  "w-full rounded-xl border-2 border-teal-300 bg-white px-4 py-3 text-lg font-['Plus_Jakarta_Sans'] text-teal-950 placeholder:text-teal-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-400";
+const labelClass = "block text-lg font-['DM_Serif_Display'] font-semibold text-teal-900 mb-2";
+const hintClass = "text-lg font-['Plus_Jakarta_Sans'] text-sky-800 mt-2";
 
 export default function WhatsAppSendClient() {
   const tenantId = useAdminTenantId();
@@ -336,55 +360,65 @@ export default function WhatsAppSendClient() {
   const progressTotal = campaignId ? Math.max(bulkRecipients.length - bulkRejected.length, progressDone) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 font-['Plus_Jakarta_Sans'] text-lg text-teal-950" style={{ paddingTop: '180px' }}>
       <AdminNavigation contextLine="Send WhatsApp messages and images for this tenant." />
 
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">WhatsApp</h1>
-          <p className="text-gray-600">Send a test to one number first, then send to many. Images go out with the message.</p>
+          <h1 className="font-['DM_Serif_Display'] text-5xl font-semibold text-emerald-900 mb-2 tracking-tight">WhatsApp</h1>
+          <p className="font-['Plus_Jakarta_Sans'] text-lg text-teal-800 leading-relaxed">
+            Send a test to one number first, then send to many. Images go out with the message.
+          </p>
         </div>
-        <Link href="/admin/tenant-management/settings" className="text-sm text-blue-700 hover:underline">
-          WhatsApp on or off: Tenant Settings, Integrations
+        <Link
+          href="/admin/tenant-management/settings"
+          title="WhatsApp on or off: Tenant Settings, Integrations"
+          aria-label="WhatsApp on or off: Tenant Settings, Integrations"
+          className="flex-shrink-0 h-14 rounded-xl bg-indigo-200 hover:bg-indigo-300 border-2 border-indigo-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
+        >
+          <ActionIcon color="indigo" path={ICON_SETTINGS} />
+          <span className="font-['DM_Serif_Display'] font-semibold text-lg text-indigo-900">Tenant Settings</span>
         </Link>
       </div>
 
-      {pageError && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{pageError}</div>}
+      {pageError && (
+        <div className="mb-6 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-base font-['Plus_Jakarta_Sans'] text-red-800">{pageError}</div>
+      )}
 
       {/* Connection */}
-      <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center gap-4">
+      <section className="mb-6 rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-md">
+        <div className="flex flex-col md:flex-row md:items-center gap-5">
           <div className="flex-1">
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Connection</h2>
+            <h2 className="font-['DM_Serif_Display'] text-3xl font-semibold text-amber-900 mb-2">Connection</h2>
             {connection ? (
-              <div className="text-sm">
-                <p className={connection.success ? 'text-green-700' : 'text-red-700'}>{connection.message}</p>
+              <div className="text-base font-['Plus_Jakarta_Sans'] leading-relaxed">
+                <p className={connection.success ? 'text-green-800 font-semibold' : 'text-red-800 font-semibold'}>{connection.message}</p>
                 {connection.success && (
-                  <p className="text-gray-600 mt-1">
+                  <p className="text-teal-800 mt-2">
                     Sender {connection.whatsappFrom?.replace('whatsapp:', '')} · Twilio account {connection.accountSid}
                   </p>
                 )}
                 {connection.errorCode === 'PLATFORM_SANDBOX' && (
-                  <p className="mt-2 rounded-md bg-amber-50 border border-amber-200 p-2 text-amber-800">
+                  <p className="mt-3 rounded-xl bg-amber-100 border-2 border-amber-300 p-3 text-amber-900">
                     Sandbox: each recipient must first send the sandbox join code (Twilio Console, Messaging, Try it out, Send a WhatsApp
                     message) to +1 415 523 8886. Free text only reaches numbers that messaged the sandbox in the last 24 hours.
                   </p>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-500">{testingConnection ? 'Checking Twilio…' : 'Not checked yet'}</p>
+              <p className="text-base font-['Plus_Jakarta_Sans'] text-amber-800">{testingConnection ? 'Checking Twilio…' : 'Not checked yet'}</p>
             )}
           </div>
-          <div className="md:w-56">
-            <ActionButton color="gray" label="Test connection" iconPath={ICON_PLUG} onClick={runConnectionTest} busy={testingConnection} />
+          <div className="md:w-64">
+            <ActionButton color="amber" label="Test connection" iconPath={ICON_PLUG} onClick={runConnectionTest} busy={testingConnection} />
           </div>
         </div>
       </section>
 
       {/* Message */}
-      <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">Message</h2>
-        <label htmlFor="wa-template" className="block text-sm font-medium text-gray-700 mb-1">
+      <section className="mb-6 rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-green-50 p-6 shadow-md">
+        <h2 className="font-['DM_Serif_Display'] text-3xl font-semibold text-emerald-900 mb-4">Message</h2>
+        <label htmlFor="wa-template" className={labelClass}>
           Approved template (needed for anyone who has not messaged you in the last 24 hours)
         </label>
         <select
@@ -394,7 +428,7 @@ export default function WhatsAppSendClient() {
             setTemplateId(e.target.value);
             setTemplateVars({});
           }}
-          className="w-full rounded-lg border border-gray-300 p-2 text-sm mb-1 focus:border-green-500 focus:ring-green-500"
+          className={`${fieldClass} mb-2`}
         >
           <option value="">No template: free text and image (24 hour window only)</option>
           {templates.map((t) => (
@@ -403,36 +437,36 @@ export default function WhatsAppSendClient() {
             </option>
           ))}
         </select>
-        <p className="text-xs text-gray-500 mb-4">
+        <p className={`${hintClass} mb-5`}>
           {templates.length === 0
             ? 'No templates on this Twilio account yet. '
             : `${templates.filter((t) => t.status === 'APPROVED').length} of ${templates.length} approved. `}
           Create and submit templates in Twilio Console, Messaging, Content Template Builder.
         </p>
         {template && (
-          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3">
+          <div className="mb-5 rounded-xl border-2 border-green-300 bg-green-50 p-4">
             {(template.parameters || []).map((p) => (
-              <div key={p} className="mb-2">
-                <label htmlFor={`wa-var-${p}`} className="block text-sm font-medium text-gray-700 mb-1">
+              <div key={p} className="mb-3">
+                <label htmlFor={`wa-var-${p}`} className={labelClass}>
                   {`{{${p}}}`}
                 </label>
                 <input
                   id={`wa-var-${p}`}
                   value={templateVars[p] || ''}
                   onChange={(e) => setTemplateVars((prev) => ({ ...prev, [p]: e.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:border-green-500 focus:ring-green-500"
+                  className={fieldClass}
                 />
               </div>
             ))}
-            <p className="text-sm text-gray-800 whitespace-pre-wrap">
-              <span className="font-medium">Preview: </span>
+            <p className="text-base font-['Plus_Jakarta_Sans'] text-emerald-950 whitespace-pre-wrap">
+              <span className="font-['DM_Serif_Display'] font-semibold">Preview: </span>
               {templatePreview || '(no text preview for this template type)'}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Every recipient gets the same values. Text and image below are not used with a template.</p>
+            <p className={hintClass}>Every recipient gets the same values. Text and image below are not used with a template.</p>
           </div>
         )}
         <fieldset disabled={!!template} className={template ? 'opacity-50' : ''}>
-        <label htmlFor="wa-body" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="wa-body" className={labelClass}>
           Text
         </label>
         <textarea
@@ -440,16 +474,16 @@ export default function WhatsAppSendClient() {
           value={body}
           onChange={(e) => setBody(e.target.value.slice(0, MAX_BODY))}
           rows={5}
-          className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-green-500 focus:ring-green-500"
+          className={fieldClass}
           placeholder="Hello from KCNJ! Our next event is on Saturday at 6 PM."
         />
-        <p className="text-xs text-gray-500 mt-1">
+        <p className={hintClass}>
           {body.length}/{MAX_BODY}. WhatsApp formatting works: *bold*, _italic_.
         </p>
 
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label htmlFor="wa-image-url" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="wa-image-url" className={labelClass}>
               Image (optional)
             </label>
             <input
@@ -458,28 +492,49 @@ export default function WhatsAppSendClient() {
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
               placeholder="https://… public JPG or PNG, or upload below"
-              className="w-full rounded-lg border border-gray-300 p-2 text-sm focus:border-green-500 focus:ring-green-500"
+              className={fieldClass}
             />
-            <div className="mt-2 flex items-center gap-3">
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={uploading}
+                title={uploading ? 'Uploading…' : 'Choose file'}
+                aria-label={uploading ? 'Uploading…' : 'Choose file'}
+                className="w-full sm:w-auto flex-shrink-0 h-14 rounded-xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 px-5"
+              >
+                <ActionIcon color="orange" path={ICON_UPLOAD} busy={uploading} />
+                <span className="font-['DM_Serif_Display'] font-semibold text-lg text-orange-900">
+                  {uploading ? 'Uploading…' : 'Choose file'}
+                </span>
+              </button>
               <input
                 ref={fileInput}
                 type="file"
                 accept="image/jpeg,image/png"
                 onChange={(e) => onPickImage(e.target.files?.[0])}
                 disabled={uploading}
-                className="text-sm"
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
               />
-              {uploading && <span className="text-sm text-gray-500">Uploading…</span>}
             </div>
-            <p className="text-xs text-gray-500 mt-1">JPG or PNG, 5 MB or smaller. Uploads are saved to this tenant's media.</p>
-            {uploadError && <p className="text-sm text-red-600 mt-1">{uploadError}</p>}
+            <p className={hintClass}>JPG or PNG, 5 MB or smaller. Uploads are saved to this tenant&apos;s media.</p>
+            {uploadError && <p className="text-base font-['Plus_Jakarta_Sans'] text-red-700 mt-2">{uploadError}</p>}
           </div>
           {mediaUrl.trim() && (
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-4 rounded-xl border-2 border-emerald-200 bg-white p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl} alt="Image to send" className="max-h-40 rounded-lg border border-gray-200 object-contain" />
-              <button type="button" onClick={() => setMediaUrl('')} className="text-sm text-red-600 hover:underline">
-                Remove
+              <img src={mediaUrl} alt="Image to send" className="max-h-40 rounded-lg border-2 border-emerald-200 object-contain" />
+              <button
+                type="button"
+                onClick={() => setMediaUrl('')}
+                title="Remove image"
+                aria-label="Remove image"
+                className="flex-shrink-0 h-14 rounded-xl bg-red-200 hover:bg-red-300 border-2 border-red-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-4"
+              >
+                <ActionIcon color="red" path={ICON_TRASH} />
+                <span className="font-['DM_Serif_Display'] font-semibold text-lg text-red-900">Remove</span>
               </button>
             </div>
           )}
@@ -489,10 +544,10 @@ export default function WhatsAppSendClient() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {/* Test send */}
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">1. Send a test</h2>
-          <p className="text-sm text-gray-600 mb-3">One number, to check the text and image look right.</p>
-          <label htmlFor="wa-test-number" className="block text-sm font-medium text-gray-700 mb-1">
+        <section className="rounded-2xl border-2 border-green-200 bg-gradient-to-br from-green-50 via-white to-emerald-50 p-6 shadow-md">
+          <h2 className="font-['DM_Serif_Display'] text-3xl font-semibold text-green-900 mb-2">1. Send a test</h2>
+          <p className="font-['Plus_Jakarta_Sans'] text-lg text-teal-800 mb-4 leading-relaxed">One number, to check the text and image look right.</p>
+          <label htmlFor="wa-test-number" className={labelClass}>
             WhatsApp number
           </label>
           <input
@@ -501,7 +556,7 @@ export default function WhatsAppSendClient() {
             value={testNumber}
             onChange={(e) => setTestNumber(e.target.value)}
             placeholder="+1 973 555 0100"
-            className="w-full rounded-lg border border-gray-300 p-2 text-sm mb-3 focus:border-green-500 focus:ring-green-500"
+            className={`${fieldClass} mb-4`}
           />
           <ActionButton
             color="green"
@@ -512,28 +567,28 @@ export default function WhatsAppSendClient() {
             disabled={!ready || !hasContent || testNumber.trim() === ''}
           />
           {testResult && (
-            <div className="mt-3 text-sm">
-              <div className="flex items-center gap-2">
+            <div className="mt-4 text-base font-['Plus_Jakarta_Sans']">
+              <div className="flex items-center gap-2 flex-wrap">
                 <StatusBadge status={testResult.status} />
-                {testResult.messageId && <span className="text-gray-500 font-mono text-xs">{testResult.messageId}</span>}
+                {testResult.messageId && <span className="text-sky-800 font-mono text-sm">{testResult.messageId}</span>}
               </div>
               {testResult.messageId && !testResult.errorCode && (
-                <p className="text-gray-600 mt-1">Twilio accepted it. Use Check status below to see whether it was delivered.</p>
+                <p className="text-teal-800 mt-2">Twilio accepted it. Use Check status below to see whether it was delivered.</p>
               )}
               {(testResult.errorCode || testResult.errorMessage) && (
-                <p className="text-red-700 mt-1">{errorText(testResult.errorCode, testResult.errorMessage)}</p>
+                <p className="text-red-800 mt-2">{errorText(testResult.errorCode, testResult.errorMessage)}</p>
               )}
             </div>
           )}
         </section>
 
         {/* Bulk send */}
-        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">2. Send to many</h2>
-          <p className="text-sm text-gray-600 mb-3">
+        <section className="rounded-2xl border-2 border-purple-200 bg-gradient-to-br from-purple-50 via-white to-fuchsia-50 p-6 shadow-md">
+          <h2 className="font-['DM_Serif_Display'] text-3xl font-semibold text-purple-900 mb-2">2. Send to many</h2>
+          <p className="font-['Plus_Jakarta_Sans'] text-lg text-purple-800 mb-4 leading-relaxed">
             Paste numbers and pick members. Only message people who agreed to get WhatsApp messages from you.
           </p>
-          <label htmlFor="wa-numbers" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="wa-numbers" className="block text-lg font-['DM_Serif_Display'] font-semibold text-purple-900 mb-2">
             Numbers (one per line or comma separated)
           </label>
           <textarea
@@ -541,38 +596,42 @@ export default function WhatsAppSendClient() {
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
             rows={4}
-            className="w-full rounded-lg border border-gray-300 p-2 text-sm font-mono focus:border-green-500 focus:ring-green-500"
+            className="w-full rounded-xl border-2 border-purple-200 bg-white px-4 py-3 text-base font-mono text-purple-950 placeholder:text-purple-300 focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-400"
             placeholder={'+19735550100\n+19735550101'}
           />
 
-          <div className="mt-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm font-medium text-gray-700">Members with a phone number ({members.length})</span>
+          <div className="mt-4">
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <span className="text-base font-['DM_Serif_Display'] font-semibold text-purple-900">Members with a phone number ({members.length})</span>
               {members.length > 0 && (
                 <button
                   type="button"
-                  className="text-sm text-blue-700 hover:underline"
+                  title={selectedMembers.size === members.length ? 'Clear all' : 'Select all'}
+                  aria-label={selectedMembers.size === members.length ? 'Clear all' : 'Select all'}
+                  className="flex-shrink-0 h-10 rounded-lg bg-cyan-200 hover:bg-cyan-300 border-2 border-cyan-500 shadow-md flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 px-3"
                   onClick={() =>
                     setSelectedMembers(selectedMembers.size === members.length ? new Set() : new Set(members.map((m) => m.id)))
                   }
                 >
-                  {selectedMembers.size === members.length ? 'Clear all' : 'Select all'}
+                  <span className="font-['DM_Serif_Display'] font-semibold text-sm text-cyan-800">
+                    {selectedMembers.size === members.length ? 'Clear all' : 'Select all'}
+                  </span>
                 </button>
               )}
             </div>
-            <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 divide-y">
-              {members.length === 0 && <p className="p-2 text-sm text-gray-500">No members with a phone number.</p>}
+            <div className="max-h-48 overflow-y-auto rounded-xl border-2 border-purple-200 bg-white divide-y divide-purple-100">
+              {members.length === 0 && <p className="p-3 text-base font-['Plus_Jakarta_Sans'] text-purple-700">No members with a phone number.</p>}
               {members.map((m) => (
-                <label key={m.id} className="flex items-center gap-2 p-2 text-sm hover:bg-gray-50 cursor-pointer">
-                  <input type="checkbox" checked={selectedMembers.has(m.id)} onChange={() => toggleMember(m.id)} />
-                  <span className="flex-1 text-gray-800">{m.name}</span>
-                  <span className="font-mono text-gray-500">{m.phone}</span>
+                <label key={m.id} className="flex items-center gap-3 p-3 text-base font-['Plus_Jakarta_Sans'] hover:bg-fuchsia-50 cursor-pointer">
+                  <input type="checkbox" className="h-4 w-4 accent-purple-600" checked={selectedMembers.has(m.id)} onChange={() => toggleMember(m.id)} />
+                  <span className="flex-1 text-purple-950">{m.name}</span>
+                  <span className="font-mono text-fuchsia-800">{m.phone}</span>
                 </label>
               ))}
             </div>
           </div>
 
-          <label htmlFor="wa-campaign" className="block text-sm font-medium text-gray-700 mt-3 mb-1">
+          <label htmlFor="wa-campaign" className="block text-lg font-['DM_Serif_Display'] font-semibold text-purple-900 mt-4 mb-2">
             Name for this send (optional)
           </label>
           <input
@@ -580,7 +639,7 @@ export default function WhatsAppSendClient() {
             value={campaignName}
             onChange={(e) => setCampaignName(e.target.value)}
             placeholder="December event reminder"
-            className="w-full rounded-lg border border-gray-300 p-2 text-sm mb-3 focus:border-green-500 focus:ring-green-500"
+            className="w-full rounded-xl border-2 border-purple-200 bg-white px-4 py-3 text-base font-['Plus_Jakarta_Sans'] text-purple-950 placeholder:text-purple-300 focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-400 mb-4"
           />
           <ActionButton
             color="purple"
@@ -590,27 +649,27 @@ export default function WhatsAppSendClient() {
             busy={sendingBulk}
             disabled={!ready || !hasContent || bulkRecipients.length === 0}
           />
-          {bulkError && <p className="text-sm text-red-700 mt-2">{bulkError}</p>}
+          {bulkError && <p className="text-base font-['Plus_Jakarta_Sans'] text-red-800 mt-3">{bulkError}</p>}
           {bulkRejected.length > 0 && (
-            <ul className="mt-2 text-sm text-red-700 list-disc pl-5">
+            <ul className="mt-3 text-base font-['Plus_Jakarta_Sans'] text-red-800 list-disc pl-5">
               {bulkRejected.map((r, i) => (
                 <li key={i}>{r.errorMessage}</li>
               ))}
             </ul>
           )}
           {campaignId && (
-            <div className="mt-3 rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-gray-800">{progress?.name || `Send #${campaignId}`}</span>
+            <div className="mt-4 rounded-xl bg-fuchsia-50 border-2 border-fuchsia-200 p-4 text-base font-['Plus_Jakarta_Sans']">
+              <div className="flex items-center justify-between mb-3 gap-3">
+                <span className="font-['DM_Serif_Display'] font-semibold text-fuchsia-900">{progress?.name || `Send #${campaignId}`}</span>
                 <StatusBadge status={progress?.status || 'SENDING'} />
               </div>
-              <div className="h-2 w-full rounded-full bg-gray-200 overflow-hidden">
+              <div className="h-3 w-full rounded-full bg-fuchsia-200 overflow-hidden">
                 <div
-                  className="h-2 bg-green-500 transition-all"
+                  className="h-3 bg-emerald-500 transition-all"
                   style={{ width: `${progressTotal ? Math.min(100, Math.round((progressDone / progressTotal) * 100)) : 0}%` }}
                 />
               </div>
-              <p className="mt-2 text-gray-600">
+              <p className="mt-3 text-purple-800">
                 {progressDone} of {progressTotal} processed
                 {progress &&
                   Object.entries(progress.byStatus).map(([k, v]) => (
@@ -625,64 +684,71 @@ export default function WhatsAppSendClient() {
       </div>
 
       {/* History */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+      <section className="rounded-2xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 via-white to-sky-50 p-6 shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Recent messages</h2>
-            <p className="text-sm text-gray-600">Newest first. Check status asks Twilio whether a message was delivered or read.</p>
+            <h2 className="font-['DM_Serif_Display'] text-3xl font-semibold text-blue-900">Recent messages</h2>
+            <p className="font-['Plus_Jakarta_Sans'] text-lg text-sky-800 mt-1">Newest first. Check status asks Twilio whether a message was delivered or read.</p>
           </div>
-          <div className="sm:w-48">
+          <div className="sm:w-52">
             <ActionButton color="blue" label="Refresh" iconPath={ICON_REFRESH} onClick={loadLogs} busy={logsLoading} />
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+        <div className="overflow-x-auto rounded-xl border-2 border-sky-200 bg-white">
+          <table className="min-w-full text-base font-['Plus_Jakarta_Sans']">
             <thead>
-              <tr className="bg-gradient-to-r from-green-50 to-emerald-50 text-left text-gray-700">
-                <th className="p-2 font-semibold">Sent</th>
-                <th className="p-2 font-semibold">To</th>
-                <th className="p-2 font-semibold">Status</th>
-                <th className="p-2 font-semibold">Message</th>
-                <th className="p-2 font-semibold">Image</th>
-                <th className="p-2 font-semibold">Problem</th>
-                <th className="p-2 font-semibold" />
+              <tr className="bg-gradient-to-r from-sky-100 to-blue-100 text-left text-blue-900">
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">Sent</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">To</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">Status</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">Message</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">Image</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold">Problem</th>
+                <th className="p-3 font-['DM_Serif_Display'] font-semibold" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-sky-100">
               {logs.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-gray-500">
+                  <td colSpan={7} className="p-5 text-center text-base text-sky-800">
                     {logsLoading ? 'Loading…' : 'No WhatsApp messages yet for this tenant.'}
                   </td>
                 </tr>
               )}
               {logs.map((l) => (
                 <tr key={l.id} className="align-top">
-                  <td className="p-2 whitespace-nowrap text-gray-600">{new Date(l.sentAt).toLocaleString()}</td>
-                  <td className="p-2 whitespace-nowrap font-mono">{l.recipientPhone}</td>
-                  <td className="p-2">
+                  <td className="p-3 whitespace-nowrap text-teal-800">{new Date(l.sentAt).toLocaleString()}</td>
+                  <td className="p-3 whitespace-nowrap font-mono text-blue-900">{l.recipientPhone}</td>
+                  <td className="p-3">
                     <StatusBadge status={l.status} />
-                    {l.type === 'BULK' && <span className="ml-1 text-xs text-gray-500">bulk</span>}
+                    {l.type === 'BULK' && <span className="ml-2 text-sm font-semibold text-fuchsia-700">bulk</span>}
                   </td>
-                  <td className="p-2 max-w-xs text-gray-800 whitespace-pre-wrap break-words">{l.messageBody}</td>
-                  <td className="p-2">
+                  <td className="p-3 max-w-xs text-teal-950 whitespace-pre-wrap break-words">{l.messageBody}</td>
+                  <td className="p-3">
                     {l.mediaUrl ? (
                       <a href={l.mediaUrl} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={l.mediaUrl} alt="" className="h-10 w-10 rounded object-cover border" />
+                        <img src={l.mediaUrl} alt="" className="h-12 w-12 rounded-lg object-cover border-2 border-sky-200" />
                       </a>
                     ) : null}
                   </td>
-                  <td className="p-2 max-w-xs text-red-700">{errorText(l.errorCode, l.errorMessage)}</td>
-                  <td className="p-2 whitespace-nowrap">
+                  <td className="p-3 max-w-xs text-red-800">{errorText(l.errorCode, l.errorMessage)}</td>
+                  <td className="p-3 whitespace-nowrap">
                     {l.messageSid && (
                       <button
                         type="button"
                         onClick={() => onCheckStatus(l.messageSid!)}
                         disabled={checkingSid === l.messageSid}
-                        className="text-blue-700 hover:underline disabled:opacity-50"
+                        title={checkingSid === l.messageSid ? 'Checking…' : 'Check status'}
+                        aria-label={checkingSid === l.messageSid ? 'Checking…' : 'Check status'}
+                        className="h-10 rounded-lg bg-teal-200 hover:bg-teal-300 border-2 border-teal-500 shadow-md inline-flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 px-3"
                       >
-                        {checkingSid === l.messageSid ? 'Checking…' : 'Check status'}
+                        <svg className="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={ICON_CHECK} />
+                        </svg>
+                        <span className="font-['DM_Serif_Display'] font-semibold text-sm text-teal-800">
+                          {checkingSid === l.messageSid ? 'Checking…' : 'Check status'}
+                        </span>
                       </button>
                     )}
                   </td>
@@ -703,24 +769,24 @@ export default function WhatsAppSendClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
-            <AlertDialogCancel className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105">
+            <AlertDialogCancel className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-200 hover:bg-blue-300 border-2 border-blue-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105">
               <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
                 <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </div>
-              <span className="font-semibold text-blue-700">Cancel</span>
+              <span className="font-['DM_Serif_Display'] font-semibold text-base text-blue-800">Cancel</span>
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={onSendBulk}
-              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-green-200 hover:bg-green-300 border-2 border-green-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
             >
               <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
                 <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={ICON_SEND} />
                 </svg>
               </div>
-              <span className="font-semibold text-green-700">Send</span>
+              <span className="font-['DM_Serif_Display'] font-semibold text-base text-green-800">Send</span>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

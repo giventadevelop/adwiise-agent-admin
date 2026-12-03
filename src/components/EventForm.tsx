@@ -14,6 +14,10 @@ import { useRouter } from 'next/navigation';
 import FromEmailSelect from '@/components/FromEmailSelect';
 import { fetchTenantEmailAddressesServer } from '@/app/admin/tenant-email-addresses/ApiServerActions';
 import EventFormHelpTooltip from '@/components/EventFormHelpTooltip';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
+import { fetchTenantPaymentReadinessServer } from '@/app/admin/payments/TenantPaymentReadinessActions';
+import TenantPaymentReadinessBanner from '@/components/admin/TenantPaymentReadinessBanner';
+import type { TenantPaymentReadiness } from '@/lib/payments/tenantPaymentReadiness';
 
 interface EventFormProps {
   event?: EventDetailsDTO;
@@ -130,6 +134,9 @@ export function EventForm({
   initialEmailAddresses,
 }: EventFormProps) {
   const router = useRouter();
+  const adminTenantId = useAdminTenantId();
+  const readinessTenantId = event?.tenantId || adminTenantId;
+  const [paymentReadiness, setPaymentReadiness] = useState<TenantPaymentReadiness | null>(null);
   const [form, setForm] = useState<EventDetailsDTO>(() => ({
     ...defaultEvent,
     ...event,
@@ -142,6 +149,31 @@ export function EventForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
   const [isEmailListEmpty, setIsEmailListEmpty] = useState(false);
+
+  useEffect(() => {
+    if (!readinessTenantId) {
+      setPaymentReadiness(null);
+      return;
+    }
+    let cancelled = false;
+    fetchTenantPaymentReadinessServer(readinessTenantId)
+      .then((result) => {
+        if (!cancelled) setPaymentReadiness(result);
+      })
+      .catch((err) => {
+        console.warn('[EventForm] payment readiness check failed:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [readinessTenantId]);
+
+  const showPaymentReadinessWarn =
+    Boolean(paymentReadiness && !paymentReadiness.ready) &&
+    form.paymentFlowMode !== 'MANUAL_ONLY' &&
+    (form.admissionType === 'ticketed' ||
+      form.paymentFlowMode === 'STRIPE_ONLY' ||
+      form.paymentFlowMode === 'HYBRID');
 
   // Fundraiser/Charity/Givebutter configuration state
   const [isFundraiserEvent, setIsFundraiserEvent] = useState(false);
@@ -1521,6 +1553,9 @@ export function EventForm({
           </svg>
           Payment Configuration
         </h3>
+        {showPaymentReadinessWarn ? (
+          <TenantPaymentReadinessBanner readiness={paymentReadiness} />
+        ) : null}
         <p className="text-sm text-gray-600 mb-4">
           Configure how payments are processed for this event. Choose between Stripe-only, Manual-only (Zelle, Venmo, Cash App, etc.), or Hybrid mode.
         </p>

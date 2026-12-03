@@ -1,5 +1,5 @@
 'use server';
-import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
+import { appendAdminTenantFilter, headersForAdminTenantScope } from '@/app/admin/adminAccessServer';
 
 import { unstable_noStore } from 'next/cache';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
@@ -231,25 +231,65 @@ export async function createManualPaymentRequestServer(
 }
 
 /**
- * Fetch a single manual payment request by ID
+ * Fetch a single manual payment request by ID.
+ * Uses admin session X-Tenant-ID (hub may not match NEXT_PUBLIC_TENANT_ID).
+ * Falls back to a tenant-scoped list scan when GET-by-id fails (backend often 400s
+ * without tenant header, and ManualPaymentCriteria may not support id.equals).
  */
-export async function fetchManualPaymentByIdServer(paymentId: number): Promise<ManualPaymentRequestDTO | null> {
-  const url = `${requireApiBaseUrl()}/api/manual-payments/${paymentId}`;
-  const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
+export async function fetchManualPaymentByIdServer(
+  paymentId: number,
+  options?: { eventId?: string | number | null }
+): Promise<ManualPaymentRequestDTO | null> {
+  const mapPayment = (data: any): ManualPaymentRequestDTO => {
+    const mapped = { ...data };
+    if (mapped.paymentMethodType && !mapped.manualPaymentMethodType) {
+      mapped.manualPaymentMethodType = mapped.paymentMethodType;
+    } else if (mapped.payment_method_type && !mapped.manualPaymentMethodType) {
+      mapped.manualPaymentMethodType = mapped.payment_method_type;
+    }
+    return mapped;
+  };
 
-  if (!response.ok) {
-    if (response.status === 404) {
+  const tenantHeaders = await headersForAdminTenantScope();
+  const url = `${requireApiBaseUrl()}/api/manual-payments/${paymentId}`;
+  const response = await fetchWithJwtRetry(url, {
+    cache: 'no-store',
+    headers: tenantHeaders,
+  });
+
+  if (response.ok) {
+    return mapPayment(await response.json());
+  }
+
+  console.warn('[fetchManualPaymentByIdServer] GET-by-id failed, scanning tenant list', {
+    paymentId,
+    status: response.status,
+    eventId: options?.eventId ?? null,
+  });
+
+  const params = new URLSearchParams({
+    size: '100',
+    sort: 'id,desc',
+  });
+  if (options?.eventId != null && String(options.eventId).trim() !== '') {
+    params.set('eventId.equals', String(options.eventId));
+  }
+  await appendAdminTenantFilter(params);
+  const listUrl = `${requireApiBaseUrl()}/api/manual-payments?${params.toString()}`;
+  const listRes = await fetchWithJwtRetry(listUrl, {
+    cache: 'no-store',
+    headers: tenantHeaders,
+  });
+  if (!listRes.ok) {
+    if (response.status === 404 && listRes.status === 404) {
       return null;
     }
-    throw new Error(`Failed to fetch manual payment: ${response.status} ${response.statusText}`);
+    throw new Error(`Failed to fetch manual payment: ${listRes.status} ${listRes.statusText}`);
   }
-
-  const data = await response.json();
-  // Map backend response to frontend DTO format
-  if (data.paymentMethodType && !data.manualPaymentMethodType) {
-    data.manualPaymentMethodType = data.paymentMethodType;
-  }
-  return data;
+  const listData = await listRes.json();
+  const rows: any[] = Array.isArray(listData) ? listData : [];
+  const row = rows.find((p) => Number(p?.id) === Number(paymentId));
+  return row ? mapPayment(row) : null;
 }
 
 /**
@@ -287,10 +327,12 @@ export async function updateManualPaymentStatusServer(
     payload.receivedBy = null;
   }
 
+  const tenantHeaders = await headersForAdminTenantScope();
   const response = await fetchWithJwtRetry(url, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/merge-patch+json',
+      ...tenantHeaders,
     },
     body: JSON.stringify(payload),
     cache: 'no-store',

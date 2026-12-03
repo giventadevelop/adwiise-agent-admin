@@ -1,0 +1,49 @@
+{
+  "key": "kcnj-nye-celebration-2027",
+  "title": "New Year's Eve Celebration 2027",
+  "caption": "Ring in 2027 with great company, delicious food, music, and festive fun!",
+  "description": "Kerala Center of New Jersey (KCNJ) presents New Year's Eve Celebration 2027 in Parsippany. Ring in 2027 with great company, delicious food, music, and festive fun! Please reserve your spot for our New Year's Celebration. Ticket pricing: Adults (Ages 13+) $45 · Kids (Ages 6–12) $25 · Kids (Under 6) Free (please still include them in your headcount). Website: www.keralacenter.org",
+  "startDate": "2026-12-31",
+  "endDate": "2027-01-01",
+  "promotionStartDate": "2026-11-01",
+  "startTime": "18:00:00",
+  "endTime": "01:00:00",
+  "timezone": "America/New_York",
+  "location": "Parsippany, NJ",
+  "admissionType": "ticketed",
+  "paymentFlowMode": "MANUAL_ONLY",
+  "manualPaymentEnabled": true,
+  "isFeaturedEvent": true,
+  "featuredEventPriorityRanking": 1,
+  "isCompetitionEvent": false,
+  "isRegistrationRequired": true,
+  "fromEmail": "contactus@keralacenter.org",
+  "imagePath": "C:/Users/gain/.cursor/projects/f-project-workspace-adwiise-agent-admin/assets/parsippany-onam-volunteer-newyear_2027_jan-cfa6d057-ddc2-491c-a3d2-761d363d96e6.jpg",
+  "localCopyName": "new-years-eve-celebration-2027.jpg",
+  "ticketTypes": [
+    {
+      "name": "Adults (Ages 13+)",
+      "code": "ADULT",
+      "price": 45,
+      "description": "Adult admission ages 13 and up",
+      "availableQuantity": 500,
+      "sortOrder": 0
+    },
+    {
+      "name": "Kids (Ages 6-12)",
+      "code": "KIDS_6_12",
+      "price": 25,
+      "description": "Kids ages 6–12",
+      "availableQuantity": 500,
+      "sortOrder": 1
+    },
+    {
+      "name": "Kids (Under 6)",
+      "code": "KIDS_UNDER_6",
+      "price": 0,
+      "description": "Free for kids under 6 — please still include them in your headcount",
+      "availableQuantity": 500,
+      "sortOrder": 2
+    }
+  ]
+}

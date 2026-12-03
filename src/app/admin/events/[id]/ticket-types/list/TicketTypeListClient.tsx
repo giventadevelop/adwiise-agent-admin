@@ -621,75 +621,6 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6">
-      {/* Rainbow Gradient Scrollbar CSS */}
-      <style dangerouslySetInnerHTML={{
-        __html: `
-          .table-scroll-container {
-            overflow-x: scroll !important;
-            overflow-y: visible !important;
-            scrollbar-width: thin !important;
-            scrollbar-color: #EC4899 #FCE7F3 !important; /* Pink thumb, pink track (Firefox) */
-            -ms-overflow-style: -ms-autohiding-scrollbar !important;
-          }
-
-          /* WebKit browsers (Chrome, Safari, Edge) */
-          .table-scroll-container::-webkit-scrollbar {
-            height: 20px !important; /* Larger for visibility */
-            display: block !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-track {
-            background: linear-gradient(90deg, #DBEAFE, #E9D5FF, #FCE7F3, #FED7AA) !important;
-            border-radius: 10px !important;
-            -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.15) !important;
-            box-shadow: inset 0 0 6px rgba(0,0,0,0.15) !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-thumb {
-            background: linear-gradient(90deg, #3B82F6, #8B5CF6, #EC4899, #F97316) !important;
-            border-radius: 10px !important;
-            border: 4px solid #F3F4F6 !important;
-            -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
-            box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
-            min-width: 50px !important; /* CRITICAL: Ensures thumb is always visible */
-            background-clip: padding-box !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-thumb:hover {
-            background: linear-gradient(90deg, #2563EB, #7C3AED, #DB2777, #EA580C) !important;
-            border-color: #E5E7EB !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-thumb:active {
-            background: linear-gradient(90deg, #1D4ED8, #6D28D9, #BE185D, #C2410C) !important;
-            border-color: #D1D5DB !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-button {
-            display: none !important;
-          }
-
-          .table-scroll-container::-webkit-scrollbar-corner {
-            background: #E0E7FF !important;
-          }
-
-          /* Flexbox spacer for right-side centering */
-          .table-scroll-container::after {
-            content: '';
-            display: block;
-            width: 100vw; /* Full viewport width of scrollable space */
-            height: 1px;
-            flex-shrink: 0;
-          }
-
-          .table-scroll-container {
-            display: flex !important;
-          }
-        `
-      }} />
-
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
         <h2 className="text-xl font-bold text-gray-800 break-words flex-1 min-w-0">Ticket Types for {eventDetails?.title}</h2>
         <button
@@ -722,67 +653,34 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
         </div>
       </div>
 
-      {/* Outer wrapper with gradient border */}
-      <div className="rounded-lg shadow w-full overflow-hidden" style={{
-        background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-        padding: '4px'
-      }}>
-        {/* Inner scroll container with gradient background */}
-        <div
-          className="w-full table-scroll-container"
-          style={{
-            overflowX: 'scroll',
-            overflowY: 'visible',
-            WebkitOverflowScrolling: 'touch',
-            maxWidth: '100%',
-            display: 'flex',
-            position: 'relative',
-            width: '100%',
-            minHeight: '1px',
-            scrollbarGutter: 'stable',
-            background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-            borderRadius: '8px',
-            padding: '20px'
-          }}
-        >
-          {/* Table with semi-transparent white background */}
-          <table
-            className="divide-y divide-gray-200"
-            style={{
-              width: 'max-content',
-              minWidth: 'fit-content', /* Responsive: fits content naturally */
-              flexShrink: 0,
-              background: 'rgba(255, 255, 255, 0.95)', /* Semi-transparent white */
-              borderRadius: '8px',
-              overflow: 'hidden'
-            }}
-          >
-          <thead className="bg-gray-50">
+      <div className="w-full max-w-full rounded-xl border-2 border-indigo-200 bg-white shadow-sm">
+        <table className="w-full max-w-full table-fixed divide-y divide-indigo-100">
+          <thead className="bg-indigo-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service Fee</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Available</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Active</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              <th className="w-[28%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Name</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Price</th>
+              <th className="w-[14%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Service Fee</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Available</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Active</th>
+              <th className="w-[22%] px-4 sm:px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-indigo-50">
             {paginatedTicketTypes && paginatedTicketTypes.length > 0 ? paginatedTicketTypes.map((ticketType) => (
-              <tr key={ticketType.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+              <tr key={ticketType.id} className="hover:bg-indigo-50/60">
+                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   {ticketType.name}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   ${ticketType.price.toFixed(2)}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   ${(ticketType.serviceFee || 0).toFixed(2)}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   {ticketType.availableQuantity}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 sm:px-6 py-4">
                   <span className={`inline-flex px-3 py-1.5 text-sm font-semibold rounded-full ${ticketType.isActive
                     ? 'bg-green-100 text-green-800'
                     : 'bg-red-100 text-red-800'
@@ -790,8 +688,8 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                     {ticketType.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-4">
+                <td className="px-4 sm:px-6 py-4">
+                  <div className="flex items-center justify-start gap-4">
                     <button
                       onClick={() => handleEditClick(ticketType)}
                       className="flex flex-col items-center focus:outline-none transition-all duration-300 hover:scale-110"
@@ -804,7 +702,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                       </div>
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">Edit</span>
+                      <span className="text-[10px] text-blue-700 mt-1 block font-bold">Edit</span>
                     </button>
                     <button
                       onClick={() => handleDeleteClick(ticketType)}
@@ -818,21 +716,20 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                       </div>
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">Delete</span>
+                      <span className="text-[10px] text-red-700 mt-1 block font-bold">Delete</span>
                     </button>
                   </div>
                 </td>
               </tr>
             )) : (
               <tr>
-                <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
-                  No ticket types found. Click "Add Ticket Type" to create one.
+                <td colSpan={6} className="px-6 py-4 text-center text-indigo-700">
+                  No ticket types found. Click &quot;Add Ticket Type&quot; to create one.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-        </div>
       </div>
 
       {/* Pagination Controls - Always visible, matching admin page style */}

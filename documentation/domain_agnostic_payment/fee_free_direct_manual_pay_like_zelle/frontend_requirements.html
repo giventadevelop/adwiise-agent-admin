@@ -174,6 +174,50 @@
         <li>Use absolute URLs in server components; client components use relative proxy URLs.</li>
         <li>No manual payment expiration; allow user-initiated cancel.</li>
       </ul>
+
+      <h2>7. Admin: Manual Payments vs Tickets list</h2>
+      <p>
+        Keep both admin surfaces. They are related but not the same. Operator help (?) on both pages loads
+        <code class="inline">/documentation/manual_payments_vs_tickets/MANUAL_PAYMENTS_VS_TICKETS_ADMIN_GUIDELINES.html</code>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Page</th>
+            <th>URL</th>
+            <th>What it tracks</th>
+            <th>Statuses</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Manual payments</td>
+            <td><code class="inline">/admin/manual-payments</code></td>
+            <td>Offline payment requests (method, handle, proof, batch summary)</td>
+            <td><code class="inline">REQUESTED</code> → Mark Received → <code class="inline">RECEIVED</code> (also Cancel / Void)</td>
+          </tr>
+          <tr>
+            <td>Tickets list</td>
+            <td><code class="inline">/admin/events/[id]/tickets/list</code></td>
+            <td>All ticket transactions (card + offline): refunds, walk-ins, QR email</td>
+            <td><code class="inline">PENDING</code>, <code class="inline">COMPLETED</code>, <code class="inline">CANCELLED</code>, <code class="inline">REFUNDED</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>
+          On the tickets list, <strong>Mark payment received</strong> sets the ticket to
+          <code class="inline">COMPLETED</code> and flips any linked manual payment to
+          <code class="inline">RECEIVED</code>.
+        </li>
+        <li>
+          <strong>Bulk QR email</strong> is triggered from the tickets list only. It calls
+          <code class="inline">POST /api/cron/event-ticket-qr-bulk-email</code>, which proxies to batch-jobs
+          <code class="inline">POST /api/batch-jobs/event-ticket-qr-bulk-email</code> and emails QR codes to
+          <code class="inline">COMPLETED</code> ticket holders for that event (skips PENDING / CANCELLED / REFUNDED).
+          Per-row “Send tickets and QR code” remains available.
+        </li>
+      </ul>
     </main>
   </body>
 </html>

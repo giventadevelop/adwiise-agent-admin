@@ -1,3 +1,4 @@
+import { getAppUrl } from '@/lib/env';
 // Client-side utilities for media upload
 // This file contains only client-side functions and should not import any server-side code
 
@@ -26,7 +27,7 @@ export async function uploadMediaClient(params: {
   }
 
   // Get app URL from environment variable (available on client)
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appUrl = getAppUrl();
 
   // Create FormData for the upload
   const formData = new FormData();

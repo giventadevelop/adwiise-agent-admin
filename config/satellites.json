@@ -6,7 +6,7 @@
       "domain": "https://www.mcefee-temp.com",
       "hostname": "www.mcefee-temp.com",
       "displayName": "MCEFEE Temp",
-      "tenantId": "tenant_demo_001",
+      "tenantId": "mcefee_org_nj_7",
       "enabled": true,
       "addedDate": "2025-11-01",
       "branding": {
@@ -85,7 +85,7 @@
       "domain": "https://www.md-strikers.com",
       "hostname": "www.md-strikers.com",
       "displayName": "MD Strikers",
-      "tenantId": "tenant_demo_003",
+      "tenantId": "md_strikers_10",
       "enabled": true,
       "addedDate": "2025-11-01",
       "branding": {

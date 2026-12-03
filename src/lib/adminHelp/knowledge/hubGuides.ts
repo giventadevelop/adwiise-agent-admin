@@ -258,9 +258,25 @@ const HUB_GUIDE_ROWS: Array<{
   {
     key: 'manual-payments',
     title: 'Manual Payments',
-    body: 'Payments that skipped the card form, such as Zelle or Venmo.',
-    keywords: ['zelle', 'venmo', 'manual payment'],
-    pathPrefixes: ['/admin/manual-payments'],
+    body: [
+      'Offline payment requests (Cash App, Zelle, Venmo, cash, check): method, handle, proof, batch summary.',
+      'Statuses: REQUESTED → Mark Received → RECEIVED (also Cancel / Void).',
+      'The event Tickets list tracks ticket transactions (PENDING, COMPLETED, CANCELLED, REFUNDED) for card and offline sales.',
+      'They are related but not the same. Keep both pages. On Tickets list, Mark payment received sets the ticket to COMPLETED and flips any linked manual payment to RECEIVED.',
+      'Bulk QR email for COMPLETED ticket holders is triggered from the Tickets list (batch job), not from Manual Payments.',
+    ].join(' '),
+    keywords: [
+      'zelle',
+      'venmo',
+      'manual payment',
+      'offline',
+      'requested',
+      'received',
+      'tickets list',
+      'mark received',
+      'qr email',
+    ],
+    pathPrefixes: ['/admin/manual-payments', '/admin/events'],
   },
   {
     key: 'official-documents',
