@@ -236,13 +236,10 @@ export function getAllowedRedirectOrigins(configs?: SatelliteConfig[]): string[]
   for (const sat of resolveSatelliteList(configs)) {
     // Add the configured domain URL (e.g. "https://www.mosc-temp.com")
     origins.push(sat.domain);
-    // Also add the non-www or www variant
+    // Add both the www and bare host, even when the stored domain disagrees with the hostname
+    // (bst-school-demo had domain https://bst-school-demo.com but serves www.bst-school-demo.com).
     const bare = sat.hostname.replace(/^www\./, '');
-    if (sat.hostname.startsWith('www.')) {
-      origins.push(`https://${bare}`);
-    } else {
-      origins.push(`https://www.${bare}`);
-    }
+    origins.push(`https://www.${bare}`, `https://${bare}`);
   }
   return origins;
 }
