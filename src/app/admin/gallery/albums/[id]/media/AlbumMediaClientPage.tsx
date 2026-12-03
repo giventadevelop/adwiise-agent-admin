@@ -7,6 +7,7 @@ import type { GalleryAlbumDTO, EventMediaDTO } from '@/types';
 import { createAlbumYoutubeMediaServer, removeMediaFromAlbumServer } from '../../ApiServerActions';
 import { Modal } from '@/components/Modal';
 import ErrorDialog from '@/components/ErrorDialog';
+import { MediaPreviewButton, toMediaPreviewItem, type MediaPreviewItem } from '@/components/admin/MediaPreview';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -103,6 +104,11 @@ export default function AlbumMediaClientPage({
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [mediaList, setMediaList] = useState<EventMediaDTO[]>(initialMediaList);
+  const albumPreviewGallery: MediaPreviewItem[] = mediaList.map((m) =>
+    isYoutubeGalleryMedia(m)
+      ? { url: youtubeWatchUrl(m) || null, title: m.title || 'YouTube video', description: m.description || null }
+      : toMediaPreviewItem(m)
+  );
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize] = useState(12);
@@ -1056,7 +1062,7 @@ export default function AlbumMediaClientPage({
           <div className="relative px-6 py-10 sm:px-10 lg:px-14">
             <h2 className="text-2xl font-bold text-white mb-6">Album Media ({totalCount} total)</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {mediaList.map((media) => (
+              {mediaList.map((media, mediaIndex) => (
                 <div key={media.id} className="bg-white rounded-lg shadow-md overflow-hidden group flex flex-col">
                   {/* Media Preview */}
                   <div className="relative h-48 bg-gray-200">
@@ -1110,6 +1116,11 @@ export default function AlbumMediaClientPage({
 
                   {/* Action Buttons — large table-action icon size */}
                   <div className="p-4 pt-0 flex justify-end gap-2">
+                    <MediaPreviewButton
+                      item={albumPreviewGallery[mediaIndex]}
+                      gallery={albumPreviewGallery}
+                      variant="action"
+                    />
                     <button
                       onClick={() => handleSetCoverImage(media)}
                       disabled={isYoutubeGalleryMedia(media)}

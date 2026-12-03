@@ -8,6 +8,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { createPortal } from "react-dom";
 import { Modal } from "@/components/Modal";
+import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import { formatInTimeZone } from 'date-fns-tz';
 
 // Helper function for timezone-aware date formatting
@@ -744,6 +745,8 @@ export default function AdminMediaPage() {
 
   const sortedMedia = mediaList.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
 
+  const mediaPreviewGallery = sortedMedia.map(toMediaPreviewItem);
+
   if (error) {
     return <div className="text-red-500 text-center p-8">{error}</div>;
   }
@@ -927,6 +930,12 @@ export default function AdminMediaPage() {
                 </div>
                 {/* Action Buttons - Medium Action Icons Pattern (Media Gallery Grid) */}
                 <div className="p-4 pt-0 flex justify-end gap-2">
+                  <MediaPreviewButton
+                    item={mediaPreviewGallery[index]}
+                    gallery={mediaPreviewGallery}
+                    onOpen={() => setIsTooltipHovered(false)}
+                    variant="action"
+                  />
                   {/* Edit Button */}
                   <button
                     onClick={() => handleEditClick(item)}

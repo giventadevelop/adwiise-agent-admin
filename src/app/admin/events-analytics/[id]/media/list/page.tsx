@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import Link from 'next/link';
 import { useRouter, useParams } from "next/navigation";
 import { Modal } from "@/components/Modal";
+import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { getTenantId } from '@/lib/env';
 import { formatInTimeZone } from 'date-fns-tz';
@@ -636,6 +637,8 @@ export default function EventMediaListPage() {
 
   const sortedMedia = media.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
 
+  const mediaPreviewGallery = sortedMedia.map(toMediaPreviewItem);
+
   if (error) {
     return <div className="text-red-500 text-center p-8">{error}</div>;
   }
@@ -799,6 +802,13 @@ export default function EventMediaListPage() {
                   </div>
                 </div>
                 <div className="p-4 pt-0 flex justify-end space-x-2">
+                  <MediaPreviewButton
+                    item={mediaPreviewGallery[index]}
+                    gallery={mediaPreviewGallery}
+                    onOpen={() => setIsTooltipHovered(false)}
+                    variant="inline"
+                    className="self-center"
+                  />
                   <button
                     onClick={() => handleEditClick(item)}
                     className="text-blue-500 hover:text-blue-700 p-2 rounded-full"

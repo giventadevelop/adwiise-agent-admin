@@ -33,7 +33,11 @@ import {
   placeholderGradient,
   placeholderLabel,
 } from '@/lib/officialDocumentThumbnail';
-import { triggerOfficialDocumentProxyDownload } from '@/lib/officialDocumentDownload';
+import {
+  getOfficialDocumentProxyDownloadPath,
+  triggerOfficialDocumentProxyDownload,
+} from '@/lib/officialDocumentDownload';
+import { MediaPreviewButton, type MediaPreviewItem } from '@/components/admin/MediaPreview';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -380,6 +384,14 @@ export default function OfficialDocumentsClient({
     setSearchField('title');
     setFilterIsPublic('');
   };
+
+  const toDocumentPreviewItem = (doc: EventMediaDTO): MediaPreviewItem => ({
+    url: getOfficialDocumentProxyDownloadPath(doc.id, doc.tenantId || adminTenantId || tenantId),
+    title: doc.title,
+    description: doc.description,
+    contentType: doc.fileDataContentType || doc.contentType,
+    fileName: resolveOfficialDocumentFileName(doc),
+  });
 
   const handleOpenOrDownload = (doc: EventMediaDTO) => {
     if (doc.id == null) return;
@@ -1265,6 +1277,13 @@ export default function OfficialDocumentsClient({
                     <td className="px-4 py-3 text-sm">{d.isPublic ? 'Yes' : 'No'}</td>
                     <td className="px-4 py-3 text-sm">
                       {d.id != null ? (
+                        <div className="flex items-center gap-2">
+                        <MediaPreviewButton
+                          variant="inline"
+                          item={toDocumentPreviewItem(d)}
+                          gallery={documents.filter((x) => x.id != null).map(toDocumentPreviewItem)}
+                          className="h-10 w-10"
+                        />
                         <button
                           type="button"
                           onClick={() => handleOpenOrDownload(d)}
@@ -1277,6 +1296,7 @@ export default function OfficialDocumentsClient({
                           </svg>
                           <span>Open / Download</span>
                         </button>
+                        </div>
                       ) : (
                         '—'
                       )}

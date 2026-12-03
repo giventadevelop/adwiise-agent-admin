@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FaChevronLeft, FaChevronRight, FaSpinner, FaImage, FaEdit, FaTrashAlt } from 'react-icons/fa';
 import Image from 'next/image';
+import { EyeIcon, MediaPreviewModal, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import type { EventMediaDTO } from '@/types';
 import { fetchPerformerMediaServer, updateMediaPriorityRankingServer, updateEventMediaServer } from '../ApiServerActions';
 import { deleteEventMediaServer } from '@/app/admin/events/[id]/performers/ApiServerActions';
@@ -32,6 +33,7 @@ export default function PaginatedMediaList({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mediaList, setMediaList] = useState<EventMediaDTO[]>(initialMediaList);
+  const mediaPreviewGallery = React.useMemo(() => mediaList.map(toMediaPreviewItem), [mediaList]);
   const [loading, setLoading] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<EventMediaDTO | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -254,6 +256,19 @@ export default function PaginatedMediaList({
                   </h4>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedMedia(media);
+                        setLightboxOpen(true);
+                      }}
+                      className="icon-btn bg-indigo-700 hover:bg-indigo-800 text-white p-3 shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                      title="Preview"
+                      aria-label={`Preview ${media.title || 'media'}`}
+                    >
+                      <EyeIcon className="h-[1.125rem] w-[1.125rem] text-white" />
+                    </button>
+                    <button
                       onClick={(e) => handleEditClick(media, e)}
                       className="icon-btn icon-btn-edit bg-blue-700 hover:bg-blue-800 text-white p-3 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                       title="Edit media details"
@@ -359,36 +374,23 @@ export default function PaginatedMediaList({
         </div>
       </div>
 
-      {/* Lightbox Modal */}
-      {lightboxOpen && selectedMedia && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75"
-          onClick={() => {
-            setLightboxOpen(false);
-            setSelectedMedia(null);
-          }}
-        >
-          <div className="relative max-w-7xl max-h-[90vh] p-4">
-            {selectedMedia.fileUrl && (
-              <Image
-                src={selectedMedia.fileUrl}
-                alt={selectedMedia.altText || selectedMedia.title || 'Media'}
-                width={1200}
-                height={800}
-                className="max-w-full max-h-[90vh] object-contain rounded-lg"
-              />
-            )}
-            {selectedMedia.title && (
-              <div className="absolute bottom-4 left-4 right-4 bg-black/75 text-white p-3 rounded-lg">
-                <h3 className="font-semibold">{selectedMedia.title}</h3>
-                {selectedMedia.description && (
-                  <p className="text-sm mt-1">{selectedMedia.description}</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Lightbox Modal (shared media preview: images, video, PDF) */}
+      <MediaPreviewModal
+        item={
+          lightboxOpen && selectedMedia
+            ? mediaPreviewGallery[mediaList.indexOf(selectedMedia)] ?? toMediaPreviewItem(selectedMedia)
+            : null
+        }
+        onClose={() => {
+          setLightboxOpen(false);
+          setSelectedMedia(null);
+        }}
+        gallery={mediaPreviewGallery}
+        onNavigate={(next) => {
+          const i = mediaPreviewGallery.indexOf(next);
+          if (i >= 0) setSelectedMedia(mediaList[i]);
+        }}
+      />
 
       {/* Edit Media Modal */}
       {editingMedia && (

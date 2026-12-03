@@ -7,6 +7,7 @@ import { FaEdit, FaTrashAlt, FaUpload, FaFolderOpen, FaSpinner, FaUsers, FaPhoto
 import { deleteMediaServer, editMediaServer } from './ApiServerActions';
 import { createPortal } from "react-dom";
 import Link from 'next/link';
+import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 
 interface MediaClientPageProps {
   eventId: string;
@@ -97,6 +98,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
   const [showOnlyEventFlyers, setShowOnlyEventFlyers] = useState(false);
   const filteredMediaList = showOnlyEventFlyers ? mediaList.filter(m => m.eventFlyer) : mediaList;
   const pagedMedia = filteredMediaList.slice(mediaPage * mediaPageSize, (mediaPage + 1) * mediaPageSize);
+  const mediaPreviewGallery = filteredMediaList.map(toMediaPreviewItem);
   const hasNextMediaPage = (mediaPage + 1) * mediaPageSize < filteredMediaList.length;
   const [eventFlyer, setEventFlyer] = useState(false);
   const [isEventManagementOfficialDocument, setIsEventManagementOfficialDocument] = useState(false);
@@ -1280,6 +1282,11 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                             {media.title || media.fileUrl}
                           </a>
                         )}
+                        {media.fileUrl && (
+                          <div className="mt-1 flex justify-center">
+                            <MediaPreviewButton variant="inline" item={toMediaPreviewItem(media)} />
+                          </div>
+                        )}
                       </td>
                       <td className="p-2 border align-middle">{media.createdAt ? new Date(media.createdAt).toLocaleString() : ''}</td>
                       <td className="p-2 border align-middle flex gap-2 items-center justify-center">
@@ -1395,6 +1402,13 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                       </div>
                     </div>
                     <div className="p-4 pt-0 flex justify-end space-x-2">
+                      <MediaPreviewButton
+                        item={mediaPreviewGallery[mediaPage * mediaPageSize + index]}
+                        gallery={mediaPreviewGallery}
+                        onOpen={() => setIsTooltipHovered(false)}
+                        variant="inline"
+                        className="self-center"
+                      />
                       <button
                         onClick={() => {
                           console.log('Edit icon clicked', media);

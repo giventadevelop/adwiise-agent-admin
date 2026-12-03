@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { EyeIcon, MediaPreviewButton } from '@/components/admin/MediaPreview';
 import type { EventMediaDTO } from '@/types';
 import {
   editMediaServer,
@@ -136,6 +137,17 @@ export default function AgendaFlyerPanel({
                 />
               </div>
               <div className="flex flex-col gap-3 w-full sm:w-auto">
+                <MediaPreviewButton
+                  item={{ url: previewUrl, title: flyer?.title || 'Agenda Flyer', contentType: flyer?.contentType }}
+                  variant="custom"
+                  label="Preview Agenda Flyer"
+                  className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center text-indigo-600">
+                    <EyeIcon className="w-6 h-6" />
+                  </div>
+                  <span className="font-semibold text-indigo-700">Preview</span>
+                </MediaPreviewButton>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}

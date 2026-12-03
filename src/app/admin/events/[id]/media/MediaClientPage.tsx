@@ -9,6 +9,7 @@ import { deleteMediaServer, editMediaServer } from './ApiServerActions';
 import { createPortal } from "react-dom";
 import Link from 'next/link';
 import { ConfirmModal } from '@/components/ui/Modal';
+import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 
 interface MediaClientPageProps {
   eventId: string;
@@ -99,6 +100,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
   const [showOnlyEventFlyers, setShowOnlyEventFlyers] = useState(false);
   const filteredMediaList = showOnlyEventFlyers ? mediaList.filter(m => m.eventFlyer) : mediaList;
   const pagedMedia = filteredMediaList.slice(mediaPage * mediaPageSize, (mediaPage + 1) * mediaPageSize);
+  const mediaPreviewGallery = filteredMediaList.map(toMediaPreviewItem);
   const hasNextMediaPage = (mediaPage + 1) * mediaPageSize < filteredMediaList.length;
   const [eventFlyer, setEventFlyer] = useState(false);
   const [isAgendaFlyer, setIsAgendaFlyer] = useState(false);
@@ -1419,6 +1421,12 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                       </div>
                     </div>
                     <div className="p-4 pt-0 flex justify-end gap-2">
+                      <MediaPreviewButton
+                        item={mediaPreviewGallery[mediaPage * mediaPageSize + index]}
+                        gallery={mediaPreviewGallery}
+                        onOpen={() => setIsTooltipHovered(false)}
+                        variant="action"
+                      />
                       <button
                         onClick={() => {
                           console.log('Edit icon clicked', media);

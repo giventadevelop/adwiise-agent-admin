@@ -11,6 +11,7 @@ import {
   type GalleryAlbumListFilters,
 } from './ApiServerActions';
 import Image from 'next/image';
+import { MediaPreviewButton } from '@/components/admin/MediaPreview';
 import { Modal } from '@/components/Modal';
 import AdminTenantFilterField from '../../AdminTenantFilterField';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
@@ -519,6 +520,13 @@ function AdminAlbumListClientInner({
                     </div>
 
                     <div className="mt-auto pt-3 flex justify-end gap-2">
+                      {album.coverImageUrl && (
+                        <MediaPreviewButton
+                          item={{ url: album.coverImageUrl, title: album.title, description: album.description }}
+                          variant="action"
+                          label="Preview cover image"
+                        />
+                      )}
                       <Link
                         href={`/admin/gallery/albums/${album.id}/media${
                           (album.tenantId || tenantId)
