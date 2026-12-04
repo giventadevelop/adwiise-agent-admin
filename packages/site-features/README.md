@@ -67,5 +67,5 @@ Sections also carry `data-sf-part` (`tickets`, `summary`, `contact`, `payment-me
 
 ## Options
 
-`ManualCheckoutPage options`: `buyerNotes` (default `false`; turn on once the backend
-stores `buyerNotes`), `soldOutImageSrc`, `eventsBasePath`.
+`ManualCheckoutPage options`: `buyerNotes` (optional notes for the organizer, default `true`;
+set `false` to hide), `soldOutImageSrc`, `eventsBasePath`.

@@ -13,7 +13,7 @@ import { useSiteFeaturesUI } from '../ui/SiteFeaturesProvider';
 import { MANUAL_PAYMENT_METHODS } from './paymentMethods';
 
 export interface ManualCheckoutOptions {
-  /** Show the optional "Notes for the organizer" field. Needs backend support for buyerNotes. */
+  /** Show the optional "Notes for the organizer" field (stored as buyer_notes, max 1000). Default true. */
   buyerNotes?: boolean;
   /** Image shown on sold-out ticket rows. */
   soldOutImageSrc?: string;
@@ -61,6 +61,7 @@ export default function ManualCheckoutForm({
   const { cn, components } = useSiteFeaturesUI();
   const { SubmitButton } = components;
   const basePath = options.eventsBasePath ?? '/events';
+  const showBuyerNotes = options.buyerNotes ?? true;
   const soldOutImageSrc = options.soldOutImageSrc ?? '/images/tickets_sold_out.jpg';
 
   const eventData = initialData.event;
@@ -226,7 +227,7 @@ export default function ManualCheckoutForm({
         requesterPhone: phone || undefined,
         proofOfPaymentFileUrl: proofOfPaymentUrl || undefined,
         selectedTickets: selectedTicketsArray.length > 0 ? JSON.stringify(selectedTicketsArray) : undefined,
-        ...(options.buyerNotes && trimmedNotes ? { buyerNotes: trimmedNotes } : {}),
+        ...(showBuyerNotes && trimmedNotes ? { buyerNotes: trimmedNotes } : {}),
       };
 
       const paymentRequest = await createPaymentRequest(payload);
@@ -472,8 +473,8 @@ export default function ManualCheckoutForm({
               )}
             </section>
 
-            {/* Buyer notes (optional feature, off until the backend stores it) */}
-            {options.buyerNotes && (
+            {/* Optional buyer notes for the organizer (buyer_notes, max 1000 chars) */}
+            {showBuyerNotes && (
               <section className={cn('section')} data-sf-part="buyer-notes">
                 <h3 className={cn('sectionHeading')}>
                   Notes for the organizer <span className="sf-muted sf-normal">(optional)</span>
