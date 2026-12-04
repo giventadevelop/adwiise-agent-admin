@@ -5,3 +5,4 @@ export type { ManualPaymentSuccessAdapter, ManualPaymentSuccessPageProps } from 
 export type { ManualCheckoutOptions } from './ManualCheckoutForm';
 export type { ManualPaymentSuccessOptions } from './ManualPaymentSuccessView';
 export type * from '../types';
+export { isManualOnlyEvent, manualCheckoutPath } from './routing';
