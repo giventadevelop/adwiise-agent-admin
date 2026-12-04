@@ -4,10 +4,13 @@
  * For every admin page group (one guide per Admin Help route-map feature, or per
  * /admin/<segment> when the route map has no entry) this script:
  *   1. collects the page.tsx files and the admin UI components they import (2 levels),
- *   2. extracts what an admin sees: headings, labels, buttons, help text, placeholders,
+ *   2. attaches colocated workflow docs: src/app/admin/<feature>/help/*.help.md
+ *      (and copies of public HTML guidelines when placed there) so Bedrock sees trusted
+ *      business rules that are not only on-screen labels,
+ *   3. extracts what an admin sees: headings, labels, buttons, help text, placeholders,
  *      accepted file types, limits, status messages, tab names,
- *   3. asks Bedrock to write a section-by-section how-to guide from only those facts,
- *   4. writes src/lib/adminHelp/knowledge/generated/pageGuides.generated.json.
+ *   4. asks Bedrock to write a section-by-section how-to guide from only those facts,
+ *   5. writes src/lib/adminHelp/knowledge/generated/pageGuides.generated.json.
  *
  * Each guide stores a hash of its source files. `--check` recomputes the hashes without
  * calling Bedrock and exits 1 when a guide is stale or missing, so CI can catch drift.
@@ -148,6 +151,21 @@ function collectImports(pageFiles: string[]): string[] {
   return [...seen];
 }
 
+/**
+ * Colocated help docs under src/app/admin/<...>/help/ for this route prefix.
+ * Prefer `*.help.md` (full text fed to Bedrock). Optional HTML copies are hashed
+ * so edits mark the guide stale; prose for the model comes from the .help.md files.
+ */
+function collectHelpDocs(prefix: string): string[] {
+  const helpDir = path.join(ROOT, 'src', 'app', ...prefix.split('/').filter(Boolean), 'help');
+  if (!fs.existsSync(helpDir) || !fs.statSync(helpDir).isDirectory()) return [];
+  return fs
+    .readdirSync(helpDir)
+    .filter((name) => name.endsWith('.help.md') || name.endsWith('.html'))
+    .map((name) => path.join(helpDir, name))
+    .sort();
+}
+
 function buildGroups(): Group[] {
   const pages = walk(ADMIN_DIR).sort();
   const byKey = new Map<string, Omit<Group, 'sourceFiles' | 'sourceHash'>>();
@@ -191,9 +209,10 @@ function buildGroups(): Group[] {
   for (const g of draft) for (const f of g.imports) useCount.set(f, (useCount.get(f) ?? 0) + 1);
 
   return draft.map((g) => {
-    const sourceFiles = g.imports
-      .filter((f) => g.pageFiles.includes(f) || (useCount.get(f) ?? 0) <= SHARED_COMPONENT_LIMIT)
-      .sort();
+    const uiFiles = g.imports.filter(
+      (f) => g.pageFiles.includes(f) || (useCount.get(f) ?? 0) <= SHARED_COMPONENT_LIMIT,
+    );
+    const sourceFiles = [...new Set([...uiFiles, ...collectHelpDocs(g.prefix)])].sort();
     const hash = createHash('sha256');
     hash.update(`v${GENERATOR_VERSION}\n`);
     for (const f of sourceFiles) {
@@ -234,6 +253,14 @@ function looksLikeUiText(s: string): boolean {
 
 function extractFile(file: string): string[] {
   const src = fs.readFileSync(file, 'utf8');
+  // Full-text workflow guidelines (not UI regex): preferred input for business rules.
+  if (file.endsWith('.help.md')) {
+    const body = src.replace(/\r\n/g, '\n').trim();
+    return body ? [`Trusted workflow guidelines:\n${body}`] : [];
+  }
+  // HTML copies under help/ are for humans / AdminHelpDialog parity; skip noisy markup.
+  if (file.endsWith('.html')) return [];
+
   const out = new Set<string>();
   for (const m of src.matchAll(ATTR_RE)) {
     const v = (m[2] || m[3] || m[4] || '').trim();
@@ -277,9 +304,13 @@ function buildExtract(group: Group): string {
     );
   }
 
-  const pageFirst = [...group.sourceFiles].sort(
-    (a, b) => Number(!group.pageFiles.includes(a)) - Number(!group.pageFiles.includes(b)),
-  );
+  // Put *.help.md first so workflow rules are always in the extract budget.
+  const pageFirst = [...group.sourceFiles].sort((a, b) => {
+    const aHelp = a.endsWith('.help.md') ? 0 : 1;
+    const bHelp = b.endsWith('.help.md') ? 0 : 1;
+    if (aHelp !== bHelp) return aHelp - bHelp;
+    return Number(!group.pageFiles.includes(a)) - Number(!group.pageFiles.includes(b));
+  });
   let used = parts.join('\n\n').length;
   for (const file of pageFirst) {
     const lines = extractFile(file);
@@ -299,14 +330,14 @@ function buildExtract(group: Group): string {
 
 const SYSTEM_PROMPT = `You write the in-app help manual for one page group of the Adwiise Agent admin dashboard. Readers are non-technical organization admins.
 
-You receive the routes of the page group, any existing curated help notes, and UI text extracted from the page code: headings, labels, buttons, placeholders, help text, accepted file types, status and error messages, and the names of the actions the page calls.
+You receive the routes of the page group, any existing curated help notes, optional trusted workflow guidelines (from colocated .help.md files — treat these as authoritative business rules), and UI text extracted from the page code: headings, labels, buttons, placeholders, help text, accepted file types, status and error messages, and the names of the actions the page calls.
 
 Write a guide as JSON with 5 to 14 sections:
 - The first section has slug "overview" and explains what the page is for and where things are (tabs, panels, lists, main buttons, related routes).
 - Then one section per task an admin does here (create, edit, delete, upload, replace, search, filter, export, send, approve, configure, and so on), plus one for any limits or rules (file types, sizes, maximum counts, required fields, what saves immediately vs on Save).
 
 Rules:
-- Use only facts supported by the extract. Do not invent buttons, fields, limits, or behavior. Leave out anything you are unsure of.
+- Use only facts supported by the extract (including trusted workflow guidelines and curated notes). Do not invent buttons, fields, limits, or behavior. Leave out anything you are unsure of. Prefer workflow-guideline wording for cross-page processes (for example Manual Payments vs Tickets list, Mark Received linkage, bulk QR email).
 - Never say something cannot be done here, or is done by someone else or elsewhere, unless the extract says so. If a button exists in the extract (for example an "Add ..." button), describe how to use it; if it may be limited to some roles, say "if you see the ... button".
 - Terms: an organization is the client (company, institution, or person) that signs up; a tenant is one website of that organization, identified by its website tenant ID. One organization can own many tenants. Never use organization and tenant as synonyms: a "Tenant ID" filter or column picks a website (tenant), not an organization.
 - Quote on-screen labels exactly, in double quotes, and say where they are (tab, section, list row action).

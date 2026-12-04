@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual Payments vs Tickets List — Admin Guidelines</title>
+  <style>
+    .admin-help-content {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+    }
+    .admin-help-content h2 {
+      color: #4338ca;
+      margin-top: 28px;
+      margin-bottom: 12px;
+      border-left: 4px solid #6366f1;
+      padding-left: 12px;
+      font-size: 1.15rem;
+    }
+    .admin-help-content h2:first-child { margin-top: 0; }
+    .admin-help-content h3 {
+      color: #3730a3;
+      margin-top: 18px;
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
+    .admin-help-content p { margin: 8px 0; }
+    .admin-help-content ul, .admin-help-content ol { margin: 8px 0 8px 20px; }
+    .admin-help-content li { margin: 4px 0; }
+    .admin-help-content code {
+      background-color: #e8f4f8;
+      color: #0d3b66;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: 0.9em;
+    }
+    .admin-help-content .rule-box {
+      background-color: #eef2ff;
+      border-left: 4px solid #6366f1;
+      padding: 12px 14px;
+      margin: 12px 0;
+      border-radius: 4px;
+    }
+    .admin-help-content .warning-box {
+      background-color: #fef3c7;
+      border-left: 4px solid #f59e0b;
+      padding: 12px 14px;
+      margin: 12px 0;
+      border-radius: 4px;
+    }
+    .admin-help-content .info-box {
+      background-color: #ecfdf5;
+      border-left: 4px solid #10b981;
+      padding: 12px 14px;
+      margin: 12px 0;
+      border-radius: 4px;
+    }
+    .admin-help-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.95rem;
+    }
+    .admin-help-content th {
+      background: linear-gradient(180deg, #4f46e5 0%, #4338ca 100%);
+      color: #fff;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+    .admin-help-content td {
+      border: 1px solid #d1d5db;
+      padding: 10px 12px;
+    }
+    .admin-help-content tr:nth-child(even) td { background-color: #f9fafb; }
+    .admin-help-content a {
+      color: #4338ca;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-help-content">
+    <h2>Why two pages?</h2>
+    <p>
+      <strong>Manual Payments</strong> and the event <strong>Tickets list</strong> are related but not the same.
+      Keep both: one is for offline payment request operations; the other is for all sold tickets on an event
+      (card and offline).
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Page</th>
+          <th>What it tracks</th>
+          <th>Statuses</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Manual payments<br><code>/admin/manual-payments</code></td>
+          <td>Offline payment requests (Cash App, Zelle, Venmo, cash, check, etc.)</td>
+          <td><code>REQUESTED</code> → Mark Received → <code>RECEIVED</code> (also Cancel / Void)</td>
+        </tr>
+        <tr>
+          <td>Tickets list<br><code>/admin/events/[id]/tickets/list</code></td>
+          <td>Ticket transactions (card + offline)</td>
+          <td><code>PENDING</code>, <code>COMPLETED</code>, <code>CANCELLED</code>, <code>REFUNDED</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="rule-box">
+      <strong>Mark payment received</strong> on the tickets list sets the ticket to <code>COMPLETED</code>
+      and also flips any linked manual payment to <code>RECEIVED</code>.
+      You do not need a <code>REQUESTED</code> filter on the tickets page unless you want that label for clarity.
+    </div>
+
+    <h2>Manual Payments — purpose and features</h2>
+    <p>
+      Use <a href="/admin/manual-payments">Manual Payments</a> for offline request ops for events in this tenant.
+    </p>
+    <ul>
+      <li>Filter by event, date range, status, and payment method</li>
+      <li>See payment handle / instructions and requester contact info</li>
+      <li><strong>Mark Received</strong>, <strong>Cancel</strong>, or <strong>Void</strong> a request</li>
+      <li>View proof of payment when uploaded</li>
+      <li>Open payment detail (<code>/admin/manual-payments/[id]</code>)</li>
+      <li>Run batch summary jobs for offline payments when available</li>
+    </ul>
+
+    <h3>Manual payment statuses</h3>
+    <ol>
+      <li><code>REQUESTED</code> — buyer submitted an offline payment request; waiting for funds</li>
+      <li><code>RECEIVED</code> — admin confirmed money arrived (tickets are issued / completed)</li>
+      <li>Cancel / Void — request stopped; use reason fields when prompted</li>
+    </ol>
+
+    <h2>Tickets list — purpose and features</h2>
+    <p>
+      Use the event <strong>Tickets Sold</strong> page for all ticket transactions for one event:
+      refunds, walk-ins, per-row email with QR, bulk QR email, and related ops.
+    </p>
+    <ul>
+      <li>Search and filter ticket rows (status, buyer, etc.)</li>
+      <li><strong>Mark payment received</strong> for pending offline / manual-like tickets</li>
+      <li>Per-row <strong>Send tickets and QR code</strong> (or resend payment request)</li>
+      <li><strong>Bulk QR email</strong> — queue a batch job that emails QR codes to all
+        <code>COMPLETED</code> ticket holders for this event</li>
+      <li>Stripe batch refund options when applicable</li>
+      <li>Add sold / walk-in tickets and export</li>
+    </ul>
+
+    <h3>Ticket transaction statuses</h3>
+    <ul>
+      <li><code>PENDING</code> — not fully paid / not issued yet (includes awaiting offline payment)</li>
+      <li><code>COMPLETED</code> — paid and ticket issued (eligible for QR email)</li>
+      <li><code>CANCELLED</code> — cancelled</li>
+      <li><code>REFUNDED</code> — refunded</li>
+    </ul>
+
+    <div class="info-box">
+      <strong>Bulk QR email:</strong>
+      On the tickets list, open <strong>Bulk QR Email</strong> and trigger the job.
+      It emails QR codes only to <code>COMPLETED</code> tickets for that event (skips
+      <code>PENDING</code>, <code>CANCELLED</code>, and <code>REFUNDED</code>).
+      The job runs asynchronously in the batch-jobs service; you get a job ID when it starts.
+      Per-row send remains available for one buyer at a time.
+    </div>
+
+    <div class="warning-box">
+      <strong>Do not use Manual Payments for bulk QR blast.</strong>
+      Bulk QR email lives on the event tickets list only. Manual Payments remains the place for
+      offline method, handle, proof, and request lifecycle.
+    </div>
+
+    <h2>When to use which</h2>
+    <ul>
+      <li><strong>Need method / handle / proof / REQUESTED queue?</strong> → Manual Payments</li>
+      <li><strong>Need all sold tickets, refunds, walk-ins, QR email?</strong> → Tickets list for that event</li>
+      <li><strong>Confirm offline money arrived from either place?</strong> → Mark Received (updates both sides when linked)</li>
+    </ul>
+  </div>
+</body>
+</html>

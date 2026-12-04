@@ -79,10 +79,15 @@ cmd /c "set TEST_BASE_URL=http://localhost:3000&& node TestSprite\run-e2e-full.j
 | `test:smoke:public` | Core public routes |
 | `test:public:dynamic` | Public pages with discovered demo IDs via `/api/proxy` |
 | `test:admin:crud` | `[E2E]` create/update/delete on scoped tenant |
+| `test:admin:ticket-sold` | Hard: Stripe readiness API + ticket type + **Add Sold Ticket** (catches `tripleValidationFailed`) |
 | `test:coverage:html` | Regenerate HTML from existing `coverage-*.json` |
 | `test:coverage:consolidated` | Global rollup → `coverage-global-latest.html` |
 | `test:e2e:full` | Orchestrated full loop (includes legacy comprehensive + dynamic) |
-| `test:e2e:quick` | Inventory + public dynamic + CRUD + admin/public smoke (**no** comprehensive) |
+| `test:e2e:quick` | Inventory + public dynamic + CRUD + ticket-sold + admin/public smoke (**no** comprehensive) |
+
+**`tenant_demo_002` domain:** org has **no** `domain` / website — not a satellite hostname. It **does** have Stripe `payment_provider_config` (PMD + webhook) in local DB, so ticket-sold should pass on localhost with `?tenant=tenant_demo_002`. Real satellite domains (e.g. `keralacenter_org_9` → `www.keralacenter.org`) need `E2E_ALLOW_ANY_TENANT=1` (or matching `E2E_EXPECTED_TENANT`) when you want the same hard path against that tenant.
+
+Skip ticket-sold: `--skip-ticket-sold`.
 
 Pass port through npm:
 
@@ -109,7 +114,7 @@ Console prints `[harness] HTML report: …`.
 ## Recommended ladder (admin + public)
 
 ```bat
-cmd /c "set TEST_TENANT_ID=tenant_demo_002&& set E2E_TENANT_ID=tenant_demo_002&& set E2E_EXPECTED_TENANT=tenant_demo_002&& set TEST_BASE_URL=http://localhost:3001&& node TestSprite\tools\generate-route-inventory.js & node TestSprite\admin-tests\comprehensive-admin-test-suite.js --port=3001 & node TestSprite\admin-tests\admin-crud-demo-tenant-suite.js --tenant=tenant_demo_002 --port=3001 & node TestSprite\admin-tests\retail-demo-tenant-suite.js --tenant=tenant_demo_002 --port=3001 & node TestSprite\sanity-tests\run-inventory-smoke-crawl.js --kind=admin,public --tenant=tenant_demo_002 --port=3001 & node TestSprite\tools\write-consolidated-coverage-report.js"
+cmd /c "set TEST_TENANT_ID=tenant_demo_002&& set E2E_TENANT_ID=tenant_demo_002&& set E2E_EXPECTED_TENANT=tenant_demo_002&& set TEST_BASE_URL=http://localhost:3001&& node TestSprite\tools\generate-route-inventory.js & node TestSprite\admin-tests\comprehensive-admin-test-suite.js --port=3001 & node TestSprite\admin-tests\admin-crud-demo-tenant-suite.js --tenant=tenant_demo_002 --port=3001 & node TestSprite\admin-tests\ticket-sold-payment-readiness-suite.js --tenant=tenant_demo_002 --port=3001 & node TestSprite\admin-tests\retail-demo-tenant-suite.js --tenant=tenant_demo_002 --port=3001 & node TestSprite\sanity-tests\run-inventory-smoke-crawl.js --kind=admin,public --tenant=tenant_demo_002 --port=3001 & node TestSprite\tools\write-consolidated-coverage-report.js"
 ```
 
 Or the quick orchestrator (default port **3001**):

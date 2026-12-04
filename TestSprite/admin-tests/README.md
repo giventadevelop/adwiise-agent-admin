@@ -11,6 +11,9 @@ This test suite provides **extensive automated testing** for all admin pages and
 - ✅ **HTML Reports**: Generates detailed HTML test reports
 - ✅ **Dynamic Event Testing**: Automatically discovers and tests event-specific pages
 - ✅ **Category Organization**: Tests organized by category (core, events, membership, etc.)
+- ✅ **Ticket sold + payment readiness** (`ticket-sold-payment-readiness-suite.js` / `npm run test:admin:ticket-sold`): hard-fails on incomplete Stripe `payment_provider_config` or Add Sold Ticket / `tripleValidationFailed` (included in `test:e2e:quick`)
+
+**Tenant domain note:** `tenant_demo_002` is the default E2E tenant and has Stripe payment config locally, but its organization has **no** satellite `domain`. Use `?tenant=` on localhost. For a hostname satellite (e.g. `keralacenter_org_9`), pass `--tenant=` with `E2E_ALLOW_ANY_TENANT=1`.
 
 ## 📋 Test Coverage
 

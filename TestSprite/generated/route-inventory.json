@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-27T11:47:51.500Z",
+  "generatedAt": "2026-12-01T03:01:24.088Z",
   "root": "src/app",
-  "totalPages": 213,
-  "totalUniqueRoutes": 213,
+  "totalPages": 218,
+  "totalUniqueRoutes": 218,
   "byKind": {
-    "public": 77,
-    "admin": 136
+    "public": 79,
+    "admin": 139
   },
   "routes": [
     {
@@ -14,6 +14,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/page.tsx"
+    },
+    {
+      "path": "/about",
+      "kind": "public",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/about/page.tsx"
     },
     {
       "path": "/admin",
@@ -987,6 +994,13 @@
       "sourceFile": "src/app/admin/tenant-management/organizations/search/page.tsx"
     },
     {
+      "path": "/admin/tenant-management/repositories",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/tenant-management/repositories/page.tsx"
+    },
+    {
       "path": "/admin/tenant-management/settings",
       "kind": "admin",
       "dynamic": false,
@@ -1017,6 +1031,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/tenant-management/settings/new/page.tsx"
+    },
+    {
+      "path": "/admin/tenant-management/suspensions",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/tenant-management/suspensions/page.tsx"
     },
     {
       "path": "/admin/tenant-management/test",
@@ -1084,6 +1105,13 @@
       "sourceFile": "src/app/admin/whatsapp/dashboard/page.tsx"
     },
     {
+      "path": "/admin/whatsapp/send",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/whatsapp/send/page.tsx"
+    },
+    {
       "path": "/auth/callback",
       "kind": "public",
       "dynamic": false,
@@ -1110,6 +1138,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/charity-theme/page.tsx"
+    },
+    {
+      "path": "/contact",
+      "kind": "public",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/contact/page.tsx"
     },
     {
       "path": "/creator-analytics",

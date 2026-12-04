@@ -10,8 +10,9 @@
  *   4. Admin CRUD (scoped with ?tenant=)
  *   5. Inventory smoke: admin + public
  *
- * --quick runs: inventory → public dynamic → CRUD → smoke admin → smoke public
+ * --quick runs: inventory → public dynamic → CRUD → ticket-sold readiness → smoke admin → smoke public
  *   (does NOT run comprehensive-admin / admin-test-report.html)
+ * --skip-ticket-sold skips the hard Add Sold Ticket / payment readiness suite
  *
  * Tenant: --tenant=<id> | TEST_TENANT_ID | E2E_TENANT_ID | auth.json.tenantId | tenant_demo_002
  *
@@ -44,6 +45,7 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const skipCrud = args.includes('--skip-crud');
 const skipLegacyAdmin = args.includes('--skip-legacy-admin') || args.includes('--quick');
+const skipTicketSold = args.includes('--skip-ticket-sold');
 const isQuick = args.includes('--quick');
 
 function forwardArgs() {
@@ -88,13 +90,21 @@ function printPlan(baseUrl, tenantId) {
     console.log(`  — SKIP Admin comprehensive / dynamic (not part of --quick)`);
     console.log(`    (admin-test-report.html is from: npm run test:admin:all)`);
   }
+  let step = skipLegacyAdmin ? 3 : 5;
   if (!skipCrud) {
-    console.log(`  ${skipLegacyAdmin ? '3' : '5'}. Admin CRUD demo tenant`);
+    console.log(`  ${step}. Admin CRUD demo tenant`);
+    step += 1;
   } else {
     console.log(`  — SKIP Admin CRUD`);
   }
-  console.log(`  ${skipLegacyAdmin ? (skipCrud ? '3' : '4') : '6'}. Inventory smoke: admin`);
-  console.log(`  ${skipLegacyAdmin ? (skipCrud ? '4' : '5') : '7'}. Inventory smoke: public`);
+  if (!skipTicketSold) {
+    console.log(`  ${step}. Ticket sold + payment readiness (hard)`);
+    step += 1;
+  } else {
+    console.log(`  — SKIP Ticket sold / payment readiness`);
+  }
+  console.log(`  ${step}. Inventory smoke: admin`);
+  console.log(`  ${step + 1}. Inventory smoke: public`);
   console.log(`  last. Global consolidated → coverage-global-latest.html`);
   console.log(`[e2e-full] Reports: TestSprite/reports/coverage-*.html (+ coverage-global-latest.html)`);
   console.log(`${'='.repeat(60)}\n`);
@@ -127,7 +137,7 @@ async function main() {
   const started = new Date().toISOString();
   fs.appendFileSync(
     logPath,
-    `\n# Full run started ${started}\n- baseUrl: ${baseUrl}\n- tenantId: ${tenantId}\n- mode: ${isQuick ? 'quick' : 'full'}\n- skipCrud: ${skipCrud} skipLegacyAdmin: ${skipLegacyAdmin}\n- cliTenant: ${parseTenantCliArg() || '(none)'}\n`,
+    `\n# Full run started ${started}\n- baseUrl: ${baseUrl}\n- tenantId: ${tenantId}\n- mode: ${isQuick ? 'quick' : 'full'}\n- skipCrud: ${skipCrud} skipLegacyAdmin: ${skipLegacyAdmin} skipTicketSold: ${skipTicketSold}\n- cliTenant: ${parseTenantCliArg() || '(none)'}\n`,
     'utf8'
   );
 
@@ -141,6 +151,15 @@ async function main() {
 
   if (!skipCrud) {
     results.push(run('Admin CRUD demo tenant', 'admin-tests/admin-crud-demo-tenant-suite.js'));
+  }
+
+  if (!skipTicketSold) {
+    results.push(
+      run(
+        'Ticket sold + payment readiness',
+        'admin-tests/ticket-sold-payment-readiness-suite.js'
+      )
+    );
   }
 
   results.push(
