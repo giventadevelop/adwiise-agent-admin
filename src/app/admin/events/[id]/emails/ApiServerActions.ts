@@ -2,10 +2,44 @@
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
 import { withTenantId } from '@/lib/withTenantId';
+import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import type { EventEmailsDTO } from '@/types';
 
 const API_BASE_URL = getApiBaseUrl();
 const baseUrl = getAppUrl();
+
+const EMAIL_SEARCH_FIELDS = ['email.contains'];
+const EMAIL_SEARCH_PAGE_SIZE = 200;
+
+function readEmailList(data: unknown): EventEmailsDTO[] {
+  if (Array.isArray(data)) return data as EventEmailsDTO[];
+  if (data && typeof data === 'object') {
+    const embedded = (data as { _embedded?: { eventEmails?: EventEmailsDTO[] } })._embedded;
+    if (Array.isArray(embedded?.eventEmails)) return embedded.eventEmails;
+    return [data as EventEmailsDTO];
+  }
+  return [];
+}
+
+async function searchEmailsServer(searchTerm: string): Promise<EventEmailsDTO[]> {
+  const settled = await Promise.allSettled(
+    searchQueryVariants(searchTerm).flatMap((variant) =>
+      EMAIL_SEARCH_FIELDS.map(async (field) => {
+        const params = new URLSearchParams({ page: '0', size: String(EMAIL_SEARCH_PAGE_SIZE) });
+        params.append(field, variant);
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-emails?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error(response.statusText);
+        return readEmailList(await response.json());
+      }),
+    ),
+  );
+  const groups = settled
+    .filter((result): result is PromiseFulfilledResult<EventEmailsDTO[]> => result.status === 'fulfilled')
+    .map((result) => result.value);
+  return mergeById(groups);
+}
 
 export async function fetchEventEmailsServer(eventId: number) {
   const params = new URLSearchParams();
@@ -139,54 +173,43 @@ export async function fetchAvailableEmailsServer(eventId: number, page = 0, size
     const assignedEmailIds = new Set((Array.isArray(assignedEmails) ? assignedEmails : [assignedEmails]).map((email: any) => email.id).filter(Boolean));
     console.log('🔍 Email IDs assigned to current event:', Array.from(assignedEmailIds));
 
-    // Step 2: Get all tenant-level emails (fetch without eventId filter)
-    console.log('🔄 Fetching all tenant-level emails...');
-    let allEmails: EventEmailsDTO[] = [];
+    // Step 2: Load candidates (server All-fields when searching)
+    let candidateEmails: EventEmailsDTO[] = [];
     try {
-      // Fetch all emails for the tenant (no eventId filter)
-      const params = new URLSearchParams();
-      const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-emails?${params.toString()}`, {
-        cache: 'no-store',
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        allEmails = Array.isArray(data) ? data : [data];
-        console.log('✅ Fetched', allEmails.length, 'total tenant-level emails');
+      if (searchTerm.trim()) {
+        candidateEmails = await searchEmailsServer(searchTerm.trim());
       } else {
-        console.warn('⚠️ Failed to fetch all emails:', response.status, response.statusText);
+        const params = new URLSearchParams();
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-emails?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          candidateEmails = readEmailList(await response.json());
+        } else {
+          console.warn('⚠️ Failed to fetch all emails:', response.status, response.statusText);
+        }
       }
+      console.log('✅ Candidate emails:', candidateEmails.length);
     } catch (error) {
-      console.warn('⚠️ Error fetching all emails:', error instanceof Error ? error.message : String(error));
+      console.warn('⚠️ Error fetching emails:', error instanceof Error ? error.message : String(error));
     }
 
     // Step 3: Filter out emails that are assigned to the current event
-    const availableEmails = allEmails.filter((email: any) =>
+    const availableEmails = candidateEmails.filter((email: any) =>
       !assignedEmailIds.has(email.id)
     );
 
     console.log('🔍 Available emails (not assigned to current event):', availableEmails.length);
 
-    // Step 4: Apply search filter if provided
-    const filteredEmails = searchTerm
-      ? availableEmails.filter((email: any) =>
-          email.email?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      : availableEmails;
-
-    console.log('✅ Available emails after search filtering:', filteredEmails.length);
-
-    // Step 5: Apply pagination to the filtered results
-    const startIndex = page * size;
-    const endIndex = startIndex + size;
-    const paginatedEmails = filteredEmails.slice(startIndex, endIndex);
+    // Step 4: Paginate
+    const paged = slicePage(availableEmails, page, size);
 
     return {
-      content: paginatedEmails,
-      totalElements: filteredEmails.length,
-      totalPages: Math.ceil(filteredEmails.length / size),
+      content: paged.data,
+      totalElements: paged.totalCount,
+      totalPages: Math.ceil(paged.totalCount / size),
       assignedCount: assignedEmailIds.size,
-      totalEmails: allEmails.length
+      totalEmails: candidateEmails.length
     };
   } catch (error) {
     console.warn('❌ Error fetching available emails:', error);

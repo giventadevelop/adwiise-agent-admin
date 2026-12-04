@@ -666,6 +666,16 @@ export default function ManualPaymentSuccessClient({
           </div>
         )}
 
+        {/* Buyer Notes (echo what the buyer submitted) */}
+        {paymentRequest.buyerNotes?.trim() && (
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-6 mb-8">
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Your notes for the organizer</h3>
+            <p className="text-slate-700 whitespace-pre-wrap break-words">
+              {paymentRequest.buyerNotes.trim()}
+            </p>
+          </div>
+        )}
+
         {/* Payment Instructions */}
         {paymentRequest.status === 'REQUESTED' && paymentRequest.paymentInstructions && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-8">

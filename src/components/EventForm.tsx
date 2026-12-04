@@ -1613,6 +1613,13 @@ export function EventForm({
                 ? 'Enable manual payments by selecting "Manual Only" or "Hybrid" mode above.'
                 : 'When enabled, users can pay via Zelle, Venmo, Cash App, Cash, Check, or other manual methods.'}
             </p>
+            {event?.id && form.paymentFlowMode !== 'STRIPE_ONLY' && (
+              <p className="text-xs mt-2">
+                <a href={`/admin/events/${event.id}/manual-payment-methods`} className="text-teal-700 font-semibold underline">
+                  Choose accepted methods and payment details (Zelle email, check payee, ...)
+                </a>
+              </p>
+            )}
           </div>
         </div>
       </div>

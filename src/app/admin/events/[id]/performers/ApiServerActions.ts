@@ -5,9 +5,43 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
 import { withTenantId } from '@/lib/withTenantId';
+import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import type { EventFeaturedPerformersDTO, EventMediaDTO } from '@/types';
 
 const API_BASE_URL = getApiBaseUrl();
+
+const PERFORMER_SEARCH_FIELDS = ['name.contains', 'stageName.contains', 'role.contains', 'email.contains'];
+const PERFORMER_SEARCH_PAGE_SIZE = 200;
+
+function readPerformerList(data: unknown): EventFeaturedPerformersDTO[] {
+  if (Array.isArray(data)) return data as EventFeaturedPerformersDTO[];
+  if (data && typeof data === 'object') {
+    const embedded = (data as { _embedded?: { eventFeaturedPerformers?: EventFeaturedPerformersDTO[] } })._embedded;
+    if (Array.isArray(embedded?.eventFeaturedPerformers)) return embedded.eventFeaturedPerformers;
+    return [data as EventFeaturedPerformersDTO];
+  }
+  return [];
+}
+
+async function searchPerformersServer(searchTerm: string): Promise<EventFeaturedPerformersDTO[]> {
+  const settled = await Promise.allSettled(
+    searchQueryVariants(searchTerm).flatMap((variant) =>
+      PERFORMER_SEARCH_FIELDS.map(async (field) => {
+        const params = new URLSearchParams({ page: '0', size: String(PERFORMER_SEARCH_PAGE_SIZE) });
+        params.append(field, variant);
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-featured-performers?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error(response.statusText);
+        return readPerformerList(await response.json());
+      }),
+    ),
+  );
+  const groups = settled
+    .filter((result): result is PromiseFulfilledResult<EventFeaturedPerformersDTO[]> => result.status === 'fulfilled')
+    .map((result) => result.value);
+  return mergeById(groups);
+}
 
 export async function fetchEventFeaturedPerformersServer(eventId: number) {
   const params = new URLSearchParams();
@@ -179,57 +213,43 @@ export async function fetchAvailablePerformersServer(eventId: number, page = 0, 
     const assignedPerformerIds = new Set((Array.isArray(assignedPerformers) ? assignedPerformers : [assignedPerformers]).map((performer: any) => performer.id).filter(Boolean));
     console.log('🔍 Performer IDs assigned to current event:', Array.from(assignedPerformerIds));
 
-    // Step 2: Get all tenant-level performers (fetch without eventId filter)
-    console.log('🔄 Fetching all tenant-level performers...');
-    let allPerformers: EventFeaturedPerformersDTO[] = [];
+    // Step 2: Load candidates (server All-fields OR-merge when searching)
+    let candidatePerformers: EventFeaturedPerformersDTO[] = [];
     try {
-      // Fetch all performers for the tenant (no eventId filter)
-      const params = new URLSearchParams();
-      const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-featured-performers?${params.toString()}`, {
-        cache: 'no-store',
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        allPerformers = Array.isArray(data) ? data : [data];
-        console.log('✅ Fetched', allPerformers.length, 'total tenant-level performers');
+      if (searchTerm.trim()) {
+        candidatePerformers = await searchPerformersServer(searchTerm.trim());
       } else {
-        console.warn('⚠️ Failed to fetch all performers:', response.status, response.statusText);
+        const params = new URLSearchParams();
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-featured-performers?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          candidatePerformers = readPerformerList(await response.json());
+        } else {
+          console.warn('⚠️ Failed to fetch all performers:', response.status, response.statusText);
+        }
       }
+      console.log('✅ Candidate performers:', candidatePerformers.length);
     } catch (error) {
-      console.warn('⚠️ Error fetching all performers:', error instanceof Error ? error.message : String(error));
+      console.warn('⚠️ Error fetching performers:', error instanceof Error ? error.message : String(error));
     }
 
     // Step 3: Filter out performers that are assigned to the current event
-    const availablePerformers = allPerformers.filter((performer: any) =>
+    const availablePerformers = candidatePerformers.filter((performer: any) =>
       !assignedPerformerIds.has(performer.id)
     );
 
     console.log('🔍 Available performers (not assigned to current event):', availablePerformers.length);
 
-    // Step 4: Apply search filter if provided
-    const filteredPerformers = searchTerm
-      ? availablePerformers.filter((performer: any) =>
-          performer.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          performer.stageName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          performer.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          performer.email?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      : availablePerformers;
-
-    console.log('✅ Available performers after search filtering:', filteredPerformers.length);
-
-    // Step 5: Apply pagination to the filtered results
-    const startIndex = page * size;
-    const endIndex = startIndex + size;
-    const paginatedPerformers = filteredPerformers.slice(startIndex, endIndex);
+    // Step 4: Paginate
+    const paged = slicePage(availablePerformers, page, size);
 
     return {
-      content: paginatedPerformers,
-      totalElements: filteredPerformers.length,
-      totalPages: Math.ceil(filteredPerformers.length / size),
+      content: paged.data,
+      totalElements: paged.totalCount,
+      totalPages: Math.ceil(paged.totalCount / size),
       assignedCount: assignedPerformerIds.size,
-      totalPerformers: allPerformers.length
+      totalPerformers: candidatePerformers.length
     };
   } catch (error) {
     console.warn('❌ Error fetching available performers:', error);

@@ -18,6 +18,7 @@ interface TicketsListToolbarProps {
     transactionId?: string;
     name?: string;
     status?: string;
+    q?: string;
   };
 }
 
@@ -44,6 +45,7 @@ export default function TicketsListToolbar({
         transactionId: filters.transactionId,
         name: filters.name,
         status: filters.status,
+        q: filters.q,
       });
       const XLSX = await import('xlsx');
       const sheetData = rows.map((t) => ({
@@ -56,6 +58,7 @@ export default function TicketsListToolbar({
         Total: t.finalAmount,
         Date: t.purchaseDate,
         Status: t.status,
+        AdminComments: t.adminComments,
         TransactionReference: t.transactionReference,
         PaymentMethod: t.paymentMethod,
       }));

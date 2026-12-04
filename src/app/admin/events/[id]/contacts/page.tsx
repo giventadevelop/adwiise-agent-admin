@@ -13,6 +13,7 @@ import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import type { EventContactsDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
   fetchEventContactsServer,
   createEventContactServer,
@@ -403,9 +404,9 @@ export default function EventContactsPage() {
   };
 
   const filteredContacts = contacts.filter(contact =>
-    contact.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    contact.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    contact.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    textMatchesSearch(contact.name, searchTerm) ||
+    textMatchesSearch(contact.phone, searchTerm) ||
+    textMatchesSearch(contact.email, searchTerm)
   );
 
   // Pagination calculations for main contacts table
@@ -553,7 +554,7 @@ export default function EventContactsPage() {
               <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="🔍 Search contacts..."
+                placeholder="All fields (name, phone, email)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 text-base"
@@ -681,7 +682,7 @@ export default function EventContactsPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search available contacts..."
+                  placeholder="All fields (name, phone, email)…"
                   value={availableContactsSearchTerm}
                   onChange={(e) => handleAvailableContactsSearch(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -999,3 +1000,4 @@ function ContactForm({ formData, setFormData, onSubmit, loading, submitText }: C
     </form>
   );
 }
+

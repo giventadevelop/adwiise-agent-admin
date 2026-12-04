@@ -6,7 +6,13 @@ import { FaUsers, FaCalendarAlt, FaTimes, FaPhotoVideo, FaTicketAlt, FaTags } fr
 import type { EventDetailsDTO, EventTicketTypeDTO, EventTicketTypeFormDTO } from '@/types';
 import { Modal } from '@/components/Modal';
 import SaveStatusDialog, { SaveStatus } from '@/components/SaveStatusDialog';
-import { createTicketTypeServer, updateTicketTypeServer, deleteTicketTypeServer } from './ApiServerActions';
+import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import {
+  createTicketTypeServer,
+  updateTicketTypeServer,
+  deleteTicketTypeServer,
+  fetchTicketTypesServer,
+} from './ApiServerActions';
 
 interface ValidationErrors {
   name?: string;
@@ -149,6 +155,44 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
   // Pagination state
   const [page, setPage] = useState(0);
   const pageSize = 10;
+  const [qDraft, setQDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
+  const [codeDraft, setCodeDraft] = useState('');
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  const runTicketTypeSearch = async (opts?: { q?: string; name?: string; code?: string }) => {
+    setSearchLoading(true);
+    setError(null);
+    try {
+      const rows = await fetchTicketTypesServer(parseInt(eventId, 10), undefined, {
+        q: opts?.q,
+        name: opts?.name,
+        code: opts?.code,
+      });
+      setTicketTypes(Array.isArray(rows) ? rows : []);
+      setPage(0);
+    } catch (err: any) {
+      setError(err.message || 'Failed to search ticket types.');
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void runTicketTypeSearch({
+      q: qDraft.trim(),
+      name: nameDraft.trim(),
+      code: codeDraft.trim(),
+    });
+  };
+
+  const handleSearchClear = () => {
+    setQDraft('');
+    setNameDraft('');
+    setCodeDraft('');
+    void runTicketTypeSearch({});
+  };
 
   // Reset page if current page is out of bounds (e.g., after deletion)
   useEffect(() => {
@@ -637,6 +681,83 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
           </div>
           <span className="font-semibold text-blue-700">Add New Ticket Type</span>
         </button>
+      </div>
+
+      <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6 mb-6">
+        <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" onSubmit={handleSearchSubmit}>
+          <div className="flex-1 min-w-[220px]">
+            <label htmlFor="tt-q" className="block text-sm font-medium text-gray-700 mb-1">
+              All fields
+            </label>
+            <div className="relative">
+              <input
+                id="tt-q"
+                type="text"
+                value={qDraft}
+                onChange={(e) => setQDraft(e.target.value)}
+                placeholder="Search name, description, code, id…"
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 py-3 text-base"
+              />
+              {qDraft ? (
+                <SearchFieldClearButton label="Clear all-fields search" onClear={() => setQDraft('')} />
+              ) : null}
+            </div>
+          </div>
+          <div className="flex-1 min-w-[160px]">
+            <label htmlFor="tt-name" className="block text-sm font-medium text-gray-700 mb-1">
+              Name
+            </label>
+            <div className="relative">
+              <input
+                id="tt-name"
+                type="text"
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                placeholder="Search by name"
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 py-3 text-base"
+              />
+              {nameDraft ? (
+                <SearchFieldClearButton label="Clear name search" onClear={() => setNameDraft('')} />
+              ) : null}
+            </div>
+          </div>
+          <div className="flex-1 min-w-[140px]">
+            <label htmlFor="tt-code" className="block text-sm font-medium text-gray-700 mb-1">
+              Code
+            </label>
+            <div className="relative">
+              <input
+                id="tt-code"
+                type="text"
+                value={codeDraft}
+                onChange={(e) => setCodeDraft(e.target.value)}
+                placeholder="Search by code"
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 py-3 text-base"
+              />
+              {codeDraft ? (
+                <SearchFieldClearButton label="Clear code search" onClear={() => setCodeDraft('')} />
+              ) : null}
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={searchLoading}
+            className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
+            title="Search"
+            aria-label="Search"
+          >
+            <span className="font-semibold text-teal-700">{searchLoading ? 'Searching…' : 'Search'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSearchClear}
+            className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            title="Clear filters"
+            aria-label="Clear filters"
+          >
+            <span className="font-semibold text-gray-700">Clear</span>
+          </button>
+        </form>
       </div>
 
       {/* Hint message */}

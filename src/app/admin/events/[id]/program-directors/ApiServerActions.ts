@@ -5,9 +5,43 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
 import { withTenantId } from '@/lib/withTenantId';
+import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import type { EventProgramDirectorsDTO, EventMediaDTO } from '@/types';
 
 const API_BASE_URL = getApiBaseUrl();
+
+const DIRECTOR_SEARCH_FIELDS = ['name.contains', 'bio.contains'];
+const DIRECTOR_SEARCH_PAGE_SIZE = 200;
+
+function readDirectorList(data: unknown): EventProgramDirectorsDTO[] {
+  if (Array.isArray(data)) return data as EventProgramDirectorsDTO[];
+  if (data && typeof data === 'object') {
+    const embedded = (data as { _embedded?: { eventProgramDirectors?: EventProgramDirectorsDTO[] } })._embedded;
+    if (Array.isArray(embedded?.eventProgramDirectors)) return embedded.eventProgramDirectors;
+    return [data as EventProgramDirectorsDTO];
+  }
+  return [];
+}
+
+async function searchDirectorsServer(searchTerm: string): Promise<EventProgramDirectorsDTO[]> {
+  const settled = await Promise.allSettled(
+    searchQueryVariants(searchTerm).flatMap((variant) =>
+      DIRECTOR_SEARCH_FIELDS.map(async (field) => {
+        const params = new URLSearchParams({ page: '0', size: String(DIRECTOR_SEARCH_PAGE_SIZE) });
+        params.append(field, variant);
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-program-directors?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error(response.statusText);
+        return readDirectorList(await response.json());
+      }),
+    ),
+  );
+  const groups = settled
+    .filter((result): result is PromiseFulfilledResult<EventProgramDirectorsDTO[]> => result.status === 'fulfilled')
+    .map((result) => result.value);
+  return mergeById(groups);
+}
 
 export async function fetchEventProgramDirectorsServer(eventId: number) {
   const params = new URLSearchParams();
@@ -158,55 +192,43 @@ export async function fetchAvailableProgramDirectorsServer(eventId: number, page
     const assignedDirectorIds = new Set((Array.isArray(assignedDirectors) ? assignedDirectors : [assignedDirectors]).map((director: any) => director.id).filter(Boolean));
     console.log('🔍 Program director IDs assigned to current event:', Array.from(assignedDirectorIds));
 
-    // Step 2: Get all tenant-level program directors (fetch without eventId filter)
-    console.log('🔄 Fetching all tenant-level program directors...');
-    let allDirectors: EventProgramDirectorsDTO[] = [];
+    // Step 2: Load candidates (server All-fields OR-merge when searching)
+    let candidateDirectors: EventProgramDirectorsDTO[] = [];
     try {
-      // Fetch all program directors for the tenant (no eventId filter)
-      const params = new URLSearchParams();
-      const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-program-directors?${params.toString()}`, {
-        cache: 'no-store',
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        allDirectors = Array.isArray(data) ? data : [data];
-        console.log('✅ Fetched', allDirectors.length, 'total tenant-level program directors');
+      if (searchTerm.trim()) {
+        candidateDirectors = await searchDirectorsServer(searchTerm.trim());
       } else {
-        console.warn('⚠️ Failed to fetch all program directors:', response.status, response.statusText);
+        const params = new URLSearchParams();
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-program-directors?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          candidateDirectors = readDirectorList(await response.json());
+        } else {
+          console.warn('⚠️ Failed to fetch all program directors:', response.status, response.statusText);
+        }
       }
+      console.log('✅ Candidate program directors:', candidateDirectors.length);
     } catch (error) {
-      console.warn('⚠️ Error fetching all program directors:', error instanceof Error ? error.message : String(error));
+      console.warn('⚠️ Error fetching program directors:', error instanceof Error ? error.message : String(error));
     }
 
     // Step 3: Filter out program directors that are assigned to the current event
-    const availableDirectors = allDirectors.filter((director: any) =>
+    const availableDirectors = candidateDirectors.filter((director: any) =>
       !assignedDirectorIds.has(director.id)
     );
 
     console.log('🔍 Available program directors (not assigned to current event):', availableDirectors.length);
 
-    // Step 4: Apply search filter if provided
-    const filteredDirectors = searchTerm
-      ? availableDirectors.filter((director: any) =>
-          director.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          director.bio?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      : availableDirectors;
-
-    console.log('✅ Available program directors after search filtering:', filteredDirectors.length);
-
-    // Step 5: Apply pagination to the filtered results
-    const startIndex = page * size;
-    const endIndex = startIndex + size;
-    const paginatedDirectors = filteredDirectors.slice(startIndex, endIndex);
+    // Step 4: Paginate
+    const paged = slicePage(availableDirectors, page, size);
 
     return {
-      content: paginatedDirectors,
-      totalElements: filteredDirectors.length,
-      totalPages: Math.ceil(filteredDirectors.length / size),
+      content: paged.data,
+      totalElements: paged.totalCount,
+      totalPages: Math.ceil(paged.totalCount / size),
       assignedCount: assignedDirectorIds.size,
-      totalDirectors: allDirectors.length
+      totalDirectors: candidateDirectors.length
     };
   } catch (error) {
     console.warn('❌ Error fetching available program directors:', error);

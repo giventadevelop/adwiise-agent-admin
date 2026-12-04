@@ -40,16 +40,24 @@ function tenantMatchesQuery(tenant: AdminWorkspaceTenant, rawQuery: string): boo
 
 type OrganizationCard = {
   key: string;
+  organizationId?: number | null;
   organizationName: string;
   domain?: string;
   role: string;
   tenantCount: number;
   representativeTenantId: string;
   tenantIds: string[];
+  /** True when the organization exists but no website Tenant ID is allocated yet. */
+  hasNoTenantId: boolean;
 };
 
 function organizationKey(tenant: AdminWorkspaceTenant): string {
   return `${tenant.organizationName.trim().toLowerCase()}|${(tenant.domain || '').trim().toLowerCase()}`;
+}
+
+function orgNameKey(org: Pick<OrganizationCard, 'organizationId' | 'organizationName' | 'domain'>): string {
+  if (org.organizationId != null) return `org:${org.organizationId}`;
+  return `name:${org.organizationName.trim().toLowerCase()}|${(org.domain || '').trim().toLowerCase()}`;
 }
 
 function groupOrganizations(tenants: AdminWorkspaceTenant[]): OrganizationCard[] {
@@ -66,6 +74,7 @@ function groupOrganizations(tenants: AdminWorkspaceTenant[]): OrganizationCard[]
         tenantCount: 1,
         representativeTenantId: tenant.tenantId,
         tenantIds: [tenant.tenantId],
+        hasNoTenantId: false,
       });
       continue;
     }
@@ -78,6 +87,17 @@ function groupOrganizations(tenants: AdminWorkspaceTenant[]): OrganizationCard[]
   return Array.from(groups.values());
 }
 
+function orgMatchesQuery(org: TenantOrganizationDTO, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    (org.organizationName || '').toLowerCase().includes(q) ||
+    (org.domain || '').toLowerCase().includes(q) ||
+    websiteTenantIdsOf(org).some((id) => id.toLowerCase().includes(q))
+  );
+}
+
+/** Build workspace tenants for orgs that already have Tenant IDs. */
 function orgToWorkspaceTenants(
   org: TenantOrganizationDTO,
   mappedById: Map<string, AdminWorkspaceTenant>,
@@ -95,6 +115,61 @@ function orgToWorkspaceTenants(
   });
 }
 
+/** Card for a searched organization, including ones with no Tenant ID yet. */
+function orgToOrganizationCard(
+  org: TenantOrganizationDTO,
+  mappedById: Map<string, AdminWorkspaceTenant>,
+): OrganizationCard {
+  const tenantIds = websiteTenantIdsOf(org);
+  const mapped = tenantIds.map((id) => mappedById.get(id)).find((t) => t?.mappedToUser);
+  const organizationName = org.organizationName?.trim() || 'Organization';
+  const domain = org.domain?.trim() || undefined;
+  return {
+    key: orgNameKey({ organizationId: org.id, organizationName, domain }),
+    organizationId: org.id ?? null,
+    organizationName,
+    domain,
+    role: mapped?.role ?? 'SUPER_ADMIN',
+    tenantCount: tenantIds.length,
+    representativeTenantId: tenantIds[0] || '',
+    tenantIds,
+    hasNoTenantId: tenantIds.length === 0,
+  };
+}
+
+function mergeOrganizationCards(...lists: OrganizationCard[][]): OrganizationCard[] {
+  const byKey = new Map<string, OrganizationCard>();
+  const byNameDomain = new Map<string, string>();
+  for (const list of lists) {
+    for (const org of list) {
+      const nameKey = `${org.organizationName.trim().toLowerCase()}|${(org.domain || '').trim().toLowerCase()}`;
+      const existingKey = byKey.has(org.key) ? org.key : byNameDomain.get(nameKey);
+      const existing = existingKey ? byKey.get(existingKey) : undefined;
+      if (!existing) {
+        byKey.set(org.key, org);
+        byNameDomain.set(nameKey, org.key);
+        continue;
+      }
+      const mergedTenantIds = [...new Set([...existing.tenantIds, ...org.tenantIds])];
+      const merged: OrganizationCard = {
+        ...existing,
+        ...org,
+        key: existing.organizationId != null ? existing.key : org.key,
+        organizationId: existing.organizationId ?? org.organizationId,
+        tenantIds: mergedTenantIds,
+        tenantCount: mergedTenantIds.length,
+        representativeTenantId: mergedTenantIds[0] || '',
+        hasNoTenantId: mergedTenantIds.length === 0,
+        role: org.role || existing.role,
+      };
+      byKey.delete(existing.key);
+      byKey.set(merged.key, merged);
+      byNameDomain.set(nameKey, merged.key);
+    }
+  }
+  return Array.from(byKey.values());
+}
+
 export default function AdminTenantWorkspacePicker({
   onSelectionChange,
 }: {
@@ -105,6 +180,8 @@ export default function AdminTenantWorkspacePicker({
   const searchParams = useSearchParams();
   const [tenants, setTenants] = useState<AdminWorkspaceTenant[]>([]);
   const [searchHits, setSearchHits] = useState<AdminWorkspaceTenant[]>([]);
+  /** Server search cards (includes organizations that still have no Tenant ID). */
+  const [searchOrgCards, setSearchOrgCards] = useState<OrganizationCard[]>([]);
   const [canQueryAllTenants, setCanQueryAllTenants] = useState(false);
   const [sessionTenantId, setSessionTenantId] = useState<string | null>(null);
   const [sessionAllTenants, setSessionAllTenants] = useState(false);
@@ -199,6 +276,7 @@ export default function AdminTenantWorkspacePicker({
     // An organization admin's own list is already complete, so only a super admin needs the server search.
     if (!trimmed || !canQueryAllTenants) {
       setSearchHits([]);
+      setSearchOrgCards([]);
       return;
     }
     const timer = window.setTimeout(async () => {
@@ -206,13 +284,17 @@ export default function AdminTenantWorkspacePicker({
         const orgs = await searchTenantOrganizationsForSelectServer(trimmed);
         const mappedById = new Map(tenants.map((t) => [t.tenantId, t]));
         // Re-check locally so a loose backend contains-match cannot surface unrelated tenants.
+        const matchedOrgs = orgs.filter((org) => orgMatchesQuery(org, trimmed));
         setSearchHits(
-          orgs
+          matchedOrgs
             .flatMap((org) => orgToWorkspaceTenants(org, mappedById))
             .filter((tenant) => tenantMatchesQuery(tenant, trimmed)),
         );
+        // Keep organizations with no Tenant ID yet so they still appear in results.
+        setSearchOrgCards(matchedOrgs.map((org) => orgToOrganizationCard(org, mappedById)));
       } catch {
         setSearchHits([]);
+        setSearchOrgCards([]);
       }
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
@@ -229,7 +311,11 @@ export default function AdminTenantWorkspacePicker({
     return Array.from(byId.values());
   }, [tenants, searchHits, query]);
 
-  const organizations = useMemo(() => groupOrganizations(filteredTenants), [filteredTenants]);
+  const organizations = useMemo(() => {
+    const localCards = groupOrganizations(filteredTenants);
+    if (!query.trim()) return localCards;
+    return mergeOrganizationCards(searchOrgCards, localCards);
+  }, [filteredTenants, searchOrgCards, query]);
 
   useEffect(() => {
     setPage(0);
@@ -286,6 +372,7 @@ export default function AdminTenantWorkspacePicker({
   const clearTenantSearch = () => {
     setQuery('');
     setSearchHits([]);
+    setSearchOrgCards([]);
     setSearchOpen(false);
     setPage(0);
   };
@@ -315,7 +402,20 @@ export default function AdminTenantWorkspacePicker({
   };
 
   // An organization with several tenant IDs asks which one to work on; a single one is picked at once.
+  // Orgs with no Tenant ID yet open the organization page so one can be allocated.
   const handleOrgClick = (org: OrganizationCard) => {
+    if (org.hasNoTenantId || org.tenantIds.length === 0) {
+      setError(null);
+      setSearchOpen(false);
+      if (org.organizationId != null) {
+        router.push(`/admin/tenant-management/organizations/${org.organizationId}`);
+        return;
+      }
+      setError(
+        `"${org.organizationName}" has no Tenant ID associated yet. Open Tenant Organizations to allocate one.`,
+      );
+      return;
+    }
     if (org.tenantIds.length > 1) {
       setError(null);
       setPickingOrg(org);
@@ -521,10 +621,19 @@ export default function AdminTenantWorkspacePicker({
                           aria-selected={org.tenantIds.includes(sessionTenantId || '')}
                         >
                           <div className="font-medium text-gray-900">{org.organizationName}</div>
-                          <div className="text-sm text-gray-500">
-                            {org.tenantCount} tenant {org.tenantCount === 1 ? 'ID' : 'IDs'}
-                            {org.domain ? ` · ${org.domain}` : ''}
-                          </div>
+                          {org.hasNoTenantId ? (
+                            <div className="mt-1 text-sm font-medium text-amber-700">
+                              No Tenant ID associated yet
+                            </div>
+                          ) : (
+                            <div className="text-sm text-gray-500">
+                              {org.tenantCount} tenant {org.tenantCount === 1 ? 'ID' : 'IDs'}
+                              {org.domain ? ` · ${org.domain}` : ''}
+                            </div>
+                          )}
+                          {org.hasNoTenantId && org.domain ? (
+                            <div className="text-sm text-gray-500">{org.domain}</div>
+                          ) : null}
                         </button>
                       </li>
                     ))}
@@ -562,31 +671,79 @@ export default function AdminTenantWorkspacePicker({
         {pageOrganizations.map((org, index) => {
           const colors = CARD_COLORS[(currentPage * PAGE_SIZE + index) % CARD_COLORS.length];
           const selected = !sessionAllTenants && org.tenantIds.includes(sessionTenantId || '');
-          const countLabel = `${org.tenantCount} tenant ${org.tenantCount === 1 ? 'ID' : 'IDs'}`;
+          const countLabel = org.hasNoTenantId
+            ? 'No Tenant ID associated yet'
+            : `${org.tenantCount} tenant ${org.tenantCount === 1 ? 'ID' : 'IDs'}`;
           return (
             <button
               key={org.key}
               type="button"
               onClick={() => handleOrgClick(org)}
               disabled={saving !== null}
-              className={`flex flex-col items-center justify-center ${colors.card} rounded-lg shadow-md p-4 text-xs transition-all group ${
+              className={`flex flex-col items-center justify-center ${
+                org.hasNoTenantId ? 'bg-amber-50 hover:bg-amber-100 text-amber-900' : colors.card
+              } rounded-lg shadow-md p-4 text-xs transition-all group ${
                 selected ? `ring-4 ${colors.ring}` : ''
               }`}
-              title={`Work on ${org.organizationName}`}
-              aria-label={`Work on ${org.organizationName}, ${countLabel}`}
+              title={
+                org.hasNoTenantId
+                  ? `${org.organizationName} — no Tenant ID associated yet`
+                  : `Work on ${org.organizationName}`
+              }
+              aria-label={
+                org.hasNoTenantId
+                  ? `${org.organizationName}, no Tenant ID associated yet. Open organization to allocate one.`
+                  : `Work on ${org.organizationName}, ${countLabel}`
+              }
               aria-pressed={selected}
             >
-              <div className={`flex-shrink-0 w-14 h-14 rounded-xl ${colors.icon} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                <svg className={`w-10 h-10 ${colors.iconText}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div
+                className={`flex-shrink-0 w-14 h-14 rounded-xl ${
+                  org.hasNoTenantId ? 'bg-amber-100' : colors.icon
+                } flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300`}
+              >
+                <svg
+                  className={`w-10 h-10 ${org.hasNoTenantId ? 'text-amber-600' : colors.iconText}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
               </div>
               <span className="font-semibold text-center leading-tight">{org.organizationName}</span>
-              <span className="mt-1 text-center">{countLabel}</span>
+              {org.hasNoTenantId ? (
+                <div className="mt-2 w-full rounded-lg border-2 border-amber-300 bg-amber-100 px-2 py-2 text-center">
+                  <div className="flex items-start justify-center gap-1.5">
+                    <svg
+                      className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-700"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                      />
+                    </svg>
+                    <span className="font-semibold text-amber-800 leading-snug">
+                      No Tenant ID associated yet
+                    </span>
+                  </div>
+                  <span className="mt-1 block text-amber-700 leading-snug">
+                    Click to open the organization and allocate a Tenant ID
+                  </span>
+                </div>
+              ) : (
+                <span className="mt-1 text-center">{countLabel}</span>
+              )}
               {org.domain ? (
                 <span className="mt-0.5 text-center opacity-80">{org.domain}</span>
               ) : null}
-              <span className="mt-1 font-medium">{org.role}</span>
+              {!org.hasNoTenantId ? <span className="mt-1 font-medium">{org.role}</span> : null}
               {org.tenantIds.length > 1 ? <span className="mt-1 opacity-80">Click to pick a tenant ID</span> : null}
               {saving && org.tenantIds.includes(saving) ? <span className="mt-1">Selecting…</span> : null}
             </button>

@@ -7,7 +7,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 /**
  * Parse QR code data to extract transaction ID and event ID
  * Supports multiple formats:
- * 1. URL format: /admin/qrcode-scan/tickets/events/{eventId}/transactions/{transactionId}
+ * 1. URL format: /admin/qrcode-scan/... or legacy /qrcode-scan/tickets/events/{eventId}/transactions/{transactionId}
  * 2. Pipe-delimited: ATTENDEE:{id}|EVENT:{eventId}|TENANT:{tenantId}|...
  * 3. JSON format: {"transactionId": 123, "eventId": 456}
  * 4. Direct transaction ID: "12345"
@@ -19,8 +19,10 @@ function parseQrCodeData(qrData: string): { transactionId?: string; eventId?: st
 
   const trimmed = qrData.trim();
 
-  // Format 1: URL format
-  const urlMatch = trimmed.match(/\/admin\/qrcode-scan\/tickets\/events\/(\d+)\/transactions\/(\d+)/);
+  // Format 1: URL format (with or without /admin prefix — QR images historically omit /admin)
+  const urlMatch = trimmed.match(
+    /(?:\/admin)?\/qrcode-scan\/tickets\/events\/(\d+)\/transactions\/(\d+)/
+  );
   if (urlMatch) {
     return {
       eventId: urlMatch[1],

@@ -8,31 +8,49 @@ import { Search } from 'lucide-react';
 import { ConfirmModal } from '@/components/ui/Modal';
 import type { EventPollDTO } from '@/types';
 
+export type PollSearchField = 'all' | 'title';
+
 interface PollListProps {
   polls: EventPollDTO[];
   onEdit: (poll: EventPollDTO) => void;
   onDelete: (pollId: number) => void;
   onView: (poll: EventPollDTO) => void;
   onCreate: () => void;
+  onSearch?: (query: string, field: PollSearchField) => void | Promise<void>;
   isLoading?: boolean;
+  isSearching?: boolean;
 }
 
-export function PollList({ 
-  polls, 
-  onEdit, 
-  onDelete, 
-  onView, 
-  onCreate, 
-  isLoading = false 
+export function PollList({
+  polls,
+  onEdit,
+  onDelete,
+  onView,
+  onCreate,
+  onSearch,
+  isLoading = false,
+  isSearching = false,
 }: PollListProps) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<PollSearchField>('all');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedPollForDelete, setSelectedPollForDelete] = useState<EventPollDTO | null>(null);
 
-  const filteredPolls = polls.filter(poll =>
-    poll.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (poll.description && poll.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const runSearch = (query: string, field: PollSearchField = searchField) => {
+    if (onSearch) {
+      void onSearch(query.trim(), field);
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runSearch(searchTerm, searchField);
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm('');
+    runSearch('', searchField);
+  };
 
   const getStatusBadge = (poll: EventPollDTO) => {
     const now = new Date();
@@ -141,29 +159,52 @@ export function PollList({
         </button>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-indigo-500 h-5 w-5" />
-        <Input
-          placeholder="Search polls..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-12 pr-10 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-indigo-500 transition-all"
-        />
-        {searchTerm ? (
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSearchTerm('')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-gray-400 hover:text-gray-700"
-            title="Clear search"
-            aria-label="Clear search"
+      <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="block text-xs font-semibold mb-1">Search in</label>
+          <select
+            className="border px-3 py-2 rounded-xl w-40"
+            value={searchField}
+            onChange={(e) => setSearchField(e.target.value as PollSearchField)}
           >
-            ×
-          </button>
-        ) : null}
-      </div>
+            <option value="all">All fields</option>
+            <option value="title">Title</option>
+          </select>
+        </div>
+        <div className="relative flex-1 min-w-[220px]">
+          <label className="block text-xs font-semibold mb-1">
+            {searchField === 'all' ? 'All fields' : 'Title'}
+          </label>
+          <Search className="absolute left-3 top-[34px] text-indigo-500 h-5 w-5" />
+          <Input
+            placeholder={searchField === 'all' ? 'Search title, description, or id…' : 'Search by title…'}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-12 pr-10 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-indigo-500 transition-all"
+          />
+          {searchTerm ? (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleClearSearch}
+              className="absolute right-2 top-[34px] rounded px-1.5 text-gray-400 hover:text-gray-700"
+              title="Clear search"
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+        <button
+          type="submit"
+          disabled={isSearching}
+          className="h-11 px-5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-semibold disabled:opacity-50"
+        >
+          {isSearching ? 'Searching…' : 'Search'}
+        </button>
+      </form>
 
-      {filteredPolls.length === 0 ? (
+      {polls.length === 0 ? (
         <Card>
           <CardContent className="p-6 text-center">
             <p className="text-gray-500">
@@ -189,7 +230,7 @@ export function PollList({
         </Card>
       ) : (
         <div className="grid gap-6">
-          {filteredPolls.map((poll) => (
+          {polls.map((poll) => (
             <Card key={poll.id} className="border-2 border-gray-100 hover:border-indigo-200 bg-gradient-to-br from-white to-indigo-50 shadow-lg hover:shadow-xl transition-all duration-300">
               <CardHeader className="bg-gradient-to-r from-indigo-50 to-cyan-50 border-b border-indigo-100">
                 <div className="flex justify-between items-start">
@@ -272,7 +313,6 @@ export function PollList({
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => {
@@ -288,4 +328,3 @@ export function PollList({
     </div>
   );
 }
-

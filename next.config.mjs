@@ -29,9 +29,15 @@ const nextConfig = {
     return config;
   },
 
-  // Configure redirects if needed
+  // QR codes historically encode /qrcode-scan/... but the check-in UI lives under /admin/qrcode-scan/...
   async redirects() {
-    return [];
+    return [
+      {
+        source: '/qrcode-scan/tickets/events/:eventId/transactions/:transactionId',
+        destination: '/admin/qrcode-scan/tickets/events/:eventId/transactions/:transactionId',
+        permanent: false,
+      },
+    ];
   },
 
   // Clerk FAPI proxy is now handled by clerkMiddleware's frontendApiProxy option (v7+).

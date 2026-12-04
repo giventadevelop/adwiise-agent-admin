@@ -1,6 +1,10 @@
 {
   "description": "Real admin questions for Admin Help. Offline mode checks retrieval: a chunk from expectFeature must be in the top 3, and the top 5 chunks (plus the current page guide) must mention every mustMention term. --live also asks Bedrock and checks the reply mentions every mustMention term. mustMention terms are on-screen labels verified in the page code.",
   "cases": [
+    { "id": "shared-features-where", "pathname": "/admin/satellite-domains", "question": "where is the shared site features private package stored?", "superAdmin": true, "expectFeature": "satellite-domains", "mustMention": ["packages/site-features", "feature/site-features-package"] },
+    { "id": "shared-features-new", "pathname": "/admin/satellite-domains", "question": "how do I add a new shared feature to the site-features package?", "superAdmin": true, "expectFeature": "satellite-domains", "mustMention": ["exports", "adapter"] },
+    { "id": "shared-features-inject", "pathname": "/admin", "question": "how does a satellite site embed the shared manual checkout from site-features?", "superAdmin": true, "expectFeature": "satellite-domains", "mustMention": ["transpilePackages", "tenant"], "crossPage": true },
+    { "id": "event-manual-methods", "pathname": "/admin/events/90", "question": "how do I set which manual payment methods this event accepts and who the check is payable to?", "expectFeature": "manage-events", "mustMention": ["Manual Payment Methods", "Make check payable to"] },
     { "id": "tenant-logo", "pathname": "/admin/tenant-management/settings/20/edit", "question": "how do I update the logo here?", "expectFeature": "tenant-settings", "mustMention": ["Customization", "Tenant Logo"] },
     { "id": "tenant-social", "pathname": "/admin/tenant-management/settings/20/edit", "question": "where do I add our facebook and instagram links?", "expectFeature": "tenant-settings", "mustMention": ["General", "Save"] },
     { "id": "tenant-header-gallery", "pathname": "/admin/tenant-management/settings/20/edit", "question": "how do I hide Gallery from the website menu?", "expectFeature": "tenant-settings", "mustMention": ["Header Menu", "Gallery"] },

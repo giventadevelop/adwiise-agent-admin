@@ -530,6 +530,7 @@ export default function AdminMediaPage() {
   const [pageSize] = useState(12);
   const [totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<'all' | 'title'>('all');
   const [eventFlyerOnly, setEventFlyerOnly] = useState(false);
   const [serialNumberInput, setSerialNumberInput] = useState('');
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -552,8 +553,12 @@ export default function AdminMediaPage() {
         try {
           let url = `/api/proxy/event-medias?page=${page}&size=${pageSize}&sort=updatedAt,desc`;
 
-          if (searchTerm) {
-            url += `&title.contains=${encodeURIComponent(searchTerm)}`;
+          if (searchTerm.trim()) {
+            if (searchField === 'title') {
+              url += `&title.contains=${encodeURIComponent(searchTerm.trim())}`;
+            } else {
+              url += `&search.contains=${encodeURIComponent(searchTerm.trim())}`;
+            }
           }
 
           if (eventFlyerOnly) {
@@ -582,7 +587,7 @@ export default function AdminMediaPage() {
       fetchMedia();
     }, 500); // Debounce search
     return () => clearTimeout(timer);
-  }, [page, pageSize, searchTerm, eventFlyerOnly]);
+  }, [page, pageSize, searchTerm, searchField, eventFlyerOnly]);
 
   function handleCellMouseEnter(media: EventMediaDTO, e: React.MouseEvent<HTMLDivElement>, type: 'uploadedMedia', serialNumber: number) {
     // Don't show tooltip if it was recently closed
@@ -796,18 +801,37 @@ export default function AdminMediaPage() {
         <h2 className="text-xl font-bold text-gray-800 mb-4">Search Media</h2>
 
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
-          {/* Search by title */}
+          <div>
+            <label htmlFor="media-search-field" className="block text-sm font-medium text-gray-700 mb-1">
+              Search By
+            </label>
+            <select
+              id="media-search-field"
+              value={searchField}
+              onChange={(e) => {
+                setSearchField(e.target.value as 'all' | 'title');
+                setPage(0);
+              }}
+              className="w-40 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All fields</option>
+              <option value="title">Title</option>
+            </select>
+          </div>
           <div className="flex-grow">
             <label htmlFor="search-input" className="block text-sm font-medium text-gray-700 mb-1">
-              Search by Title
+              {searchField === 'all' ? 'All fields' : 'Title'}
             </label>
             <div className="relative">
               <input
                 id="search-input"
                 type="text"
-                placeholder="Enter media title to search..."
+                placeholder={searchField === 'all' ? 'Search title or description…' : 'Enter media title to search...'}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(0);
+                }}
                 className="w-full px-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               {searchTerm ? (

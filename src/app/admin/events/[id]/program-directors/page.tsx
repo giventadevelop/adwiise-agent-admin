@@ -12,6 +12,7 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import ImageUpload from '@/components/ui/ImageUpload';
 import type { EventProgramDirectorsDTO, EventDetailsDTO } from '@/types';
+import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
   fetchEventProgramDirectorsServer,
   createEventProgramDirectorServer,
@@ -353,8 +354,8 @@ export default function EventProgramDirectorsPage() {
   };
 
   const filteredDirectors = programDirectors.filter(director =>
-    director.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    director.bio?.toLowerCase().includes(searchTerm.toLowerCase())
+    textMatchesSearch(director.name, searchTerm) ||
+    textMatchesSearch(director.bio, searchTerm)
   );
 
   // Pagination calculations for main program directors table
@@ -549,7 +550,7 @@ export default function EventProgramDirectorsPage() {
               <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="🔍 Search program directors..."
+                placeholder="All fields (name, bio)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 text-base"
@@ -721,7 +722,7 @@ export default function EventProgramDirectorsPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search available program directors..."
+                  placeholder="All fields (name, bio)…"
                   value={availableDirectorsSearchTerm}
                   onChange={(e) => handleAvailableDirectorsSearch(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1110,3 +1111,4 @@ function ProgramDirectorForm({ formData, setFormData, onSubmit, loading, submitT
     </form>
   );
 }
+

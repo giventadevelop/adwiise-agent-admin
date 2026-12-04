@@ -42,12 +42,13 @@ export default function ManualSoldTicketModal({
     status: 'COMPLETED' as 'COMPLETED' | 'PENDING',
     paymentMethod: 'CASH',
     paymentReference: '',
+    adminComments: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
+  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>({});
 
   useEffect(() => {
     if (!open) return;
@@ -61,6 +62,7 @@ export default function ManualSoldTicketModal({
       status: 'COMPLETED',
       paymentMethod: 'CASH',
       paymentReference: '',
+      adminComments: '',
     });
     setErrors({});
     setShowErrors(false);
@@ -147,7 +149,9 @@ export default function ManualSoldTicketModal({
     return !hasErrors;
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
     if (errors[name]) {
       setErrors((prev) => {
@@ -156,7 +160,10 @@ export default function ManualSoldTicketModal({
         return next;
       });
     }
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === 'adminComments' ? value.slice(0, 2000) : value,
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -178,6 +185,7 @@ export default function ManualSoldTicketModal({
         status: form.status,
         paymentMethod: form.paymentMethod,
         paymentReference: form.paymentReference.trim() || undefined,
+        adminComments: form.adminComments.trim() || undefined,
       });
       onCreated();
       onClose();
@@ -342,6 +350,25 @@ export default function ManualSoldTicketModal({
           <p className="mt-1 text-xs text-gray-500">
             External proof of payment (not the internal ticket id). Leave blank to auto-generate an admin reference.
           </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-gray-50 p-4 space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Admin Comments <span className="font-normal text-gray-500">(optional, internal)</span>
+          </label>
+          <p className="text-xs text-slate-600">
+            Visible only to admins. Use for walk-in notes, payment context, or other internal context — not shown to the buyer.
+          </p>
+          <textarea
+            name="adminComments"
+            value={form.adminComments}
+            onChange={handleChange}
+            rows={5}
+            maxLength={2000}
+            placeholder="e.g. Walk-in cash at door; Zelle from John; complimentary seat…"
+            className="mt-1 block w-full border border-slate-300 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base bg-white min-h-[7.5rem] max-h-48 resize-y"
+          />
+          <p className="text-xs text-slate-500 text-right">{form.adminComments.length}/2000</p>
         </div>
 
         {showErrors && getErrorCount() > 0 && (

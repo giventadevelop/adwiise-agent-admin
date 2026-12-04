@@ -622,6 +622,8 @@ export interface EventTicketTransactionDTO {
   numberOfGuestsCheckedIn?: number;
   checkInTime?: string;
   checkOutTime?: string;
+  /** Admin-only free-text notes (not a status substitute) */
+  adminComments?: string | null;
   /** Triple validation fields - backend will validate combination exists in payment_provider_config */
   paymentMethodDomainId?: string; // Stripe Payment Method Domain ID (pmd_*) - used for triple validation
 }
@@ -1939,6 +1941,29 @@ export type ManualPaymentMethodType =
   | 'OTHER_MANUAL';
 
 /**
+ * Manual payment method an event accepts, with the pay-to details shown to the buyer at checkout.
+ * Backend: /api/event-manual-payment-methods/event/{eventId} (table event_manual_payment_method).
+ * `source` is EVENT for the event's own rows, TENANT when checkout falls back to tenant methods.
+ */
+export interface EventManualPaymentMethodDTO {
+  id?: number | null;
+  tenantId?: string | null;
+  eventId?: number | null;
+  paymentMethodType: ManualPaymentMethodType;
+  isEnabled: boolean;
+  displayOrder?: number | null;
+  /** Who receives the payment, or who a check is made payable to. */
+  payeeName?: string | null;
+  /** Zelle email/phone, Venmo @username, Cash App $cashtag, or check mailing address. */
+  paymentHandle?: string | null;
+  /** Extra buyer-facing instructions (memo, where to hand in cash). */
+  instructions?: string | null;
+  source?: 'EVENT' | 'TENANT' | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+/**
  * Manual Payment Status
  */
 export type ManualPaymentStatus = 'REQUESTED' | 'RECEIVED' | 'VOIDED' | 'CANCELLED';
@@ -1955,6 +1980,8 @@ export interface ManualPaymentRequestDTO {
   manualPaymentMethodType: ManualPaymentMethodType;
   paymentHandle?: string;
   paymentInstructions?: string;
+  /** Optional notes from the buyer at manual-payment checkout (visible to organizers). */
+  buyerNotes?: string;
   status: ManualPaymentStatus;
   proofOfPaymentFileKey?: string;
   proofOfPaymentFileUrl?: string;

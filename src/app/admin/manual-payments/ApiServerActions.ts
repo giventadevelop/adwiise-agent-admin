@@ -14,6 +14,16 @@ export interface ManualPaymentListOptions {
   eventId?: string;
   status?: string;
   manualPaymentMethodType?: string;
+  /** All-fields OR search → search.contains */
+  q?: string;
+  /** requesterEmail.contains */
+  email?: string;
+  /** id.equals */
+  paymentId?: string;
+  /** paymentHandle.contains */
+  handle?: string;
+  /** requester first/last name contains (merged client-side when q is empty) */
+  name?: string;
   page?: number;
   pageSize?: number;
   sort?: string;
@@ -28,6 +38,49 @@ export interface ManualPaymentListResponse {
 /**
  * Fetch manual payment requests with pagination and filtering
  */
+function mapManualPaymentRows(paymentsArray: any[]): ManualPaymentRequestDTO[] {
+  return paymentsArray.map((payment: any) => {
+    const mapped: any = { ...payment };
+    if (mapped.paymentMethodType && !mapped.manualPaymentMethodType) {
+      mapped.manualPaymentMethodType = mapped.paymentMethodType;
+    } else if (mapped.payment_method_type && !mapped.manualPaymentMethodType) {
+      mapped.manualPaymentMethodType = mapped.payment_method_type;
+    }
+    return mapped;
+  });
+}
+
+async function fetchManualPaymentsPage(
+  baseParams: URLSearchParams,
+  extra: Record<string, string> = {}
+): Promise<ManualPaymentListResponse> {
+  const params = new URLSearchParams(baseParams.toString());
+  for (const [key, value] of Object.entries(extra)) {
+    if (value != null && value !== '') {
+      params.set(key, value);
+    }
+  }
+  const url = `${requireApiBaseUrl()}/api/manual-payments?${params.toString()}`;
+  const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch manual payments: ${response.status} ${response.statusText}`);
+  }
+  let payments: any;
+  try {
+    payments = await response.json();
+  } catch (jsonError) {
+    console.error('[ApiServerActions] Error parsing JSON response:', jsonError);
+    throw new Error(`Failed to parse response: ${jsonError}`);
+  }
+  const totalCountHeader = response.headers.get('x-total-count');
+  const totalCount = parseInt(totalCountHeader || '0', 10);
+  const paymentsArray = Array.isArray(payments) ? payments : [];
+  return {
+    payments: mapManualPaymentRows(paymentsArray),
+    totalCount,
+  };
+}
+
 export async function fetchManualPaymentsServer(
   options: ManualPaymentListOptions = {}
 ): Promise<ManualPaymentListResponse> {
@@ -46,6 +99,25 @@ export async function fetchManualPaymentsServer(
     params.append('paymentMethodType.equals', options.manualPaymentMethodType);
   }
 
+  const q = (options.q || '').trim();
+  const email = (options.email || '').trim();
+  const paymentId = (options.paymentId || '').trim();
+  const handle = (options.handle || '').trim();
+  const name = (options.name || '').trim();
+
+  if (email) {
+    params.append('requesterEmail.contains', email);
+  }
+  if (paymentId) {
+    params.append('id.equals', paymentId);
+  }
+  if (handle) {
+    params.append('paymentHandle.contains', handle);
+  }
+  if (q) {
+    params.append('search.contains', q);
+  }
+
   const page = options.page ?? 0;
   const pageSize = options.pageSize ?? getDefaultPageSize();
   params.append('page', page.toString());
@@ -58,61 +130,24 @@ export async function fetchManualPaymentsServer(
     params.append('sort', 'createdAt,desc');
   }
 
-  const url = `${requireApiBaseUrl()}/api/manual-payments?${params.toString()}`;
-  const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch manual payments: ${response.status} ${response.statusText}`);
-  }
-
-  let payments: any;
-  try {
-    payments = await response.json();
-  } catch (jsonError) {
-    console.error('[ApiServerActions] Error parsing JSON response:', jsonError);
-    const text = await response.text();
-    console.error('[ApiServerActions] Response text:', text.substring(0, 500));
-    throw new Error(`Failed to parse response: ${jsonError}`);
-  }
-
-  const totalCountHeader = response.headers.get('x-total-count');
-  const totalCount = parseInt(totalCountHeader || '0', 10);
-
-  const paymentsArray = Array.isArray(payments) ? payments : [];
-  
-  console.log('[ApiServerActions] fetchManualPaymentsServer response (before mapping):', {
-    isArray: Array.isArray(payments),
-    paymentsLength: paymentsArray.length,
-    totalCountHeader,
-    totalCount,
-    firstPayment: paymentsArray.length > 0 ? { 
-      id: paymentsArray[0].id, 
-      eventId: paymentsArray[0].eventId,
-      paymentMethodType: paymentsArray[0].paymentMethodType,
-      payment_method_type: paymentsArray[0].payment_method_type
-    } : 'none',
-    responseType: typeof payments,
-    responseKeys: Array.isArray(payments) ? 'array' : Object.keys(payments || {})
-  });
-
-  // Map backend field names to frontend DTO field names for each payment
-  // Database: payment_method_type → Backend: paymentMethodType → Frontend: manualPaymentMethodType
-  const mappedPayments = paymentsArray.map((payment: any) => {
-    const mapped: any = { ...payment };
-    // Map paymentMethodType → manualPaymentMethodType
-    // Handle both backend DTO field name (paymentMethodType) and potential database field name (payment_method_type)
-    if (mapped.paymentMethodType && !mapped.manualPaymentMethodType) {
-      mapped.manualPaymentMethodType = mapped.paymentMethodType;
-    } else if (mapped.payment_method_type && !mapped.manualPaymentMethodType) {
-      mapped.manualPaymentMethodType = mapped.payment_method_type;
+  // Name search without All-fields: merge firstName + lastName like tickets list
+  if (name && !q) {
+    const [byFirst, byLast] = await Promise.all([
+      fetchManualPaymentsPage(params, { 'requesterFirstName.contains': name }),
+      fetchManualPaymentsPage(params, { 'requesterLastName.contains': name }),
+    ]);
+    const byId = new Map<number, ManualPaymentRequestDTO>();
+    for (const row of [...byFirst.payments, ...byLast.payments]) {
+      if (row.id != null) byId.set(row.id, row);
     }
-    return mapped;
-  });
+    const merged = Array.from(byId.values()).sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+    const totalCount = Math.max(byFirst.totalCount, byLast.totalCount, merged.length);
+    return { payments: merged, totalCount };
+  }
 
-  const result = {
-    payments: mappedPayments,
-    totalCount,
-  };
+  const result = await fetchManualPaymentsPage(params);
 
   console.log('[ApiServerActions] Returning result (after mapping):', {
     paymentsCount: result.payments.length,

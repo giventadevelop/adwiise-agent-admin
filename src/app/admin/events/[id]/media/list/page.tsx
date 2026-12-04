@@ -482,6 +482,7 @@ export default function EventMediaListPage() {
   const [pageSize] = useState(12);
   const [totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<'all' | 'title'>('all');
   const [eventFlyerOnly, setEventFlyerOnly] = useState(false);
   const [isFeaturedVideo, setIsFeaturedVideo] = useState<boolean | undefined>(undefined);
   const [isHeroImage, setIsHeroImage] = useState<boolean | undefined>(undefined);
@@ -510,14 +511,23 @@ export default function EventMediaListPage() {
           const details = await fetchEventDetailsServer(parseInt(eventId, 10));
           setEventDetails(details);
 
-          const mediaResponse = await fetchMediaFilteredServer(eventId, page, pageSize, searchTerm, eventFlyerOnly, {
-            isFeaturedVideo,
-            isHeroImage,
-            isActiveHeroImage,
-            isHomePageHeroImage,
-            isFeaturedEventImage,
-            isLiveEventImage,
-          }, tenantId);
+          const mediaResponse = await fetchMediaFilteredServer(
+            eventId,
+            page,
+            pageSize,
+            searchTerm,
+            eventFlyerOnly,
+            {
+              isFeaturedVideo,
+              isHeroImage,
+              isActiveHeroImage,
+              isHomePageHeroImage,
+              isFeaturedEventImage,
+              isLiveEventImage,
+            },
+            tenantId,
+            searchField
+          );
           setMedia(mediaResponse.data);
           setTotalCount(mediaResponse.totalCount);
 
@@ -531,7 +541,7 @@ export default function EventMediaListPage() {
       fetchData();
     }, 500); // Debounce search
     return () => clearTimeout(timer);
-  }, [eventId, page, pageSize, searchTerm, eventFlyerOnly, isFeaturedVideo, isHeroImage, isActiveHeroImage, isHomePageHeroImage, isFeaturedEventImage, isLiveEventImage, tenantId]);
+  }, [eventId, page, pageSize, searchTerm, searchField, eventFlyerOnly, isFeaturedVideo, isHeroImage, isActiveHeroImage, isHomePageHeroImage, isFeaturedEventImage, isLiveEventImage, tenantId]);
 
   function handleCellMouseEnter(media: EventMediaDTO, e: React.MouseEvent<HTMLTableCellElement>, type: 'officialDocs' | 'uploadedMedia', serialNumber: number) {
     // Don't show tooltip if it was recently closed
@@ -725,18 +735,37 @@ export default function EventMediaListPage() {
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center flex-wrap">
           {/* Tenant ID filter – combine with other criteria */}
           <AdminTenantFilterField />
-          {/* Search by title */}
+          <div>
+            <label htmlFor="media-search-field" className="block text-sm font-medium text-gray-700 mb-1">
+              Search By
+            </label>
+            <select
+              id="media-search-field"
+              value={searchField}
+              onChange={(e) => {
+                setSearchField(e.target.value as 'all' | 'title');
+                setPage(0);
+              }}
+              className="w-40 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All fields</option>
+              <option value="title">Title</option>
+            </select>
+          </div>
           <div className="flex-grow min-w-[200px]">
             <label htmlFor="search-input" className="block text-sm font-medium text-gray-700 mb-1">
-              Search by Title
+              {searchField === 'all' ? 'All fields' : 'Title'}
             </label>
             <div className="relative">
               <input
                 id="search-input"
                 type="text"
-                placeholder="Enter media title to search..."
+                placeholder={searchField === 'all' ? 'Search title or description…' : 'Enter media title to search...'}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(0);
+                }}
                 className="w-full px-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               {searchTerm ? (

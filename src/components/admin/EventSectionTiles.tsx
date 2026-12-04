@@ -27,6 +27,7 @@ const PATHS = {
   hand: 'M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11',
   clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
   dollar: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  card: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
   tie: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
 };
 
@@ -148,6 +149,7 @@ export default function EventSectionTiles({
   }
   if (showManual) {
     tools.push(
+      tile('manual-methods', at('/manual-payment-methods'), 'Manual Payment Methods', 'Methods this event accepts and where to pay', 'Choose accepted methods and pay-to details', ['zelle', 'venmo', 'cash app', 'check', 'payable to'], 'teal', 'card', current),
       tile('manual', `/admin/manual-payments?eventId=${id}`, 'Manual Payments', 'Zelle, Venmo, and other offline payments', 'Review offline payments', ['zelle', 'venmo'], 'emerald', 'dollar', current),
     );
   }

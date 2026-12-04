@@ -99,6 +99,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<ManualPaymentMethodType | ''>('');
+  const [buyerNotes, setBuyerNotes] = useState('');
   const [proofOfPaymentFile, setProofOfPaymentFile] = useState<File | null>(null);
   const [proofOfPaymentUrl, setProofOfPaymentUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -344,6 +345,8 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
           quantity: quantity,
         }));
 
+      const trimmedBuyerNotes = buyerNotes.trim().slice(0, 1000);
+
       const paymentRequestPayload = withTenantId({
         eventId: parseInt(eventId),
         ticketTransactionId: null, // Will be created after payment is received
@@ -354,6 +357,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
         requesterEmail: email,
         requesterName: firstName && lastName ? `${firstName} ${lastName}` : firstName || lastName || undefined,
         requesterPhone: phone || undefined,
+        ...(trimmedBuyerNotes ? { buyerNotes: trimmedBuyerNotes } : {}),
         proofOfPaymentFileUrl: proofOfPaymentUrl || undefined,
         // Backend supports selectedTickets as JSON string for transaction item creation
         // Format: '[{"ticketTypeId": 4151, "quantity": 1}, {"ticketTypeId": 4152, "quantity": 2}]'
@@ -846,6 +850,26 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
                   </p>
                 </div>
               )}
+            </div>
+
+            {/* Buyer Notes */}
+            <div className="bg-white border-2 border-gray-200 rounded-xl p-6">
+              <h3 className="text-lg font-semibold mb-2 text-gray-800">
+                Notes for the organizer{' '}
+                <span className="font-normal text-gray-500 text-sm">(optional)</span>
+              </h3>
+              <p className="text-sm text-gray-600 mb-3">
+                Add a transfer memo, who paid, seating preference, or any other note the organizer should see.
+              </p>
+              <textarea
+                value={buyerNotes}
+                onChange={(e) => setBuyerNotes(e.target.value.slice(0, 1000))}
+                rows={4}
+                maxLength={1000}
+                placeholder="e.g. Zelle from Jane Doe; need aisle seats; paid for family of 4…"
+                className="w-full border border-gray-300 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-teal-500 focus:border-teal-500 min-h-[6rem] max-h-40 resize-y"
+              />
+              <p className="mt-1 text-xs text-gray-500 text-right">{buyerNotes.length}/1000</p>
             </div>
 
             {/* Proof of Payment Upload */}

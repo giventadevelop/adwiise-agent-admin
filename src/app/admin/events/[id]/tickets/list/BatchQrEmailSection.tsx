@@ -73,7 +73,7 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
                 started.
               </p>
               <p className="text-sm text-emerald-700 font-semibold">
-                Skips PENDING, CANCELLED, and REFUNDED tickets. Per-row “Send tickets and QR code” still
+                Skips PENDING, CANCELLED, REFUNDED, TEST_DATA, and DISPUTE tickets. Per-row “Send tickets and QR code” still
                 works for one buyer at a time.
               </p>
             </div>
@@ -156,7 +156,7 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
                   emails.
                 </p>
                 <p className="font-semibold text-gray-800">
-                  PENDING, CANCELLED, and REFUNDED tickets will not receive email.
+                  PENDING, CANCELLED, REFUNDED, TEST_DATA, and DISPUTE tickets will not receive email.
                 </p>
               </div>
             </AlertDialogDescription>

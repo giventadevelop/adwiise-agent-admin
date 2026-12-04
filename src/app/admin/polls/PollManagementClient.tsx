@@ -15,7 +15,9 @@ import {
   updateEventPollOptionServer,
   fetchEventPollOptionsServer,
   deleteEventPollOptionServer,
+  fetchEventPollsServer,
 } from './ApiServerActions';
+import type { PollSearchField } from './components/PollList';
 import type { EventPollDTO, EventPollOptionDTO } from '@/types';
 
 interface PollManagementClientProps {
@@ -32,6 +34,7 @@ function errorMessageFrom(error: unknown, fallback: string): string {
 export function PollManagementClient({ initialPolls }: PollManagementClientProps) {
   const [polls, setPolls] = useState<EventPollDTO[]>(initialPolls);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingPoll, setEditingPoll] = useState<EventPollDTO | null>(null);
   const [viewingPoll, setViewingPoll] = useState<EventPollDTO | null>(null);
@@ -53,6 +56,29 @@ export function PollManagementClient({ initialPolls }: PollManagementClientProps
   const showError = (title: string, message: string) => {
     setErrorMessage({ title, message });
     setShowErrorDialog(true);
+  };
+
+  const handleSearchPolls = async (query: string, field: PollSearchField) => {
+    setIsSearching(true);
+    try {
+      const filters: Record<string, string> = {
+        sort: 'createdAt,desc',
+        size: '100',
+      };
+      if (query) {
+        if (field === 'title') {
+          filters['title.contains'] = query;
+        } else {
+          filters['search.contains'] = query;
+        }
+      }
+      const result = await fetchEventPollsServer(filters);
+      setPolls(Array.isArray(result.data) ? result.data : []);
+    } catch (error) {
+      showError('Search Failed', errorMessageFrom(error, 'Unable to search polls.'));
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   const handleCreatePoll = async (
@@ -320,7 +346,9 @@ export function PollManagementClient({ initialPolls }: PollManagementClientProps
         onDelete={handleDeletePoll}
         onView={handleViewPoll}
         onCreate={() => setShowCreateForm(true)}
+        onSearch={handleSearchPolls}
         isLoading={isLoading}
+        isSearching={isSearching}
       />
       {dialogs}
     </>

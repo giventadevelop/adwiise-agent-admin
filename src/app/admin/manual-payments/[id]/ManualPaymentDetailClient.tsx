@@ -609,6 +609,17 @@ export default function ManualPaymentDetailClient({
               </p>
             )}
           </div>
+
+          {/* Buyer Notes (read-only — provided by the buyer at checkout) */}
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Buyer Notes</label>
+            <p className="text-xs text-gray-500 mb-2">
+              Submitted by the buyer at checkout. Distinct from organizer payment instructions and ticket admin comments.
+            </p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-gray-800 whitespace-pre-wrap break-words min-h-[4.5rem] max-h-48 overflow-y-auto">
+              {payment.buyerNotes?.trim() ? payment.buyerNotes.trim() : '—'}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -17,7 +17,7 @@ import {
   type ManualPaymentSummaryBatchJobResponse,
 } from './ApiServerActions';
 import type { ManualPaymentRequestDTO, ManualPaymentSummaryReportDTO } from '@/types';
-import { FaDollarSign, FaSpinner, FaSearch, FaCheckCircle, FaTimesCircle, FaBan, FaDownload, FaEye, FaSync, FaExclamationTriangle } from 'react-icons/fa';
+import { FaDollarSign, FaSpinner, FaCheckCircle, FaTimesCircle, FaBan, FaDownload, FaEye, FaSync, FaExclamationTriangle } from 'react-icons/fa';
 import Link from 'next/link';
 
 interface ManualPaymentsClientProps {
@@ -58,7 +58,18 @@ export default function ManualPaymentsClient({
   const [error, setError] = useState<string | null>(initialError);
   const [page, setPage] = useState(0);
   const [pageSize] = useState(20);
-  const [searchQuery, setSearchQuery] = useState('');
+  // Draft form values (tickets-list style: All fields + specific fields)
+  const [qDraft, setQDraft] = useState('');
+  const [emailDraft, setEmailDraft] = useState('');
+  const [paymentIdDraft, setPaymentIdDraft] = useState('');
+  const [handleDraft, setHandleDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
+  // Applied filters sent to the server
+  const [qFilter, setQFilter] = useState('');
+  const [emailFilter, setEmailFilter] = useState('');
+  const [paymentIdFilter, setPaymentIdFilter] = useState('');
+  const [handleFilter, setHandleFilter] = useState('');
+  const [nameFilter, setNameFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [methodFilter, setMethodFilter] = useState<string>('');
   const [updatingStatus, setUpdatingStatus] = useState<number | null>(null);
@@ -80,6 +91,11 @@ export default function ManualPaymentsClient({
   const eventIdRef = useRef(eventId);
   const statusFilterRef = useRef(statusFilter);
   const methodFilterRef = useRef(methodFilter);
+  const qFilterRef = useRef(qFilter);
+  const emailFilterRef = useRef(emailFilter);
+  const paymentIdFilterRef = useRef(paymentIdFilter);
+  const handleFilterRef = useRef(handleFilter);
+  const nameFilterRef = useRef(nameFilter);
   const pageRef = useRef(page);
   const dateRangeRef = useRef(dateRange);
   const startDateRef = useRef(dateRange.startDate);
@@ -90,16 +106,38 @@ export default function ManualPaymentsClient({
     eventIdRef.current = eventId;
     statusFilterRef.current = statusFilter;
     methodFilterRef.current = methodFilter;
+    qFilterRef.current = qFilter;
+    emailFilterRef.current = emailFilter;
+    paymentIdFilterRef.current = paymentIdFilter;
+    handleFilterRef.current = handleFilter;
+    nameFilterRef.current = nameFilter;
     pageRef.current = page;
     dateRangeRef.current = dateRange;
     startDateRef.current = dateRange.startDate;
     endDateRef.current = dateRange.endDate;
-  }, [eventId, statusFilter, methodFilter, page, dateRange.startDate, dateRange.endDate]);
+  }, [
+    eventId,
+    statusFilter,
+    methodFilter,
+    qFilter,
+    emailFilter,
+    paymentIdFilter,
+    handleFilter,
+    nameFilter,
+    page,
+    dateRange.startDate,
+    dateRange.endDate,
+  ]);
 
   const loadPayments = useCallback(async (filterKey?: string) => {
     const currentEventId = eventIdRef.current;
     const currentStatusFilter = statusFilterRef.current;
     const currentMethodFilter = methodFilterRef.current;
+    const currentQ = qFilterRef.current;
+    const currentEmail = emailFilterRef.current;
+    const currentPaymentId = paymentIdFilterRef.current;
+    const currentHandle = handleFilterRef.current;
+    const currentName = nameFilterRef.current;
     const currentPage = pageRef.current;
 
     if (!currentEventId) {
@@ -111,7 +149,9 @@ export default function ManualPaymentsClient({
     }
 
     // Create filter key if not provided
-    const currentFilterKey = filterKey || `${currentEventId}-${currentStatusFilter}-${currentMethodFilter}-${currentPage}`;
+    const currentFilterKey =
+      filterKey ||
+      `${currentEventId}-${currentStatusFilter}-${currentMethodFilter}-${currentQ}-${currentEmail}-${currentPaymentId}-${currentHandle}-${currentName}-${currentPage}`;
 
     // Prevent loading the same filter key twice
     if (currentlyLoadingFilterKeyRef.current === currentFilterKey) {
@@ -154,6 +194,11 @@ export default function ManualPaymentsClient({
         eventId: currentEventId,
         status: currentStatusFilter || undefined,
         manualPaymentMethodType: currentMethodFilter || undefined,
+        q: currentQ || undefined,
+        email: currentEmail || undefined,
+        paymentId: currentPaymentId || undefined,
+        handle: currentHandle || undefined,
+        name: currentName || undefined,
         page: currentPage,
         pageSize,
         sort: 'createdAt,desc',
@@ -255,7 +300,7 @@ export default function ManualPaymentsClient({
     }
 
     // Create a filter key to detect actual changes (use stable date strings)
-    const filterKey = `${eventId}-${statusFilter}-${methodFilter}-${page}-${startDateStr}-${endDateStr}`;
+    const filterKey = `${eventId}-${statusFilter}-${methodFilter}-${qFilter}-${emailFilter}-${paymentIdFilter}-${handleFilter}-${nameFilter}-${page}-${startDateStr}-${endDateStr}`;
 
     // On first mount: use initial data if available, otherwise load
     if (!hasMountedRef.current) {
@@ -322,7 +367,49 @@ export default function ManualPaymentsClient({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, methodFilter, page, startDateStr, endDateStr, urlEventId, initialPayments, initialSummary, initialError, eventId]); // Removed eventId from main trigger, added urlEventId
+  }, [
+    statusFilter,
+    methodFilter,
+    qFilter,
+    emailFilter,
+    paymentIdFilter,
+    handleFilter,
+    nameFilter,
+    page,
+    startDateStr,
+    endDateStr,
+    urlEventId,
+    initialPayments,
+    initialSummary,
+    initialError,
+    eventId,
+  ]);
+
+  const applySearchFilters = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setQFilter(qDraft.trim());
+    setEmailFilter(emailDraft.trim());
+    setPaymentIdFilter(paymentIdDraft.trim());
+    setHandleFilter(handleDraft.trim());
+    setNameFilter(nameDraft.trim());
+    setPage(0);
+  };
+
+  const clearSearchFilters = () => {
+    setQDraft('');
+    setEmailDraft('');
+    setPaymentIdDraft('');
+    setHandleDraft('');
+    setNameDraft('');
+    setQFilter('');
+    setEmailFilter('');
+    setPaymentIdFilter('');
+    setHandleFilter('');
+    setNameFilter('');
+    setStatusFilter('');
+    setMethodFilter('');
+    setPage(0);
+  };
 
   const handleDateRangeChange = (range: DateRange) => {
     setDateRange(range);
@@ -478,16 +565,7 @@ export default function ManualPaymentsClient({
     return methodMap[method] || method;
   };
 
-  const filteredPayments = searchQuery && payments
-    ? payments.payments.filter(p => {
-        const searchLower = searchQuery.toLowerCase();
-        return (
-          p.id?.toString().includes(searchQuery) ||
-          p.paymentHandle?.toLowerCase().includes(searchLower) ||
-          p.paymentInstructions?.toLowerCase().includes(searchLower)
-        );
-      })
-    : payments?.payments || [];
+  const filteredPayments = payments?.payments || [];
 
   // Debug logging for render
   useEffect(() => {
@@ -498,9 +576,10 @@ export default function ManualPaymentsClient({
       filteredCount: filteredPayments.length,
       loading,
       eventId,
-      searchQuery
+      qFilter,
+      emailFilter,
     });
-  }, [payments, filteredPayments.length, loading, eventId, searchQuery]);
+  }, [payments, filteredPayments.length, loading, eventId, qFilter, emailFilter]);
 
   const totalPages = payments ? Math.ceil(payments.totalCount / pageSize) : 0;
   const startItem = payments && payments.totalCount > 0 ? page * pageSize + 1 : 0;
@@ -820,56 +899,192 @@ export default function ManualPaymentsClient({
         <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Manual Payment Requests</h3>
-            <div className="flex flex-col sm:flex-row gap-3 flex-wrap items-end">
-              {/* Tenant ID filter – combine with event, status, method */}
-              <AdminTenantFilterField />
-              {/* Search */}
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by ID, handle, or instructions..."
-                  className="pl-10 pr-10 py-2 border border-gray-400 rounded-lg focus:border-blue-500 focus:ring-blue-500 w-full sm:w-64"
-                />
-                {searchQuery ? (
-                  <SearchFieldClearButton label="Clear payment search" onClear={() => setSearchQuery('')} />
-                ) : null}
+            <AdminTenantFilterField />
+          </div>
+
+          {/* Search form — same All fields + field pattern as tickets list */}
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6 mb-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={applySearchFilters}
+            >
+              <div className="flex-1 min-w-[220px]">
+                <label htmlFor="mp-q" className="block text-sm font-medium text-gray-700 mb-1">
+                  All fields
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <input
+                    id="mp-q"
+                    type="text"
+                    value={qDraft}
+                    onChange={(e) => setQDraft(e.target.value)}
+                    placeholder="Search email, name, phone, handle, notes, id…"
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+                  />
+                  {qDraft ? (
+                    <SearchFieldClearButton label="Clear all-fields search" onClear={() => setQDraft('')} />
+                  ) : null}
+                </div>
               </div>
-              {/* Status Filter */}
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(0);
-                }}
-                className="border border-gray-400 rounded-lg focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+              <div className="flex-1 min-w-[180px]">
+                <label htmlFor="mp-email" className="block text-sm font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <input
+                    id="mp-email"
+                    type="text"
+                    value={emailDraft}
+                    onChange={(e) => setEmailDraft(e.target.value)}
+                    placeholder="Search by email"
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+                  />
+                  {emailDraft ? (
+                    <SearchFieldClearButton label="Clear email search" onClear={() => setEmailDraft('')} />
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <label htmlFor="mp-paymentId" className="block text-sm font-medium text-gray-700 mb-1">
+                  Payment ID
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                    </svg>
+                  </div>
+                  <input
+                    id="mp-paymentId"
+                    type="text"
+                    value={paymentIdDraft}
+                    onChange={(e) => setPaymentIdDraft(e.target.value)}
+                    placeholder="Payment ID"
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-4 py-3 text-base"
+                  />
+                </div>
+              </div>
+              <div className="flex-1 min-w-[160px]">
+                <label htmlFor="mp-handle" className="block text-sm font-medium text-gray-700 mb-1">
+                  Handle
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                    </svg>
+                  </div>
+                  <input
+                    id="mp-handle"
+                    type="text"
+                    value={handleDraft}
+                    onChange={(e) => setHandleDraft(e.target.value)}
+                    placeholder="Zelle / Venmo handle"
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+                  />
+                  {handleDraft ? (
+                    <SearchFieldClearButton label="Clear handle search" onClear={() => setHandleDraft('')} />
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex-1 min-w-[160px]">
+                <label htmlFor="mp-name" className="block text-sm font-medium text-gray-700 mb-1">
+                  Name
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <input
+                    id="mp-name"
+                    type="text"
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="Search by name"
+                    className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+                  />
+                  {nameDraft ? (
+                    <SearchFieldClearButton label="Clear name search" onClear={() => setNameDraft('')} />
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <label htmlFor="mp-status" className="block text-sm font-medium text-gray-700 mb-1">
+                  Status
+                </label>
+                <select
+                  id="mp-status"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(0);
+                  }}
+                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="REQUESTED">Requested</option>
+                  <option value="RECEIVED">Received</option>
+                  <option value="VOIDED">Voided</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <label htmlFor="mp-method" className="block text-sm font-medium text-gray-700 mb-1">
+                  Method
+                </label>
+                <select
+                  id="mp-method"
+                  value={methodFilter}
+                  onChange={(e) => {
+                    setMethodFilter(e.target.value);
+                    setPage(0);
+                  }}
+                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base"
+                >
+                  <option value="">All Methods</option>
+                  <option value="ZELLE_MANUAL">Zelle</option>
+                  <option value="VENMO_MANUAL">Venmo</option>
+                  <option value="CASH_APP_MANUAL">Cash App</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CHECK">Check</option>
+                  <option value="OTHER_MANUAL">Other</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                title="Search"
+                aria-label="Search"
               >
-                <option value="">All Statuses</option>
-                <option value="REQUESTED">Requested</option>
-                <option value="RECEIVED">Received</option>
-                <option value="VOIDED">Voided</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
-              {/* Method Filter */}
-              <select
-                value={methodFilter}
-                onChange={(e) => {
-                  setMethodFilter(e.target.value);
-                  setPage(0);
-                }}
-                className="border border-gray-400 rounded-lg focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-teal-700 hidden sm:inline">Search</span>
+              </button>
+              <button
+                type="button"
+                onClick={clearSearchFilters}
+                className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                title="Clear filters"
+                aria-label="Clear filters"
               >
-                <option value="">All Methods</option>
-                <option value="ZELLE_MANUAL">Zelle</option>
-                <option value="VENMO_MANUAL">Venmo</option>
-                <option value="CASH_APP_MANUAL">Cash App</option>
-                <option value="CASH">Cash</option>
-                <option value="CHECK">Check</option>
-                <option value="OTHER_MANUAL">Other</option>
-              </select>
-            </div>
+                <span className="font-semibold text-gray-700">Clear</span>
+              </button>
+            </form>
           </div>
 
           {/* Debug Info - Remove after fixing */}

@@ -184,4 +184,19 @@ export const HOW_TO_CHUNKS: AdminHelpChunk[] = [
     keywords: ['school', 'teacher', 'teachers', 'staff', 'fees', 'fee invoice', 'admissions', 'departments', 'facilities', 'contacts', 'phone', 'email'],
     pathPrefixes: ['/admin/school'],
   },
+  {
+    id: 'howto:event-manual-payment-methods',
+    featureKey: 'manage-events',
+    title: 'Choose which manual payment methods an event accepts (Zelle, Venmo, Cash App, cash, check)',
+    body: [
+      'Open the event (/admin/events/[id]) and click the Manual Payment Methods tile, or the link on the event edit form. The page is /admin/events/[id]/manual-payment-methods.',
+      'Turn on the methods this event accepts and fill where to send the money: Zelle recipient name and Zelle email or phone; Venmo account name and Venmo username; Cash App account name and Cash App $Cashtag; Pay cash to and Where to pay; Make check payable to and Mail or hand in check to; Other: organizer name and payment details. Instructions for the buyer are optional.',
+      'Use the up and down arrows to set the order, then click Save payment methods.',
+      'Only the methods you turn on appear on the public manual checkout, in this order, with a How to pay panel. If none are on, checkout shows the tenant default manual methods (or all methods when the tenant has none).',
+      'Manual payments must be on for the event: payment flow Manual only, or Hybrid with manual payments on, in the event edit page.',
+      'The buyer must enter first name, last name and email; buyer notes are optional. The method details are saved on the manual payment request (payment handle and instructions) and shown in Manual Payments.',
+    ].join(' '),
+    keywords: ['manual payment methods', 'payment methods', 'accepted methods', 'zelle', 'venmo', 'cash app', 'check', 'cash', 'payable to', 'pay to', 'handle', 'event'],
+    pathPrefixes: ['/admin/events'],
+  },
 ];

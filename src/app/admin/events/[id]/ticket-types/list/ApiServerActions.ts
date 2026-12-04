@@ -37,11 +37,27 @@ function tenantHeaders(tenantId: string): Record<string, string> {
 }
 
 
-export async function fetchTicketTypesServer(eventId: number, tenantId?: string) {
+export async function fetchTicketTypesServer(
+  eventId: number,
+  tenantId?: string,
+  options?: { q?: string; name?: string; code?: string }
+) {
   const params = new URLSearchParams();
   params.set('eventId.equals', String(eventId));
   params.set('sort', 'createdAt,desc');
   await appendAdminTenantFilter(params, tenantId);
+  const q = (options?.q || '').trim();
+  const name = (options?.name || '').trim();
+  const code = (options?.code || '').trim();
+  if (q) {
+    params.set('search.contains', q);
+  }
+  if (name) {
+    params.set('name.contains', name);
+  }
+  if (code) {
+    params.set('code.contains', code);
+  }
   const base = await getAdminProxyBaseUrl();
   const res = await fetch(
     `${base}/api/proxy/event-ticket-types?${params.toString()}`,

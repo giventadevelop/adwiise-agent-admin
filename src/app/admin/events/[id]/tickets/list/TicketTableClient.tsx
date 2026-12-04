@@ -4,9 +4,20 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { EventTicketTransactionDTO } from '@/types';
 import { Modal } from '@/components/Modal';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import TicketDetailsModal from './TicketDetailsModal';
 import TicketEditModal from './TicketEditModal';
 import {
+  deleteEventTicketTransactionServer,
   markTicketPaymentReceivedServer,
   refundTicketTransactionServer,
   sendAdminTicketEmailServer,
@@ -22,15 +33,34 @@ const REFUND_REASONS = [
 
 function isIssuedTicketStatus(status?: string | null): boolean {
   const s = (status || '').toUpperCase();
+  // TEST_DATA / DISPUTE are never treated as issued / QR-eligible
   return s === 'COMPLETED' || s === 'CONFIRMED' || s === 'PAID';
 }
 
 function isPendingLike(status?: string | null): boolean {
   const s = (status || '').toUpperCase();
+  if (s === 'TEST_DATA' || s === 'DISPUTE') return false;
   return (
     ['PENDING', 'PENDING_PAYMENT', 'REQUESTED', 'AWAITING_PAYMENT', 'INITIATED'].includes(s) ||
     s.includes('PENDING')
   );
+}
+
+function statusBadgeClass(status?: string | null) {
+  const s = (status || '').toUpperCase();
+  if (s === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+  if (s === 'REFUNDED') return 'bg-red-100 text-red-800 border-red-300';
+  if (s === 'CANCELLED') return 'bg-orange-100 text-orange-800 border-orange-300';
+  if (s === 'TEST_DATA') return 'bg-amber-100 text-amber-900 border-amber-400';
+  if (s === 'DISPUTE') return 'bg-orange-200 text-orange-950 border-orange-500';
+  if (s.includes('PENDING')) return 'bg-amber-100 text-amber-800 border-amber-300';
+  return 'bg-blue-100 text-blue-800 border-blue-300';
+}
+
+function truncateComment(value?: string | null, max = 36) {
+  const text = (value || '').trim().replace(/\s+/g, ' ');
+  if (!text) return '';
+  return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
 function isManualLikeTicket(
@@ -154,12 +184,14 @@ interface TicketTableClientProps {
   rows: EventTicketTransactionDTO[];
   paymentFlowMode?: string | null;
   manualPaymentEnabled?: boolean;
+  isPlatformSuperAdmin?: boolean;
 }
 
 export default function TicketTableClient({
   rows,
   paymentFlowMode,
   manualPaymentEnabled,
+  isPlatformSuperAdmin = false,
 }: TicketTableClientProps) {
   const router = useRouter();
   const [sendingEmailId, setSendingEmailId] = useState<number | null>(null);
@@ -181,6 +213,11 @@ export default function TicketTableClient({
   const [selectedTicket, setSelectedTicket] = useState<EventTicketTransactionDTO | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editTicket, setEditTicket] = useState<EventTicketTransactionDTO | null>(null);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteTicket, setDeleteTicket] = useState<EventTicketTransactionDTO | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function handleSendEmail(ticket: EventTicketTransactionDTO) {
     setSendingEmailId(ticket.id || null);
@@ -213,6 +250,22 @@ export default function TicketTableClient({
       setMarkError(err?.message || 'Failed to mark payment received');
     } finally {
       setMarkingId(null);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTicket?.id) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteEventTicketTransactionServer(deleteTicket.id);
+      setDeleteOpen(false);
+      setDeleteTicket(null);
+      router.refresh();
+    } catch (err: any) {
+      setDeleteError(err?.message || 'Failed to delete ticket');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -259,7 +312,7 @@ export default function TicketTableClient({
     <>
       {rows.length === 0 ? (
         <tr className="bg-blue-50 border-b border-gray-300">
-          <td colSpan={8} className="text-center py-8 text-gray-500">
+          <td colSpan={9} className="text-center py-8 text-gray-500">
             No tickets found.
           </td>
         </tr>
@@ -275,6 +328,7 @@ export default function TicketTableClient({
             Boolean(ticket.stripePaymentIntentId) &&
             (ticket.status || '').toUpperCase() !== 'REFUNDED';
           const isRefunded = (ticket.status || '').toUpperCase() === 'REFUNDED';
+          const commentPreview = truncateComment(ticket.adminComments);
 
           return (
             <tr
@@ -293,7 +347,23 @@ export default function TicketTableClient({
               <td className="px-3 py-2 border-r border-gray-200 text-sm whitespace-nowrap">
                 {ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : ''}
               </td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm font-medium">{ticket.status}</td>
+              <td className="px-3 py-2 border-r border-gray-200 text-sm font-medium">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${statusBadgeClass(ticket.status)}`}
+                >
+                  {ticket.status || '—'}
+                </span>
+              </td>
+              <td
+                className="px-3 py-2 border-r border-gray-200 text-xs text-gray-600 max-w-[9rem]"
+                title={ticket.adminComments || undefined}
+              >
+                {commentPreview ? (
+                  <span className="block truncate whitespace-nowrap">{commentPreview}</span>
+                ) : (
+                  <span className="text-gray-400">—</span>
+                )}
+              </td>
               <td className="px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -413,6 +483,28 @@ export default function TicketTableClient({
                       Refunded
                     </span>
                   )}
+                  {isPlatformSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteTicket(ticket);
+                        setDeleteError(null);
+                        setDeleteOpen(true);
+                      }}
+                      className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                      title="Permanently delete ticket"
+                      aria-label="Permanently delete ticket"
+                    >
+                      <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
+                      </svg>
+                    </button>
+                  )}
                   {emailSentId === ticket.id && (
                     <span className="text-xs text-green-600">Sent</span>
                   )}
@@ -429,7 +521,7 @@ export default function TicketTableClient({
       )}
       {markError && (
         <tr>
-          <td colSpan={8} className="px-3 py-2 text-sm text-red-600">
+          <td colSpan={9} className="px-3 py-2 text-sm text-red-600">
             {markError}
           </td>
         </tr>
@@ -466,6 +558,76 @@ export default function TicketTableClient({
         }}
         onSaved={() => router.refresh()}
       />
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          setDeleteOpen(open);
+          if (!open) {
+            setDeleteTicket(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Permanently delete ticket?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This hard-deletes ticket #{deleteTicket?.id} (
+              {deleteTicket?.email || 'no email'}). This cannot be undone. Prefer CANCELLED status unless
+              you are cleaning test or corrupt data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+              {deleteError}
+            </div>
+          )}
+          <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
+            <AlertDialogCancel
+              disabled={deleting}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Keep ticket</span>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDeleteConfirm();
+              }}
+              disabled={deleting}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
+                {deleting ? (
+                  <svg className="animate-spin w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                )}
+              </div>
+              <span className="font-semibold text-red-700">{deleting ? 'Deleting…' : 'Delete forever'}</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

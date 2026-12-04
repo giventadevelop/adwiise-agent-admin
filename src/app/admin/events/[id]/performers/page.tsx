@@ -17,6 +17,7 @@ import EventPerformerMediaGallery from '@/components/performers/EventPerformerMe
 import type { EventFeaturedPerformersDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
   fetchEventFeaturedPerformersServer,
   createEventFeaturedPerformerServer,
@@ -412,10 +413,10 @@ export default function EventPerformersPage() {
   };
 
   const filteredPerformers = performers.filter(performer =>
-    performer.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    performer.stageName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    performer.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    performer.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    textMatchesSearch(performer.name, searchTerm) ||
+    textMatchesSearch(performer.stageName, searchTerm) ||
+    textMatchesSearch(performer.role, searchTerm) ||
+    textMatchesSearch(performer.email, searchTerm)
   );
 
   // Pagination calculations for main performers table
@@ -806,7 +807,7 @@ export default function EventPerformersPage() {
               <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search performers..."
+                placeholder="All fields (name, stage, role, email)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -978,7 +979,7 @@ export default function EventPerformersPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search available performers..."
+                  placeholder="All fields (name, stage, role, email)…"
                   value={availablePerformersSearchTerm}
                   onChange={(e) => handleAvailablePerformersSearch(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1652,4 +1653,5 @@ function PerformerForm({ formData, setFormData, onSubmit, loading, submitText, e
     </form>
   );
 }
+
 

@@ -16,6 +16,7 @@ import type {
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import SaveStatusDialog, { type SaveStatus } from '@/components/SaveStatusDialog';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
 
 function parseEventUpdateError(errorText: string): string {
   let errorMessage = 'Failed to update event';
@@ -112,10 +113,7 @@ export default function EventEditClient({
         showTickets={event?.admissionType === 'ticketed'}
         showDiscounts={false}
         showCheckIn
-        showManual={
-          event.paymentFlowMode === 'MANUAL_ONLY' ||
-          (event.paymentFlowMode === 'HYBRID' && event.manualPaymentEnabled === true)
-        }
+        showManual={isManualPaymentEvent(event)}
         showFeatures
       />
 

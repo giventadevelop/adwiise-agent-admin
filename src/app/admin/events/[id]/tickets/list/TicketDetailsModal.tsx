@@ -24,6 +24,7 @@ interface LinkedManualPayment {
   status?: string;
   paymentHandle?: string;
   paymentInstructions?: string;
+  buyerNotes?: string;
   manualPaymentMethodType?: string;
   paymentMethodType?: string;
   requesterName?: string;
@@ -73,6 +74,8 @@ function statusBadgeClass(status?: string | null) {
   if (s === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
   if (s === 'REFUNDED') return 'bg-red-100 text-red-800 border-red-300';
   if (s === 'CANCELLED') return 'bg-orange-100 text-orange-800 border-orange-300';
+  if (s === 'TEST_DATA') return 'bg-amber-100 text-amber-900 border-amber-400';
+  if (s === 'DISPUTE') return 'bg-orange-200 text-orange-950 border-orange-500';
   if (s.includes('PENDING')) return 'bg-amber-100 text-amber-800 border-amber-300';
   return 'bg-blue-100 text-blue-800 border-blue-300';
 }
@@ -214,6 +217,54 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
               value={transaction.purchaseDate ? new Date(transaction.purchaseDate).toLocaleString() : '—'}
               accent="violet"
             />
+          </div>
+        </section>
+
+        {manualPayment?.buyerNotes?.trim() && (
+          <section className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-4">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-sky-800">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
+                  />
+                </svg>
+              </span>
+              Buyer Notes
+            </h3>
+            <p className="mb-2 text-xs text-sky-700">
+              Provided by the buyer at manual-payment checkout — separate from admin comments.
+            </p>
+            <div className="rounded-xl border border-sky-200 bg-white px-4 py-3 text-sm text-gray-900 whitespace-pre-wrap break-words min-h-[4.5rem] max-h-48 overflow-y-auto">
+              {manualPayment.buyerNotes.trim()}
+            </div>
+          </section>
+        )}
+
+        <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-amber-800">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 8h10M7 12h6m-6 4h10M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"
+                />
+              </svg>
+            </span>
+            Admin Comments
+          </h3>
+          <p className="mb-2 text-xs text-amber-700">Internal only — not shown to the ticket buyer.</p>
+          <div className="rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm text-gray-900 whitespace-pre-wrap break-words min-h-[6rem] max-h-48 overflow-y-auto">
+            {transaction.adminComments?.trim() ? (
+              transaction.adminComments
+            ) : (
+              <span className="font-normal text-gray-500">None</span>
+            )}
           </div>
         </section>
 

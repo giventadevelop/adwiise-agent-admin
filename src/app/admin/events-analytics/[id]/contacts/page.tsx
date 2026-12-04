@@ -300,7 +300,7 @@ export default function EventContactsPage() {
               <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="🔍 Search contacts..."
+                placeholder="All fields (name, phone, email)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 text-base"
@@ -490,3 +490,4 @@ function ContactForm({ formData, setFormData, onSubmit, loading, submitText }: C
     </form>
   );
 }
+

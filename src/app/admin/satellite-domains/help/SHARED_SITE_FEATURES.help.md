@@ -1,0 +1,67 @@
+# Shared site features (@adwiise/site-features) — developer guidelines
+
+Source of truth copy for Admin Help Chat generation (`npm run help:guides`).
+Public HTML (same content, fuller): `/documentation/shared_site_features/SHARED_SITE_FEATURES_DEVELOPER_GUIDE.html`
+
+## What it is
+
+Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. The first feature is manual checkout (`/events/[id]/manual-checkout` and `/events/[id]/manual-checkout/success`).
+
+Status (2026-12-04): pilot, local only, on kcnj-temp and kcnj-prod (branch `feature/site-features-pilot`). Not published to a registry yet, so those branches cannot deploy on Amplify until it is published and package-lock.json is updated.
+
+## Where the package lives
+
+- Folder `packages/site-features/` inside the hub repo `giventadevelop/adwiise-agent-admin` (this admin app's repo), branch `feature/site-features-package`.
+- Local checkout on HP-OMEN: git worktree `F:\project_workspace\adwiise-sf-wt`.
+- It ships TypeScript source; satellites compile it with `transpilePackages: ['@adwiise/site-features']` in next.config.mjs.
+- Entry points (package.json `exports`): `@adwiise/site-features/manual-checkout`, `@adwiise/site-features/ui`, `@adwiise/site-features/styles.css`.
+- Planned registry: GitHub Packages. The scope must match the GitHub owner, so publish as `@giventadevelop/site-features` and keep imports with an npm alias: `"@adwiise/site-features": "npm:@giventadevelop/site-features@^0.1.0"`.
+
+## How it is injected into a satellite
+
+- Dependency `@adwiise/site-features` in package.json and `transpilePackages` in next.config.mjs.
+- Adapter `src/lib/site-features/<feature>Adapter.ts` (server-only) calls the backend with the site's fetchWithJwtRetry and getApiBaseUrl.
+- Actions `src/lib/site-features/<feature>Actions.ts` ('use server') for browser-triggered writes; the tenant always comes from the site's env, never the browser.
+- Route layout imports `@adwiise/site-features/styles.css` and `src/styles/site-features-theme.css`, and wraps the page in EventFlowShell and `src/components/site-features/SiteFeaturesUI.tsx`.
+- Route page is one line: `<ManualCheckoutPage params={params} tenantId={getTenantId()} adapter={manualCheckoutAdapter} />`.
+- Tickets and checkout layouts call `redirectIfManualOnly(eventId, adapter.loadEvent)` so MANUAL_ONLY events never show card payment. HYBRID events still show card checkout.
+
+## Theming levels
+
+1. Tokens: set `--sf-*` CSS variables (pilot sites map them to their `--flow-*` tokens from src/styles/public-flow.css).
+2. Hook classes: target stable `sf-*` classes with one extra class.
+3. Classes per part: `SiteFeaturesProvider value={{ classNames: { card: 'my-card' } }}`.
+4. Component slots: `SiteFeaturesProvider value={{ components: { SubmitButton, LocationDisplay } }}`.
+Renaming a hook class or `data-sf-part` is a breaking change. The package uses no Tailwind and no cascade layers.
+
+## Local sync (until published)
+
+Run `C:\Users\gain\sf-pilot\sync-sf.cmd`: it runs npm pack in the package folder and unpacks the tarball into `node_modules\@adwiise\site-features` of kcnj-temp and kcnj-prod. Then delete `.next\dev\cache` and restart `npm run dev` with NODE_ENV cleared.
+
+## Publishing and deploying
+
+1. Bump the version (patch fix, minor new feature or option, major breaking change).
+2. `npm publish` from the package folder with a token that has write:packages.
+3. Each satellite gets an `.npmrc` with `@giventadevelop:registry=https://npm.pkg.github.com` and `//npm.pkg.github.com/:_authToken=${NPM_TOKEN}`, and an Amplify environment variable NPM_TOKEN (read:packages).
+4. Install the new version in each satellite, commit package.json and package-lock.json, then the normal release flow (PR into main, fast-forward the release branch).
+Deploy backend and SQL first: manual checkout needs the buyer_notes column, the event_manual_payment_method table (hand-run SQL; Liquibase is off on dev and prod) and the matching adwiise-agent-service release.
+
+## Adding a new shared feature
+
+1. Pick the most complete copy of the feature across the forks as the reference.
+2. Create `packages/site-features/src/<feature>/index.ts` exporting only the public API, and add `"./<feature>": "./src/<feature>/index.ts"` to package.json exports.
+3. Define a `<Feature>Adapter` interface for every backend read and write. Never import site files (`@/lib`, `@/types`, Clerk) from the package.
+4. Add minimal `Sf*` types in src/types.ts.
+5. Server page component calls the adapter (unstable_noStore, rethrow redirect errors); 'use client' components handle interaction; browser writes go to the site's 'use server' actions.
+6. Style in src/styles/site-features.css with one `sf-*` class per rule, `var(--sf-*)` tokens, defaults on `:where(:root)`, `data-sf-part` on sections, class names through useSiteFeaturesUI(); add new parts to SfPart.
+7. Per-site differences become `options` props with safe defaults (example: buyerNotes default true).
+8. Document it in the package README.md and in this guide.
+9. Wire one pilot site (adapter, actions, layout, one-line page, theme), run sync-sf.cmd, test, and delete the site's old copy of the feature.
+10. Bump, publish, and roll out site by site.
+
+## Manual checkout reference
+
+- Required: first name, last name, email. Optional buyer notes (buyer_notes varchar(1000)), shown by default.
+- Methods shown: the event's accepted methods from table event_manual_payment_method, edited in admin at `/admin/events/[id]/manual-payment-methods` (Manual Payment Methods tile on the event page). If the event has none: the tenant's manual payment provider rows; if none: all six methods (Zelle, Venmo, Cash App, cash, check, other).
+- Each method can carry pay-to name (for example who a check is payable to), a handle (Zelle email or phone, Venmo or Cash App handle) and instructions. Buyers see a "How to pay" panel with copy buttons; the request stores payment_handle and payment_instructions.
+- Backend: GET/PUT `/api/event-manual-payment-methods/event/{eventId}`, buyer view GET `/api/event-manual-payment-methods/event/{eventId}/checkout`.

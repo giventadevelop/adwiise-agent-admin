@@ -7,7 +7,13 @@ import { FaTrashAlt, FaTimes } from 'react-icons/fa';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { Modal } from '@/components/Modal';
-import { deleteDiscountCodeServer, patchDiscountCodeServer, createDiscountCodeServer } from './ApiServerActions';
+import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import {
+  deleteDiscountCodeServer,
+  patchDiscountCodeServer,
+  createDiscountCodeServer,
+  fetchDiscountCodesForEvent,
+} from './ApiServerActions';
 
 interface DiscountCodeListClientProps {
   eventId: string;
@@ -29,6 +35,37 @@ export default function DiscountCodeListClient({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [page, setPage] = useState(0); // 0-based for calculations
   const pageSize = 10;
+  const [qDraft, setQDraft] = useState('');
+  const [codeDraft, setCodeDraft] = useState('');
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  const runDiscountSearch = async (opts?: { q?: string; code?: string }) => {
+    setSearchLoading(true);
+    setError(null);
+    try {
+      const rows = await fetchDiscountCodesForEvent(eventId, undefined, {
+        q: opts?.q,
+        code: opts?.code,
+      });
+      setDiscountCodes(Array.isArray(rows) ? rows : []);
+      setPage(0);
+    } catch (err: any) {
+      setError(err.message || 'Failed to search discount codes.');
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void runDiscountSearch({ q: qDraft.trim(), code: codeDraft.trim() });
+  };
+
+  const handleSearchClear = () => {
+    setQDraft('');
+    setCodeDraft('');
+    void runDiscountSearch({});
+  };
 
   const handleAddNewClick = () => {
     setEditingCode(null);
@@ -179,6 +216,65 @@ export default function DiscountCodeListClient({
             </div>
             <span className="font-semibold text-blue-700">Add New Discount Code</span>
           </button>
+        </div>
+
+        <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6 mb-6">
+          <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" onSubmit={handleSearchSubmit}>
+            <div className="flex-1 min-w-[220px]">
+              <label htmlFor="dc-q" className="block text-sm font-medium text-gray-700 mb-1">
+                All fields
+              </label>
+              <div className="relative">
+                <input
+                  id="dc-q"
+                  type="text"
+                  value={qDraft}
+                  onChange={(e) => setQDraft(e.target.value)}
+                  placeholder="Search code, description, id…"
+                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 py-3 text-base"
+                />
+                {qDraft ? (
+                  <SearchFieldClearButton label="Clear all-fields search" onClear={() => setQDraft('')} />
+                ) : null}
+              </div>
+            </div>
+            <div className="flex-1 min-w-[160px]">
+              <label htmlFor="dc-code" className="block text-sm font-medium text-gray-700 mb-1">
+                Code
+              </label>
+              <div className="relative">
+                <input
+                  id="dc-code"
+                  type="text"
+                  value={codeDraft}
+                  onChange={(e) => setCodeDraft(e.target.value)}
+                  placeholder="Search by code"
+                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 pr-10 py-3 text-base"
+                />
+                {codeDraft ? (
+                  <SearchFieldClearButton label="Clear code search" onClear={() => setCodeDraft('')} />
+                ) : null}
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={searchLoading}
+              className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
+              title="Search"
+              aria-label="Search"
+            >
+              <span className="font-semibold text-teal-700">{searchLoading ? 'Searching…' : 'Search'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSearchClear}
+              className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Clear filters"
+              aria-label="Clear filters"
+            >
+              <span className="font-semibold text-gray-700">Clear</span>
+            </button>
+          </form>
         </div>
 
         {/* Success Message */}

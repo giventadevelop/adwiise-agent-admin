@@ -592,7 +592,7 @@ export default function EventSponsorsPage() {
               <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search event sponsors..."
+                placeholder="All fields (name, company, email, OCR)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -656,7 +656,7 @@ export default function EventSponsorsPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search available sponsors..."
+                  placeholder="All fields (name, company, email, OCR)…"
                   value={availableSponsorsSearchTerm}
                   onChange={(e) => handleAvailableSponsorsSearch(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1326,3 +1326,4 @@ function SponsorForm({ formData, setFormData, onSubmit, onCancel, loading, submi
     </form>
   );
 }
+

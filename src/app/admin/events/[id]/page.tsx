@@ -8,6 +8,7 @@ import {
   FaEdit,
   FaImage,
   FaDollarSign,
+  FaMoneyCheckAlt,
   FaUsers,
   FaMicrophone,
   FaUserTie,
@@ -21,6 +22,7 @@ import {
 import type { EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { isManualPaymentEvent, manualPaymentMethodsPath } from '@/lib/manualPaymentEvent';
 
 export default function EventOverviewPage() {
   const { userId } = useAuth();
@@ -285,6 +287,20 @@ export default function EventOverviewPage() {
                 </div>
                 <span className="font-semibold text-center leading-tight">Program Directors</span>
               </Link>
+
+              {isManualPaymentEvent(event) && (
+                <Link
+                  href={manualPaymentMethodsPath(eventId)}
+                  className="flex flex-col items-center justify-center bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg shadow-md p-4 text-xs transition-all group"
+                  title="Manual Payment Methods"
+                  aria-label="Manual Payment Methods"
+                >
+                  <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-teal-100 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300">
+                    <FaMoneyCheckAlt className="w-10 h-10 text-teal-500" />
+                  </div>
+                  <span className="font-semibold text-center leading-tight">Manual Payment Methods</span>
+                </Link>
+              )}
 
               <Link
                 href={`/admin/manual-payments?eventId=${eventId}`}

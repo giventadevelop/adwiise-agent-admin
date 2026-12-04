@@ -160,9 +160,21 @@ export default async function TenantOrganizationViewPage({ params }: PageProps) 
               </span>
               <a
                 href="#tenant-ids"
-                className="mt-1 inline-flex w-fit items-center h-9 px-3 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-sm font-semibold"
-                title="Go to the tenant ID list"
-                aria-label={tenantCount === 0 ? 'No tenant IDs yet. Go to the tenant ID list' : `${tenantSummary}. Go to the tenant ID list`}
+                className={`mt-1 inline-flex w-fit items-center h-9 px-3 rounded-lg text-sm font-semibold border-2 ${
+                  tenantCount === 0
+                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-400'
+                    : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-transparent'
+                }`}
+                title={
+                  tenantCount === 0
+                    ? 'No Tenant ID associated yet — go to the tenant ID list'
+                    : 'Go to the tenant ID list'
+                }
+                aria-label={
+                  tenantCount === 0
+                    ? 'No tenant IDs yet. Go to the tenant ID list'
+                    : `${tenantSummary}. Go to the tenant ID list`
+                }
               >
                 {tenantSummary}
               </a>

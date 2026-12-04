@@ -3488,6 +3488,7 @@
         "/admin/events/[id]/discount-codes/list",
         "/admin/events/[id]/edit",
         "/admin/events/[id]/emails",
+        "/admin/events/[id]/manual-payment-methods",
         "/admin/events/[id]/media",
         "/admin/events/[id]/media/list",
         "/admin/events/[id]/performers",
@@ -3522,6 +3523,9 @@
         "src/app/admin/events/[id]/emails/ApiServerActions.ts",
         "src/app/admin/events/[id]/emails/page.tsx",
         "src/app/admin/events/[id]/focus-groups/ApiServerActions.ts",
+        "src/app/admin/events/[id]/manual-payment-methods/ApiServerActions.ts",
+        "src/app/admin/events/[id]/manual-payment-methods/EventManualPaymentMethodsClient.tsx",
+        "src/app/admin/events/[id]/manual-payment-methods/page.tsx",
         "src/app/admin/events/[id]/media/ApiServerActions.ts",
         "src/app/admin/events/[id]/media/MediaClientPage.tsx",
         "src/app/admin/events/[id]/media/list/page.tsx",
@@ -3573,128 +3577,92 @@
         "src/components/sponsors/PriorityRankingEditor.tsx",
         "src/components/ui/ImageUpload.tsx"
       ],
-      "sourceHash": "2fc9718f9a6f24d4",
+      "sourceHash": "b828c900f35b0e28",
       "sections": [
         {
           "slug": "overview",
-          "heading": "Events overview: where things are",
-          "body": "Open an event at its event page to see \"Event Details\" (Start Date, Time, Location, Capacity, Admission, Status, Description) and a \"Management Options\" area. The buttons there are \"Edit Event Details\", \"Event Media\", \"Competitions\", \"Ticket Types\", \"Event Sponsors\", \"Performers\", \"Program Directors\" and \"Manual Payments\". There is also an \"Edit Event\" button at the top and a \"Back to Manage Events\" link. Other event screens are Agenda, Contacts, Emails, Tickets Sold, Discount Codes and the Competitions screens. Two screens cover all events: \"Event Reports & Exports\" and \"Event Settings\". Each event sub-page has a \"Back to Event\" link at the top. If you see \"Event Not Found\", the event could not be found or you may not have permission to view it.",
+          "heading": "Events overview",
+          "body": "Open an event from Manage Events to reach its hub page, which shows an \"Event Details\" panel (Start Date, Time, Location, Capacity, Admission, Status, Description) and a \"Management Options\" panel. The options are \"Edit Event Details\", \"Event Media\", \"Competitions\", \"Ticket Types\", \"Event Sponsors\", \"Performers\", \"Program Directors\", \"Manual Payment Methods\" and \"Manual Payments\". There is also an \"Edit Event\" button, and \"Back to Manage Events\" takes you back to the list. Agenda, contacts and emails have their own pages for each event. The agenda page shows an \"Event Management Features\" panel that links to \"Featured Performers\", \"Event Contacts\", \"Event Sponsors\", \"Event Emails\", \"Program Directors\" and \"Event Day Agenda\". Every sub-page has a \"Back to Event\" link. Two pages cover all events rather than one: Event Reports & Exports and Event Settings. If you see \"Event Not Found\", the event does not exist or you don't have permission to view it.",
           "keywords": [
             "events",
             "event page",
             "manage event",
+            "event hub",
+            "tiles",
             "management options",
-            "overview",
-            "navigate",
-            "back to event",
-            "event details"
+            "event details",
+            "back to event"
           ]
         },
         {
           "slug": "agenda",
-          "heading": "Manage the event day agenda",
-          "body": "On the agenda page, \"Event Day Agenda\" lists the timed program items for the event day. Overlapping times are allowed. To add an item: 1) Click \"Add Agenda Item\". 2) Fill in \"Title *\" and \"Start time *\"; optionally add \"Description\", \"Date (optional)\", \"End time\" and \"Sort order\". 3) Tick \"Published on event page\" if it should be shown publicly. 4) Save. The list columns are Order, Date, Time, Program, Published and Image. Use \"Edit Agenda Item\" or \"Delete Agenda Item\" on a row to change or remove it. Title and start time are required, and you will see \"Please fix the highlighted fields\" if they are missing.",
+          "heading": "Manage the event day agenda and agenda flyer",
+          "body": "On the agenda page, the \"Event Day Agenda\" list shows timed program items with the columns Order, Date, Time, Program, Published and Image. To add one: 1) Click \"Add Agenda Item\". 2) Fill in \"Title *\" and \"Start time *\"; \"Description\", \"Date (optional)\", \"End time\" and \"Sort order\" are optional. 3) Tick \"Published on event page\" if it should be shown publicly. 4) Optionally add an image, then save. Use \"Edit Agenda Item\" or \"Delete Agenda Item\" on a row to change or remove it. Overlapping times are allowed. For an item image, click \"Click to upload an image\" (PNG, JPG, or WEBP up to 10MB) or choose from \"Or pick existing event media\"; \"Replace image\" and \"Remove image\" appear once an image is set. Separately, the \"Agenda Flyer\" panel holds one full-day schedule image (JPEG, PNG or WEBP). It is separate from the Event Flyer and from the per-row thumbnails. Use \"Upload Agenda Flyer\", \"Replace Agenda Flyer\", \"Preview Agenda Flyer\" or \"Remove Agenda Flyer\". Removing the flyer only detaches it from the event, and the file stays in media.",
           "keywords": [
             "agenda",
             "schedule",
             "program",
-            "add agenda item",
-            "time",
-            "timetable",
-            "publish",
-            "delete agenda item",
-            "edit agenda"
-          ]
-        },
-        {
-          "slug": "agenda-images",
-          "heading": "Agenda item pictures and the Agenda Flyer",
-          "body": "Inside the agenda item form, \"Agenda item image\" lets you click to upload an image (PNG, JPG, or WEBP up to 10MB). You can also choose \"Or pick existing event media\". Once an image is there, use \"Replace image\" or \"Remove image\". Separately, the \"Agenda Flyer\" panel holds one full-day schedule image for the event. It is separate from the Event Flyer and from the small row images. Use \"Upload Agenda Flyer\", then \"Preview\", \"Replace Agenda Flyer\" or \"Remove Agenda Flyer\". Removing the flyer only detaches it from the event, and the file stays in media. The flyer accepts JPEG, PNG and WEBP files.",
-          "keywords": [
-            "agenda flyer",
-            "picture",
-            "image",
-            "upload",
-            "replace",
-            "remove",
+            "agenda item",
             "flyer",
-            "photo",
-            "10mb",
-            "png jpg webp"
+            "timetable",
+            "add agenda",
+            "upload image",
+            "event day"
           ]
         },
         {
-          "slug": "people-lists",
-          "heading": "Add and manage contacts, emails, performers and program directors",
-          "body": "These four pages work in a similar way. The top list shows what is already linked to this event, and it has a search box, paging with \"Previous\" and \"Next\", and an add button (\"Add Contact\", \"Add Email\", \"Add Performer\", \"Add Program Director\"). The \"Available ... to Add\" list underneath shows people or items already in your website that are not yet linked to this event. Click \"Add\" on a row to link it. To create a new one, click the add button, fill in the form (required fields have an asterisk, such as \"Name *\" and \"Phone *\" for contacts, \"Email Address *\" for emails, \"Name *\" for performers and directors), then click \"Create Contact\", \"Create Email\", \"Create Performer\" or \"Create Program Director\". Duplicates are rejected, for example a contact with the same email or phone already on the event.",
+          "slug": "contacts-emails",
+          "heading": "Add and manage event contacts and emails",
+          "body": "\"Event Contacts\" and \"Event Emails\" work the same way. Each page lists what is already linked to this event and has a search box (\"Search contacts...\" or \"Search emails...\") and Previous/Next page buttons. To create a new one: 1) Click \"Add Contact\" or \"Add Email\". 2) For a contact, enter \"Name *\" and \"Phone *\" (Email is optional). For an email, enter \"Email Address *\". 3) Click \"Create Contact\" or \"Create Email\". To reuse an existing one, find it under \"Available Contacts to Add\" or \"Available Emails to Add\" and click \"Add\" on its row. These are tenant-level entries not yet linked to this event. Row actions are \"Edit\", \"Disassociate\" (removes it from this event only) and \"Delete\" (\"Delete Permanently\" in the confirmation). Duplicate contacts (same email or phone) and duplicate emails are not allowed on the same event.",
           "keywords": [
             "contacts",
             "emails",
+            "email address",
+            "phone",
+            "add contact",
+            "remove contact",
+            "disassociate",
+            "delete contact",
+            "event contact"
+          ]
+        },
+        {
+          "slug": "performers-directors",
+          "heading": "Manage featured performers and program directors",
+          "body": "The \"Performers\" and \"Program Directors\" pages have the same layout: a search box, a list with Name, Role (performers) or Bio (directors) and Actions, and an \"Available ... to Add\" list for people already in your tenant. Click \"Add Performer\" or \"Add Program Director\" to create one. A performer needs \"Name *\" and can also have Stage Name, Performance Order, Performance Duration (minutes), Is Headliner, Bio, contact details, social links, and Portrait, Performance and Gallery images. A program director needs \"Name *\" and can have a bio, a \"Photo URL (Optional)\" or an upload via \"Upload Profile Photo\". Click \"Create Performer\" / \"Create Program Director\", or \"Update ...\" when editing. Hover over a name to see full details. Row icons are \"Edit\", \"Upload\" (banners for this event only), \"View Media\", \"Disassociate\" (remove from this event) and \"Delete\" (permanent). Duplicates already on the event are rejected.",
+          "keywords": [
             "performers",
             "program directors",
-            "add",
-            "create",
-            "available",
-            "link",
-            "search",
-            "duplicate",
-            "people"
-          ]
-        },
-        {
-          "slug": "row-actions",
-          "heading": "Edit, disassociate or permanently delete a row",
-          "body": "Each linked row has action icons. \"Edit\" opens the edit form (for example \"Update Contact\", \"Update Email\", \"Update Performer\"). \"Disassociate\" removes the item from this event only, after you confirm. \"Delete\" removes it permanently and the confirmation button reads \"Delete Permanently\". Take care with sponsors: a permanent delete removes the sponsor from all events. On performers, directors and sponsors there are also \"Upload\" (banners for this event) and \"View Media\" (all media files for that person) icons. Hovering over a name shows a details tooltip; click the × to close it.",
-          "keywords": [
-            "edit",
-            "disassociate",
-            "remove",
-            "delete",
-            "permanently delete",
-            "unlink",
-            "upload banner",
-            "view media",
-            "tooltip",
-            "actions"
-          ]
-        },
-        {
-          "slug": "performers-directors-fields",
-          "heading": "Performer and program director details",
-          "body": "The performer form has \"Name *\", \"Stage Name\", \"Performance Order\", \"Performance Duration (minutes)\", \"Is Headliner\", \"Bio\", \"Email\", \"Phone\", \"Website URL\", \"Nationality\", \"Date of Birth\", \"Priority Ranking\", \"Is Active\", social links (Facebook, Twitter, Instagram, YouTube, LinkedIn, TikTok) and an \"Images\" section with \"Portrait Image\", \"Performance Image\" and \"Gallery Images\". The program director form has \"Name *\", a bio, \"Photo URL (Optional)\" and \"Upload Profile Photo\" under \"Profile Photo\". Only the starred fields are marked as required.",
-          "keywords": [
-            "performer",
-            "stage name",
+            "artist",
             "headliner",
+            "stage name",
             "bio",
-            "portrait",
-            "gallery",
             "photo",
+            "add performer",
             "director",
-            "social links",
-            "profile photo"
+            "banner"
           ]
         },
         {
           "slug": "sponsors",
-          "heading": "Assign and manage sponsors for this event",
-          "body": "The sponsors page manages sponsor assignments for this specific event only. To assign an existing sponsor: 1) Find it under \"Available Sponsors to Assign\" (use \"Search available sponsors...\"). 2) Click the assign icon and confirm with \"Assign Sponsor\". To create a new one, click \"Create New Sponsor\" (or \"Add Sponsor\"). The form needs \"Sponsor Name *\", \"Type *\" (such as Community Partner, Media Partner, Food & Beverage) and \"Priority Ranking *\" (1 = highest priority). It also has optional company, contact, website, \"Tagline\" (max 500 characters), \"Description\", social links, \"Active Sponsor\" and images (\"Logo Image\", \"Hero Image\", \"Banner Image\"). A new sponsor is created and assigned to this event. To change the assignment later, use \"Edit\" and then \"Update Assignment\".",
+          "heading": "Assign and manage event sponsors",
+          "body": "The \"Event Sponsors\" page manages sponsor assignments for this event only. To assign an existing sponsor: 1) Find it under \"Available Sponsors to Assign\" (use \"Search available sponsors...\"). 2) Click \"Assign\". 3) Confirm \"Assign Sponsor\". To create a new one, click \"Create New Sponsor\" (or \"Add Sponsor\") and fill in \"Sponsor Name *\", \"Type *\" (choose under \"Select sponsor type\", for example Community Partner, Media Partner or Food & Beverage) and \"Priority Ranking *\" (1 = highest priority). Optional fields include Company Name, contact email and phone, Website URL, Active Sponsor, Tagline (max 500 characters), Description, social links, and Logo, Hero and Banner images. Then click \"Create Sponsor\"; it is created and assigned to the event. On an assigned sponsor, use \"Edit\" for details, \"Upload\" for banners in this event, \"View Media\", \"Disassociate\" to remove it from this event, or \"Delete\" to permanently delete the sponsor from all events.",
           "keywords": [
             "sponsors",
             "assign sponsor",
-            "create sponsor",
-            "priority ranking",
             "logo",
             "banner",
-            "company",
-            "tagline",
-            "partner"
+            "priority ranking",
+            "sponsor type",
+            "partner",
+            "remove sponsor",
+            "create sponsor"
           ]
         },
         {
-          "slug": "event-media",
-          "heading": "Event media list",
-          "body": "\"Media Files for Event\" lists the pictures and files linked to the event. Use \"Search by Title\" to find a file, or \"Go to Serial #\" with \"Go to Image\" to jump to a number. Click \"Upload New Media\" to add a file. Editing a file (\"Edit Media\") has \"Title\", \"Description\", \"Alt Text\", \"Start Displaying From Date\" (leave empty to show immediately, or set a future date) and \"Featured Video URL\". Tick boxes mark its role, such as \"Public\", \"Event Flyer\", \"Agenda Flyer\", \"Official Doc\", \"Hero Image\", \"Active Hero\", \"Featured Video\", \"Home Page Hero\", \"Featured Event Image\" and \"Live Event Image\". Click \"Save Changes\" to keep edits. \"Delete Media\" asks you to \"Confirm Deletion\" and cannot be undone.",
+          "slug": "media",
+          "heading": "Manage event media",
+          "body": "Open \"Event Media\" to reach \"Media Files for Event\". Use \"Upload New Media\" to add files. Search with \"Search by Title\", or jump to a number with \"Go to Serial #\" and \"Go to Image\". Mouse over an image to see full details, and use the × button to close the tooltip. To edit a file, click \"Edit Media\" and change Title, Description, Alt Text, \"Start Displaying From Date\" (leave empty to display immediately, or set a future date) or \"Featured Video URL\". The \"Media Properties\" checkboxes are Public, Event Flyer, Agenda Flyer, Official Doc, Hero Image, Active Hero, Featured Video, Home Page Hero, Featured Event Image and Live Event Image. Click \"Save Changes\" to apply. To remove a file, click \"Delete Media\", then \"Confirm Delete\"; this cannot be undone.",
           "keywords": [
             "media",
             "images",
@@ -3702,63 +3670,94 @@
             "flyer",
             "hero image",
             "upload",
-            "alt text",
-            "video",
             "delete media",
+            "video",
+            "alt text",
             "search media"
           ]
         },
         {
-          "slug": "tickets",
-          "heading": "Tickets sold and ticket types",
-          "body": "\"Tickets Sold\" shows totals (\"Total Tickets Sold\", \"Total Amount\", \"Net Amount\"), a \"By Status\" breakdown and a \"Ticket Type Breakdown\" with quantities, remaining, min and max per order, service fee and sales dates. Below is the list of ticket transactions. Filter it with \"Search by email\", \"Transaction ID\", \"Search by name\" or the status dropdown (\"All statuses\", PENDING, COMPLETED, CANCELLED, REFUNDED). Click \"Search\" to apply and \"Clear filters\" to reset. Use \"Previous\" and \"Next\" to page. Ticket types are set up under \"Ticket Types\" from the event page.",
-          "keywords": [
-            "tickets",
-            "sold",
-            "transactions",
-            "refund",
-            "status",
-            "search",
-            "filter",
-            "ticket types",
-            "orders",
-            "sales"
-          ]
-        },
-        {
           "slug": "competitions",
-          "heading": "Competitions: catalog, days, registrations, results, settings",
-          "body": "From \"Competitions\" on the event page you reach the \"Competitions catalog\", where you can use \"Add competition\" and edit existing ones (\"Edit competition\", \"Back to list\"). Suggested order: 1) Open \"Competition settings\" to set scoring, eligibility and how placements show on the public event page. 2) In the catalog, add age groups or categories. 3) \"Schedule days\" sets competition days, which appear on public competition pages and can be attached to contests. 4) \"Registrations\" shows who signed up for each competition, where you can confirm or review. 5) \"Results\" is where you enter and publish placements when judging is done. You must be logged in to use these pages.",
+          "heading": "Set up competitions, registrations and results",
+          "body": "\"Competitions\" has several pages that link to each other. Start with \"Competition settings\": scoring, eligibility and how placements display on the public event page. After saving settings, open the \"Competitions catalog\" and click \"Add competition\" to add contests; use \"Edit competition\" to change one, and \"Back to list\" to return. Add age groups or categories there. \"Competition schedule days\" lets you schedule days that appear on public competition pages and can be attached to individual contests. \"Competition registrations\" shows who signed up for each competition so you can confirm or review them. When judging is done, open \"Competition results\" to enter and publish placements.",
           "keywords": [
             "competitions",
             "contests",
             "catalog",
             "results",
-            "registrations",
-            "scoring",
-            "schedule days",
             "placements",
-            "settings",
-            "winners"
+            "registrations",
+            "schedule days",
+            "scoring",
+            "age groups"
           ]
         },
         {
-          "slug": "global-settings-reports",
-          "heading": "Event Reports and Event Settings (all events)",
-          "body": "\"Event Reports & Exports\" has \"Quick Actions\" (\"Export All Registrations\", \"Generate Analytics Report\", \"Export to Excel\") and a \"Custom Report Builder\". In the builder choose \"Report Type\", \"Date Range\", \"Format\" (CSV, Excel, PDF) and \"Event Filter\", then click \"Generate Custom Report\". \"Event Settings\" are global settings for this website: confirmation and reminder email templates, \"Default Registration Status\", \"Maximum Guests Per Registration\", \"Require admin approval for all registrations\", \"Default Event Capacity\", \"Registration Deadline (days before event)\", \"Enable waitlist when events are full\", \"Timezone\", QR codes and analytics. Click \"Save Settings\" to keep your changes.",
+          "slug": "tickets",
+          "heading": "Review tickets sold and ticket types",
+          "body": "\"Tickets Sold\" shows all ticket transactions for the event. The top shows \"Total Tickets Sold\", \"Total Amount\", \"Net Amount\" and \"By Status\", followed by a \"Ticket Type Breakdown\" with Total Quantity, Sold, Remaining, Min per Order, Max per Order, Service Fee, Sales Progress and sale start and end. To find a ticket: 1) Type in the all-fields search, or pick \"Email\", \"Transaction ID\" or \"Name\" and enter a value. 2) Optionally choose a Status (PENDING, COMPLETED, CANCELLED, REFUNDED, TEST_DATA or DISPUTE). 3) Click \"Search\". Click \"Clear\" to reset. Use Previous and Next to page through results. The \"Ticket Types\" page shows the event's title and dates; if it shows \"Unable to Connect to Backend\", try again shortly. A \"Data Mismatch Detected\" notice means statistics show sales but the list returned none.",
+          "keywords": [
+            "tickets",
+            "tickets sold",
+            "ticket types",
+            "search ticket",
+            "transaction id",
+            "refunded",
+            "status",
+            "sales",
+            "remaining",
+            "orders"
+          ]
+        },
+        {
+          "slug": "manual-payments-methods",
+          "heading": "Choose manual payment methods for an event",
+          "body": "Open the event and click the \"Manual Payment Methods\" tile, or use the link on the event edit form. Turn on the methods this event accepts (Zelle, Venmo, Cash App, cash, check, other) and fill in where to send money, for example the Zelle recipient name and email or phone, or \"Make check payable to\". Buyer instructions are optional. Use the up and down arrows to set the order, then click \"Save payment methods\". Only the methods you turn on appear at manual checkout, in that order. If none are on, checkout shows the tenant default manual methods. Manual payments must also be on for the event in the event edit page (payment flow Manual only, or Hybrid with manual payments on). Submitted requests appear under \"Manual Payments\".",
+          "keywords": [
+            "manual payment",
+            "zelle",
+            "venmo",
+            "cash app",
+            "check",
+            "cash",
+            "payment methods",
+            "checkout",
+            "payment order"
+          ]
+        },
+        {
+          "slug": "reports-settings",
+          "heading": "Event reports and global event settings",
+          "body": "\"Event Reports & Exports\" has \"Quick Actions\": \"Export All Registrations\", \"Generate Analytics Report\" and \"Export to Excel\". Report cards such as Registration Summary, Event Analytics, Guest Demographics, Event Performance, Special Requirements and Email Campaign Results each have \"Generate\" and \"Download\". For a custom report, use \"Custom Report Builder\": 1) Choose a Report Type. 2) Choose a Date Range (Last 7 days, Last 30 days, Last 90 days, Last year, or Custom range). 3) Choose a Format (CSV, Excel or PDF). 4) Choose an Event Filter (All Events, Free Events Only, Paid Events Only or Specific Event). 5) Click \"Generate Custom Report\". \"Event Settings\" holds global defaults for this tenant: confirmation and reminder email templates, Default Registration Status, Maximum Guests Per Registration, approval requirement, Default Event Capacity, Registration Deadline (days before event), waitlist, Timezone, QR codes and analytics. Click \"Save Settings\" to apply them.",
           "keywords": [
             "reports",
             "export",
             "excel",
             "csv",
             "pdf",
+            "analytics",
             "settings",
-            "email template",
-            "registration",
             "timezone",
             "waitlist",
-            "capacity",
-            "analytics"
+            "email template",
+            "registration status"
+          ]
+        },
+        {
+          "slug": "rules-limits",
+          "heading": "Rules and limits",
+          "body": "Required fields are marked with *: agenda items need Title and Start time; contacts need Name and Phone; emails need an Email Address; performers, program directors and sponsors need Name; sponsors also need Type and Priority Ranking. Agenda item images accept PNG, JPG or WEBP up to 10MB, and the Agenda Flyer accepts JPEG, PNG or WEBP. The sponsor tagline is limited to 500 characters. Duplicates already linked to the same event are rejected for contacts, emails, performers and program directors. \"Disassociate\" only removes something from this event, while \"Delete Permanently\" removes it entirely (for sponsors, from all events) and needs confirmation. Only active events with matching dates show on the public events page. Create, update, delete and upload actions apply as soon as you confirm them, while Event Settings and manual payment methods need their Save buttons.",
+          "keywords": [
+            "required fields",
+            "limits",
+            "file size",
+            "10mb",
+            "duplicate",
+            "delete",
+            "disassociate",
+            "file types",
+            "rules",
+            "public events page"
           ]
         }
       ]
@@ -7430,47 +7429,63 @@
       ],
       "sourceFiles": [
         "src/app/admin/satellite-domains/ApiServerActions.ts",
+        "src/app/admin/satellite-domains/help/SHARED_SITE_FEATURES.help.md",
+        "src/app/admin/satellite-domains/help/SHARED_SITE_FEATURES_DEVELOPER_GUIDE.html",
         "src/app/admin/satellite-domains/page.tsx",
         "src/components/admin/SatelliteDomainsGuidance.tsx"
       ],
-      "sourceHash": "33a07085c7c3e336",
+      "sourceHash": "764cc9ebf86fd6fd",
       "platformOnly": true,
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The \"Satellite Domains\" page (Admin → Satellite Domains) lets you manage satellite domain configurations for multi-tenant sign-in and branding. A satellite domain is a tenant's custom public URL that runs the same app as the primary hub domain. The page shows a searchable list with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\", plus row actions to edit or delete. The \"Add Domain\" button at the top opens the form for a new record, and a help icon opens the \"Satellite Domains — Setup Guidelines\". This area is for platform super admins.",
+          "body": "The \"Satellite Domains\" page (Admin → Satellite Domains) lets you manage satellite domain configurations for multi-tenant authentication and branding. A satellite domain is a tenant's custom public URL that runs the same app as the primary hub domain, and each one is linked to a Tenant ID (the website). The page shows a searchable, paged list with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\", plus row actions to edit or delete. The \"Add Domain\" button opens the form for a new record. A setup guideline box with a help icon on the page explains DNS, Clerk and field details. This page is for the platform super admin only.",
           "keywords": [
             "satellite domains",
             "custom domain",
-            "overview",
             "hostname",
             "tenant",
-            "custom url",
+            "overview",
+            "website url",
+            "multi-tenant",
+            "login domain"
+          ]
+        },
+        {
+          "slug": "why-register",
+          "heading": "Why a domain must be registered",
+          "body": "Login and sign-up on a custom URL need a satellite domain record. If the hostname is not registered here, sign-in on that custom URL will not work correctly. The record also provides branding and the correct tenant data for that site. The Tenant ID must match the Tenant Settings and the organization. The primary domain must stay deployed for satellite authentication.",
+          "keywords": [
             "sign in",
-            "branding"
+            "login",
+            "sign up",
+            "not working",
+            "register hostname",
+            "clerk",
+            "branding",
+            "authentication"
           ]
         },
         {
           "slug": "setup-order",
           "heading": "Recommended setup order",
-          "body": "Login and sign-up on a custom URL need a satellite domain record. If the hostname is not registered here, sign-in on that URL will not work correctly. Suggested order: 1) Create the company organization and note its details. 2) Under Onboarding → Add Request, create the website Tenant ID and hostname. 3) Approve the onboarding. 4) Register the satellite domain here with the Satellite Key, Domain URL, Hostname, Tenant ID and Enabled. 5) Configure DNS and the Clerk satellite domain on the primary. The primary domain must stay deployed for satellite sign-in to work.",
+          "body": "1) Create the company organization (CRM) and note its details. 2) Under Onboarding → \"Add Request\", enter the Tenant ID, hostname, branding and portfolio. 3) Approve the onboarding. 4) Register the custom domain here under Satellite Domains with Satellite Key, Domain URL (with scheme), Hostname, Tenant ID and Enabled. 5) Configure DNS. 6) Configure the Clerk satellite domain on the primary. Use the same Tenant ID everywhere, including tenant settings (logo, features).",
           "keywords": [
-            "setup",
-            "order",
+            "setup order",
+            "onboarding",
+            "add request",
             "dns",
             "clerk",
-            "onboarding",
-            "guidelines",
-            "workflow",
-            "register domain",
-            "help icon"
+            "new tenant",
+            "steps",
+            "workflow"
           ]
         },
         {
-          "slug": "find-domains",
+          "slug": "search-browse",
           "heading": "Search and browse the list",
-          "body": "Type in the search box labeled \"Search by name, key, hostname, or tenant...\" to filter the list. Use the clear button (\"Clear domain search\") to reset it. The list shows how many satellite domains are displayed (\"Showing ... satellite domains\"). If nothing matches, you will see \"No satellite domains found\". Use \"Previous\" and \"Next\" to move between pages; the current page number is shown beside them. Some column headings such as \"Key\", \"Display Name\" and \"Tenant ID\" are sortable.",
+          "body": "Type in the box with the placeholder \"Search by name, key, hostname, or tenant...\" to narrow the list. Use the clear button (\"Clear domain search\") to reset it. Below the list, \"Previous\" and \"Next\" move between pages, and the \"Showing\" text tells you how many satellite domains are displayed. If nothing matches, you see \"No satellite domains found\". Columns marked sortable (Key, Display Name, Tenant ID) can be used to sort the list.",
           "keywords": [
             "search",
             "find",
@@ -7479,14 +7494,13 @@
             "next page",
             "previous page",
             "sort",
-            "list",
-            "clear search"
+            "list"
           ]
         },
         {
           "slug": "add-domain",
           "heading": "Add a satellite domain",
-          "body": "1) Click \"Add Domain\". 2) Under \"Core Configuration\", fill in \"Satellite Key *\" (for example mosc-temp), \"Display Name *\", \"Domain URL *\" and \"Hostname *\" (for example www.mosc-temp.com). 3) Enter the \"Tenant ID\" of the website this domain belongs to, and set \"Enabled\". 4) Optionally complete the Branding, Theme Colors, Contact Information, social and Auth Page Display sections. 5) Click \"Create Domain\". You will see \"Satellite domain created successfully\". Click \"Cancel\" to close without saving. The Tenant ID must match the one in Tenant Settings.",
+          "body": "1) Click \"Add Domain\" (the button titled \"Add Satellite Domain\"). 2) Under \"Core Configuration\", fill the required fields: \"Satellite Key *\" (for example mosc-temp), \"Display Name *\", \"Domain URL *\" and \"Hostname *\" (for example www.mosc-temp.com). 3) Enter the \"Tenant ID\" of the website and set \"Enabled\". 4) Optionally complete Branding, Contact Information, social links and Auth Page Display. 5) Click \"Create Domain\". You see \"Satellite domain created successfully\". If a required field is empty you get a message such as \"Satellite Key is required\", \"Domain URL is required\", \"Hostname is required\" or \"Display Name is required\".",
           "keywords": [
             "add",
             "create",
@@ -7495,94 +7509,78 @@
             "satellite key",
             "domain url",
             "hostname",
-            "tenant id",
-            "form"
+            "tenant id"
+          ]
+        },
+        {
+          "slug": "branding-fields",
+          "heading": "Branding, colors and logo",
+          "body": "The \"Branding\" section holds \"Organization Name\", \"Full Name\" and \"Tagline\". Under \"Logo\" choose \"Logo Type\": \"Text\" or \"Image\", then fill \"Logo URL\" and the \"Logo Primary Color\" and \"Logo Secondary Color\". \"Theme Colors\" has \"Primary Color\", \"Hover Color\" and \"Active Color\" (for example #9333ea). When a Tenant ID is filled in, the \"Tenant settings logo (same Tenant ID)\" box shows the logo from Tenant Management → settings → Customization. Use \"Copy\" to copy that URL, or \"Use for satellite\" to put it into the Logo URL field; the message \"Logo URL applied — save to persist\" reminds you to save the form. If no logo exists yet, upload one under Tenant Management → Customization and return.",
+          "keywords": [
+            "logo",
+            "branding",
+            "colors",
+            "theme",
+            "tagline",
+            "image",
+            "logo url",
+            "tenant settings",
+            "picture"
+          ]
+        },
+        {
+          "slug": "contact-social-auth",
+          "heading": "Contact, social links and sign-in page display",
+          "body": "\"Contact Information\" has \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social links section (\"Facebook\", \"Twitter / X\", \"LinkedIn\", \"YouTube\") is optional; skip it if you don't need social icons on the satellite site, and add or edit them anytime. Under \"Auth Page Display\", the options \"Show on Auth Header\" and \"Show on Auth Footer\" control where this information appears on the sign-in pages.",
+          "keywords": [
+            "contact",
+            "address",
+            "phone",
+            "email",
+            "social",
+            "facebook",
+            "youtube",
+            "auth header",
+            "auth footer",
+            "sign in page"
           ]
         },
         {
           "slug": "edit-domain",
           "heading": "Edit a satellite domain",
-          "body": "1) Find the domain in the list. 2) Click the \"Edit Satellite Domain\" icon on its row. 3) Change the fields you need. 4) Click \"Update Domain\". You will see \"Satellite domain updated successfully\". Click \"Cancel\" to leave without saving.",
+          "body": "1) Find the domain in the list. 2) Click the row's \"Edit Satellite Domain\" action. 3) Change the fields you need. 4) Click \"Update Domain\". You see \"Satellite domain updated successfully\". Use \"Cancel\" to close the form without saving.",
           "keywords": [
             "edit",
             "update",
             "change",
             "modify",
-            "satellite domain",
-            "save"
+            "save",
+            "cancel"
           ]
         },
         {
           "slug": "enable-disable",
-          "heading": "Turn a domain on or off",
-          "body": "In the \"Status\" column, click the status of a row to switch it. The hover text says \"Click to disable\" or \"Click to enable\", depending on the current state. You can also change the \"Enabled\" setting in the edit form.",
+          "heading": "Enable or disable a domain",
+          "body": "The \"Status\" column shows whether each domain is enabled. Hover the status to see \"Click to disable\" or \"Click to enable\", and click it to switch. You can also change the \"Enabled\" setting inside the edit form.",
           "keywords": [
             "enable",
             "disable",
             "status",
             "turn off",
             "turn on",
-            "active",
-            "toggle"
+            "active"
           ]
         },
         {
           "slug": "delete-domain",
           "heading": "Delete a satellite domain",
-          "body": "1) Click the \"Delete Satellite Domain\" icon on the row. 2) In the confirmation, click \"Delete\". You will see \"Satellite domain deleted successfully\". Deleting a record means sign-in on that custom URL will no longer work correctly, so consider disabling it instead if you only want to pause it.",
+          "body": "1) Find the domain in the list. 2) Click the row's \"Delete Satellite Domain\" action. 3) Confirm by clicking \"Delete\". You see \"Satellite domain deleted successfully\". Once the record is gone, sign-in on that custom URL will no longer work correctly, so only delete domains you no longer use.",
           "keywords": [
             "delete",
             "remove",
-            "satellite domain",
+            "domain",
             "confirm",
-            "disable instead"
-          ]
-        },
-        {
-          "slug": "branding",
-          "heading": "Branding, colors and contact details",
-          "body": "In the form, \"Branding\" holds \"Organization Name\", \"Full Name\" and \"Tagline\". Under \"Logo\", choose \"Logo Type\" as \"Text\" or \"Image\", enter a \"Logo URL\", and set \"Logo Primary Color\" and \"Logo Secondary Color\". \"Theme Colors\" has \"Primary Color\", \"Hover Color\" and \"Active Color\". \"Contact Information\" has \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social section (optional) has \"Facebook\", \"Twitter / X\", \"LinkedIn\" and \"YouTube\"; skip it if you don't need social icons. Under \"Auth Page Display\", tick \"Show on Auth Header\" and \"Show on Auth Footer\" to choose where branding appears on the sign-in pages.",
-          "keywords": [
-            "branding",
-            "logo",
-            "colors",
-            "theme",
-            "tagline",
-            "contact",
-            "social",
-            "facebook",
-            "auth header",
-            "footer",
-            "picture"
-          ]
-        },
-        {
-          "slug": "tenant-logo",
-          "heading": "Use the logo from tenant settings",
-          "body": "When a Tenant ID is filled in, the form shows \"Tenant settings logo (same Tenant ID)\", pulled from Tenant Management settings. 1) Click \"Copy\" to copy the logo URL (\"Logo URL copied\"), or click \"Use for satellite\" to put it in the \"Logo URL\" field. 2) You will see \"Logo URL applied — save to persist\", so click \"Create Domain\" or \"Update Domain\" to keep it. If you see \"No logo URL in tenant settings for this tenant yet\", upload a logo under Tenant Management → Customization and return.",
-          "keywords": [
-            "logo url",
-            "tenant settings",
-            "copy logo",
-            "use for satellite",
-            "customization",
-            "image",
-            "apply logo"
-          ]
-        },
-        {
-          "slug": "rules",
-          "heading": "Required fields and what saves when",
-          "body": "\"Satellite Key\", \"Display Name\", \"Domain URL\" and \"Hostname\" are required; you will see messages such as \"Satellite Key is required\" if one is empty. Changes in the form are saved only when you click \"Create Domain\" or \"Update Domain\"; applying a logo URL does not save by itself. Enabling or disabling, and deleting, are done from the list. If the list cannot load, you will see \"Failed to load satellite domains\". Make sure the Tenant ID matches Tenant Settings and the organization.",
-          "keywords": [
-            "required",
-            "rules",
-            "limits",
-            "validation",
-            "errors",
-            "save",
-            "failed to load",
-            "tenant id match"
+            "unregister"
           ]
         }
       ]

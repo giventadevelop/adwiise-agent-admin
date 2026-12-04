@@ -2,10 +2,44 @@
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
 import { withTenantId } from '@/lib/withTenantId';
+import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import type { EventContactsDTO } from '@/types';
 
 const API_BASE_URL = getApiBaseUrl();
 const baseUrl = getAppUrl();
+
+const CONTACT_SEARCH_FIELDS = ['name.contains', 'phone.contains', 'email.contains'];
+const CONTACT_SEARCH_PAGE_SIZE = 200;
+
+function readContactList(data: unknown): EventContactsDTO[] {
+  if (Array.isArray(data)) return data as EventContactsDTO[];
+  if (data && typeof data === 'object') {
+    const embedded = (data as { _embedded?: { eventContacts?: EventContactsDTO[] } })._embedded;
+    if (Array.isArray(embedded?.eventContacts)) return embedded.eventContacts;
+    return [data as EventContactsDTO];
+  }
+  return [];
+}
+
+async function searchContactsServer(searchTerm: string): Promise<EventContactsDTO[]> {
+  const settled = await Promise.allSettled(
+    searchQueryVariants(searchTerm).flatMap((variant) =>
+      CONTACT_SEARCH_FIELDS.map(async (field) => {
+        const params = new URLSearchParams({ page: '0', size: String(CONTACT_SEARCH_PAGE_SIZE) });
+        params.append(field, variant);
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-contacts?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error(response.statusText);
+        return readContactList(await response.json());
+      }),
+    ),
+  );
+  const groups = settled
+    .filter((result): result is PromiseFulfilledResult<EventContactsDTO[]> => result.status === 'fulfilled')
+    .map((result) => result.value);
+  return mergeById(groups);
+}
 
 export async function fetchEventContactsServer(eventId: number) {
   const params = new URLSearchParams();
@@ -147,56 +181,43 @@ export async function fetchAvailableContactsServer(eventId: number, page = 0, si
     const assignedContactIds = new Set((Array.isArray(assignedContacts) ? assignedContacts : [assignedContacts]).map((contact: any) => contact.id).filter(Boolean));
     console.log('🔍 Contact IDs assigned to current event:', Array.from(assignedContactIds));
 
-    // Step 2: Get all tenant-level contacts (fetch without eventId filter)
-    console.log('🔄 Fetching all tenant-level contacts...');
-    let allContacts: EventContactsDTO[] = [];
+    // Step 2: Load candidate contacts (server All-fields OR-merge when searching)
+    let candidateContacts: EventContactsDTO[] = [];
     try {
-      // Fetch all contacts for the tenant (no eventId filter)
-      const params = new URLSearchParams();
-      const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-contacts?${params.toString()}`, {
-        cache: 'no-store',
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        allContacts = Array.isArray(data) ? data : [data];
-        console.log('✅ Fetched', allContacts.length, 'total tenant-level contacts');
+      if (searchTerm.trim()) {
+        candidateContacts = await searchContactsServer(searchTerm.trim());
       } else {
-        console.warn('⚠️ Failed to fetch all contacts:', response.status, response.statusText);
+        const params = new URLSearchParams();
+        const response = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-contacts?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          candidateContacts = readContactList(await response.json());
+        } else {
+          console.warn('⚠️ Failed to fetch all contacts:', response.status, response.statusText);
+        }
       }
+      console.log('✅ Candidate contacts:', candidateContacts.length);
     } catch (error) {
-      console.warn('⚠️ Error fetching all contacts:', error instanceof Error ? error.message : String(error));
+      console.warn('⚠️ Error fetching contacts:', error instanceof Error ? error.message : String(error));
     }
 
     // Step 3: Filter out contacts that are assigned to the current event
-    const availableContacts = allContacts.filter((contact: any) =>
+    const availableContacts = candidateContacts.filter((contact: any) =>
       !assignedContactIds.has(contact.id)
     );
 
     console.log('🔍 Available contacts (not assigned to current event):', availableContacts.length);
 
-    // Step 4: Apply search filter if provided
-    const filteredContacts = searchTerm
-      ? availableContacts.filter((contact: any) =>
-          contact.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          contact.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          contact.email?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      : availableContacts;
-
-    console.log('✅ Available contacts after search filtering:', filteredContacts.length);
-
-    // Step 5: Apply pagination to the filtered results
-    const startIndex = page * size;
-    const endIndex = startIndex + size;
-    const paginatedContacts = filteredContacts.slice(startIndex, endIndex);
+    // Step 4: Apply pagination
+    const paged = slicePage(availableContacts, page, size);
 
     return {
-      content: paginatedContacts,
-      totalElements: filteredContacts.length,
-      totalPages: Math.ceil(filteredContacts.length / size),
+      content: paged.data,
+      totalElements: paged.totalCount,
+      totalPages: Math.ceil(paged.totalCount / size),
       assignedCount: assignedContactIds.size,
-      totalContacts: allContacts.length
+      totalContacts: candidateContacts.length
     };
   } catch (error) {
     console.warn('❌ Error fetching available contacts:', error);

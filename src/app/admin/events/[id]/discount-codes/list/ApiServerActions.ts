@@ -7,10 +7,22 @@ import { DiscountCodeDTO } from "@/types";
 
 const API_BASE_URL = getApiBaseUrl();
 
-export async function fetchDiscountCodesForEvent(eventId: string, tenantId?: string): Promise<DiscountCodeDTO[]> {
+export async function fetchDiscountCodesForEvent(
+  eventId: string,
+  tenantId?: string,
+  options?: { q?: string; code?: string }
+): Promise<DiscountCodeDTO[]> {
   const params = new URLSearchParams();
   params.set('eventId.equals', eventId);
   await appendAdminTenantFilter(params, tenantId);
+  const q = (options?.q || '').trim();
+  const code = (options?.code || '').trim();
+  if (q) {
+    params.set('search.contains', q);
+  }
+  if (code) {
+    params.set('code.contains', code);
+  }
   const url = `${API_BASE_URL}/api/discount-codes?${params.toString()}`;
 
   const response = await fetchWithJwtRetry(url, {

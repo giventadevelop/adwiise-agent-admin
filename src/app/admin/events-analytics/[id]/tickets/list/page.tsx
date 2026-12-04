@@ -15,6 +15,9 @@ interface SearchParams {
   email?: string;
   transactionId?: string;
   name?: string;
+  q?: string;
+  search?: string;
+  status?: string;
 }
 
 const PAGE_SIZE = 10;
@@ -32,42 +35,71 @@ function buildQueryString(query: Record<string, any>) {
   return params.toString();
 }
 
-async function fetchTickets(eventId: string, searchParams: SearchParams) {
+async function fetchTicketsPage(
+  eventId: string,
+  page: number,
+  pageSize: number,
+  extra: Record<string, any>
+) {
   const baseUrl = getAppUrl();
-  // Use 0-based page for API
-  const page = Math.max(0, parseInt(searchParams.page || '0', 10));
-  const pageSize = parseInt(searchParams.pageSize || PAGE_SIZE.toString(), 10);
   const query: Record<string, any> = {
     'eventId.equals': eventId,
-    sort: 'createdAt,desc', // Use createdAt for proper sorting
+    sort: 'createdAt,desc',
     page,
     size: pageSize,
+    ...extra,
   };
-  if (searchParams.email) query['email.contains'] = searchParams.email;
-  if (searchParams.transactionId) query['id.equals'] = searchParams.transactionId;
-  if (searchParams.name) query['firstName.contains'] = searchParams.name;
   const qs = buildQueryString(query);
-  console.log('Fetching tickets with query:', qs);
   const res = await fetch(`${baseUrl}/api/proxy/event-ticket-transactions?${qs}`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Failed to fetch tickets');
   const rows = await res.json();
-  // Debug: Log purchase dates to verify sorting
-  console.log('Purchase dates from response:', rows.map((row: any) => ({
-    id: row.id,
-    purchaseDate: row.purchaseDate,
-    createdAt: row.createdAt
-  })));
-
-  // Fallback: Sort consistently by createdAt (descending) if backend sorting doesn't work
-  const sortedRows = Array.isArray(rows) ? rows.sort((a: any, b: any) => {
-    const dateA = new Date(a.createdAt || 0);
-    const dateB = new Date(b.createdAt || 0);
-    return dateB.getTime() - dateA.getTime(); // Descending order
-  }) : [];
-
-  // Read total count from x-total-count header
   const totalCount = parseInt(res.headers.get('x-total-count') || '0', 10);
+  const sortedRows = Array.isArray(rows)
+    ? rows.sort((a: any, b: any) => {
+        const dateA = new Date(a.createdAt || 0);
+        const dateB = new Date(b.createdAt || 0);
+        return dateB.getTime() - dateA.getTime();
+      })
+    : [];
   return { rows: sortedRows, totalCount };
+}
+
+async function fetchTickets(eventId: string, searchParams: SearchParams) {
+  const page = Math.max(0, parseInt(searchParams.page || '0', 10));
+  const pageSize = parseInt(searchParams.pageSize || PAGE_SIZE.toString(), 10);
+  const extra: Record<string, any> = {};
+  if (searchParams.email) extra['email.contains'] = searchParams.email;
+  if (searchParams.transactionId) extra['id.equals'] = searchParams.transactionId;
+  if (searchParams.status) extra['status.equals'] = searchParams.status;
+
+  const allFieldsQuery = (searchParams.q || searchParams.search || '').trim();
+  if (allFieldsQuery) {
+    extra['search.contains'] = allFieldsQuery;
+  }
+
+  // Name without All-fields: merge firstName + lastName like main tickets list
+  if (searchParams.name && !allFieldsQuery) {
+    const name = searchParams.name;
+    const [byFirst, byLast] = await Promise.all([
+      fetchTicketsPage(eventId, page, pageSize, { ...extra, 'firstName.contains': name }),
+      fetchTicketsPage(eventId, page, pageSize, { ...extra, 'lastName.contains': name }),
+    ]);
+    const byId = new Map<number, EventTicketTransactionDTO>();
+    for (const row of [...byFirst.rows, ...byLast.rows]) {
+      if (row.id != null) byId.set(row.id, row);
+    }
+    const merged = Array.from(byId.values()).sort((a, b) => {
+      const dateA = new Date(a.createdAt || 0).getTime();
+      const dateB = new Date(b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    return {
+      rows: merged,
+      totalCount: Math.max(byFirst.totalCount, byLast.totalCount, merged.length),
+    };
+  }
+
+  return fetchTicketsPage(eventId, page, pageSize, extra);
 }
 
 async function fetchStatistics(eventId: string): Promise<EventTicketTransactionStatisticsDTO | null> {
@@ -93,6 +125,8 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const email = (sp.email || '').trim();
   const transactionId = (sp.transactionId || '').trim();
   const name = (sp.name || '').trim();
+  const q = (sp.q || sp.search || '').trim();
+  const status = (sp.status || '').trim();
 
   let rows: EventTicketTransactionDTO[] = [];
   let totalCount = 0;
@@ -101,7 +135,15 @@ export default async function TicketListPage({ params, searchParams }: { params:
   let eventDetails: EventDetailsDTO | null = null;
   let ticketTypes: EventTicketTypeDTO[] = [];
   try {
-    const result = await fetchTickets(eventId, { page: page.toString(), pageSize: pageSize.toString(), email, transactionId, name });
+    const result = await fetchTickets(eventId, {
+      page: page.toString(),
+      pageSize: pageSize.toString(),
+      email,
+      transactionId,
+      name,
+      q,
+      status,
+    });
     rows = Array.isArray(result.rows) ? result.rows : [];
     totalCount = result.totalCount;
     statistics = await fetchStatistics(eventId);
@@ -334,29 +376,117 @@ export default async function TicketListPage({ params, searchParams }: { params:
         </div>
       ) : null}
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <FaTicketAlt className="text-teal-500" /> Tickets Sold
         </h1>
-        <form className="flex flex-wrap gap-2 items-center bg-white rounded-lg shadow px-4 py-2" method="get">
-          <div className="flex items-center gap-1">
-            <FaEnvelope className="text-gray-400" />
+      </div>
+      <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
+        <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" method="get">
+          <input type="hidden" name="page" value="0" />
+          <div className="flex-1 min-w-[220px]">
+            <label htmlFor="q" className="block text-sm font-medium text-gray-700 mb-1">All fields</label>
             <div className="relative">
-              <input id="analytics-ticket-email" name="email" placeholder="Search by email" defaultValue={email} className="border rounded px-2 pr-8 py-1 text-sm" />
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FaSearch className="text-gray-400" />
+              </div>
+              <input
+                id="q"
+                name="q"
+                type="text"
+                placeholder="Search email, name, phone, refs, comments, id…"
+                defaultValue={q}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+              />
+              <ClearNativeFieldButton inputId="q" label="Clear all-fields search" />
+            </div>
+          </div>
+          <div className="flex-1 min-w-[180px]">
+            <label htmlFor="analytics-ticket-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FaEnvelope className="text-gray-400" />
+              </div>
+              <input
+                id="analytics-ticket-email"
+                name="email"
+                type="text"
+                placeholder="Search by email"
+                defaultValue={email}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+              />
               <ClearNativeFieldButton inputId="analytics-ticket-email" label="Clear email search" />
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <FaHashtag className="text-gray-400" />
-            <input name="transactionId" placeholder="Transaction ID" defaultValue={transactionId} className="border rounded px-2 py-1 text-sm" />
+          <div className="flex-1 min-w-[160px]">
+            <label htmlFor="transactionId" className="block text-sm font-medium text-gray-700 mb-1">Transaction ID</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FaHashtag className="text-gray-400" />
+              </div>
+              <input
+                id="transactionId"
+                name="transactionId"
+                type="text"
+                placeholder="Transaction ID"
+                defaultValue={transactionId}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-4 py-3 text-base"
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <FaUser className="text-gray-400" />
-            <input name="name" placeholder="Name" defaultValue={name} className="border rounded px-2 py-1 text-sm" />
+          <div className="flex-1 min-w-[160px]">
+            <label htmlFor="analytics-ticket-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FaUser className="text-gray-400" />
+              </div>
+              <input
+                id="analytics-ticket-name"
+                name="name"
+                type="text"
+                placeholder="Search by name"
+                defaultValue={name}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+              />
+              <ClearNativeFieldButton inputId="analytics-ticket-name" label="Clear name search" />
+            </div>
           </div>
-          <button type="submit" className="ml-2 bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded flex items-center gap-1 text-sm">
-            <FaSearch /> Search
+          <div className="flex-1 min-w-[140px]">
+            <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <select
+              id="status"
+              name="status"
+              defaultValue={status}
+              className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base"
+            >
+              <option value="">All statuses</option>
+              <option value="PENDING">PENDING</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="CANCELLED">CANCELLED</option>
+              <option value="REFUNDED">REFUNDED</option>
+              <option value="TEST_DATA">TEST_DATA</option>
+              <option value="DISPUTE">DISPUTE</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            title="Search"
+            aria-label="Search"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+              <FaSearch className="w-5 h-5 text-teal-600" />
+            </div>
+            <span className="font-semibold text-teal-700 hidden sm:inline">Search</span>
           </button>
+          <Link
+            href="?"
+            className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            title="Clear filters"
+            aria-label="Clear filters"
+          >
+            <span className="font-semibold text-gray-700">Clear</span>
+          </Link>
         </form>
       </div>
       <div className="bg-white rounded-lg shadow p-4 overflow-x-auto">

@@ -48,7 +48,8 @@ export async function fetchMediaFilteredServer(
     isLiveEventImage?: boolean;
     isAgendaFlyer?: boolean;
   } = {},
-  tenantId?: string
+  tenantId?: string,
+  searchField: 'all' | 'title' = 'all'
 ) {
   const params = new URLSearchParams({
     'eventId.equals': eventId,
@@ -59,8 +60,12 @@ export async function fetchMediaFilteredServer(
   });
   await appendAdminTenantFilter(params, tenantId);
 
-  if (searchTerm) {
-    params.append('title.contains', searchTerm);
+  if (searchTerm.trim()) {
+    if (searchField === 'title') {
+      params.append('title.contains', searchTerm.trim());
+    } else {
+      params.append('search.contains', searchTerm.trim());
+    }
   }
 
   if (eventFlyerOnly) {

@@ -8,6 +8,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import Link from 'next/link';
 import ReactDOM from 'react-dom';
 import Image from 'next/image';
+import { isManualPaymentEvent, manualPaymentMethodsPath } from '@/lib/manualPaymentEvent';
 
 interface EventListProps {
   events: EventDetailsDTO[];
@@ -645,15 +646,35 @@ export function EventList({
                   </span>
                 </td>
                 <td className="p-2 border text-center align-middle">
-                  {event.admissionType === 'ticketed' ? (
-                    <Link href={`/admin/events/${event.id}/ticket-types/list`} className="inline-block w-full h-full" title="Manage Ticket Types" aria-label="Manage Ticket Types">
-                      <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                        <svg className="w-10 h-10 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4v-3a2 2 0 00-2-2H5z" />
-                        </svg>
-                      </div>
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">Manage<br />Ticket Types</span>
-                    </Link>
+                  {event.admissionType?.toLowerCase() === 'ticketed' ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <Link href={`/admin/events/${event.id}/ticket-types/list`} className="inline-block" title="Manage Ticket Types" aria-label="Manage Ticket Types">
+                        <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
+                          <svg className="w-10 h-10 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4v-3a2 2 0 00-2-2H5z" />
+                          </svg>
+                        </div>
+                        <span className="text-[10px] text-gray-600 mt-1 block font-bold">Manage<br />Ticket Types</span>
+                      </Link>
+                      <Link href={`/admin/events/${event.id}/tickets/list`} className="inline-block" title="Tickets Sold" aria-label="Tickets Sold">
+                        <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-cyan-100 hover:bg-cyan-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
+                          <svg className="w-10 h-10 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                          </svg>
+                        </div>
+                        <span className="text-[10px] text-gray-600 mt-1 block font-bold">Tickets<br />Sold</span>
+                      </Link>
+                      {isManualPaymentEvent(event) && event.id != null && (
+                        <Link href={manualPaymentMethodsPath(event.id)} className="inline-block" title="Manual Payment Methods" aria-label="Manual Payment Methods">
+                          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
+                            <svg className="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                          </div>
+                          <span className="text-[10px] text-gray-600 mt-1 block font-bold">Manual Payment<br />Methods</span>
+                        </Link>
+                      )}
+                    </div>
                   ) : (
                     <span className="text-gray-400 text-xs">—</span>
                   )}
@@ -788,6 +809,19 @@ export function EventList({
           onClose={handleCloseViewModal}
           title={viewModalEvent.id != null ? `Event Details #${viewModalEvent.id}` : 'Event Details'}
         >
+          {isManualPaymentEvent(viewModalEvent) && viewModalEvent.id != null && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              <Link
+                href={manualPaymentMethodsPath(viewModalEvent.id)}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                </svg>
+                Manual Payment Methods
+              </Link>
+            </div>
+          )}
           {renderEventDetailsBody(viewModalEvent)}
         </Modal>
       )}

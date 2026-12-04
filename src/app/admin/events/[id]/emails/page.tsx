@@ -13,6 +13,7 @@ import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import type { EventEmailsDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
   fetchEventEmailsServer,
   createEventEmailServer,
@@ -362,7 +363,7 @@ export default function EventEmailsPage() {
   };
 
   const filteredEmails = emails.filter(email =>
-    email.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    textMatchesSearch(email.email, searchTerm)
   );
 
   // Pagination calculations for main emails table
@@ -500,7 +501,7 @@ export default function EventEmailsPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="🔍 Search emails..."
+                  placeholder="All fields (email)…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 text-sm sm:text-base"
@@ -630,7 +631,7 @@ export default function EventEmailsPage() {
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search available emails..."
+                  placeholder="All fields (email)…"
                   value={availableEmailsSearchTerm}
                   onChange={(e) => handleAvailableEmailsSearch(e.target.value)}
                   className="pl-12 pr-10 h-12 w-full text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
@@ -905,3 +906,4 @@ function EmailForm({ formData, setFormData, onSubmit, loading, submitText }: Ema
     </form>
   );
 }
+

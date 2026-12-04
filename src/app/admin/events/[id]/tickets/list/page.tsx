@@ -17,6 +17,7 @@ import {
   type TenantPaymentReadiness,
 } from '@/lib/payments/tenantPaymentReadiness';
 import { formatInTimeZone } from 'date-fns-tz';
+import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
 
 interface SearchParams {
   page?: string;
@@ -25,6 +26,8 @@ interface SearchParams {
   transactionId?: string;
   name?: string;
   status?: string;
+  q?: string;
+  search?: string;
 }
 
 const PAGE_SIZE = 10;
@@ -90,7 +93,13 @@ async function fetchTickets(eventId: string, searchParams: SearchParams) {
   if (searchParams.transactionId) extra['id.equals'] = searchParams.transactionId;
   if (searchParams.status) extra['status.equals'] = searchParams.status;
 
-  if (searchParams.name) {
+  const allFieldsQuery = (searchParams.q || searchParams.search || '').trim();
+  if (allFieldsQuery) {
+    // Prefer backend OR search across email/name/phone/refs/adminComments (+ id when digits)
+    extra['search.contains'] = allFieldsQuery;
+  }
+
+  if (searchParams.name && !allFieldsQuery) {
     const name = searchParams.name;
     const [byFirst, byLast] = await Promise.all([
       fetchTicketsPage(eventId, page, pageSize, { ...extra, 'firstName.contains': name }),
@@ -151,6 +160,8 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const transactionId = (sp.transactionId || '').trim();
   const name = (sp.name || '').trim();
   const status = (sp.status || '').trim();
+  const q = (sp.q || sp.search || '').trim();
+  const { isPlatformSuperAdmin } = await getCurrentAdminAccess();
 
   let rows: EventTicketTransactionDTO[] = [];
   let totalCount = 0;
@@ -167,6 +178,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
       transactionId,
       name,
       status,
+      q,
     });
     rows = Array.isArray(result.rows) ? result.rows : [];
     totalCount = result.totalCount;
@@ -487,6 +499,25 @@ export default async function TicketListPage({ params, searchParams }: { params:
       <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
         <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" method="get">
           <input type="hidden" name="page" value="0" />
+          <div className="flex-1 min-w-[220px]">
+            <label htmlFor="q" className="block text-sm font-medium text-gray-700 mb-1">All fields</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                id="q"
+                name="q"
+                type="text"
+                placeholder="Search email, name, phone, refs, comments, id…"
+                defaultValue={q}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+              />
+              <ClearNativeFieldButton inputId="q" label="Clear all-fields search" />
+            </div>
+          </div>
           <div className="flex-1 min-w-[180px]">
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <div className="relative">
@@ -556,6 +587,8 @@ export default async function TicketListPage({ params, searchParams }: { params:
               <option value="COMPLETED">COMPLETED</option>
               <option value="CANCELLED">CANCELLED</option>
               <option value="REFUNDED">REFUNDED</option>
+              <option value="TEST_DATA">TEST_DATA</option>
+              <option value="DISPUTE">DISPUTE</option>
             </select>
           </div>
           <button
@@ -587,7 +620,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
           tenantId={eventDetails?.tenantId}
           ticketTypes={ticketTypes}
           paymentReadiness={paymentReadiness}
-          filters={{ email, transactionId, name, status }}
+          filters={{ email, transactionId, name, status, q }}
         />
 
         {error && (
@@ -626,6 +659,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
                 <th className="w-24 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
                 <th className="w-[16%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
                 <th className="w-28 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
+                <th className="w-[14%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Comments</th>
                 <th className="w-40 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
               </tr>
             </thead>
@@ -634,6 +668,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
                 rows={rows}
                 paymentFlowMode={eventDetails?.paymentFlowMode}
                 manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
+                isPlatformSuperAdmin={isPlatformSuperAdmin}
               />
             </tbody>
           </table>

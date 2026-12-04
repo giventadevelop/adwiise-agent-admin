@@ -1,5 +1,8 @@
 'use server';
-import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
+import {
+  getCurrentAdminAccess,
+  resolveAdminMutationTenantId,
+} from '@/app/admin/adminAccessServer';
 import { stripe } from '@/lib/stripe';
 import { getApiBaseUrl, getAppUrlFromRequestHeaders, getPaymentMethodDomainId } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
@@ -17,7 +20,13 @@ function requireApiBaseUrl(): string {
 
 function isIssuedTicketStatus(status?: string | null): boolean {
   const s = (status || '').toUpperCase();
+  // TEST_DATA / DISPUTE are intentionally excluded from issued / QR-eligible statuses
   return s === 'COMPLETED' || s === 'CONFIRMED' || s === 'PAID';
+}
+
+function isNonIssuableAdminStatus(status?: string | null): boolean {
+  const s = (status || '').toUpperCase();
+  return s === 'TEST_DATA' || s === 'DISPUTE';
 }
 
 function normalizeList<T>(data: unknown): T[] {
@@ -54,10 +63,31 @@ export async function updateTicketTransactionServer(
   return res.json();
 }
 
+/** Hard-delete a ticket transaction. Platform super admins only. */
+export async function deleteEventTicketTransactionServer(ticketId: number): Promise<void> {
+  const access = await getCurrentAdminAccess();
+  if (!access.isPlatformSuperAdmin) {
+    throw new Error('Only platform super admins can permanently delete ticket transactions');
+  }
+  if (!ticketId) throw new Error('Ticket transaction id is required');
+
+  const res = await fetchWithJwtRetry(`${requireApiBaseUrl()}/api/event-ticket-transactions/${ticketId}`, {
+    method: 'DELETE',
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to delete ticket transaction (${res.status})`);
+  }
+}
+
 export async function markTicketPaymentReceivedServer(
   ticket: EventTicketTransactionDTO
 ): Promise<EventTicketTransactionDTO> {
   if (!ticket.id) throw new Error('Ticket transaction id is required');
+  if (isNonIssuableAdminStatus(ticket.status)) {
+    throw new Error('Cannot mark payment received for TEST_DATA or DISPUTE tickets');
+  }
 
   const updated = await updateTicketTransactionServer(ticket.id, {
     ...ticket,
@@ -98,6 +128,8 @@ export interface ManualSoldTicketInput {
   paymentMethod?: ManualPaymentMethodType | string;
   /** Optional confirmation / handle (Zelle name, Venmo @handle, cash receipt #). Stored as paymentReference. */
   paymentReference?: string;
+  /** Internal admin-only free-text notes (not shown to buyers). */
+  adminComments?: string;
 }
 
 /**
@@ -230,6 +262,9 @@ export async function createManualSoldTicketServer(
     paymentMethod: input.paymentMethod || 'CASH',
     paymentReference,
     ...(paymentMethodDomainId ? { paymentMethodDomainId } : {}),
+    ...(input.adminComments?.trim()
+      ? { adminComments: input.adminComments.trim().slice(0, 2000) }
+      : {}),
     purchaseDate: now,
     eventId: input.eventId,
     createdAt: now,
@@ -374,6 +409,7 @@ export interface TicketExportFilters {
   transactionId?: string;
   name?: string;
   status?: string;
+  q?: string;
 }
 
 export async function exportTicketsForEventServer(
@@ -401,7 +437,7 @@ export async function exportTicketsForEventServer(
     return normalizeList<EventTicketTransactionDTO>(await res.json());
   };
 
-  if (filters.name?.trim()) {
+  if (filters.name?.trim() && !filters.q?.trim()) {
     const name = filters.name.trim();
     const byId = new Map<number, EventTicketTransactionDTO>();
     for (const field of ['firstName.contains', 'lastName.contains'] as const) {
@@ -431,6 +467,7 @@ export async function exportTicketsForEventServer(
     if (filters.email) extra['email.contains'] = filters.email;
     if (filters.transactionId) extra['id.equals'] = filters.transactionId;
     if (filters.status) extra['status.equals'] = filters.status;
+    if (filters.q?.trim()) extra['search.contains'] = filters.q.trim();
     const rows = await fetchPage(page, extra);
     if (rows.length === 0) break;
     collected.push(...rows);

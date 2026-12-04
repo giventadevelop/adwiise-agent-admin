@@ -6,7 +6,7 @@ import { Modal } from '@/components/Modal';
 import type { EventTicketTransactionDTO } from '@/types';
 import { updateTicketTransactionServer } from './ApiServerActions';
 
-const STATUS_OPTIONS = ['PENDING', 'COMPLETED', 'CANCELLED', 'REFUNDED'] as const;
+const STATUS_OPTIONS = ['PENDING', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'TEST_DATA', 'DISPUTE'] as const;
 const MANUAL_PAYMENT_METHODS = [
   'CASH',
   'ZELLE_MANUAL',
@@ -41,15 +41,22 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
     status: 'PENDING',
     paymentMethod: 'CASH',
     paymentReference: '',
+    adminComments: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
+  /** Buyer notes from linked manual payment (read-only; not on the ticket PATCH payload). */
+  const [buyerNotes, setBuyerNotes] = useState('');
+  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>({});
 
   useEffect(() => {
-    if (!ticket || !open) return;
+    if (!open) {
+      setBuyerNotes('');
+      return;
+    }
+    if (!ticket) return;
 
     let cancelled = false;
 
@@ -61,8 +68,9 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
       let lastName = ticket.lastName || '';
       let phone = ticket.phone || '';
       let email = ticket.email || '';
+      let linkedBuyerNotes = '';
 
-      // Manual checkout often stores method/handle on linked manual-payment, not the transaction.
+      // Manual checkout often stores method/handle/notes on linked manual-payment, not the transaction.
       if (!ticket.stripePaymentIntentId && ticket.id) {
         try {
           const mpRes = await fetch(
@@ -96,6 +104,9 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
                 if (!firstName) firstName = parts[0] || '';
                 if (!lastName) lastName = parts.slice(1).join(' ') || '';
               }
+              if (typeof mp.buyerNotes === 'string' && mp.buyerNotes.trim()) {
+                linkedBuyerNotes = mp.buyerNotes.trim();
+              }
             }
           }
         } catch {
@@ -104,6 +115,7 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
       }
 
       if (cancelled) return;
+      setBuyerNotes(linkedBuyerNotes);
       setForm({
         firstName,
         lastName,
@@ -112,6 +124,7 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
         status: (ticket.status || 'PENDING').toUpperCase(),
         paymentMethod: paymentMethod || 'CASH',
         paymentReference,
+        adminComments: ticket.adminComments || '',
       });
       setErrors({});
       setShowErrors(false);
@@ -170,7 +183,9 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
     return !hasErrors;
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
     if (errors[name]) {
       setErrors((prev) => {
@@ -179,7 +194,10 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
         return next;
       });
     }
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === 'adminComments' ? value.slice(0, 2000) : value,
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -200,6 +218,7 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
         paymentReference: isStripeTicket
           ? ticket.paymentReference
           : form.paymentReference.trim() || ticket.paymentReference,
+        adminComments: form.adminComments.trim() || null,
       });
       onSaved();
       onClose();
@@ -377,6 +396,34 @@ export default function TicketEditModal({ open, ticket, onClose, onSaved }: Tick
               </div>
             </div>
           )}
+        </section>
+
+        <section className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-4 space-y-2">
+          <h3 className="text-sm font-bold text-sky-800">Buyer notes</h3>
+          <p className="text-xs text-sky-700">
+            Provided by the buyer at manual-payment checkout — read-only. Use Admin comments below for internal notes.
+          </p>
+          <div className="rounded-xl border border-sky-200 bg-white px-4 py-3 text-sm text-gray-900 whitespace-pre-wrap break-words min-h-[4.5rem] max-h-48 overflow-y-auto">
+            {buyerNotes ? buyerNotes : <span className="font-normal text-gray-500">None</span>}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-gray-50 p-4 space-y-3">
+          <h3 className="text-sm font-bold text-slate-800">Admin comments</h3>
+          <p className="text-xs text-slate-600">
+            Internal notes only. Use TEST_DATA / DISPUTE status when the row should be classified in filters;
+            use comments for free-text context.
+          </p>
+          <textarea
+            name="adminComments"
+            value={form.adminComments}
+            onChange={handleChange}
+            rows={5}
+            maxLength={2000}
+            placeholder="e.g. Walk-in duplicate; chargeback opened; test purchase for training…"
+            className="mt-1 block w-full border border-slate-300 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base bg-white min-h-[7.5rem] max-h-52 resize-y"
+          />
+          <p className="text-xs text-slate-500 text-right">{form.adminComments.length}/2000</p>
         </section>
 
         <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4">
