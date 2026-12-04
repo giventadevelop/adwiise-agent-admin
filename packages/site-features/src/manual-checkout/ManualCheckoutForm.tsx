@@ -6,11 +6,12 @@ import Image from 'next/image';
 import type {
   ManualPaymentMethodType,
   SfCheckoutData,
+  SfManualPaymentMethodOption,
   SfManualPaymentRequestInput,
   SfTicketType,
 } from '../types';
 import { useSiteFeaturesUI } from '../ui/SiteFeaturesProvider';
-import { MANUAL_PAYMENT_METHODS } from './paymentMethods';
+import { MANUAL_PAYMENT_METHODS, payToLines } from './paymentMethods';
 
 export interface ManualCheckoutOptions {
   /** Show the optional "Notes for the organizer" field (stored as buyer_notes, max 1000). Default true. */
@@ -27,6 +28,11 @@ export interface ManualCheckoutFormProps {
   tenantId: string;
   /** Site server action: list of enabled manual payment providers. */
   fetchPaymentMethods: () => Promise<Array<{ providerName: string; enabled: boolean }>>;
+  /**
+   * Methods this event accepts, with pay-to details. When non-empty, only these are shown, in
+   * this order, and `fetchPaymentMethods` is not called.
+   */
+  methodOptions?: SfManualPaymentMethodOption[];
   /** Site server action: creates the manual payment request and returns it with its id. */
   createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null }>;
   options?: ManualCheckoutOptions;
@@ -53,6 +59,7 @@ export default function ManualCheckoutForm({
   eventId,
   tenantId,
   fetchPaymentMethods,
+  methodOptions = [],
   createPaymentRequest,
   options = {},
 }: ManualCheckoutFormProps) {
@@ -99,11 +106,51 @@ export default function ManualCheckoutForm({
   const [paymentMethodError, setPaymentMethodError] = useState(false);
   const [contactInfoError, setContactInfoError] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [firstNameError, setFirstNameError] = useState(false);
+  const [lastNameError, setLastNameError] = useState(false);
+  const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const [ticketSelectionError, setTicketSelectionError] = useState(false);
   const [acknowledgmentChecked, setAcknowledgmentChecked] = useState(false);
   const [acknowledgmentError, setAcknowledgmentError] = useState(false);
 
+  const hasEventMethods = methodOptions.length > 0;
+
+  /** Methods the buyer can choose, each with its pay-to details when the event provides them. */
+  const methodsToShow = useMemo(() => {
+    if (hasEventMethods) {
+      return [...methodOptions]
+        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+        .map((option) => {
+          const base = MANUAL_PAYMENT_METHODS.find((m) => m.value === option.paymentMethodType);
+          return base ? { ...base, option } : null;
+        })
+        .filter((m): m is (typeof MANUAL_PAYMENT_METHODS)[number] & { option: SfManualPaymentMethodOption } => m !== null);
+    }
+    return MANUAL_PAYMENT_METHODS.filter(
+      (method) => availableMethods.length === 0 || availableMethods.some((m) => m.providerName === method.value && m.enabled),
+    ).map((method) => ({ ...method, option: undefined as SfManualPaymentMethodOption | undefined }));
+  }, [hasEventMethods, methodOptions, availableMethods]);
+
+  // One accepted method: choose it for the buyer.
   useEffect(() => {
+    if (methodsToShow.length === 1 && !selectedPaymentMethod) setSelectedPaymentMethod(methodsToShow[0].value);
+  }, [methodsToShow, selectedPaymentMethod]);
+
+  const selectedMethod = methodsToShow.find((m) => m.value === selectedPaymentMethod);
+  const selectedPayTo = payToLines(selectedMethod?.option);
+
+  const copyToClipboard = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedValue(value);
+      window.setTimeout(() => setCopiedValue((current) => (current === value ? null : current)), 2000);
+    } catch {
+      // Clipboard can be blocked (insecure context, permissions); the value stays visible to copy by hand.
+    }
+  };
+
+  useEffect(() => {
+    if (hasEventMethods) return undefined;
     let cancelled = false;
     fetchPaymentMethods()
       .then((methods) => {
@@ -113,7 +160,7 @@ export default function ManualCheckoutForm({
     return () => {
       cancelled = true;
     };
-  }, [fetchPaymentMethods]);
+  }, [fetchPaymentMethods, hasEventMethods]);
 
   const handleTicketChange = (ticketId: number, quantity: number) => {
     const ticketType = ticketTypes.find((t) => t.id === ticketId);
@@ -179,6 +226,8 @@ export default function ManualCheckoutForm({
     setError(null);
     setContactInfoError(false);
     setEmailError(null);
+    setFirstNameError(false);
+    setLastNameError(false);
     setTicketSelectionError(false);
     setPaymentMethodError(false);
     setAcknowledgmentError(false);
@@ -187,10 +236,14 @@ export default function ManualCheckoutForm({
     const hasTickets = Object.values(selectedTickets).some((qty) => qty > 0);
     const trimmedEmail = email.trim();
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
 
     if (!hasTickets) validationErrors.push('Please select at least one ticket');
     if (!trimmedEmail) validationErrors.push('Email is required');
     else if (!emailValid) validationErrors.push('Please enter a valid email address');
+    if (!trimmedFirst) validationErrors.push('First name is required');
+    if (!trimmedLast) validationErrors.push('Last name is required');
     if (!selectedPaymentMethod) validationErrors.push('Please select a payment method');
     if (!acknowledgmentChecked) {
       validationErrors.push('Please acknowledge that tickets will be issued after payment confirmation');
@@ -199,7 +252,9 @@ export default function ManualCheckoutForm({
     if (validationErrors.length > 0) {
       const hasEmailError = !trimmedEmail || !emailValid;
       setTicketSelectionError(!hasTickets);
-      setContactInfoError(hasEmailError);
+      setContactInfoError(hasEmailError || !trimmedFirst || !trimmedLast);
+      setFirstNameError(!trimmedFirst);
+      setLastNameError(!trimmedLast);
       setEmailError(hasEmailError ? (trimmedEmail ? 'Please enter a valid email address' : 'Email is required') : null);
       setPaymentMethodError(!selectedPaymentMethod);
       setAcknowledgmentError(!acknowledgmentChecked);
@@ -223,8 +278,10 @@ export default function ManualCheckoutForm({
         amountDue: totalAmount,
         status: 'REQUESTED',
         requesterEmail: trimmedEmail,
-        requesterName: firstName && lastName ? `${firstName} ${lastName}` : firstName || lastName || undefined,
-        requesterPhone: phone || undefined,
+        requesterFirstName: trimmedFirst,
+        requesterLastName: trimmedLast,
+        requesterName: `${trimmedFirst} ${trimmedLast}`,
+        requesterPhone: phone.trim() || undefined,
         proofOfPaymentFileUrl: proofOfPaymentUrl || undefined,
         selectedTickets: selectedTicketsArray.length > 0 ? JSON.stringify(selectedTicketsArray) : undefined,
         ...(showBuyerNotes && trimmedNotes ? { buyerNotes: trimmedNotes } : {}),
@@ -386,6 +443,7 @@ export default function ManualCheckoutForm({
                   </label>
                   <input
                     id="sf-mc-email"
+                    aria-required="true"
                     type="email"
                     autoComplete="email"
                     value={email}
@@ -403,12 +461,42 @@ export default function ManualCheckoutForm({
                   {emailError && <p className="sf-field-error">{emailError}</p>}
                 </div>
                 <div>
-                  <label className={cn('label')} htmlFor="sf-mc-first">First Name</label>
-                  <input id="sf-mc-first" type="text" autoComplete="given-name" value={firstName} className={cn('input')} onChange={(e) => setFirstName(e.target.value)} />
+                  <label className={cn('label')} htmlFor="sf-mc-first">
+                    First Name <span className="sf-required">*</span>
+                  </label>
+                  <input
+                    id="sf-mc-first"
+                    type="text"
+                    autoComplete="given-name"
+                    value={firstName}
+                    aria-invalid={firstNameError}
+                    aria-required="true"
+                    className={cn('input', firstNameError && 'is-invalid')}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      if (firstNameError && e.target.value.trim()) setFirstNameError(false);
+                    }}
+                  />
+                  {firstNameError && <p className="sf-field-error">First name is required</p>}
                 </div>
                 <div>
-                  <label className={cn('label')} htmlFor="sf-mc-last">Last Name</label>
-                  <input id="sf-mc-last" type="text" autoComplete="family-name" value={lastName} className={cn('input')} onChange={(e) => setLastName(e.target.value)} />
+                  <label className={cn('label')} htmlFor="sf-mc-last">
+                    Last Name <span className="sf-required">*</span>
+                  </label>
+                  <input
+                    id="sf-mc-last"
+                    type="text"
+                    autoComplete="family-name"
+                    value={lastName}
+                    aria-invalid={lastNameError}
+                    aria-required="true"
+                    className={cn('input', lastNameError && 'is-invalid')}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                      if (lastNameError && e.target.value.trim()) setLastNameError(false);
+                    }}
+                  />
+                  {lastNameError && <p className="sf-field-error">Last name is required</p>}
                 </div>
                 <div>
                   <label className={cn('label')} htmlFor="sf-mc-phone">Phone</label>
@@ -424,11 +512,9 @@ export default function ManualCheckoutForm({
                 {paymentMethodError && <span className="sf-required-note">(Required)</span>}
               </h3>
               <div className="sf-grid-2" role="radiogroup" aria-label="Payment method">
-                {MANUAL_PAYMENT_METHODS.map((method) => {
-                  const isEnabled =
-                    availableMethods.length === 0 || availableMethods.some((m) => m.providerName === method.value && m.enabled);
-                  if (!isEnabled) return null;
+                {methodsToShow.map((method) => {
                   const isSelected = selectedPaymentMethod === method.value;
+                  const payTo = payToLines(method.option);
                   return (
                     <label key={method.value} className={cn('methodOption', isSelected && 'is-selected')}>
                       <input
@@ -447,12 +533,45 @@ export default function ManualCheckoutForm({
                       <span className="sf-method-text">
                         <span className="sf-method-label">{method.label}</span>
                         <span className="sf-muted sf-small">{method.description}</span>
+                        {payTo.map((line) => (
+                          <span key={line.label} className="sf-method-payto">
+                            <span className="sf-method-payto-label">{line.label}:</span> {line.value}
+                          </span>
+                        ))}
                       </span>
                     </label>
                   );
                 })}
               </div>
               {paymentMethodError && <p className={cn('notice', 'is-error')}>⚠️ Please select a payment method to continue</p>}
+
+              {selectedMethod && (selectedPayTo.length > 0 || selectedMethod.option?.instructions) && (
+                <div className={cn('payTo')} data-sf-part="pay-to" aria-live="polite">
+                  <h4 className="sf-pay-to-title">How to pay with {selectedMethod.label}</h4>
+                  <dl className="sf-pay-to-list">
+                    {selectedPayTo.map((line) => (
+                      <div key={line.label} className="sf-pay-to-row">
+                        <dt>{line.label}</dt>
+                        <dd>
+                          <span className="sf-pay-to-value">{line.value}</span>
+                          {line.copyable && (
+                            <button type="button" className="sf-link-button sf-copy" onClick={() => copyToClipboard(line.value)}>
+                              {copiedValue === line.value ? 'Copied' : 'Copy'}
+                            </button>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                    <div className="sf-pay-to-row">
+                      <dt>Amount</dt>
+                      <dd><span className="sf-pay-to-value">${totalAmount.toFixed(2)}</span></dd>
+                    </div>
+                  </dl>
+                  {selectedMethod.option?.instructions && (
+                    <p className="sf-pay-to-note">{selectedMethod.option.instructions}</p>
+                  )}
+                </div>
+              )}
             </section>
 
             {/* Proof of payment */}

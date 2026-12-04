@@ -84,6 +84,21 @@ export interface SfTicketTransactionItem {
   ticketType?: { name?: string } | null;
 }
 
+/**
+ * A manual payment method an event accepts, with the pay-to details shown to the buyer.
+ * Comes from the backend's /api/event-manual-payment-methods/event/{id}/checkout.
+ */
+export interface SfManualPaymentMethodOption {
+  paymentMethodType: ManualPaymentMethodType;
+  /** Who receives the payment, or who a check is made payable to. */
+  payeeName?: string | null;
+  /** Zelle email/phone, Venmo @username, Cash App $cashtag, or check mailing address. */
+  paymentHandle?: string | null;
+  /** Extra instructions, such as the memo to include or where to hand in cash. */
+  instructions?: string | null;
+  displayOrder?: number | null;
+}
+
 /** Payload the form hands to the site's create action (site maps it to the backend DTO). */
 export interface SfManualPaymentRequestInput {
   tenantId: string;
@@ -93,6 +108,9 @@ export interface SfManualPaymentRequestInput {
   amountDue: number;
   status: 'REQUESTED';
   requesterEmail: string;
+  requesterFirstName: string;
+  requesterLastName: string;
+  /** "First Last", kept for sites whose backend mapping still reads it. */
   requesterName?: string;
   requesterPhone?: string;
   proofOfPaymentFileUrl?: string;

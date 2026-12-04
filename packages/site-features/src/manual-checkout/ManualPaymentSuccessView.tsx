@@ -286,15 +286,18 @@ export default function ManualPaymentSuccessView({
           </div>
         )}
 
-        {paymentRequest.status === 'REQUESTED' && paymentRequest.paymentInstructions && (
+        {paymentRequest.status === 'REQUESTED' && (paymentRequest.paymentInstructions || paymentRequest.paymentHandle) && (
           <div className={cn('notice', 'is-warning')} data-sf-part="instructions">
             <Icon name="info" tone="warn" />
             <div>
-              <h3 className="sf-notice-title">Payment Instructions</h3>
-              <p className="sf-pre">{paymentRequest.paymentInstructions}</p>
+              <h3 className="sf-notice-title">How to pay</h3>
               {paymentRequest.paymentHandle && (
-                <p><strong>Payment Handle:</strong> {paymentRequest.paymentHandle}</p>
+                <p>
+                  <strong>{handleLabel(paymentRequest.paymentMethodType ?? paymentRequest.manualPaymentMethodType)}:</strong>{' '}
+                  {paymentRequest.paymentHandle}
+                </p>
               )}
+              {paymentRequest.paymentInstructions && <p className="sf-pre">{paymentRequest.paymentInstructions}</p>}
             </div>
           </div>
         )}
@@ -342,4 +345,22 @@ export default function ManualPaymentSuccessView({
       </div>
     </div>
   );
+}
+
+/** Label for the saved pay-to handle, by method (check: where to send it; apps: who to send to). */
+function handleLabel(methodType?: string | null): string {
+  switch (methodType) {
+    case 'CHECK':
+      return 'Mail or hand in check to';
+    case 'CASH':
+      return 'Where to pay';
+    case 'VENMO_MANUAL':
+      return 'Venmo username';
+    case 'CASH_APP_MANUAL':
+      return 'Cash App $Cashtag';
+    case 'ZELLE_MANUAL':
+      return 'Send Zelle to';
+    default:
+      return 'Send payment to';
+  }
 }

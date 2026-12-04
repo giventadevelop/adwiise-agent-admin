@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { unstable_noStore } from 'next/cache';
-import type { SfCheckoutData, SfEventDetails, SfManualPaymentRequestInput } from '../types';
+import type { SfCheckoutData, SfEventDetails, SfManualPaymentMethodOption, SfManualPaymentRequestInput } from '../types';
 import ManualCheckoutForm, { type ManualCheckoutOptions } from './ManualCheckoutForm';
 import StatusPanel from './StatusPanel';
 
@@ -13,6 +13,12 @@ export interface ManualCheckoutAdapter {
   loadEvent: (eventId: string) => Promise<{ status: number; event?: SfEventDetails | null }>;
   loadCheckoutData: (eventId: string) => Promise<SfCheckoutData>;
   fetchPaymentMethods: () => Promise<Array<{ providerName: string; enabled: boolean }>>;
+  /**
+   * Methods this event accepts, with pay-to details (server side). When it returns a non-empty
+   * list, the buyer sees only those methods; when empty or missing, the form falls back to
+   * `fetchPaymentMethods` (tenant methods, or every method when none are configured).
+   */
+  loadEventPaymentMethods?: (eventId: string) => Promise<SfManualPaymentMethodOption[]>;
   createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null }>;
 }
 
@@ -57,7 +63,15 @@ export default async function ManualCheckoutPage({ params, tenantId, adapter, op
       redirect(`${base}/${eventId}/checkout`);
     }
 
-    const checkoutData = await adapter.loadCheckoutData(eventId);
+    const [checkoutData, methodOptions] = await Promise.all([
+      adapter.loadCheckoutData(eventId),
+      adapter.loadEventPaymentMethods
+        ? adapter.loadEventPaymentMethods(eventId).catch((err) => {
+            console.error('[sf/manual-checkout] Could not load event payment methods; using the fallback list:', err);
+            return [] as SfManualPaymentMethodOption[];
+          })
+        : Promise.resolve([] as SfManualPaymentMethodOption[]),
+    ]);
 
     return (
       <ManualCheckoutForm
@@ -65,6 +79,7 @@ export default async function ManualCheckoutPage({ params, tenantId, adapter, op
         eventId={eventId}
         tenantId={tenantId}
         fetchPaymentMethods={adapter.fetchPaymentMethods}
+        methodOptions={methodOptions}
         createPaymentRequest={adapter.createPaymentRequest}
         options={options}
       />

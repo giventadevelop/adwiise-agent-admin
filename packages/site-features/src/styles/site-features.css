@@ -248,6 +248,27 @@
 }
 .sf-method-text { display: flex; flex-direction: column; min-width: 0; }
 .sf-method-label { font-weight: 600; color: var(--sf-heading); }
+.sf-method-payto { font-size: 0.8125rem; color: var(--sf-text); overflow-wrap: anywhere; margin-top: 0.15rem; }
+.sf-method-payto-label { color: var(--sf-muted); }
+
+/* Pay-to panel for the selected method (data-sf-part="pay-to") */
+.sf-pay-to {
+  margin-top: 1rem; padding: 1rem 1.25rem;
+  background: var(--sf-tint);
+  border: 1px solid var(--sf-accent);
+  border-radius: var(--sf-radius-control);
+}
+.sf-pay-to-title { margin: 0 0 0.75rem; font-family: var(--sf-heading-font, var(--sf-font)); font-weight: 700; color: var(--sf-heading); }
+.sf-pay-to-list { margin: 0; display: grid; gap: 0.5rem; }
+.sf-pay-to-row { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.75rem; align-items: baseline; }
+.sf-pay-to-row dt { color: var(--sf-muted); font-size: 0.875rem; }
+.sf-pay-to-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.sf-pay-to-value { font-weight: 600; color: var(--sf-heading); overflow-wrap: anywhere; }
+.sf-copy { font-size: 0.8125rem; }
+.sf-pay-to-note { margin: 0.75rem 0 0; font-size: 0.875rem; white-space: pre-line; }
+@media (max-width: 480px) {
+  .sf-pay-to-row { grid-template-columns: 1fr; gap: 0.1rem; }
+}
 .sf-check { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; font-size: 0.9rem; }
 .sf-check .sf-checkbox { width: 1.5rem; height: 1.5rem; margin-top: 0.1rem; }
 

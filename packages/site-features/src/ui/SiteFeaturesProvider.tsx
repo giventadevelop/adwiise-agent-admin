@@ -22,6 +22,7 @@ export type SfPart =
   | 'label'
   | 'input'
   | 'methodOption'
+  | 'payTo'
   | 'alert'
   | 'notice'
   | 'submitButton'
