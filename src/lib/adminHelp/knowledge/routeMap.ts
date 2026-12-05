@@ -440,6 +440,27 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     },
   },
   {
+    prefix: '/admin/facilities',
+    info: {
+      featureKey: 'facility-rentals',
+      label: 'Facility Rentals',
+      summary: 'Spaces, rate plans, blackouts, and booking inbox for hall rentals. Public requests at /facilities. Not Calendly; not School Facilities brochure.',
+      commonTasks: [
+        'Add a rentable space',
+        'Add a rate plan and deposit',
+        'Block dates with a blackout',
+        'Approve or deny a booking request',
+      ],
+      relatedRoutes: ['/admin/facilities', '/facilities'],
+      suggestedChips: [
+        'How do I approve a rental request?',
+        'Do I need Calendly for facility rentals?',
+        'How do I add a hall and rate?',
+        'Where do public requesters book?',
+      ],
+    },
+  },
+  {
     prefix: '/admin/school',
     info: {
       featureKey: 'school-site',

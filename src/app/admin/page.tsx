@@ -164,6 +164,16 @@ export default function AdminPage() {
       key: 'manage-events'
     },
     {
+      href: '/admin/facilities',
+      icon: 'building',
+      label: 'Facility Rentals',
+      hint: 'Manage halls and rental bookings',
+      summary: 'Spaces, rates, and booking inbox',
+      searchTerms: ['facility', 'rental', 'hall', 'booking'],
+      color: 'cyan',
+      key: 'facility-rentals'
+    },
+    {
       href: '/admin/events/dashboard',
       icon: 'chart',
       label: 'Event Analytics',

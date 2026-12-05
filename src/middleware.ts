@@ -76,6 +76,7 @@ const isPublicRoute = createRouteMatcher([
   '/links(.*)',
   '/get-started(.*)',
   '/creator-analytics(.*)',
+  '/facilities(.*)',
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

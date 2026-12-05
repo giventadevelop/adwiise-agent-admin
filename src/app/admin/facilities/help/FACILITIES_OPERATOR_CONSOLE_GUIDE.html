@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Operator guide for Adwiise Facility Rentals console: pages to open, tab workflows, booking statuses, Stripe deposits, and why Calendly is not used. Grounding source for Admin Help Chat knowledge pack.">
+  <title>Facilities Operator Console Guide — Adwiise</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 1100px; margin: 0 auto; padding: 20px; background: #fafbfc; }
+    h1 { font-size: 2rem; color: #0d3b66; border-bottom: 3px solid #0066cc; padding-bottom: 10px; }
+    h2 { font-size: 1.35rem; color: #0d3b66; }
+    h3 { font-size: 1.1rem; color: #0d3b66; }
+    code, .code-highlight { background: #e8f4f8; color: #0d3b66; padding: 2px 6px; border-radius: 3px; border: 1px solid #b8d4e3; font-family: 'Courier New', monospace; }
+    pre, pre code { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; padding: 15px; border-radius: 5px; display: block; overflow-x: auto; }
+    pre code { border: 0; padding: 0; }
+    .section-intro { background: linear-gradient(135deg, #e8f4f8 0%, #d1e7f0 100%); border-left: 4px solid #0066cc; border-radius: 8px; padding: 16px 18px; margin: 16px 0; }
+    .section-container { background: linear-gradient(135deg, #f0f7ff 0%, #e6f2ff 100%); border-left: 4px solid #0066cc; border-radius: 8px; padding: 20px; margin: 20px 0; }
+    .section-container.usage { background: linear-gradient(135deg, #f0e6ff 0%, #e6ccff 100%); border-left-color: #9c27b0; }
+    .section-container.parameters { background: linear-gradient(135deg, #fff5e6 0%, #ffe6cc 100%); border-left-color: #ff9800; }
+    .section-container.output { background: linear-gradient(135deg, #e6ffe6 0%, #ccffcc 100%); border-left-color: #28a745; }
+    .section-header { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: #fff; padding: 12px 20px; margin: -20px -20px 16px -20px; border-radius: 8px 8px 0 0; font-weight: bold; }
+    .section-header.usage { background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%); }
+    .section-header.parameters { background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%); }
+    .section-header.output { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); }
+    .script-name { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 4px 10px; border-radius: 5px; font-family: 'Courier New', monospace; font-weight: bold; }
+    table { border-collapse: collapse; width: 100%; margin: 15px 0; background: #fff; }
+    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: top; }
+    th { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: #fff; }
+    tr:nth-child(even) { background: #f8f9fa; }
+    tr:hover { background: #e3f2fd; }
+    .info { background: #d1ecf1; border-left: 4px solid #0c5460; padding: 12px 14px; border-radius: 4px; margin: 12px 0; }
+    .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 14px; border-radius: 4px; margin: 12px 0; }
+    .success { background: #d4edda; border-left: 4px solid #28a745; padding: 12px 14px; border-radius: 4px; margin: 12px 0; }
+    .toc { background: #fff; border: 1px solid #b8d4e3; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+    .toc ol { margin: 8px 0 0; padding-left: 1.4rem; }
+    .command-block { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border: 1px solid #2196f3; border-radius: 8px; margin: 16px 0; }
+    .command-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+    .command-header-buttons { display: flex; gap: 8px; }
+    .copy-button, .copy-button-template { border: 0; color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .copy-button { background: #0066cc; }
+    .copy-button-template { background: #6c757d; }
+    .copy-button.copied, .copy-button-template.copied { background: #28a745; }
+    .command-content, .command-single-line { margin: 0 14px 14px; }
+    .command-single-line { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; border-radius: 4px; padding: 12px 15px; }
+    .command-single-line-label { color: #555; font-size: 0.85em; margin-bottom: 6px; }
+    .kb-tag { display: inline-block; background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; border-radius: 4px; padding: 2px 8px; font-size: 0.85em; margin: 2px 4px 2px 0; }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #b8d4e3; color: #555; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Facilities Operator Console Guide</h1>
+  <div class="section-intro">
+    <p>
+      This is the <strong>day-to-day operator manual</strong> for Adwiise <strong>Facility Rentals</strong>
+      (halls, classrooms, gyms): which pages to open, what each tab does, booking statuses,
+      deposits, and what <em>not</em> to mix up with School Facilities or Calendly appointments.
+    </p>
+    <p>
+      <strong>Admin Help Chat (Bedrock):</strong> Content from this guide is injected into the
+      curated knowledge pack under feature key <code class="code-highlight">facility-rentals</code>.
+      Help does <em>not</em> scrape HTML at runtime — run the inject commands in §10 after edits.
+    </p>
+    <p>
+      Related feasibility / REA: <a href="./FACILITIES_RENTAL_BOOKING_FEASIBILITY.html">FACILITIES_RENTAL_BOOKING_FEASIBILITY.html</a>.
+      Help coverage overview: <a href="../admin_help_chat/AWS_Bedrock_AI_LLM_Admin_help_help_chat_knowledge_coverage.html">Admin Help knowledge coverage</a>.
+    </p>
+  </div>
+
+  <nav class="toc" aria-label="Table of contents">
+    <strong>Contents</strong>
+    <ol>
+      <li><a href="#what-it-is">What Facility Rentals is (and is not)</a></li>
+      <li><a href="#page-map">Page map — where to go</a></li>
+      <li><a href="#first-setup">First-time setup order</a></li>
+      <li><a href="#admin-tabs">How to operate each admin tab</a></li>
+      <li><a href="#statuses">Booking statuses &amp; deposit flow</a></li>
+      <li><a href="#public">Public site (/facilities)</a></li>
+      <li><a href="#calendly">Calendly? School Facilities? Appointments?</a></li>
+      <li><a href="#ops-checklist">Daily / weekly ops checklist</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+      <li><a href="#kb-inject">Inject into Admin Help / Bedrock knowledge pack</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1 -->
+  <section class="section-container" id="what-it-is">
+    <h2 class="section-header">1. What Facility Rentals is (and is not)</h2>
+    <p class="section-intro" style="margin-top:0">
+      Native Adwiise module inspired by Keyhall-class church rentals:
+      <strong>request → admin approve/deny → Stripe deposit (if required) → confirmed</strong>.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Route / tile</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Facility Rentals</strong> (this guide)</td>
+          <td>Admin Home → <code class="code-highlight">Facility Rentals</code> → <code class="code-highlight">/admin/facilities</code></td>
+          <td>Rentable spaces, rates, blackouts, booking inbox, deposits</td>
+        </tr>
+        <tr>
+          <td>School Facilities (brochure)</td>
+          <td>Admin Home → School site → Facilities tab → <code class="code-highlight">/admin/school</code></td>
+          <td>Campus place listings for school websites — <strong>not</strong> a rental booking engine</td>
+        </tr>
+        <tr>
+          <td>Profile appointments (Calendly)</td>
+          <td>Personal profile appointment booking</td>
+          <td>1:1 Calendly-style slots — <strong>do not</strong> use for hall rentals</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="warning">
+      <strong>Do not integrate Calendly for Facility Rentals.</strong>
+      Availability, conflict checks, approve/deny, and deposits are native.
+      Calendly remains only for personal profile appointments elsewhere.
+    </div>
+    <p>
+      Knowledge tags:
+      <span class="kb-tag">facility-rentals</span>
+      <span class="kb-tag">booking inbox</span>
+      <span class="kb-tag">deposit</span>
+      <span class="kb-tag">blackout</span>
+      <span class="kb-tag">no calendly</span>
+    </p>
+  </section>
+
+  <!-- 2 -->
+  <section class="section-container usage" id="page-map">
+    <h2 class="section-header usage">2. Page map — where to go</h2>
+    <table>
+      <thead>
+        <tr><th>Who</th><th>Page</th><th>URL</th><th>What you do there</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Admin</td>
+          <td>Admin Home</td>
+          <td><code class="code-highlight">/admin</code></td>
+          <td>Open the cyan <strong>Facility Rentals</strong> tile</td>
+        </tr>
+        <tr>
+          <td>Admin</td>
+          <td>Facility Rentals console</td>
+          <td><code class="code-highlight">/admin/facilities</code></td>
+          <td>Four tabs: Booking inbox, Spaces, Rate plans, Blackouts</td>
+        </tr>
+        <tr>
+          <td>Public / requester</td>
+          <td>Public rentals</td>
+          <td><code class="code-highlight">/facilities</code></td>
+          <td>Browse public spaces and submit a rental request</td>
+        </tr>
+        <tr>
+          <td>Admin (platform)</td>
+          <td>Manage Users</td>
+          <td><code class="code-highlight">/admin/manage-usage</code></td>
+          <td>Ensure operators have ADMIN (or SUPER_ADMIN) so they can open Facility Rentals</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Floating <strong>Help</strong> on <code class="code-highlight">/admin/**</code> answers from the knowledge pack.
+      On <code class="code-highlight">/admin/facilities</code>, the whole Facility Rentals page guide is sent with the question.
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="section-container parameters" id="first-setup">
+    <h2 class="section-header parameters">3. First-time setup order</h2>
+    <ol>
+      <li>Sign in as an organization <strong>ADMIN</strong> on the hub admin (<code class="code-highlight">/admin</code>).</li>
+      <li>Open <strong>Facility Rentals</strong> → tab <strong>Spaces</strong>. Add each rentable room (name, capacity, description). New spaces default to active and public.</li>
+      <li>Open <strong>Rate plans</strong>. For each space, add at least one plan (Hourly / Half day / Full day / Custom), amount, and optional deposit.</li>
+      <li>Open <strong>Blackouts</strong>. Block holidays or maintenance (one space or all spaces).</li>
+      <li>Share the public URL <code class="code-highlight">https://&lt;your-site&gt;/facilities</code> with requesters.</li>
+      <li>Watch <strong>Booking inbox</strong> for <code class="code-highlight">REQUESTED</code> rows; Approve or Deny.</li>
+    </ol>
+    <div class="success">
+      Recommended order: <strong>Spaces → Rates → Blackouts → go live on /facilities → process inbox</strong>.
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="section-container" id="admin-tabs">
+    <h2 class="section-header">4. How to operate each admin tab</h2>
+    <p>All tabs live on one page: <code class="code-highlight">/admin/facilities</code>. Use <strong>Refresh</strong> after changes if another admin is also working.</p>
+
+    <h3>4.1 Booking inbox (default tab)</h3>
+    <ul>
+      <li>Lists rental requests newest first: requester, email, organization, space id, start/end, quote, deposit, purpose, status badge.</li>
+      <li>For <code class="code-highlight">REQUESTED</code>: click <strong>Approve</strong> or <strong>Deny</strong>.</li>
+      <li><strong>Approve</strong> with deposit &gt; 0 → status becomes <code class="code-highlight">DEPOSIT_PENDING</code> (requester pays deposit via Stripe PaymentIntent).</li>
+      <li><strong>Approve</strong> with deposit = 0 → status becomes <code class="code-highlight">CONFIRMED</code> immediately.</li>
+      <li><strong>Deny</strong> → <code class="code-highlight">DENIED</code>. No further public action.</li>
+      <li>Other statuses (CONFIRMED, CANCELLED, COMPLETED) are informational in MVP; Approve/Deny buttons only show for REQUESTED.</li>
+    </ul>
+
+    <h3>4.2 Spaces</h3>
+    <ul>
+      <li><strong>Add space</strong>: Name (required), Capacity, Description → <strong>Save space</strong>. Slug is generated from the name.</li>
+      <li>Cards show slug, capacity, public/private. <strong>Delete</strong> removes the space (confirm prompt).</li>
+      <li>Only active + public spaces appear on <code class="code-highlight">/facilities</code>.</li>
+    </ul>
+
+    <h3>4.3 Rate plans</h3>
+    <ul>
+      <li>Select a space, rate type (HOURLY, HALF_DAY, FULL_DAY, CUSTOM), amount, deposit amount, optional label → <strong>Save rate plan</strong>.</li>
+      <li>Public request form uses the selected plan’s amount as quote and deposit.</li>
+      <li>Currency defaults to USD in MVP.</li>
+    </ul>
+
+    <h3>4.4 Blackouts</h3>
+    <ul>
+      <li>Choose one space or <strong>All spaces</strong>, set start and end (datetime-local), optional reason → <strong>Save blackout</strong>.</li>
+      <li>Overlap with a blackout blocks new booking requests on the server.</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="section-container usage" id="statuses">
+    <h2 class="section-header usage">5. Booking statuses &amp; deposit flow</h2>
+    <table>
+      <thead>
+        <tr><th>Status</th><th>Meaning</th><th>Who acts</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code class="code-highlight">REQUESTED</code></td><td>Public form submitted; waiting for review</td><td>Admin Approve / Deny</td></tr>
+        <tr><td><code class="code-highlight">APPROVED</code></td><td>Approved (rare if deposit path auto-moves)</td><td>—</td></tr>
+        <tr><td><code class="code-highlight">DENIED</code></td><td>Rejected</td><td>—</td></tr>
+        <tr><td><code class="code-highlight">DEPOSIT_PENDING</code></td><td>Approved; waiting for Stripe deposit</td><td>Requester pays; webhook confirms</td></tr>
+        <tr><td><code class="code-highlight">CONFIRMED</code></td><td>Booked (deposit paid or no deposit)</td><td>Batch reminder email before start</td></tr>
+        <tr><td><code class="code-highlight">CANCELLED</code> / <code class="code-highlight">COMPLETED</code></td><td>Lifecycle end states</td><td>Ops / Phase 2 polish</td></tr>
+      </tbody>
+    </table>
+    <div class="info">
+      Stripe metadata scope for deposits is <code class="code-highlight">FACILITY_DEPOSIT</code>
+      (distinct from event tickets / memberships). On <code class="code-highlight">payment_intent.succeeded</code>,
+      the webhook confirms the booking.
+    </div>
+    <p>
+      Reminder emails: batch job
+      <code class="code-highlight">/api/batch-jobs/facility-booking-notification-email</code>
+      plus a daily scheduler for CONFIRMED bookings starting in ~24–48 hours.
+    </p>
+  </section>
+
+  <!-- 6 -->
+  <section class="section-container parameters" id="public">
+    <h2 class="section-header parameters">6. Public site (/facilities)</h2>
+    <ol>
+      <li>Visitor opens <code class="code-highlight">/facilities</code> (public route; no login required to browse).</li>
+      <li>Select a public active space from the list.</li>
+      <li>Fill name, email, phone, organization, purpose, start/end, optional rate plan.</li>
+      <li>Submit → creates a <code class="code-highlight">REQUESTED</code> booking if the window is free and not blacked out.</li>
+      <li>Success message shows request id; admin reviews in Booking inbox.</li>
+    </ol>
+    <div class="warning">
+      If no spaces appear publicly, check Spaces: each space must be <strong>active</strong> and <strong>public</strong>,
+      and the backend/proxy must be reachable.
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="section-container output" id="calendly">
+    <h2 class="section-header output">7. Calendly? School Facilities? Appointments?</h2>
+    <table>
+      <thead>
+        <tr><th>Question</th><th>Answer</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Do we need to integrate Calendly for Facility Rentals?</td>
+          <td><strong>No.</strong> Native calendar windows, blackouts, and conflict checks replace Calendly for halls.</td>
+        </tr>
+        <tr>
+          <td>Can we reuse School site → Facilities?</td>
+          <td><strong>No</strong> as the booking engine. That tab is brochure content. Optional future link: school facility id on a space row.</td>
+        </tr>
+        <tr>
+          <td>Is this the same as profile appointments?</td>
+          <td><strong>No.</strong> Profile appointments are personal Calendly-style slots (<code class="code-highlight">profile_appointment</code>).</td>
+        </tr>
+        <tr>
+          <td>Where do requesters book?</td>
+          <td>Only <code class="code-highlight">/facilities</code> (not event ticket checkout, not Calendly embeds).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 8 -->
+  <section class="section-container" id="ops-checklist">
+    <h2 class="section-header">8. Daily / weekly ops checklist</h2>
+    <ul>
+      <li><strong>Daily:</strong> Open Booking inbox; Approve or Deny new REQUESTED rows promptly.</li>
+      <li><strong>Daily:</strong> For DEPOSIT_PENDING older than your policy, follow up with the requester (Phase 2 may auto-expire).</li>
+      <li><strong>Weekly:</strong> Review Blackouts for upcoming holidays / parish events.</li>
+      <li><strong>Weekly:</strong> Confirm rate amounts and deposits still match published policy.</li>
+      <li><strong>After content change:</strong> Spot-check <code class="code-highlight">/facilities</code> on the live site.</li>
+    </ul>
+  </section>
+
+  <!-- 9 -->
+  <section class="section-container usage" id="troubleshoot">
+    <h2 class="section-header usage">9. Troubleshooting</h2>
+    <table>
+      <thead>
+        <tr><th>Symptom</th><th>What to check</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Facility Rentals tile missing</td>
+          <td>User role not ADMIN/SUPER_ADMIN; wrong organization selected on hub; tile filtered by site type</td>
+        </tr>
+        <tr>
+          <td>Public list empty</td>
+          <td>No space with isPublic + isActive; proxy/JWT; tenant id mismatch</td>
+        </tr>
+        <tr>
+          <td>Request rejected / error on submit</td>
+          <td>Overlaps another CONFIRMED/DEPOSIT_PENDING booking or a blackout; invalid times</td>
+        </tr>
+        <tr>
+          <td>Approve but never CONFIRMED</td>
+          <td>Deposit &gt; 0 → waiting for Stripe; check webhook FACILITY_DEPOSIT and service stripe.secret-key</td>
+        </tr>
+        <tr>
+          <td>Help chat wrong about “facilities”</td>
+          <td>User may mean School Facilities brochure — clarify Facility Rentals vs School site Facilities tab; re-run inject commands in §10</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 10 -->
+  <section class="section-container output" id="kb-inject">
+    <h2 class="section-header output">10. Inject into Admin Help / Bedrock knowledge pack</h2>
+    <p class="section-intro">
+      Admin Help uses a <strong>stamped TypeScript knowledge pack</strong> (not AWS Bedrock Knowledge Bases / OpenSearch).
+      Bedrock only generates the answer from retrieved chunks. After you change this HTML or the admin UI,
+      update the pack and verify coverage with these commands (from the <code class="code-highlight">adwiise-agent-admin</code> repo root).
+    </p>
+
+    <h3>What must stay in sync</h3>
+    <ul>
+      <li><code class="code-highlight">src/lib/adminHelp/knowledge/hubGuides.ts</code> — tile key <code class="code-highlight">facility-rentals</code></li>
+      <li><code class="code-highlight">src/lib/adminHelp/knowledge/routeMap.ts</code> — path <code class="code-highlight">/admin/facilities</code></li>
+      <li><code class="code-highlight">src/lib/adminHelp/knowledge/howTos.ts</code> + <code class="code-highlight">operatorGuides.ts</code> — operator steps</li>
+      <li><code class="code-highlight">src/app/admin/facilities/help/*.help.md</code> — same pattern as Manual Payments (Bedrock generates the page guide; <strong>not</strong> in MANUAL_PAGE_GUIDES)</li>
+      <li>Copy of this HTML under <code class="code-highlight">src/app/admin/facilities/help/</code> (hashed for staleness)</li>
+      <li>Generated output: <code class="code-highlight">src/lib/adminHelp/knowledge/generated/pageGuides.generated.json</code></li>
+    </ul>
+
+    <div class="command-block setup" data-command-base="node scripts/check-admin-help-coverage.mjs" data-template-command="node scripts/check-admin-help-coverage.mjs">
+      <div class="command-header">
+        <span>1) Coverage check (Facility Rentals tile must have hub + route)</span>
+        <div class="command-header-buttons">
+          <button class="copy-button-template" type="button" onclick="copyTemplateCommand(this)">Template</button>
+          <button class="copy-button" type="button" onclick="copyCommand(this, 'fac-help-coverage')">Copy</button>
+        </div>
+      </div>
+      <div class="command-content" id="fac-help-coverage">node scripts/check-admin-help-coverage.mjs</div>
+      <div class="command-single-line">
+        <div class="command-single-line-label">Windows single-line</div>
+        <code id="fac-help-coverage-single-code">node scripts/check-admin-help-coverage.mjs</code>
+      </div>
+    </div>
+
+    <div class="command-block setup" data-command-base="npm run help:guides -- --only facility-rentals" data-template-command="npm run help:guides -- --only facility-rentals">
+      <div class="command-header">
+        <span>2) Generate Facility Rentals page guide (Manual Payments–style; needs Bedrock credentials)</span>
+        <div class="command-header-buttons">
+          <button class="copy-button-template" type="button" onclick="copyTemplateCommand(this)">Template</button>
+          <button class="copy-button" type="button" onclick="copyCommand(this, 'fac-help-guides')">Copy</button>
+        </div>
+      </div>
+      <div class="command-content" id="fac-help-guides">npm run help:guides -- --only facility-rentals</div>
+      <div class="command-single-line">
+        <div class="command-single-line-label">Windows single-line</div>
+        <code id="fac-help-guides-single-code">npm run help:guides -- --only facility-rentals</code>
+      </div>
+    </div>
+
+    <div class="command-block verify" data-command-base="npm run test:admin-help" data-template-command="npm run test:admin-help" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-color: #4caf50;">
+      <div class="command-header">
+        <span>3) Offline help tests (smoke + eval + stale-guide check; no AWS)</span>
+        <div class="command-header-buttons">
+          <button class="copy-button-template" type="button" onclick="copyTemplateCommand(this)">Template</button>
+          <button class="copy-button" type="button" onclick="copyCommand(this, 'fac-help-tests')">Copy</button>
+        </div>
+      </div>
+      <div class="command-content" id="fac-help-tests">npm run test:admin-help</div>
+      <div class="command-single-line">
+        <div class="command-single-line-label">Windows single-line</div>
+        <code id="fac-help-tests-single-code">npm run test:admin-help</code>
+      </div>
+    </div>
+
+    <div class="command-block verify" data-command-base="npm run test:admin-help:live" data-template-command="npm run test:admin-help:live" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-color: #4caf50;">
+      <div class="command-header">
+        <span>4) Optional: same questions against live Bedrock</span>
+        <div class="command-header-buttons">
+          <button class="copy-button-template" type="button" onclick="copyTemplateCommand(this)">Template</button>
+          <button class="copy-button" type="button" onclick="copyCommand(this, 'fac-help-live')">Copy</button>
+        </div>
+      </div>
+      <div class="command-content" id="fac-help-live">npm run test:admin-help:live</div>
+      <div class="command-single-line">
+        <div class="command-single-line-label">Windows single-line</div>
+        <code id="fac-help-live-single-code">npm run test:admin-help:live</code>
+      </div>
+    </div>
+
+    <div class="info">
+      <strong>Suggested Help chips on /admin/facilities:</strong>
+      “How do I approve a rental request?”, “Do I need Calendly for facility rentals?”,
+      “How do I add a hall and rate?”, “Where do public requesters book?”
+    </div>
+  </section>
+
+  <footer>
+    Adwiise Facility Rentals operator guide · December 2026 ·
+    featureKey <code class="code-highlight">facility-rentals</code> ·
+    Feasibility: <code class="code-highlight">FACILITIES_RENTAL_BOOKING_FEASIBILITY.html</code>
+  </footer>
+
+  <script>
+    function copyText(button, text, idleLabel) {
+      navigator.clipboard.writeText(text).then(function () {
+        button.classList.add('copied');
+        button.textContent = 'Copied';
+        setTimeout(function () {
+          button.classList.remove('copied');
+          button.textContent = idleLabel;
+        }, 2000);
+      });
+    }
+    function copyTemplateCommand(button) {
+      var block = button.closest('.command-block');
+      var template = (block.getAttribute('data-template-command') || '').replace(/&quot;/g, '"');
+      copyText(button, template, 'Template');
+    }
+    function copyCommand(button, commandId) {
+      var el = document.getElementById(commandId);
+      if (!el) return;
+      copyText(button, el.textContent.trim(), 'Copy');
+    }
+  </script>
+</body>
+</html>

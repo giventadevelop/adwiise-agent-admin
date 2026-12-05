@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Feasibility study: church and organization facility rental booking on Adwiise — market comparison, reuse vs build, monetization, and Yes/No go-ahead checklist.">
+    <title>Facilities Rental Booking — Feasibility &amp; Go/No-Go</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #fafbfc;
+        }
+        h1 {
+            font-size: 2.5em;
+            color: #0d3b66;
+            border-bottom: 3px solid #0066cc;
+            padding-bottom: 10px;
+            margin-bottom: 6px;
+        }
+        h2 {
+            font-size: 1.8em;
+            border-left: 4px solid #0066cc;
+            padding-left: 15px;
+            color: #0d3b66;
+        }
+        h3 { font-size: 1.4em; color: #333; margin-top: 1.4em; }
+        h4 { font-size: 1.2em; color: #555; }
+        a { color: #0052a3; }
+        a:focus, button:focus, input:focus, summary:focus {
+            outline: 3px solid rgba(0, 102, 204, 0.4);
+            outline-offset: 2px;
+        }
+        .meta { color: #555; margin: 0 0 20px 0; font-size: 0.95em; }
+        code {
+            background-color: #e8f4f8;
+            color: #0d3b66;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #b8d4e3;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        .code-highlight {
+            background-color: #e8f4f8;
+            color: #0d3b66;
+            border: 1px solid #b8d4e3;
+        }
+        .script-name {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            display: inline-block;
+            box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+            border: none;
+        }
+        pre, .code-block {
+            background-color: #e8f4f8;
+            color: #0d3b66;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #b8d4e3;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-size: 0.95em;
+        }
+        pre code { background: transparent; border: none; padding: 0; color: #0d3b66; }
+        .toc {
+            background: linear-gradient(135deg, #f0f7ff 0%, #e6f2ff 100%);
+            border-left: 4px solid #0066cc;
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin: 20px 0;
+        }
+        .toc h2 {
+            border: none;
+            padding: 0;
+            margin: 0 0 8px 0;
+            font-size: 1.3em;
+            color: #0d3b66;
+        }
+        .section-intro {
+            background: linear-gradient(135deg, #e8f4f8 0%, #d1e7f0 100%);
+            border-left: 4px solid #0066cc;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.1);
+        }
+        .section-container {
+            background: linear-gradient(135deg, #f0f7ff 0%, #e6f2ff 100%);
+            border-left: 4px solid #0066cc;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 25px 0;
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.1);
+        }
+        .section-container.parameters {
+            background: linear-gradient(135deg, #fff5e6 0%, #ffe6cc 100%);
+            border-left-color: #ff9800;
+        }
+        .section-container.output {
+            background: linear-gradient(135deg, #e6ffe6 0%, #ccffcc 100%);
+            border-left-color: #28a745;
+        }
+        .section-container.usage {
+            background: linear-gradient(135deg, #f0e6ff 0%, #e6ccff 100%);
+            border-left-color: #9c27b0;
+        }
+        .section-container.warning-kind {
+            background: linear-gradient(135deg, #fffbea 0%, #fff3cd 100%);
+            border-left-color: #ffc107;
+        }
+        .section-header {
+            background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%);
+            color: white;
+            padding: 12px 20px;
+            margin: -20px -20px 20px -20px;
+            border-radius: 8px 8px 0 0;
+            font-size: 1.3em;
+            font-weight: bold;
+            border-left: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-header.parameters { background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%); }
+        .section-header.output { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); }
+        .section-header.usage { background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%); }
+        .section-header.warning-kind { background: linear-gradient(135deg, #b8860b 0%, #8a6508 100%); }
+        .info, .warning, .success, .error {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .info { background: #d1ecf1; border-left: 4px solid #0c5460; }
+        .warning { background: #fff3cd; border-left: 4px solid #ffc107; }
+        .success { background: #d4edda; border-left: 4px solid #28a745; }
+        .error { background: #f8d7da; border-left: 4px solid #dc3545; }
+        .info code, .warning code, .success code, .error code,
+        .info .code-highlight, .warning .code-highlight, .success .code-highlight, .error .code-highlight {
+            background-color: #e8f4f8;
+            color: #0d3b66;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #b8d4e3;
+        }
+        .table-wrap { overflow-x: auto; }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%);
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e3f2fd; transition: background-color 0.2s ease; }
+        td code {
+            background-color: #e8f4f8;
+            color: #0d3b66;
+            padding: 3px 8px;
+            overflow-wrap: anywhere;
+        }
+        .decision-yes {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        .decision-no {
+            display: inline-block;
+            background: #dc3545;
+            color: white;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        .decision-conditional {
+            display: inline-block;
+            background: #f57c00;
+            color: white;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        .verdict-box {
+            background: linear-gradient(135deg, #e6ffe6 0%, #ccffcc 100%);
+            border: 3px solid #28a745;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.2);
+        }
+        .verdict-box h2 {
+            border: none;
+            padding: 0;
+            margin: 0 0 12px 0;
+            color: #1e7e34;
+        }
+        .checklist label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            margin: 6px 0;
+            background: white;
+            border: 1px solid #b8d4e3;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .checklist label:hover { background: #e3f2fd; }
+        .checklist input[type="checkbox"] {
+            margin-top: 4px;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        .checklist .gate-yes { border-left: 4px solid #28a745; }
+        .checklist .gate-no { border-left: 4px solid #dc3545; }
+        .score-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .score-card {
+            background: white;
+            border: 2px solid #b8d4e3;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+        }
+        .score-card .num {
+            font-size: 2em;
+            font-weight: bold;
+            color: #0066cc;
+        }
+        .score-card .lbl { font-size: 0.85em; color: #555; }
+        footer {
+            margin-top: 40px;
+            color: #555;
+            font-size: 0.85em;
+            border-top: 1px solid #b8d4e3;
+            padding-top: 10px;
+        }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .score-panel { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Facilities Rental Booking — Feasibility &amp; Go/No-Go</h1>
+    <p class="meta">
+        Adwiise platform analysis · Market scan dated December 2026 ·
+        Audience: product / founders / engineering decision review
+    </p>
+
+    <nav class="toc" aria-label="Table of contents">
+        <h2>Table of Contents</h2>
+        <ol>
+            <li><a href="#verdict">1. Executive verdict (read this first)</a></li>
+            <li><a href="#problem">2. Problem &amp; product definition</a></li>
+            <li><a href="#market">3. Market landscape — apps that already exist</a></li>
+            <li><a href="#reuse-vs-build">4. Reuse existing app vs build on Adwiise</a></li>
+            <li><a href="#adwiise-fit">5. What Adwiise already has vs gaps</a></li>
+            <li><a href="#site-types">6. Site types &amp; multi-vertical fit</a></li>
+            <li><a href="#features">7. Recommended features (MVP → monetizable extras)</a></li>
+            <li><a href="#monetization">8. Monetization &amp; subscription model</a></li>
+            <li><a href="#architecture">9. Proposed architecture (if go)</a></li>
+            <li><a href="#effort">10. Effort, risks, phasing</a></li>
+            <li><a href="#decision-checklist">11. Yes / No decision checklist</a></li>
+            <li><a href="#recommendation">12. Final recommendation</a></li>
+            <li><a href="#implementation-rea">13. REA implementation status (Dec 2026)</a></li>
+            <li><a href="./FACILITIES_OPERATOR_CONSOLE_GUIDE.html">Operator console guide (pages, tabs, Help KB inject)</a></li>
+        </ol>
+    </nav>
+
+    <!-- 1. VERDICT -->
+    <div class="verdict-box" id="verdict">
+        <h2>1. Executive verdict</h2>
+        <p>
+            <span class="decision-yes">YES — GO</span>
+            Build facility rental booking <strong>on top of Adwiise</strong> as a tenant module
+            (primarily for <code class="code-highlight">CHURCH_ORG</code>, also reusable by
+            <code class="code-highlight">SCHOOL</code>, community / sports tenants).
+        </p>
+        <p>
+            <span class="decision-no">NO</span>
+            Do <strong>not</strong> treat a third-party product alone (Keyhall, Skedda, Check Cherry, etc.)
+            as the Adwiise product you sell to churches — that gives away the platform relationship
+            and leaves you with no differentiation.
+        </p>
+        <p>
+            <span class="decision-conditional">CONDITIONAL</span>
+            A short Phase 0 embed of an external calendar (Cal.com / Skedda / LemonBooking widget)
+            is acceptable <em>only</em> as a bridge for one pilot church while native booking is built —
+            not as the long-term product.
+        </p>
+        <div class="score-panel">
+            <div class="score-card">
+                <div class="num">High</div>
+                <div class="lbl">Strategic fit with Adwiise</div>
+            </div>
+            <div class="score-card">
+                <div class="num">Crowded</div>
+                <div class="lbl">Standalone rental SaaS market</div>
+            </div>
+            <div class="score-card">
+                <div class="num">Strong</div>
+                <div class="lbl">Bundle advantage (site + events + pay)</div>
+            </div>
+            <div class="score-card">
+                <div class="num">Med</div>
+                <div class="lbl">Build effort (MVP ~1–2 quarters)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. PROBLEM -->
+    <section class="section-container" id="problem">
+        <h2 class="section-header">📘 2. Problem &amp; product definition</h2>
+        <div class="section-intro">
+            <p>
+                Churches and community organizations own facilities (fellowship halls, community centers,
+                stages, sports courts, classrooms, kitchens). They want to rent those spaces to the public
+                and to other groups on an <strong>hourly / half-day / full-day</strong> basis for income,
+                while staff and ministries still need blocked calendar time for services and internal use.
+            </p>
+        </div>
+        <h3>What renters need</h3>
+        <ul>
+            <li>See which spaces exist and what they include (stage, AV, kitchen, sports floor).</li>
+            <li>Check <strong>real-time availability</strong> on a calendar.</li>
+            <li>Request or book a slot; pay deposit / balance; receive confirmation.</li>
+            <li>Accept rental agreement / insurance requirements when required.</li>
+        </ul>
+        <h3>What admins need</h3>
+        <ul>
+            <li>Define spaces, rates (member vs public), open hours, blackout dates.</li>
+            <li>Approve / deny / modify bookings; override calendar blocks.</li>
+            <li>Collect payment into the organization’s own Stripe account (or record check/cash).</li>
+            <li>Avoid double-booking with worship services, events, and standing groups.</li>
+        </ul>
+        <h3>What Adwiise wants (business)</h3>
+        <ul>
+            <li>Sell this as a <strong>subscription add-on</strong> (or higher platform plan) to church /
+                org tenants.</li>
+            <li>Reuse multi-tenant, payments, memberships, events, and site hosting already built.</li>
+            <li>Support other site types later (school gym rental, sports facility, retail event space).</li>
+        </ul>
+    </section>
+
+    <!-- 3. MARKET -->
+    <section class="section-container usage" id="market">
+        <h2 class="section-header usage">📋 3. Market landscape — apps that already exist</h2>
+        <p>
+            Dedicated facility / hall rental software already exists. Building “another Keyhall clone”
+            with no site, membership, or event stack is a weak play. Building <em>facilities inside
+            Adwiise</em> is a different product: one tenant login, one public website, one Stripe account,
+            events + memberships + rentals.
+        </p>
+
+        <h3>Church-focused competitors</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Focus</th>
+                        <th>Approx. price (2026)</th>
+                        <th>Strength</th>
+                        <th>Gap vs Adwiise opportunity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><a href="https://keyhall.church/" target="_blank" rel="noopener">Keyhall</a></td>
+                        <td>Church room rental</td>
+                        <td>$39/mo or $390/yr</td>
+                        <td>Agreements, insurance review, Stripe to church, Planning Center sync</td>
+                        <td>No full church website / ticketing / membership platform</td>
+                    </tr>
+                    <tr>
+                        <td><a href="https://www.bookthechurch.com/" target="_blank" rel="noopener">Book the Church</a></td>
+                        <td>Church space booking</td>
+                        <td>$15–$30/mo</td>
+                        <td>Cheap; approve → invoice; calendar feed; pricing rules</td>
+                        <td>Narrow feature surface; early-access feel</td>
+                    </tr>
+                    <tr>
+                        <td><a href="https://www.checkcherry.com/church-facility-rental-software" target="_blank" rel="noopener">Check Cherry</a></td>
+                        <td>Church / nonprofit rentals</td>
+                        <td>From ~$39/mo</td>
+                        <td>Member vs public rates, deposits, e-sign, recurring groups</td>
+                        <td>Not a multi-site-type org platform</td>
+                    </tr>
+                    <tr>
+                        <td><a href="https://lemonbooking.com/en-US/solutions/church-facility-scheduling-software" target="_blank" rel="noopener">LemonBooking</a></td>
+                        <td>Halls / community / churches</td>
+                        <td>From ~$245/yr (Bronze)</td>
+                        <td>Live calendar, invoices, accounting sync, hosted site option</td>
+                        <td>Generic venue SaaS; not Adwiise multi-tenant archetypes</td>
+                    </tr>
+                    <tr>
+                        <td><a href="https://www.churchtrac.com/" target="_blank" rel="noopener">ChurchTrac</a></td>
+                        <td>Full ChMS (incl. rooms)</td>
+                        <td>From ~$29/mo</td>
+                        <td>People, giving, rooms inside one ChMS</td>
+                        <td>Different market; not your event-site product line</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>General / municipal / sports competitors</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Best for</th>
+                        <th>Approx. price</th>
+                        <th>Note for Adwiise</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Skedda</td>
+                        <td>Many spaces, rules, floor plans</td>
+                        <td>US Plus from ~$249/mo</td>
+                        <td>Too expensive / enterprise for most churches; optional embed only</td>
+                    </tr>
+                    <tr>
+                        <td>AllBooked (Skedda)</td>
+                        <td>Sports / studios / community</td>
+                        <td>Sales quote (~$99/mo listed in some guides)</td>
+                        <td>Closest general rival for public hourly booking</td>
+                    </tr>
+                    <tr>
+                        <td>Facilitron</td>
+                        <td>School districts renting to public</td>
+                        <td>Fee on rentals</td>
+                        <td>Relevant if SCHOOL tenants rent gyms / fields</td>
+                    </tr>
+                    <tr>
+                        <td>CivicRec / RecDesk / EZFacility</td>
+                        <td>Parks &amp; recreation / sports clubs</td>
+                        <td>Quote / enterprise</td>
+                        <td>Out of scope for church MVP; future sports vertical</td>
+                    </tr>
+                    <tr>
+                        <td>SuperSaaS / Planyo / Anolla</td>
+                        <td>Budget booking engines</td>
+                        <td>Free–low paid</td>
+                        <td>Possible white-label engines — weak brand control</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="info">
+            <strong>Market takeaway:</strong> Pure rental booking is a
+            <strong>solved, competitive category</strong> at $15–$50/month for churches.
+            Adwiise wins only if facilities booking is sold as part of a larger tenant product
+            (public site + events + memberships + payments + admin hub), not as a bare calendar app.
+        </div>
+    </section>
+
+    <!-- 4. REUSE VS BUILD -->
+    <section class="section-container parameters" id="reuse-vs-build">
+        <h2 class="section-header parameters">⚙️ 4. Reuse existing app vs build on Adwiise</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Option</th>
+                        <th>Verdict</th>
+                        <th>Why</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>White-label / resell Keyhall / Check Cherry / LemonBooking</td>
+                        <td><span class="decision-no">NO as primary</span></td>
+                        <td>You become a reseller; no data ownership; hard to bundle with platform billing; weak lock-in</td>
+                    </tr>
+                    <tr>
+                        <td>Embed Calendly / Cal.com per room</td>
+                        <td><span class="decision-conditional">Bridge only</span></td>
+                        <td>Fast for 1–2 rooms; poor multi-space pricing, deposits, insurance, member rates; already used for personal-profile appointments — wrong model for hall rentals</td>
+                    </tr>
+                    <tr>
+                        <td>Build native Facilities module on Adwiise</td>
+                        <td><span class="decision-yes">YES</span></td>
+                        <td>Reuses tenant model, Stripe Connect / payment configs, memberships, events calendar conflicts, admin hub, platform SaaS billing</td>
+                    </tr>
+                    <tr>
+                        <td>Build a brand-new separate app from scratch</td>
+                        <td><span class="decision-no">NO</span></td>
+                        <td>Duplicates auth, multi-tenant, payments, hosting — highest cost, lowest leverage</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="success">
+            <strong>Feasible path:</strong> New domain module
+            <code class="code-highlight">facilities</code> (spaces, rates, availability, bookings)
+            under existing tenants — not a fork of the whole product.
+        </div>
+    </section>
+
+    <!-- 5. ADWIISE FIT -->
+    <section class="section-container" id="adwiise-fit">
+        <h2 class="section-header">📘 5. What Adwiise already has vs gaps</h2>
+        <h3>Reusable today</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Capability</th>
+                        <th>Where it lives</th>
+                        <th>Reuse for facilities?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Multi-tenant orgs + site types</td>
+                        <td><code class="code-highlight">tenant_organization.site_type</code>,
+                            <code class="code-highlight">CHURCH_ORG</code>,
+                            <code class="code-highlight">SCHOOL</code>,
+                            <code class="code-highlight">SPORTS_TEAM</code>,
+                            <code class="code-highlight">RETAIL</code>, …</td>
+                        <td><span class="decision-yes">YES</span> — gate module by site type / feature flag</td>
+                    </tr>
+                    <tr>
+                        <td>Public website + admin hub</td>
+                        <td>Satellite domains, central admin, Clerk</td>
+                        <td><span class="decision-yes">YES</span> — public booking page + admin calendar</td>
+                    </tr>
+                    <tr>
+                        <td>Stripe payments / Connect patterns</td>
+                        <td>Event tickets, memberships, manual pay, platform billing</td>
+                        <td><span class="decision-yes">YES</span> — deposits + rental charges (new billingScope)</td>
+                    </tr>
+                    <tr>
+                        <td>Memberships (member vs public rates)</td>
+                        <td>Membership plans / subscriptions</td>
+                        <td><span class="decision-yes">YES</span> — member discount when renter has active membership</td>
+                    </tr>
+                    <tr>
+                        <td>Events + calendar entries</td>
+                        <td><code class="code-highlight">event-details</code>,
+                            <code class="code-highlight">event-calendar-entries</code></td>
+                        <td><span class="decision-conditional">PARTIAL</span> — good conflict source; not a rental engine</td>
+                    </tr>
+                    <tr>
+                        <td>School facilities catalog</td>
+                        <td><code class="code-highlight">school_facility</code> /
+                            <code class="script-name">SchoolFacilityDTO</code></td>
+                        <td><span class="decision-conditional">PARTIAL</span> — content/list only; no booking, rates, or calendar</td>
+                    </tr>
+                    <tr>
+                        <td>Profile appointment booking</td>
+                        <td>Calendly / Cal.com embed + <code class="code-highlight">profile_appointment</code></td>
+                        <td><span class="decision-no">NO for halls</span> — person-to-person appointments, not space rentals</td>
+                    </tr>
+                    <tr>
+                        <td>Platform tenant SaaS billing</td>
+                        <td>Platform billing guides / Stripe Checkout for tenants</td>
+                        <td><span class="decision-yes">YES</span> — charge churches for the Facilities add-on</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Must build (does not exist today)</h3>
+        <ul>
+            <li>Facility / space entity with amenities, capacity, photos, open hours.</li>
+            <li>Rate plans: hourly, half-day, full-day; member / nonprofit / public tiers.</li>
+            <li>Availability engine + public calendar (busy vs free; privacy for internal titles).</li>
+            <li>Booking request → approve / auto-confirm → invoice / deposit → confirmation emails.</li>
+            <li>Blackouts, recurring internal holds, buffer/setup/cleanup time.</li>
+            <li>Optional: rental agreement accept, insurance upload, damage deposit hold.</li>
+        </ul>
+        <div class="warning">
+            <strong>Do not confuse</strong>
+            <code class="code-highlight">school_facility</code> (brochure pages) with a rental booking product.
+            Those rows can seed space names later, but they are not a calendar or payment system.
+        </div>
+    </section>
+
+    <!-- 6. SITE TYPES -->
+    <section class="section-container usage" id="site-types">
+        <h2 class="section-header usage">📋 6. Site types &amp; multi-vertical fit</h2>
+        <p>
+            The user asked whether a new organization could be a different site type (sports team, retail, etc.).
+            Answer: <strong>yes</strong> — facilities should be a <em>module</em>, not a single site type.
+        </p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site type</th>
+                        <th>Facilities module?</th>
+                        <th>Typical spaces</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code class="code-highlight">CHURCH_ORG</code></td>
+                        <td><span class="decision-yes">Primary MVP</span></td>
+                        <td>Fellowship hall, sanctuary (limited), classrooms, kitchen, stage, sports hall</td>
+                    </tr>
+                    <tr>
+                        <td><code class="code-highlight">SCHOOL</code></td>
+                        <td><span class="decision-yes">Phase 2</span></td>
+                        <td>Auditorium, gym, grounds (extend beyond brochure <code class="code-highlight">school_facility</code>)</td>
+                    </tr>
+                    <tr>
+                        <td><code class="code-highlight">SPORTS_TEAM</code> / club</td>
+                        <td><span class="decision-yes">Phase 2–3</span></td>
+                        <td>Courts, fields, practice slots</td>
+                    </tr>
+                    <tr>
+                        <td><code class="code-highlight">EVENT_ORG</code> / community</td>
+                        <td><span class="decision-conditional">Optional</span></td>
+                        <td>Venue rooms for private functions</td>
+                    </tr>
+                    <tr>
+                        <td><code class="code-highlight">RETAIL</code> / restaurant</td>
+                        <td><span class="decision-conditional">Later</span></td>
+                        <td>Private dining / event space — different UX priorities</td>
+                    </tr>
+                    <tr>
+                        <td><code class="code-highlight">PERSONAL_PROFILE</code></td>
+                        <td><span class="decision-no">Out of scope</span></td>
+                        <td>Keep Calendly appointment booking</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="info">
+            Optional catalog row: add a site-type pack or feature flag
+            <code class="code-highlight">FACILITIES_RENTAL</code> in access catalogs /
+            tenant settings so enabling does not require inventing a new site type for every church.
+            <code class="code-highlight">CHURCH_ORG</code> already exists in
+            <code class="script-name">TENANT_SITE_TYPE_LABELS</code>.
+        </div>
+    </section>
+
+    <!-- 7. FEATURES -->
+    <section class="section-container output" id="features">
+        <h2 class="section-header output">📊 7. Recommended features (MVP → monetizable extras)</h2>
+
+        <h3>MVP (ship to first paying church)</h3>
+        <ul>
+            <li>Spaces CRUD (name, capacity, amenities, photos, open hours).</li>
+            <li>Rate cards: hourly / half-day / full-day; optional member rate.</li>
+            <li>Public availability calendar + booking request form.</li>
+            <li>Admin calendar: approve / deny / edit / block time.</li>
+            <li>Stripe deposit or full payment on approve (church’s payment config).</li>
+            <li>Email confirmations to renter + admin.</li>
+            <li>Conflict checks against facility bookings (and optionally event calendar holds).</li>
+        </ul>
+
+        <h3>Differentiators Adwiise can add (why not just buy Keyhall)</h3>
+        <ul>
+            <li><strong>Same public site</strong> as events, gallery, memberships — one brand.</li>
+            <li><strong>Member pricing</strong> tied to Adwiise membership subscription status.</li>
+            <li><strong>Event conflict awareness</strong> — worship / ticketed events block rentals.</li>
+            <li><strong>Platform billing</strong> — Adwiise charges the church a SaaS fee for the module.</li>
+            <li><strong>Multi-vertical</strong> — same booking core for school gyms and sports slots later.</li>
+            <li><strong>Admin hub</strong> — one login for usage, events, facilities, settings.</li>
+        </ul>
+
+        <h3>Phase 2+ (upsell / retention)</h3>
+        <ul>
+            <li>E-sign rental agreement + insurance certificate upload / review.</li>
+            <li>Recurring community groups (scout night, yoga) with series invoices.</li>
+            <li>Damage deposit authorize/capture/release.</li>
+            <li>Add-ons: AV tech, chairs, catering kitchen fee, cleanup fee.</li>
+            <li>Occupancy / revenue reports; Google/Outlook ICS feed.</li>
+            <li>Internal ministry scheduling (Hybrid mode like Book the Church).</li>
+            <li>QR check-in for facility access (reuse ticket QR patterns carefully).</li>
+        </ul>
+
+        <div class="error">
+            <strong>Explicitly out of MVP:</strong> full CMMS (work orders, HVAC, janitorial asset tracking).
+            That is a different product category and overkill for most churches
+            (same caution ChurchTrac blogs raise about facility-management suites).
+        </div>
+    </section>
+
+    <!-- 8. MONETIZATION -->
+    <section class="section-container parameters" id="monetization">
+        <h2 class="section-header parameters">⚙️ 8. Monetization &amp; subscription model</h2>
+        <p>
+            Market comps for church-only tools sit around <strong>$15–$40/month</strong>.
+            Adwiise should price the Facilities add-on near that band <em>or</em> fold it into a
+            higher “Church / Community” platform plan that already includes the website + events.
+        </p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Suggested approach</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>SaaS subscription to church</td>
+                        <td><span class="decision-yes">Primary</span></td>
+                        <td>Use existing platform tenant billing
+                            (<code class="code-highlight">billingScope=platform_tenant</code>) —
+                            add product code e.g. <code class="code-highlight">FACILITIES</code></td>
+                    </tr>
+                    <tr>
+                        <td>Take rate on rental payments</td>
+                        <td><span class="decision-conditional">Optional later</span></td>
+                        <td>Competitors advertise “no cut”; a take rate hurts sales. Prefer SaaS fee only at launch</td>
+                    </tr>
+                    <tr>
+                        <td>Stripe processing fees</td>
+                        <td>Church pays Stripe</td>
+                        <td>Money lands in church’s Stripe / Connect account — same pattern as tickets</td>
+                    </tr>
+                    <tr>
+                        <td>Free tier</td>
+                        <td>1 space, request-only, no deposits</td>
+                        <td>Useful for trial; upgrade when they add payments or 2+ spaces</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="info">
+            Illustrative packaging (adjust after one pilot interview):
+            <strong>Facilities Starter</strong> $29/mo (up to 3 spaces) ·
+            <strong>Facilities Plus</strong> $49/mo (unlimited spaces, agreements, reports) ·
+            or include Plus in a <strong>Church Pro</strong> platform plan at $79–$99/mo with site + events + facilities.
+        </div>
+    </section>
+
+    <!-- 9. ARCHITECTURE -->
+    <section class="section-container" id="architecture">
+        <h2 class="section-header">📘 9. Proposed architecture (if go)</h2>
+        <pre><code>Public site (/facilities, /facilities/[slug]/book)
+  → availability API (tenant-scoped)
+  → booking request (PENDING) or instant confirm
+  → Stripe PaymentIntent / Checkout (deposit or full)
+  → webhook + server actions create facility_booking
+
+Admin (/admin/facilities)
+  → spaces, rates, blackouts
+  → calendar (approve / edit / cancel)
+  → sync conflict read from event-details / calendar holds
+
+Platform billing
+  → tenant pays Adwiise for FACILITIES product (existing platform billing)</code></pre>
+
+        <h3>Suggested new tables (conceptual)</h3>
+        <ul>
+            <li><code class="code-highlight">facility_space</code> — space master (tenant_id, name, capacity, amenities_json, …)</li>
+            <li><code class="code-highlight">facility_rate_plan</code> — hourly / half / full; audience tier</li>
+            <li><code class="code-highlight">facility_blackout</code> — closed / reserved / maintenance</li>
+            <li><code class="code-highlight">facility_booking</code> — renter, space, start/end, status, amounts, stripe ids</li>
+            <li><code class="code-highlight">facility_booking_addon</code> — optional AV / cleaning lines</li>
+        </ul>
+        <div class="warning">
+            Follow existing rules: proxy via <code class="code-highlight">createProxyHandler</code>,
+            <code class="code-highlight">fetchWithJwtRetry</code> + <code class="code-highlight">X-Tenant-ID</code>,
+            PATCH with merge-patch + id, stamp <code class="code-highlight">createdAt</code>/<code class="code-highlight">updatedAt</code>,
+            never call backend from client components for authenticated mutations.
+        </div>
+    </section>
+
+    <!-- 10. EFFORT -->
+    <section class="section-container warning-kind" id="effort">
+        <h2 class="section-header warning-kind">⚠️ 10. Effort, risks, phasing</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Phase</th>
+                        <th>Scope</th>
+                        <th>Rough duration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>0 — Pilot bridge</td>
+                        <td>1 church: document rates; optional Cal.com embed for 1 hall</td>
+                        <td>1–2 weeks</td>
+                    </tr>
+                    <tr>
+                        <td>1 — MVP native</td>
+                        <td>Spaces, rates, calendar, request/approve, Stripe deposit, emails</td>
+                        <td>~8–12 weeks</td>
+                    </tr>
+                    <tr>
+                        <td>2 — Church polish</td>
+                        <td>Agreements, insurance, recurring groups, member rates, ICS</td>
+                        <td>~6–8 weeks</td>
+                    </tr>
+                    <tr>
+                        <td>3 — Multi-vertical</td>
+                        <td>SCHOOL / sports presets, Facilitron-like public school flows</td>
+                        <td>as demand appears</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Risks</h3>
+        <ul>
+            <li><strong>Commodity pricing pressure</strong> — Keyhall / Book the Church are cheap; must sell the bundle.</li>
+            <li><strong>Double-booking</strong> — must integrate event + worship holds early.</li>
+            <li><strong>Liability / insurance</strong> — product must support “approval required” before money moves.</li>
+            <li><strong>Scope creep into CMMS</strong> — refuse maintenance suites in v1.</li>
+            <li><strong>Calendly confusion</strong> — do not reuse profile appointment UX for halls.</li>
+        </ul>
+    </section>
+
+    <!-- 11. CHECKLIST -->
+    <section class="section-container output" id="decision-checklist">
+        <h2 class="section-header output">📊 11. Yes / No decision checklist</h2>
+        <p>
+            Use this as a sign-off sheet. Check each gate. Proceed only if all
+            <span class="decision-yes">YES gates</span> are accepted and all
+            <span class="decision-no">NO gates</span> stay rejected.
+        </p>
+
+        <h3>Strategic gates</h3>
+        <div class="checklist" id="checklist-strategic">
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> We will sell facilities as part of Adwiise (website + events + payments), not as a standalone calendar clone.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> Primary launch vertical is church / community org (<code class="code-highlight">CHURCH_ORG</code>), with other site types later.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> We have (or will recruit) at least one pilot church willing to rent a hall publicly.</span>
+            </label>
+            <label class="gate-no">
+                <input type="checkbox" data-gate="no">
+                <span><strong>NO:</strong> We will not make a third-party rental SaaS our only product offering to churches.</span>
+            </label>
+            <label class="gate-no">
+                <input type="checkbox" data-gate="no">
+                <span><strong>NO:</strong> We will not build full facility maintenance / CMMS in MVP.</span>
+            </label>
+        </div>
+
+        <h3>Product gates</h3>
+        <div class="checklist" id="checklist-product">
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> MVP includes multi-space calendar, hourly/half/full rates, admin approve, Stripe deposit.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> Bookings are tenant-scoped and conflict-aware with internal events / blackouts.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> Monetization uses platform tenant billing (SaaS fee); no take-rate required for launch.</span>
+            </label>
+            <label class="gate-no">
+                <input type="checkbox" data-gate="no">
+                <span><strong>NO:</strong> We will not reuse Calendly profile-appointment as the hall rental system of record.</span>
+            </label>
+            <label class="gate-no">
+                <input type="checkbox" data-gate="no">
+                <span><strong>NO:</strong> We will not treat <code class="code-highlight">school_facility</code> brochure pages as “done” for rentals.</span>
+            </label>
+        </div>
+
+        <h3>Engineering gates</h3>
+        <div class="checklist" id="checklist-eng">
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> New APIs follow proxy + JWT + X-Tenant-ID patterns; DTOs in <code class="code-highlight">src/types</code>.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> Facility payments use a distinct Stripe metadata scope so ticket/membership webhooks ignore them.</span>
+            </label>
+            <label class="gate-yes">
+                <input type="checkbox" data-gate="yes">
+                <span><strong>YES:</strong> Module can be feature-flagged per tenant (site type and/or settings switch).</span>
+            </label>
+        </div>
+
+        <div class="info" id="checklist-status" aria-live="polite">
+            <strong>Checklist progress:</strong>
+            <span id="yes-count">0</span> / <span id="yes-total">0</span> YES gates checked ·
+            <span id="no-count">0</span> / <span id="no-total">0</span> NO gates checked ·
+            <span id="go-status">Incomplete</span>
+        </div>
+    </section>
+
+    <!-- 12. FINAL -->
+    <section class="section-container output" id="recommendation">
+        <h2 class="section-header output">📊 12. Final recommendation</h2>
+        <div class="success">
+            <p>
+                <strong>Go ahead and create the app — as an Adwiise Facilities module.</strong>
+            </p>
+            <ol>
+                <li>Confirm one pilot church and their spaces / rates / approval rules.</li>
+                <li>Ship MVP native booking (do not stop at Calendly embeds).</li>
+                <li>Price via platform SaaS billing; market against Keyhall-class tools by selling the full site bundle.</li>
+                <li>Expand to SCHOOL / sports tenants only after church MVP is proven.</li>
+            </ol>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Question</th>
+                        <th>Answer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Does an app like this already exist?</td>
+                        <td><span class="decision-yes">YES</span> — many; church-specific from ~$15–$40/mo</td>
+                    </tr>
+                    <tr>
+                        <td>Should we only reuse / resell one of them?</td>
+                        <td><span class="decision-no">NO</span> — as the product we monetize</td>
+                    </tr>
+                    <tr>
+                        <td>Should we build on Adwiise?</td>
+                        <td><span class="decision-yes">YES</span> — high reuse of tenant, payments, memberships, events, billing</td>
+                    </tr>
+                    <tr>
+                        <td>Can other site types use it?</td>
+                        <td><span class="decision-yes">YES</span> — module, not locked to one site type</td>
+                    </tr>
+                    <tr>
+                        <td>Is it monetizable via church subscription?</td>
+                        <td><span class="decision-yes">YES</span> — via existing platform tenant billing patterns</td>
+                    </tr>
+                    <tr>
+                        <td>Overall go / no-go?</td>
+                        <td><span class="decision-yes">GO</span> — with MVP scope discipline</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 13. REA IMPLEMENTATION -->
+    <section class="section-container usage" id="implementation-rea">
+        <h2 class="section-header usage">13. REA implementation status (Dec 2026)</h2>
+        <p class="section-intro">
+            Primary REA target: <strong>Keyhall</strong> (request → approve → deposit → confirm).
+            Native Adwiise module — not an embed. Distinct from <code class="code-highlight">school_facility</code>
+            brochure rows and Calendly <code class="code-highlight">profile_appointment</code>.
+        </p>
+
+        <h3>Timeline</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Phase</th><th>Scope</th><th>Calendar</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Phase 0–1 MVP scaffolding</td><td>Schema, Liquibase, CRUD APIs, admin + public UI, Stripe deposit webhook, batch emails</td><td><strong>Started</strong> (this delivery)</td></tr>
+                    <tr><td>Phase 1 polish</td><td>Availability calendar UX, deposit checkout page, FACILITIES add-on entitlement gate</td><td>~2–4 more weeks</td></tr>
+                    <tr><td>Phase 2 Keyhall-parity</td><td>E-sign agreements, insurance certs, add-ons, iCal</td><td>+4–6 weeks</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Schema (new tables)</h3>
+        <ul>
+            <li><code class="code-highlight">facility_space</code> — rentable unit (optional FK to <code class="code-highlight">school_facility</code>)</li>
+            <li><code class="code-highlight">facility_rate_plan</code> — HOURLY / HALF_DAY / FULL_DAY / CUSTOM</li>
+            <li><code class="code-highlight">facility_blackout</code> — blocked windows</li>
+            <li><code class="code-highlight">facility_booking</code> — REQUESTED → APPROVED/DENIED → DEPOSIT_PENDING → CONFIRMED</li>
+        </ul>
+        <p>
+            Migration: <code class="code-highlight">adwiise-agent-database-repo/SQLS/migrations/20261205180000_facility_rental_booking.sql</code>
+            · Liquibase: <code class="code-highlight">adwiise-agent-service/.../20261205180000_facility_rental_booking.xml</code>
+            · Guidelines: per-table sequences, <code class="code-highlight">tenant_id</code>, triggers, TABLE_ORDER.
+        </p>
+
+        <h3>Cross-repo surfaces</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Repo</th><th>What landed</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>database-repo</td>
+                        <td>Canonical schema + migration + TABLE_ORDER</td>
+                    </tr>
+                    <tr>
+                        <td>adwiise-agent-service</td>
+                        <td>
+                            REST <code class="code-highlight">/api/facility-spaces|rate-plans|blackouts|bookings</code>,
+                            availability, approve/deny, create-deposit-intent, confirm-deposit
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>adwiise-agent-admin</td>
+                        <td>
+                            Proxies + <code class="code-highlight">/admin/facilities</code> + public <code class="code-highlight">/facilities</code>;
+                            Stripe webhook metadata <code class="code-highlight">FACILITY_DEPOSIT</code>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>adwiise-agent-batch-jobs</td>
+                        <td>
+                            <code class="code-highlight">/api/batch-jobs/facility-booking-notification-email</code>,
+                            daily reminder scheduler
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="success">
+            <strong>Status:</strong> MVP scaffolding implemented across all four repos.
+            Run Liquibase / migration on each environment, configure
+            <code class="code-highlight">stripe.secret-key</code> on the service for deposit intents,
+            then pilot with one church tenant.
+        </div>
+    </section>
+
+    <footer>
+        Generated for Adwiise facilities feasibility · December 2026 ·
+        Related: <code class="code-highlight">documentation/personal_profile_site/appointment_booking_calendly.html</code>,
+        <code class="code-highlight">documentation/school_site_type/SCHOOL_SITE_TYPE_GUIDE.html</code>,
+        <code class="code-highlight">documentation/tenant_management/platform_billing/PLATFORM_TENANT_BILLING_GUIDE.html</code>
+    </footer>
+</main>
+
+<script>
+(function () {
+    function refreshChecklist() {
+        const yesBoxes = document.querySelectorAll('.checklist input[data-gate="yes"]');
+        const noBoxes = document.querySelectorAll('.checklist input[type="checkbox"][data-gate="no"]');
+        const yesTotal = yesBoxes.length;
+        const noTotal = noBoxes.length;
+        let yesChecked = 0;
+        let noChecked = 0;
+        yesBoxes.forEach(function (el) { if (el.checked) yesChecked++; });
+        noBoxes.forEach(function (el) { if (el.checked) noChecked++; });
+
+        document.getElementById('yes-count').textContent = String(yesChecked);
+        document.getElementById('yes-total').textContent = String(yesTotal);
+        document.getElementById('no-count').textContent = String(noChecked);
+        document.getElementById('no-total').textContent = String(noTotal);
+
+        const status = document.getElementById('go-status');
+        if (yesChecked === yesTotal && noChecked === noTotal && yesTotal > 0) {
+            status.textContent = 'READY TO GO — all gates satisfied';
+            status.style.color = '#1e7e34';
+            status.style.fontWeight = 'bold';
+        } else {
+            status.textContent = 'Incomplete — finish all YES and NO gates before build kickoff';
+            status.style.color = '#856404';
+            status.style.fontWeight = 'normal';
+        }
+    }
+
+    document.querySelectorAll('.checklist input[type="checkbox"]').forEach(function (el) {
+        el.addEventListener('change', refreshChecklist);
+    });
+    refreshChecklist();
+})();
+</script>
+</body>
+</html>

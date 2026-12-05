@@ -356,6 +356,66 @@ async function handleCompetitionPaymentIntentSucceeded(
   });
 }
 
+/**
+ * Facility rental deposit: metadata.paymentUseCase=FACILITY_DEPOSIT + facilityBookingId / stripe PI.
+ * Confirms booking via backend POST /api/facility-bookings/confirm-deposit.
+ */
+async function handleFacilityDepositPaymentIntentSucceeded(
+  paymentIntent: Stripe.PaymentIntent
+): Promise<NextResponse | null> {
+  const md = (paymentIntent.metadata || {}) as Record<string, string>;
+  if (md.paymentUseCase !== 'FACILITY_DEPOSIT' && !md.facilityBookingId) {
+    return null;
+  }
+
+  const apiBase = getApiBaseUrl();
+  let token = await getCachedApiJwt();
+  if (!token) token = await generateApiJwt();
+
+  const chargeId =
+    typeof paymentIntent.latest_charge === 'string'
+      ? paymentIntent.latest_charge
+      : paymentIntent.latest_charge?.id || undefined;
+
+  console.log('[STRIPE-WEBHOOK] [FACILITY-DEPOSIT] Confirming booking for PI', paymentIntent.id, {
+    facilityBookingId: md.facilityBookingId,
+    tenantId: md.tenantId,
+  });
+
+  const res = await fetch(`${apiBase}/api/facility-bookings/confirm-deposit`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(md.tenantId ? { 'X-Tenant-ID': md.tenantId } : {}),
+    },
+    body: JSON.stringify({
+      paymentIntentId: paymentIntent.id,
+      chargeId,
+    }),
+  });
+
+  if (res.status === 404) {
+    console.warn('[STRIPE-WEBHOOK] [FACILITY-DEPOSIT] No booking for PI', paymentIntent.id);
+    return new NextResponse(JSON.stringify({ ok: true, matched: false }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (!res.ok) {
+    const text = await res.text();
+    console.error('[STRIPE-WEBHOOK] [FACILITY-DEPOSIT] Confirm failed', res.status, text);
+    return new NextResponse(text || 'Facility deposit confirm failed', { status: 500 });
+  }
+
+  const booking = await res.json();
+  console.log('[STRIPE-WEBHOOK] [FACILITY-DEPOSIT] Booking confirmed', booking?.id);
+  return new NextResponse(JSON.stringify({ ok: true, bookingId: booking?.id }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 // Disable body parsing for App Router (not needed, but kept for reference)
 // App Router doesn't parse body by default for POST requests
 
@@ -441,11 +501,14 @@ export async function POST(req: NextRequest) {
           return platformResponse;
         }
         if (stripeEvent.type === 'payment_intent.succeeded') {
-          const competitionResponse = await handleCompetitionPaymentIntentSucceeded(
-            stripeEvent.data.object as Stripe.PaymentIntent
-          );
+          const pi = stripeEvent.data.object as Stripe.PaymentIntent;
+          const competitionResponse = await handleCompetitionPaymentIntentSucceeded(pi);
           if (competitionResponse) {
             return competitionResponse;
+          }
+          const facilityDepositResponse = await handleFacilityDepositPaymentIntentSucceeded(pi);
+          if (facilityDepositResponse) {
+            return facilityDepositResponse;
           }
         }
       } catch {
