@@ -3,7 +3,10 @@
 Public-site features built once and shared by every satellite site. A site keeps its own
 routing, layout, tenant ID and look; the package owns the fields, validation and flow.
 
-Pilot feature: **manual checkout** (`/events/[id]/manual-checkout` and its success page).
+Features:
+
+- **manual checkout** (`@adwiise/site-features/manual-checkout`): `/events/[id]/manual-checkout` and its success page.
+- **event registration** (`@adwiise/site-features/event-registration`, since 0.2.0): `/events/[id]/register` and its success page, with guests and up to two attachments.
 
 ## Using a feature in a satellite
 
@@ -69,3 +72,25 @@ Sections also carry `data-sf-part` (`tickets`, `summary`, `contact`, `payment-me
 
 `ManualCheckoutPage options`: `buyerNotes` (optional notes for the organizer, default `true`;
 set `false` to hide), `soldOutImageSrc`, `eventsBasePath`.
+
+`EventRegistrationPage options`: `registrationStatus` (status saved on a new registration,
+default `"REGISTERED"`; use `"PENDING"` when the organizer reviews sign-ups), `attachments`
+(default `true`), `guests` (default `true`), `eventsBasePath`.
+
+### Event registration adapter
+
+```tsx
+// src/app/events/[id]/register/page.tsx
+import { EventRegistrationPage } from '@adwiise/site-features/event-registration';
+import { eventRegistrationAdapter } from '@/lib/site-features/eventRegistrationAdapter';
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return <EventRegistrationPage params={params} adapter={eventRegistrationAdapter} />;
+}
+```
+
+`EventRegistrationAdapter`: `loadEvent`, `loadFlyerUrl?`, `loadPrefill?` (server side), and the
+site's `'use server'` actions `register` (attendee plus guests; the site adds its tenant) and
+`uploadAttachment?` (fields `file`, `attendeeId`, `eventId`). The success page takes
+`EventRegistrationSuccessAdapter` (`loadEvent`, `loadFlyerUrl?`, `loadRegistration`).
+Sites need `serverActions.bodySizeLimit` large enough for the attachments (the satellites use `50mb`).

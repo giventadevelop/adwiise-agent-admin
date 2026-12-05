@@ -1,6 +1,6 @@
 {
   "name": "@adwiise/site-features",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Shared public-site features for Adwiise satellite sites, built once and themed per site.",
   "license": "UNLICENSED",
   "sideEffects": [
@@ -8,6 +8,7 @@
   ],
   "exports": {
     "./manual-checkout": "./src/manual-checkout/index.ts",
+    "./event-registration": "./src/event-registration/index.ts",
     "./ui": "./src/ui/index.ts",
     "./styles.css": "./src/styles/site-features.css",
     "./package.json": "./package.json"
