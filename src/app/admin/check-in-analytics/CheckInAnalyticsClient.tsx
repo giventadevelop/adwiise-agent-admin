@@ -224,8 +224,16 @@ export default function CheckInAnalyticsClient({
     : history;
 
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
+  const displayPage = page + 1;
   const startItem = totalCount > 0 ? page * pageSize + 1 : 0;
   const endItem = Math.min((page + 1) * pageSize, totalCount);
+  const isPrevDisabled = page === 0 || historyLoading;
+  const isNextDisabled = page >= totalPages - 1 || historyLoading || totalCount === 0;
+
+  const thClass =
+    'px-4 sm:px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300 last:border-r-0 whitespace-nowrap';
+  const tdClass =
+    'px-4 sm:px-6 py-4 text-sm text-gray-900 border-r border-gray-200 last:border-r-0 align-middle';
 
   return (
     <div className="space-y-6">
@@ -369,99 +377,162 @@ export default function CheckInAnalyticsClient({
             </div>
           </div>
 
-          {filteredHistory.length > 0 ? (
+          {historyLoading && filteredHistory.length === 0 ? (
+            <div className="flex items-center justify-center py-8 text-gray-600 gap-2">
+              <FaSpinner className="w-5 h-5 text-blue-500 animate-spin" />
+              Loading check-in history...
+            </div>
+          ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Transaction ID
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Name
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Email
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Quantity
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Check-In Time
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                        Guests Checked In
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {filteredHistory.map((transaction) => (
-                      <tr key={transaction.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {transaction.id}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {`${transaction.firstName || ''} ${transaction.lastName || ''}`.trim() ||
-                            '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {transaction.email || '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {transaction.quantity || 0}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {transaction.checkInTime
-                            ? new Date(transaction.checkInTime).toLocaleString()
-                            : '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {transaction.numberOfGuestsCheckedIn || 0}
-                        </td>
+              <div className="w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300">
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full min-w-full table-auto divide-y divide-gray-300">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className={thClass}>Transaction ID</th>
+                        <th className={thClass}>Name</th>
+                        <th className={thClass}>Email</th>
+                        <th className={thClass}>Quantity</th>
+                        <th className={thClass}>Check-In Time</th>
+                        <th className={thClass}>Guests Checked In</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-300">
+                      {filteredHistory.length > 0 ? (
+                        filteredHistory.map((transaction, index) => (
+                          <tr
+                            key={transaction.id}
+                            className={`${
+                              index % 2 === 0 ? 'bg-white' : 'bg-blue-50'
+                            } hover:bg-yellow-100 transition-colors border-b border-gray-300`}
+                          >
+                            <td className={`${tdClass} font-medium whitespace-nowrap`}>
+                              {transaction.id}
+                            </td>
+                            <td className={tdClass}>
+                              {`${transaction.firstName || ''} ${transaction.lastName || ''}`.trim() ||
+                                '—'}
+                            </td>
+                            <td className={tdClass}>{transaction.email || '—'}</td>
+                            <td className={tdClass}>{transaction.quantity || 0}</td>
+                            <td className={`${tdClass} whitespace-nowrap`}>
+                              {transaction.checkInTime
+                                ? new Date(transaction.checkInTime).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td className={tdClass}>
+                              {transaction.numberOfGuestsCheckedIn || 0}
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr className="bg-blue-50 border-b border-gray-300">
+                          <td colSpan={6} className="px-4 sm:px-6 py-8 text-center text-gray-500">
+                            No check-ins found for this event.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
-              {totalPages > 1 && (
-                <div className="mt-6 flex items-center justify-between">
-                  <div className="text-sm text-gray-700">
-                    Showing {startItem} to {endItem} of {totalCount} check-ins
+              {/* Pagination footer — always visible */}
+              <div className="mt-8">
+                <div className="flex justify-between items-center">
+                  <button
+                    onClick={() => setPage(Math.max(0, page - 1))}
+                    disabled={isPrevDisabled}
+                    className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    title="Previous Page"
+                    aria-label="Previous Page"
+                    type="button"
+                  >
+                    <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+                      <svg
+                        className="w-7 h-7 text-blue-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </div>
+                    <span>Previous</span>
+                  </button>
+
+                  <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                    <span className="text-sm font-bold text-blue-700">
+                      Page <span className="text-blue-600">{displayPage}</span> of{' '}
+                      <span className="text-blue-600">{totalPages}</span>
+                    </span>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setPage(Math.max(0, page - 1))}
-                      disabled={page === 0 || historyLoading}
-                      className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      type="button"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
-                      disabled={page >= totalPages - 1 || historyLoading}
-                      className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      type="button"
-                    >
-                      Next
-                    </button>
-                  </div>
+
+                  <button
+                    onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+                    disabled={isNextDisabled}
+                    className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    title="Next Page"
+                    aria-label="Next Page"
+                    type="button"
+                  >
+                    <span>Next</span>
+                    <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+                      <svg
+                        className="w-7 h-7 text-blue-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2.5}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </div>
+                  </button>
                 </div>
-              )}
+
+                <div className="text-center mt-3">
+                  {totalCount > 0 ? (
+                    <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                      <span className="text-sm text-gray-700">
+                        Showing <span className="font-bold text-blue-600">{startItem}</span> to{' '}
+                        <span className="font-bold text-blue-600">{endItem}</span> of{' '}
+                        <span className="font-bold text-blue-600">{totalCount}</span> check-ins
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+                      <svg
+                        className="w-5 h-5 text-orange-500"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      <span className="text-sm font-medium text-orange-700">No check-ins found</span>
+                      <span className="text-sm text-orange-600">
+                        [No check-ins match your criteria]
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
             </>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              {historyLoading ? (
-                <span className="inline-flex items-center gap-2">
-                  <FaSpinner className="w-5 h-5 text-blue-500 animate-spin" />
-                  Loading check-in history...
-                </span>
-              ) : (
-                'No check-ins found for this event.'
-              )}
-            </div>
           )}
         </div>
       )}
