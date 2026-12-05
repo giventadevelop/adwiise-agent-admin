@@ -7,6 +7,9 @@ Features:
 
 - **manual checkout** (`@adwiise/site-features/manual-checkout`): `/events/[id]/manual-checkout` and its success page.
 - **event registration** (`@adwiise/site-features/event-registration`, since 0.2.0): `/events/[id]/register` and its success page, with guests and up to two attachments.
+- **focus groups** (`@adwiise/site-features/focus-groups`, since 0.3.0): `/focus-groups` body (`FocusGroupsList`) and `/focus-groups/[slug]` (`FocusGroupDetailPage`, `focusGroupMetadata`), with join, leave and guest interest.
+- **calendar** (`@adwiise/site-features/calendar`, since 0.3.0): `CalendarClient` (month, week, day) and `loadCalendarMonth` / `loadCalendarEvents` (events that overlap the range).
+- **executive team** (`@adwiise/site-features/team`, since 0.3.0): `ExecutiveTeam` body for `/team`.
 
 ## Using a feature in a satellite
 
@@ -94,3 +97,15 @@ site's `'use server'` actions `register` (attendee plus guests; the site adds it
 `uploadAttachment?` (fields `file`, `attendeeId`, `eventId`). The success page takes
 `EventRegistrationSuccessAdapter` (`loadEvent`, `loadFlyerUrl?`, `loadRegistration`).
 Sites need `serverActions.bodySizeLimit` large enough for the attachments (the satellites use `50mb`).
+
+## Backend access (since 0.3.0)
+
+Focus groups, calendar and team take an `SfBackend` (`@adwiise/site-features/core`) instead of a
+per-feature adapter: `{ tenantId(), request(path, { method, body, contentType }) }`. The site's
+`src/lib/site-features/backend.ts` implements it with `fetchWithJwtRetry` and `getApiBaseUrl`.
+The package builds every URL and filter (and adds `tenantId.equals` to lists), so every site runs
+the same queries. Write actions stay in the site's `'use server'` files, which call the package's
+`joinFocusGroup`, `leaveFocusGroup` and `submitFocusGroupInterest` with the signed-in user id.
+
+The calendar views use Tailwind utility classes, so each site's `tailwind.config` lists
+`./vendor/site-features/src/**/*.{ts,tsx}` in `content`.
