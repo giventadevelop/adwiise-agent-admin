@@ -1834,64 +1834,63 @@
       "sourceFiles": [
         "src/app/admin/facilities/ApiServerActions.ts",
         "src/app/admin/facilities/FacilitiesAdminClient.tsx",
+        "src/app/admin/facilities/HubPublicBookingLink.tsx",
         "src/app/admin/facilities/help/FACILITIES_OPERATOR_CONSOLE_GUIDE.html",
         "src/app/admin/facilities/help/FACILITIES_RENTALS_OPERATOR.help.md",
         "src/app/admin/facilities/page.tsx"
       ],
-      "sourceHash": "db56af55d771c2c8",
+      "sourceHash": "923cd3ec8118d241",
       "sections": [
         {
           "slug": "overview",
           "heading": "What Facility Rentals is for",
-          "body": "Facility Rentals is where you manage rentable halls and rooms and the booking requests that come in for them. Open it from Admin Home by choosing the Facility Rentals tile; use \"Back to Admin\" to return. The page has four tabs: \"Booking inbox\", \"Spaces\", \"Rate plans\" and \"Blackouts\", plus a \"Refresh\" button that reloads the lists. The flow is: a visitor requests a space, you approve or deny it, a deposit is paid if one is required, and the booking is confirmed. Visitors request bookings on the public Facilities page (/facilities), not here. Facility Rentals is its own rental system: it does not use Calendly, the School site Facilities brochure tab, or profile appointments.",
+          "body": "Facility Rentals is where you manage rentable halls and rooms: spaces, rate plans, blackouts, and booking requests (request, approve, deposit, confirm). Open it from Admin Home by choosing the \"Facility Rentals\" tile; use \"Back to Admin\" to return. The page has four tabs: \"Booking inbox\", \"Spaces\", \"Rate plans\", and \"Blackouts\", plus a \"Refresh\" button to reload the lists. Public requesters book on the public /facilities page, not here. This is not the School site Facilities brochure and it does not use Calendly.",
           "keywords": [
             "facility rentals",
-            "hall rental",
-            "room booking",
+            "hall",
+            "room",
+            "rental",
+            "booking",
             "overview",
-            "spaces",
-            "rentals",
-            "admin facilities",
             "tabs",
-            "rent a room"
+            "spaces",
+            "admin home"
           ]
         },
         {
-          "slug": "first-setup",
+          "slug": "setup-order",
           "heading": "First-time setup order",
-          "body": "Set things up in this order: 1) Add your rentable rooms on the \"Spaces\" tab. 2) Add a rate plan for each space on the \"Rate plans\" tab. 3) Add any holidays or maintenance windows on the \"Blackouts\" tab. 4) Share your public /facilities page with visitors. 5) Work through the \"Booking inbox\" as requests arrive. Once this is done, your routine is to clear new requests daily and review blackouts and rates weekly. Spot-check the public page now and then.",
+          "body": "Set things up in this order: 1) \"Spaces\": add each rentable room. 2) \"Rate plans\": add pricing for each space. 3) \"Blackouts\": block holidays or maintenance. 4) Share the public booking link. 5) Process the \"Booking inbox\". New spaces are active and public, so they show on the public booking page right away.",
           "keywords": [
             "setup",
-            "get started",
             "first time",
+            "getting started",
             "order",
-            "begin",
+            "start",
             "configure",
-            "new",
-            "steps"
+            "new"
           ]
         },
         {
           "slug": "add-space",
           "heading": "Add or delete a space",
-          "body": "Open the \"Spaces\" tab. To add a room: 1) Type the room name in \"Name (e.g. Parish Hall)\". The name is required. 2) Optionally fill in \"Capacity\" and \"Description\". 3) Click \"Save space\". New spaces are active and public, so they appear on the public /facilities page. Each space is shown as a card with its slug, capacity and whether it is public or private. To remove a space, click \"Delete\" on its card and confirm at \"Delete this space?\". Only active, public spaces are offered to visitors.",
+          "body": "Open the \"Spaces\" tab. 1) Click \"Add space\" if the form is not showing. 2) Fill in \"Name (e.g. Parish Hall)\" (required), \"Capacity\", and \"Description\". 3) Click \"Save space\". Each space appears as a card showing its slug, capacity, and whether it is public or private. To remove one, click \"Delete\" on its card and confirm \"Delete this space?\". Only spaces that are active and public appear on the public /facilities page.",
           "keywords": [
             "add space",
             "new room",
-            "create space",
+            "hall",
             "delete space",
-            "remove room",
+            "remove",
             "capacity",
             "description",
-            "hall",
             "public",
-            "add space"
+            "private"
           ]
         },
         {
           "slug": "rate-plans",
           "heading": "Create a rate plan",
-          "body": "Open the \"Rate plans\" tab to set pricing for a space. 1) Click \"Select space\" and pick the space. 2) Choose the type: \"Hourly\", \"Half day\", \"Full day\" or \"Custom\". 3) Enter the \"Amount\" and the \"Deposit amount\". 4) Optionally add a \"Label (optional)\". 5) Click \"Save rate plan\"; you will see \"Rate plan saved\". The public request form uses the selected plan to work out the quote and deposit. The currency defaults to USD.",
+          "body": "Open the \"Rate plans\" tab. 1) Click \"Add rate plan\". 2) Under \"Select space\", choose the space. 3) Choose the type: \"Hourly\", \"Half day\", \"Full day\", or \"Custom\". 4) Enter \"Amount\" and \"Deposit amount\", and optionally a \"Label (optional)\". 5) Click \"Save rate plan\"; you will see \"Rate plan saved\". The public booking form uses the selected plan for the price quote and deposit. The currency defaults to USD.",
           "keywords": [
             "rate plan",
             "price",
@@ -1903,76 +1902,72 @@
             "deposit",
             "amount",
             "fee",
-            "cost",
-            "quote"
+            "rates"
           ]
         },
         {
           "slug": "blackouts",
-          "heading": "Block dates with a blackout",
-          "body": "Use the \"Blackouts\" tab to stop bookings during holidays, maintenance or other closures. 1) Choose one space, or choose \"All spaces\". 2) Set the start and end date and time. 3) Optionally type a \"Reason\". 4) Click \"Save blackout\"; you will see \"Blackout saved\". Requests that overlap a blackout or an already conflicting booking are rejected.",
+          "heading": "Block dates with blackouts",
+          "body": "Use the \"Blackouts\" tab to stop requests during holidays or maintenance. 1) Click \"Add blackout\". 2) Pick one space, or \"All spaces\". 3) Set the start and end date and time. 4) Optionally type a \"Reason\". 5) Click \"Save blackout\"; you will see \"Blackout saved\". Requests that overlap a blackout or an existing conflicting booking are rejected.",
           "keywords": [
             "blackout",
             "block dates",
-            "closed",
             "holiday",
             "maintenance",
             "unavailable",
-            "all spaces",
+            "closed",
             "reason",
-            "dates"
+            "all spaces"
           ]
         },
         {
           "slug": "booking-inbox",
-          "heading": "Review requests in the Booking inbox",
-          "body": "The \"Booking inbox\" tab lists requests, newest first. Each shows the requester, email, organization, space, start and end, quote, deposit, purpose and status. If there are none, you will see \"No booking requests yet.\" For a request with status REQUESTED, click \"Approve\" or \"Deny\". Use \"Refresh\" to load new requests.",
+          "heading": "Approve or deny booking requests",
+          "body": "The \"Booking inbox\" tab lists requests newest first, showing requester, email, organization, space, start and end, quote, deposit, purpose, and status. If there are none you will see \"No booking requests yet.\" For a request with status REQUESTED, click \"Approve\" or \"Deny\". Approve with a deposit above zero sets DEPOSIT_PENDING, and the booking becomes CONFIRMED once the Stripe deposit payment succeeds. Approve with a zero deposit sets CONFIRMED. Deny sets DENIED. Check the inbox daily and follow up on requests stuck in DEPOSIT_PENDING.",
           "keywords": [
             "booking inbox",
-            "requests",
             "approve",
             "deny",
             "reject",
-            "review",
-            "pending",
-            "requested",
-            "inbox",
-            "reservation"
-          ]
-        },
-        {
-          "slug": "approve-deny",
-          "heading": "What Approve and Deny do",
-          "body": "\"Approve\" on a request with a deposit greater than zero sets it to DEPOSIT_PENDING. The booking becomes CONFIRMED when the deposit is paid. \"Approve\" on a request with no deposit sets it to CONFIRMED straight away. \"Deny\" sets it to DENIED. CONFIRMED bookings get a reminder before the start. CANCELLED and COMPLETED are informational. Each day, follow up any request that has stayed in DEPOSIT_PENDING too long.",
-          "keywords": [
-            "approve",
-            "deny",
+            "request",
             "deposit pending",
             "confirmed",
             "denied",
-            "deposit",
             "status",
-            "payment",
-            "stripe",
-            "cancelled",
-            "completed"
+            "requests"
           ]
         },
         {
-          "slug": "rules",
-          "heading": "Rules and what saves immediately",
-          "body": "Only the space name is required to save a space. Spaces are created active and public by default. Spaces, rate plans and blackouts are saved when you click their Save buttons. Deleting a space asks for confirmation first. Lists load up to 100 items at a time, and \"Loading…\" appears while they refresh. Visitors can only choose public, active spaces on the public /facilities page. Blackouts and conflicting bookings both block new requests.",
+          "slug": "public-link",
+          "heading": "Share the public booking link",
+          "body": "Visitors request bookings on your website's /facilities page, which needs no sign-in. If a tenant has no website of its own, pick one tenant in the admin bar (not all tenants). A \"Public booking link\" box then appears above the tabs with a copy button and \"Open\". Share that hub page so visitors can browse public spaces and send requests; they arrive in the \"Booking inbox\" as REQUESTED. The link works only if the tenant has at least one space that is active and public.",
+          "keywords": [
+            "public link",
+            "share",
+            "booking link",
+            "copy link",
+            "open",
+            "facilities page",
+            "website",
+            "tenant",
+            "visitors"
+          ]
+        },
+        {
+          "slug": "rules-and-limits",
+          "heading": "Rules and things to know",
+          "body": "\"Name (e.g. Parish Hall)\" is required when saving a space. Only active and public spaces, and active rate plans, are shown to the public. Lists show up to 100 spaces, rate plans, or blackouts at a time. Use \"Refresh\" to reload the data if a list looks out of date. Do not use Calendly, the School site Facilities brochure, or profile appointments for hall bookings. Reminders are sent for CONFIRMED bookings before the start.",
           "keywords": [
             "rules",
             "limits",
             "required",
-            "save",
-            "delete",
-            "confirm",
+            "name",
+            "refresh",
+            "calendly",
+            "reminders",
             "public",
             "active",
-            "100",
-            "default"
+            "100"
           ]
         }
       ]
@@ -7679,88 +7674,112 @@
         "src/app/admin/satellite-domains/page.tsx",
         "src/components/admin/SatelliteDomainsGuidance.tsx"
       ],
-      "sourceHash": "764cc9ebf86fd6fd",
+      "sourceHash": "8d96b07f45fd1301",
       "platformOnly": true,
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The \"Satellite Domains\" page (Admin → Satellite Domains) lets you manage satellite domain configurations for multi-tenant authentication and branding. A satellite domain is a tenant's custom public URL that runs the same app as the primary hub domain, and each one is linked to a Tenant ID (the website). The page shows a searchable, paged list with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\", plus row actions to edit or delete. The \"Add Domain\" button opens the form for a new record. A setup guideline box with a help icon on the page explains DNS, Clerk and field details. This page is for the platform super admin only.",
+          "body": "The \"Satellite Domains\" page (Admin → Satellite Domains) manages the extra public domains that sign in through this hub. A satellite domain is a tenant's custom public website address that runs the same app as the primary hub domain, and each one is linked to a Tenant ID (the website's tenant, not the organization). The page is for the platform super admin only. It shows a searchable list with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\", plus the \"Add Domain\" button at the top and Previous/Next paging at the bottom. A setup guideline panel, \"Satellite Domains — Setup Guidelines\", has a help icon with DNS, sign-in and field details.",
           "keywords": [
             "satellite domains",
             "custom domain",
             "hostname",
             "tenant",
             "overview",
-            "website url",
-            "multi-tenant",
-            "login domain"
-          ]
-        },
-        {
-          "slug": "why-register",
-          "heading": "Why a domain must be registered",
-          "body": "Login and sign-up on a custom URL need a satellite domain record. If the hostname is not registered here, sign-in on that custom URL will not work correctly. The record also provides branding and the correct tenant data for that site. The Tenant ID must match the Tenant Settings and the organization. The primary domain must stay deployed for satellite authentication.",
-          "keywords": [
             "sign in",
-            "login",
-            "sign up",
-            "not working",
-            "register hostname",
-            "clerk",
-            "branding",
-            "authentication"
+            "multi-tenant",
+            "website address"
           ]
         },
         {
           "slug": "setup-order",
-          "heading": "Recommended setup order",
-          "body": "1) Create the company organization (CRM) and note its details. 2) Under Onboarding → \"Add Request\", enter the Tenant ID, hostname, branding and portfolio. 3) Approve the onboarding. 4) Register the custom domain here under Satellite Domains with Satellite Key, Domain URL (with scheme), Hostname, Tenant ID and Enabled. 5) Configure DNS. 6) Configure the Clerk satellite domain on the primary. Use the same Tenant ID everywhere, including tenant settings (logo, features).",
+          "heading": "Recommended setup order for a new custom website",
+          "body": "Login and sign-up on a custom URL only work if the hostname is registered here, so register it as part of onboarding. 1) Create the company organization (CRM) and note it. 2) Under Onboarding → \"Add Request\", create the website Tenant ID, hostname, branding and portfolio, then approve the onboarding. 3) Come back to Admin → Satellite Domains and add the record with the Satellite Key, Domain URL (with scheme), Hostname, Tenant ID and Enabled. 4) Configure DNS. 5) Configure the Clerk satellite domain on the primary. The Tenant ID must match the one in Tenant Settings and the organization. The primary domain must stay deployed for satellite sign-in to work.",
           "keywords": [
-            "setup order",
+            "setup",
             "onboarding",
-            "add request",
             "dns",
             "clerk",
+            "order",
             "new tenant",
-            "steps",
-            "workflow"
+            "register hostname",
+            "login not working"
           ]
         },
         {
-          "slug": "search-browse",
+          "slug": "search-and-browse",
           "heading": "Search and browse the list",
-          "body": "Type in the box with the placeholder \"Search by name, key, hostname, or tenant...\" to narrow the list. Use the clear button (\"Clear domain search\") to reset it. Below the list, \"Previous\" and \"Next\" move between pages, and the \"Showing\" text tells you how many satellite domains are displayed. If nothing matches, you see \"No satellite domains found\". Columns marked sortable (Key, Display Name, Tenant ID) can be used to sort the list.",
+          "body": "Type in the box with the placeholder \"Search by name, key, hostname, or tenant...\" to narrow the list. Use the clear control (\"Clear domain search\") to reset it. The footer shows \"Showing\" the count of satellite domains, and the \"Previous\" and \"Next\" buttons move between pages. If nothing matches you will see \"No satellite domains found\". Some column headings (Key, Display Name, Tenant ID) are sortable.",
           "keywords": [
             "search",
             "find",
             "filter",
-            "pagination",
-            "next page",
-            "previous page",
-            "sort",
-            "list"
+            "list",
+            "page",
+            "next",
+            "previous",
+            "sort"
           ]
         },
         {
           "slug": "add-domain",
           "heading": "Add a satellite domain",
-          "body": "1) Click \"Add Domain\" (the button titled \"Add Satellite Domain\"). 2) Under \"Core Configuration\", fill the required fields: \"Satellite Key *\" (for example mosc-temp), \"Display Name *\", \"Domain URL *\" and \"Hostname *\" (for example www.mosc-temp.com). 3) Enter the \"Tenant ID\" of the website and set \"Enabled\". 4) Optionally complete Branding, Contact Information, social links and Auth Page Display. 5) Click \"Create Domain\". You see \"Satellite domain created successfully\". If a required field is empty you get a message such as \"Satellite Key is required\", \"Domain URL is required\", \"Hostname is required\" or \"Display Name is required\".",
+          "body": "1) Click \"Add Domain\" (the button titled \"Add Satellite Domain\"). 2) In \"Core Configuration\" fill the required fields \"Satellite Key *\" (for example mosc-temp), \"Display Name *\", \"Domain URL *\" and \"Hostname *\" (for example www.mosc-temp.com). 3) Enter the \"Tenant ID\" of the website this domain belongs to, and set \"Enabled\". 4) Optionally complete Branding, Theme Colors, Contact Information, social links and Auth Page Display (see the other sections). 5) Click \"Create Domain\". You will see \"Satellite domain created successfully\". If a required field is empty you will see messages such as \"Satellite Key is required\", \"Domain URL is required\", \"Hostname is required\" or \"Display Name is required\".",
           "keywords": [
             "add",
             "create",
             "new domain",
-            "register",
             "satellite key",
-            "domain url",
             "hostname",
-            "tenant id"
+            "domain url",
+            "tenant id",
+            "register"
           ]
         },
         {
-          "slug": "branding-fields",
-          "heading": "Branding, colors and logo",
-          "body": "The \"Branding\" section holds \"Organization Name\", \"Full Name\" and \"Tagline\". Under \"Logo\" choose \"Logo Type\": \"Text\" or \"Image\", then fill \"Logo URL\" and the \"Logo Primary Color\" and \"Logo Secondary Color\". \"Theme Colors\" has \"Primary Color\", \"Hover Color\" and \"Active Color\" (for example #9333ea). When a Tenant ID is filled in, the \"Tenant settings logo (same Tenant ID)\" box shows the logo from Tenant Management → settings → Customization. Use \"Copy\" to copy that URL, or \"Use for satellite\" to put it into the Logo URL field; the message \"Logo URL applied — save to persist\" reminds you to save the form. If no logo exists yet, upload one under Tenant Management → Customization and return.",
+          "slug": "edit-domain",
+          "heading": "Edit a satellite domain",
+          "body": "1) Find the domain in the list. 2) Click the edit action in its row (titled \"Edit Satellite Domain\"). 3) Change the fields you need. 4) Click \"Update Domain\". You will see \"Satellite domain updated successfully\". Use \"Cancel\" to close the form without saving. Keep the Tenant ID matching Tenant Settings so the site loads the correct data.",
+          "keywords": [
+            "edit",
+            "update",
+            "change",
+            "modify",
+            "satellite domain",
+            "save"
+          ]
+        },
+        {
+          "slug": "enable-disable",
+          "heading": "Turn a domain on or off",
+          "body": "The \"Status\" column in the list shows whether each domain is enabled. Hovering the status shows \"Click to disable\" or \"Click to enable\", so you can click it to switch the domain. You can also set \"Enabled\" in the add or edit form under \"Core Configuration\".",
+          "keywords": [
+            "enable",
+            "disable",
+            "status",
+            "turn off",
+            "turn on",
+            "active",
+            "toggle"
+          ]
+        },
+        {
+          "slug": "delete-domain",
+          "heading": "Delete a satellite domain",
+          "body": "1) Find the domain in the list. 2) Click the delete action in its row (titled \"Delete Satellite Domain\"). 3) Confirm by clicking \"Delete\". You will see \"Satellite domain deleted successfully\". Once the hostname is no longer registered, sign-in on that custom URL will not work correctly.",
+          "keywords": [
+            "delete",
+            "remove",
+            "satellite domain",
+            "confirm",
+            "unregister"
+          ]
+        },
+        {
+          "slug": "branding-and-logo",
+          "heading": "Branding, logo and theme colors",
+          "body": "The form has a \"Branding\" section with \"Organization Name\", \"Full Name\" and \"Tagline\". Under \"Logo\" choose \"Logo Type\" as \"Text\" or \"Image\" and fill \"Logo URL\", \"Logo Primary Color\" and \"Logo Secondary Color\". When a Tenant ID is filled in, the panel \"Tenant settings logo (same Tenant ID)\" shows the logo from Tenant Management → settings. Use \"Copy\" (Copy logo URL) to copy it, or \"Use for satellite\" to fill the Logo URL field. The message \"Logo URL applied — save to persist\" means you must still click \"Create Domain\" or \"Update Domain\". If no logo exists yet, upload one under Tenant Management → Customization and return. \"Theme Colors\" has \"Primary Color\", \"Hover Color\" and \"Active Color\".",
           "keywords": [
             "logo",
             "branding",
@@ -7768,15 +7787,14 @@
             "theme",
             "tagline",
             "image",
-            "logo url",
             "tenant settings",
-            "picture"
+            "copy logo"
           ]
         },
         {
           "slug": "contact-social-auth",
           "heading": "Contact, social links and sign-in page display",
-          "body": "\"Contact Information\" has \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social links section (\"Facebook\", \"Twitter / X\", \"LinkedIn\", \"YouTube\") is optional; skip it if you don't need social icons on the satellite site, and add or edit them anytime. Under \"Auth Page Display\", the options \"Show on Auth Header\" and \"Show on Auth Footer\" control where this information appears on the sign-in pages.",
+          "body": "\"Contact Information\" holds \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social section is optional: add \"Facebook\", \"Twitter / X\", \"LinkedIn\" and \"YouTube\" links, or skip it if you don't need social icons on the satellite site; you can add or edit them anytime. Under \"Auth Page Display\", choose \"Show on Auth Header\" and \"Show on Auth Footer\" to control where this information appears on the sign-in pages. Changes are saved with \"Create Domain\" or \"Update Domain\".",
           "keywords": [
             "contact",
             "address",
@@ -7787,45 +7805,22 @@
             "youtube",
             "auth header",
             "auth footer",
-            "sign in page"
+            "login page"
           ]
         },
         {
-          "slug": "edit-domain",
-          "heading": "Edit a satellite domain",
-          "body": "1) Find the domain in the list. 2) Click the row's \"Edit Satellite Domain\" action. 3) Change the fields you need. 4) Click \"Update Domain\". You see \"Satellite domain updated successfully\". Use \"Cancel\" to close the form without saving.",
+          "slug": "rules",
+          "heading": "Rules and good to know",
+          "body": "\"Satellite Key\", \"Domain URL\", \"Hostname\" and \"Display Name\" are required. Include the scheme (such as https://) in the Domain URL. The hostname is how the app tells a satellite site from the primary one, so it must match the real website address. Form changes only save when you click \"Create Domain\" or \"Update Domain\", while delete and the status click act on the list row. If the list fails to load you will see \"Failed to load satellite domains\". If copying the logo link fails you will see \"Could not copy to clipboard\".",
           "keywords": [
-            "edit",
-            "update",
-            "change",
-            "modify",
+            "required fields",
+            "rules",
+            "limits",
             "save",
-            "cancel"
-          ]
-        },
-        {
-          "slug": "enable-disable",
-          "heading": "Enable or disable a domain",
-          "body": "The \"Status\" column shows whether each domain is enabled. Hover the status to see \"Click to disable\" or \"Click to enable\", and click it to switch. You can also change the \"Enabled\" setting inside the edit form.",
-          "keywords": [
-            "enable",
-            "disable",
-            "status",
-            "turn off",
-            "turn on",
-            "active"
-          ]
-        },
-        {
-          "slug": "delete-domain",
-          "heading": "Delete a satellite domain",
-          "body": "1) Find the domain in the list. 2) Click the row's \"Delete Satellite Domain\" action. 3) Confirm by clicking \"Delete\". You see \"Satellite domain deleted successfully\". Once the record is gone, sign-in on that custom URL will no longer work correctly, so only delete domains you no longer use.",
-          "keywords": [
-            "delete",
-            "remove",
-            "domain",
-            "confirm",
-            "unregister"
+            "hostname",
+            "error",
+            "failed to load",
+            "scheme"
           ]
         }
       ]

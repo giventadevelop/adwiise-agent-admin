@@ -91,6 +91,7 @@ export default async function RootLayout({
     /^\/focus-groups/,
     /^\/pricing/,
     /^\/home/,
+    /^\/t\/[^/]+\/facilities/,
   ];
 
   // Check if this is a public route

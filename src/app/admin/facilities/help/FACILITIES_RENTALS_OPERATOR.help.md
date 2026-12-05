@@ -3,7 +3,7 @@
 Source of truth copy for Admin Help Chat generation (`npm run help:guides`).
 Public operator HTML (same content): `/documentation/facilities_management/FACILITIES_OPERATOR_CONSOLE_GUIDE.html`
 
-Feature key: `facility-rentals` · Admin: `/admin/facilities` · Public: `/facilities`
+Feature key: `facility-rentals` · Admin: `/admin/facilities` · Public: satellite `/facilities` or hub `/t/<tenantId>/facilities`
 
 ## What this module is
 
@@ -26,14 +26,32 @@ Use Admin Home → **Facility Rentals** (cyan tile) → `/admin/facilities`.
 
 1. Admin Home (`/admin`) → open **Facility Rentals**
 2. Console (`/admin/facilities`) — four tabs: **Booking inbox** | **Spaces** | **Rate plans** | **Blackouts** (+ **Refresh**)
-3. Public requesters book only at `/facilities`
+3. Public requesters book at the tenant's own website `/facilities`, or at the hub link `/t/<tenantId>/facilities` (see "Where the public books")
 
 ## First-time setup order
 
 1. **Spaces** — add each rentable room (name required, capacity, description). New spaces default **active** and **public**.
 2. **Rate plans** — for each space: Hourly / Half day / Full day / Custom, amount, deposit, optional label → Save.
 3. **Blackouts** — block holidays/maintenance (one space or All spaces).
-4. Share `https://<site>/facilities`, then process **Booking inbox**.
+4. Share the public booking link (satellite `https://<site>/facilities`, or the hub link shown on `/admin/facilities`), then process **Booking inbox**.
+
+## Where the public books
+
+There are two public booking pages. Both use the same shared booking form (`@adwiise/site-features/facility-rentals`) and both create `REQUESTED` bookings that land in this console's **Booking inbox**.
+
+| Option | URL | When to use |
+|--------|-----|-------------|
+| (a) Satellite website | `https://<tenant-site>/facilities` | The tenant has its own website and Facility Rentals is switched on there. |
+| (b) Hub-hosted link | `https://<hub-host>/t/<tenantId>/facilities` | The tenant has **no** website of its own. Example: `/t/kcnj_parsippany_8/facilities`. |
+
+**Hub-hosted link (b):**
+
+- Public, no sign-in. Shows only that tenant's **active + public** spaces and **active** rate plans; every backend call sends `X-Tenant-ID: <tenantId>` from the URL, never the hub's own tenant.
+- **Copy it:** open `/admin/facilities`, pick one tenant in the admin bar (not "all tenants"). A **Public booking link** box appears above the tabs with **Copy link** and **Open**.
+- **How a tenant is switched on (opt-in):** there is no settings flag yet. The link works when the tenant exists (has tenant settings), its public website is **not suspended**, and it has **at least one space that is active and public**. Make every space private or inactive to switch the link off. The box only shows when these hold.
+- Optional platform allowlist: if the hub environment variable `HUB_FACILITY_RENTALS_TENANT_IDS` (comma-separated) is set, only those tenants get the hub link.
+- Any other tenant ID (unknown, suspended, no public spaces, not allowlisted) answers **404 Not found**; it never books against another tenant.
+- Staff still manage everything here at `/admin/facilities?tenant=<tenantId>`. The admin console is never public.
 
 ## Booking inbox
 
@@ -70,9 +88,9 @@ Stripe PaymentIntent metadata scope: `FACILITY_DEPOSIT` (distinct from tickets/m
 - One space or **All spaces**, start/end (datetime-local), optional reason → **Save blackout**.
 - Server rejects requests that overlap a blackout or a conflicting booking.
 
-## Public /facilities
+## Public /facilities (and hub /t/<tenantId>/facilities)
 
-1. Visitor opens `/facilities` (browse without login).
+1. Visitor opens `/facilities` on the tenant site, or the hub link `/t/<tenantId>/facilities` (browse without login).
 2. Select a public active space.
 3. Enter name, email, phone, organization, purpose, start/end, optional rate plan → submit.
 4. Creates `REQUESTED`; success shows request id; admin reviews in Booking inbox.
@@ -80,7 +98,7 @@ Stripe PaymentIntent metadata scope: `FACILITY_DEPOSIT` (distinct from tickets/m
 ## Daily / weekly ops
 
 - **Daily:** clear `REQUESTED` (Approve/Deny); follow up stale `DEPOSIT_PENDING`.
-- **Weekly:** review blackouts and rates; spot-check `/facilities`.
+- **Weekly:** review blackouts and rates; spot-check `/facilities` (or the hub link).
 
 ## Help inject (after editing this file or the UI)
 

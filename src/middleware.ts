@@ -77,6 +77,8 @@ const isPublicRoute = createRouteMatcher([
   '/get-started(.*)',
   '/creator-analytics(.*)',
   '/facilities(.*)',
+  // Hub-hosted public booking page for tenants without a website (never /admin).
+  '/t/(.*)/facilities(.*)',
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

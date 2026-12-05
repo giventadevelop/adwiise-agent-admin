@@ -1,5 +1,6 @@
 import FacilitiesAdminClient from './FacilitiesAdminClient';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import HubPublicBookingLink from './HubPublicBookingLink';
 
 export default function FacilitiesAdminPage() {
   return (
@@ -12,6 +13,7 @@ export default function FacilitiesAdminPage() {
         <p className="text-gray-600 mb-8">
           Manage rentable spaces, rate plans, blackouts, and booking requests (request → approve → deposit → confirm).
         </p>
+        <HubPublicBookingLink />
         <FacilitiesAdminClient />
       </div>
     </div>

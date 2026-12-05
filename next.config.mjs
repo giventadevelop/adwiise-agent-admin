@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Shared public-site features (vendor/site-features, TS source).
+  transpilePackages: ['@adwiise/site-features'],
   typescript: {
     ignoreBuildErrors: true,
   },
