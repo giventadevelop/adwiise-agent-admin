@@ -7,14 +7,14 @@ Public HTML (same content, fuller): `/documentation/shared_site_features/SHARED_
 
 Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. Features: manual checkout (`/events/[id]/manual-checkout` and its success page), event registration (`/events/[id]/register` and its success page, since 0.2.0), and since 0.3.0 focus groups (`/focus-groups` and `/focus-groups/[slug]`), the events calendar (`/calendar`) and the executive team page (`/team`); since 0.4.0 sponsors (`/sponsors`, `/sponsors/[id]`); since 0.5.0 the agenda on the event details page.
 
-Status (2026-12-05): live on all six satellites (kcnj-temp, kcnj-prod, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo) at version 0.6.0. Each site vendors the package at `vendor/site-features` with the dependency `"@adwiise/site-features": "file:vendor/site-features"`, so Amplify needs no registry. Still per-site copies: ticket checkout (Stripe), payment success, donations, membership, the rest of the event details page, contact form, polls and gallery.
+Status (2026-12-05): live on all six satellites (kcnj-temp, kcnj-prod, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo) at version 0.7.0. Each site vendors the package at `vendor/site-features` with the dependency `"@adwiise/site-features": "file:vendor/site-features"`, so Amplify needs no registry. Still per-site copies: ticket checkout (Stripe), payment success, donations, membership, the rest of the event details page, contact form and polls (poll logic is already identical on every site) and the gallery screens (their data rules are shared).
 
 ## Where the package lives
 
 - Folder `packages/site-features/` inside the hub repo `giventadevelop/adwiise-agent-admin` (this admin app's repo), branch `feature/site-features-package`.
 - Local checkout on HP-OMEN: git worktree `F:\project_workspace\adwiise-sf-wt`.
 - It ships TypeScript source; satellites compile it with `transpilePackages: ['@adwiise/site-features']` in next.config.mjs.
-- Entry points (package.json `exports`): `manual-checkout`, `event-registration`, `focus-groups`, `calendar`, `team`, `sponsors`, `event-agenda`, `events`, `core`, `ui`, `styles.css` (each as `@adwiise/site-features/<name>`).
+- Entry points (package.json `exports`): `manual-checkout`, `event-registration`, `focus-groups`, `calendar`, `team`, `sponsors`, `event-agenda`, `events`, `gallery`, `core`, `ui`, `styles.css` (each as `@adwiise/site-features/<name>`).
 - Planned registry: GitHub Packages. The scope must match the GitHub owner, so publish as `@giventadevelop/site-features` and keep imports with an npm alias: `"@adwiise/site-features": "npm:@giventadevelop/site-features@^0.1.0"`.
 
 ## How it is injected into a satellite
@@ -81,6 +81,8 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 - Event agenda (0.5.0): the event details page renders EventAgenda from @adwiise/site-features/event-agenda with the site action src/lib/site-features/eventAgendaActions.ts. It shows the agenda flyer (event-medias isAgendaFlyer, newest; card with View and Download, kcnj-prod uses flyerLayout banner) and the published agenda items by sortOrder grouped by day. kcnj-temp and bst-school-demo had no agenda before; roy-and-bindu-productions showed the flyer twice.
 
 - Events list rule (0.6.0): every events list uses eventListFilters and todayInTimezone from @adwiise/site-features/events. Upcoming = active events that have not ended (endDate >= today), so events already in progress stay listed; past = endDate < today; a date search lists events overlapping the range; today is the US-local date (America/New_York), not UTC.
+
+- Gallery rules (0.7.0): each site keeps its /gallery screens, but src/app/gallery/ApiServerActions.ts is now a thin server wrapper over @adwiise/site-features/gallery, so every site loads albums, event galleries, media and search the same way: tenant-scoped albums and events, public media only, event official documents excluded, up to 50 media per event card and 100 per album, album search and filters with the same contains rules, and an album from another tenant is not shown. YouTube helpers (src/lib/gallery/youtubeMedia.ts) re-export from the package.
 
 ## Manual checkout reference
 
