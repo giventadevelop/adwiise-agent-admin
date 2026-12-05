@@ -88,6 +88,8 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 
 - Payment flows (checked 2026-12-05): ticket checkout (Stripe), payment success, event donations and membership are kept as identical copies on every satellite rather than in the package. Compared with kcnj-prod they match line for line apart from page design; roy-and-bindu-productions was brought in line (request-host URLs on the success and donation pages) and tested with a Stripe test-mode checkout. When you fix a payment file, copy the same change to every satellite.
 
+- Guest card checkout (2026-12-05): on every satellite, visitors can buy event tickets by card without signing in. src/middleware.ts opens /api/stripe/event-checkout, /api/stripe/payment-intent and /event/success when GUEST_CHECKOUT_ENABLED is not "false" (default on; set GUEST_CHECKOUT_ENABLED=false in a site environment to require sign-in again). Donations were already public. Membership checkout still requires sign-in. /api/stripe/event-checkout now prices every ticket from the backend ticket types (active, same event, tenant-scoped, quantity 1-100) and ignores prices sent by the browser.
+
 ## Manual checkout reference
 
 - Required: first name, last name, email. Optional buyer notes (buyer_notes varchar(1000)), shown by default.
