@@ -11,6 +11,7 @@ Features:
 - **calendar** (`@adwiise/site-features/calendar`, since 0.3.0): `CalendarClient` (month, week, day) and `loadCalendarMonth` / `loadCalendarEvents` (events that overlap the range).
 - **executive team** (`@adwiise/site-features/team`, since 0.3.0): `ExecutiveTeam` body for `/team`.
 - **sponsors** (`@adwiise/site-features/sponsors`, since 0.4.0): `/sponsors` body (`SponsorsList`: active sponsors by priorityRanking, search over name, company, tagline, description, type and searchText, 20 per page) and `/sponsors/[id]` (`SponsorDetailPage`, `sponsorMetadata`: banner from SPONSOR_BANNER media, contact and social links, gallery with a viewer; another tenant's or an inactive sponsor shows Not Found).
+- **event agenda** (`@adwiise/site-features/event-agenda`, since 0.5.0): `EventAgenda` for the event details page: the agenda flyer (card with View/Download, or `flyerLayout="banner"`) and the published program grouped by day (`parts` = all, program or flyer). Data: `loadEventAgenda` (event-agenda-items isPublished by sortOrder; event-medias isAgendaFlyer, newest). The site passes a `'use server'` `load` action (`src/lib/site-features/eventAgendaActions.ts`).
 
 ## Using a feature in a satellite
 
