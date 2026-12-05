@@ -261,6 +261,18 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     },
   },
   {
+    prefix: '/admin/platform-health',
+    info: {
+      featureKey: 'platform-health',
+      label: 'Platform health',
+      summary: 'Healthy, failed, and not running apps in Dev and Prod.',
+      commonTasks: ['See which apps failed', 'Refresh Dev and Prod checks'],
+      relatedRoutes: ['/admin/platform-health'],
+      suggestedChips: ['Which apps are not running?', 'How do I see Dev and Prod health?'],
+      platformOnly: true,
+    },
+  },
+  {
     prefix: '/admin/onboarding-requests',
     info: {
       featureKey: 'onboarding-requests',

@@ -230,4 +230,20 @@ export const HOW_TO_CHUNKS: AdminHelpChunk[] = [
     keywords: ['manual payment methods', 'payment methods', 'accepted methods', 'zelle', 'venmo', 'cash app', 'check', 'cash', 'payable to', 'pay to', 'handle', 'event'],
     pathPrefixes: ['/admin/events'],
   },
+  {
+    id: 'howto:platform-health',
+    featureKey: 'platform-health',
+    title: 'How to read Dev and Prod app health',
+    body: [
+      'Open Platform health from the Admin Home card. Only a SUPER_ADMIN sees the card and the page /admin/platform-health.',
+      'The counts are Healthy, Failed, Not running, and Check unavailable. Search by name, Dev or Prod, or kind, then filter with All, Healthy, Failed, or Not running.',
+      'Each row is one app in one environment. The Where it runs column lists the AWS region, Amplify app or ECS service, database, S3 bucket, load balancer, ECR image, and log group. Passwords and secret ARNs are not shown.',
+      'Click Refresh to run the checks again. The page does not start, stop, or redeploy apps.',
+      'Batch jobs and the AI engine are on internal load balancers. Their health URL is shown but is not called from the hub. Status for those rows comes from ECS running and desired task counts.',
+      'If the AWS half says the lookup is not allowed, the HTTPS check still ran. That is not a failed deploy. The Amplify role needs amplify:ListJobs and amplify:GetJob in us-east-2, and ecs:DescribeServices in us-east-1.',
+    ].join(' '),
+    keywords: ['platform health', 'health', 'amplify', 'ecs', 'dev', 'prod', 'not running', 'failed', 's3', 'rds', 'region'],
+    platformOnly: true,
+    pathPrefixes: ['/admin/platform-health'],
+  },
 ];

@@ -142,4 +142,19 @@ export const OPERATOR_GUIDE_CHUNKS: AdminHelpChunk[] = [
     platformOnly: true,
     pathPrefixes: ['/admin/satellite-domains'],
   },
+  {
+    id: 'op:platform-health',
+    featureKey: 'platform-health',
+    title: 'Where each Dev and Prod app is deployed',
+    body: [
+      'Amplify sites run in us-east-2. Prod hub app id is d3gov7yn1ctow1 (www.adwiiseagent.ai). Dev hub app id is d3qk5eouzr7b80 (dev.adwiiseagent.ai). Satellites are d1jo61890p2myt, d1502cffqchuun, d177uwzc8g16tb, and dev satellite d3umj04vhrd3rv.',
+      'Those sites store images in S3 bucket eventapp-media-bucket in us-east-2. They read and write data through the API, which uses RDS adwiise-agent-prod-postgres or adwiise-agent-dev-postgres, database adwiise_agent_db, in us-east-1.',
+      'The Adwiise Agent service and batch jobs run on ECS Fargate in us-east-1, VPC event-site-manager-dev-vpc. Prod API load balancer is event-site-manager-prod-alb. Dev API load balancer is event-site-manager-dev-alb. Batch load balancers esm-dev-batch-jobs-alb and esm-prod-batch-jobs-alb are internal.',
+      'The AI engine runs on ECS in us-east-1. Dev inbox bucket is adwiise-agent-dev-engine-inbox-224674645062. Prod inbox bucket is adwiise-agent-prod-engine-inbox-224674645062. Bedrock is in us-east-1. The engine posts to the API and does not open the database itself.',
+      'Full operator steps: /documentation/platform_health/PLATFORM_HEALTH_OPERATOR_GUIDE.html',
+    ].join(' '),
+    keywords: ['region', 's3', 'bucket', 'rds', 'database', 'ecs', 'amplify', 'where deployed', 'us-east-1', 'us-east-2'],
+    platformOnly: true,
+    pathPrefixes: ['/admin/platform-health'],
+  },
 ];

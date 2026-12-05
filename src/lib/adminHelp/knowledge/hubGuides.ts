@@ -217,6 +217,14 @@ const HUB_GUIDE_ROWS: Array<{
     pathPrefixes: ['/admin/onboarding-requests'],
   },
   {
+    key: 'platform-health',
+    title: 'Platform health',
+    body: 'Dev and Prod status for Amplify sites, the Adwiise Agent service, batch jobs, and the AI engine. Filter by healthy, failed, or not running. Platform super admin only.',
+    keywords: ['health', 'amplify', 'ecs', 'dev', 'prod', 'batch jobs', 'engine', 'not running'],
+    platformOnly: true,
+    pathPrefixes: ['/admin/platform-health'],
+  },
+  {
     key: 'tenant-settings',
     title: 'Tenant Settings',
     body: 'Per-site settings for a tenant: contact details and social links, registration, homepage sections, header menu, integrations, usage limits, custom styling, brand colors, the tenant logo, email header and footer, and default homepage hero images. An organization admin edits the sites in their organization; a platform super admin can open every tenant.',

@@ -129,6 +129,7 @@ export const PLATFORM_ONLY_ADMIN_PATH_PREFIXES = [
   '/admin/gas-station',
   '/admin/onboarding-requests',
   '/admin/platform-billing',
+  '/admin/platform-health',
 ] as const;
 
 export function isPlatformOnlyAdminPath(pathname: string | null | undefined): boolean {

@@ -1,0 +1,298 @@
+/**
+ * Public Dev and Prod inventory for the Super Admin health page.
+ * Copied from application-deployments documentation. No secrets, passwords,
+ * or database connection strings.
+ */
+
+export type AppKind = 'amplify' | 'backend' | 'batch' | 'engine';
+export type AppEnvironment = 'dev' | 'prod';
+export type HealthStatus = 'healthy' | 'failed' | 'not_running' | 'unknown';
+
+export interface CatalogApp {
+  id: string;
+  name: string;
+  kind: AppKind;
+  environment: AppEnvironment;
+  region: string;
+  /** Site or API a visitor can open. */
+  publicUrl: string | null;
+  /** Health URL shown on the row. Internal ALBs are not called from this app. */
+  healthUrl: string | null;
+  /** Public URL this server may probe. Null for VPC-only services. */
+  probeUrl: string | null;
+  amplifyAppId: string | null;
+  amplifyBranch: string | null;
+  cluster: string | null;
+  serviceName: string | null;
+  connectionDetail: string;
+  /** Public resource names only. No secret ARNs or passwords. */
+  resources: string[];
+}
+
+const AMPLIFY_BRANCH = 'release/v1.0.0';
+
+export const PLATFORM_APPS: CatalogApp[] = [
+  {
+    id: 'amplify-prod-hub',
+    name: 'Adwiise Agent hub',
+    kind: 'amplify',
+    environment: 'prod',
+    region: 'us-east-2',
+    publicUrl: 'https://www.adwiiseagent.ai',
+    healthUrl: 'https://www.adwiiseagent.ai',
+    probeUrl: 'https://www.adwiiseagent.ai',
+    amplifyAppId: 'd3gov7yn1ctow1',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d3gov7yn1ctow1',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the prod API at https://api.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in prod RDS adwiise-agent-prod-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'amplify-prod-mosc',
+    name: 'MOSC satellite',
+    kind: 'amplify',
+    environment: 'prod',
+    region: 'us-east-2',
+    publicUrl: 'https://www.mosc-temp.com',
+    healthUrl: 'https://www.mosc-temp.com',
+    probeUrl: 'https://www.mosc-temp.com',
+    amplifyAppId: 'd1jo61890p2myt',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d1jo61890p2myt',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the prod API at https://api.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in prod RDS adwiise-agent-prod-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'amplify-prod-test-site',
+    name: 'Event site test satellite',
+    kind: 'amplify',
+    environment: 'prod',
+    region: 'us-east-2',
+    publicUrl: 'https://www.event-site-front-end-test-site.com',
+    healthUrl: 'https://www.event-site-front-end-test-site.com',
+    probeUrl: 'https://www.event-site-front-end-test-site.com',
+    amplifyAppId: 'd1502cffqchuun',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d1502cffqchuun',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the prod API at https://api.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in prod RDS adwiise-agent-prod-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'amplify-prod-giventa',
+    name: 'Giventa site',
+    kind: 'amplify',
+    environment: 'prod',
+    region: 'us-east-2',
+    publicUrl: 'https://www.giventa.com',
+    healthUrl: 'https://www.giventa.com',
+    probeUrl: 'https://www.giventa.com',
+    amplifyAppId: 'd177uwzc8g16tb',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d177uwzc8g16tb',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the prod API at https://api.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in prod RDS adwiise-agent-prod-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'amplify-dev-hub',
+    name: 'Adwiise Agent hub',
+    kind: 'amplify',
+    environment: 'dev',
+    region: 'us-east-2',
+    publicUrl: 'https://dev.adwiiseagent.ai',
+    healthUrl: 'https://dev.adwiiseagent.ai',
+    probeUrl: 'https://dev.adwiiseagent.ai',
+    amplifyAppId: 'd3qk5eouzr7b80',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d3qk5eouzr7b80',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the dev API at https://api-dev.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in dev RDS adwiise-agent-dev-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'amplify-dev-satellite',
+    name: 'Dev satellite',
+    kind: 'amplify',
+    environment: 'dev',
+    region: 'us-east-2',
+    publicUrl: 'https://dev-satellite.adwiiseagent.ai',
+    healthUrl: 'https://dev-satellite.adwiiseagent.ai',
+    probeUrl: 'https://dev-satellite.adwiiseagent.ai',
+    amplifyAppId: 'd3umj04vhrd3rv',
+    amplifyBranch: AMPLIFY_BRANCH,
+    cluster: null,
+    serviceName: null,
+    connectionDetail: 'Amplify Hosting in us-east-2, app d3umj04vhrd3rv',
+    resources: [
+      'Deployed on Amplify Hosting in us-east-2',
+      'Calls the dev API at https://api-dev.adwiiseagent.ai',
+      'Media S3 bucket eventapp-media-bucket in us-east-2',
+      'Data is in dev RDS adwiise-agent-dev-postgres, database adwiise_agent_db, us-east-1, through the API',
+    ],
+  },
+  {
+    id: 'backend-dev',
+    name: 'Adwiise Agent service',
+    kind: 'backend',
+    environment: 'dev',
+    region: 'us-east-1',
+    publicUrl: 'https://api-dev.adwiiseagent.ai',
+    healthUrl: 'https://api-dev.adwiiseagent.ai/management/health',
+    probeUrl: 'https://api-dev.adwiiseagent.ai/management/health',
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-dev-cluster',
+    serviceName: 'adwiise-agent-dev-backend-service',
+    connectionDetail: 'ECS Fargate in us-east-1, cluster adwiise-agent-dev-cluster',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-dev-backend-service',
+      'Load balancer event-site-manager-dev-alb',
+      'Database RDS adwiise-agent-dev-postgres, PostgreSQL 16, database adwiise_agent_db',
+      'Image ECR adwiise-agent-dev in us-east-1',
+      'Logs /ecs/adwiise-agent-dev-backend',
+    ],
+  },
+  {
+    id: 'backend-prod',
+    name: 'Adwiise Agent service',
+    kind: 'backend',
+    environment: 'prod',
+    region: 'us-east-1',
+    publicUrl: 'https://api.adwiiseagent.ai',
+    healthUrl: 'https://api.adwiiseagent.ai/management/health',
+    probeUrl: 'https://api.adwiiseagent.ai/management/health',
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-prod-cluster',
+    serviceName: 'adwiise-agent-prod-backend-service',
+    connectionDetail: 'ECS Fargate in us-east-1, cluster adwiise-agent-prod-cluster',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-prod-backend-service',
+      'Load balancer event-site-manager-prod-alb',
+      'Database RDS adwiise-agent-prod-postgres, PostgreSQL 16, database adwiise_agent_db, Multi-AZ',
+      'Image ECR adwiise-agent-prod in us-east-1',
+      'Logs /ecs/adwiise-agent-prod-backend',
+    ],
+  },
+  {
+    id: 'batch-dev',
+    name: 'Adwiise Agent batch jobs',
+    kind: 'batch',
+    environment: 'dev',
+    region: 'us-east-1',
+    publicUrl: null,
+    healthUrl: 'http://internal-esm-dev-batch-jobs-alb-2061159712.us-east-1.elb.amazonaws.com/batch-jobs/actuator/health',
+    probeUrl: null,
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-dev-cluster',
+    serviceName: 'adwiise-agent-dev-batch-jobs-service',
+    connectionDetail: 'ECS Fargate in us-east-1, internal load balancer only',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-dev-batch-jobs-service',
+      'Internal load balancer esm-dev-batch-jobs-alb',
+      'Database RDS adwiise-agent-dev-postgres, PostgreSQL 16, database adwiise_agent_db',
+      'Logs /ecs/adwiise-agent-dev-batch-jobs',
+    ],
+  },
+  {
+    id: 'batch-prod',
+    name: 'Adwiise Agent batch jobs',
+    kind: 'batch',
+    environment: 'prod',
+    region: 'us-east-1',
+    publicUrl: null,
+    healthUrl: 'http://internal-esm-prod-batch-jobs-alb-263080058.us-east-1.elb.amazonaws.com/batch-jobs/actuator/health',
+    probeUrl: null,
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-prod-cluster',
+    serviceName: 'adwiise-agent-prod-batch-jobs-service',
+    connectionDetail: 'ECS Fargate in us-east-1, internal load balancer only',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-prod-batch-jobs-service',
+      'Internal load balancer esm-prod-batch-jobs-alb',
+      'Database RDS adwiise-agent-prod-postgres, PostgreSQL 16, database adwiise_agent_db',
+      'Image ECR adwiise-agent-batch-jobs-prod in us-east-1',
+      'Logs /ecs/adwiise-agent-prod-batch-jobs',
+    ],
+  },
+  {
+    id: 'engine-dev',
+    name: 'Adwiise Agent AI engine',
+    kind: 'engine',
+    environment: 'dev',
+    region: 'us-east-1',
+    publicUrl: null,
+    healthUrl: null,
+    probeUrl: null,
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-dev-cluster',
+    serviceName: 'adwiise-agent-dev-engine-http-service',
+    connectionDetail: 'ECS Fargate in us-east-1, internal load balancer only',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-dev-engine-http-service',
+      'Internal load balancer esm-dev-engine-alb, health path /health',
+      'S3 bucket adwiise-agent-dev-engine-inbox-224674645062 in us-east-1',
+      'Bedrock in us-east-1',
+      'Posts results to the dev API. It does not open the database itself',
+    ],
+  },
+  {
+    id: 'engine-prod',
+    name: 'Adwiise Agent AI engine',
+    kind: 'engine',
+    environment: 'prod',
+    region: 'us-east-1',
+    publicUrl: null,
+    healthUrl: null,
+    probeUrl: null,
+    amplifyAppId: null,
+    amplifyBranch: null,
+    cluster: 'adwiise-agent-prod-cluster',
+    serviceName: 'adwiise-agent-prod-engine-http-service',
+    connectionDetail: 'ECS Fargate in us-east-1, internal load balancer only',
+    resources: [
+      'Region us-east-1, VPC event-site-manager-dev-vpc',
+      'ECS service adwiise-agent-prod-engine-http-service',
+      'Internal load balancer esm-prod-engine-alb, health path /health',
+      'S3 bucket adwiise-agent-prod-engine-inbox-224674645062 in us-east-1',
+      'Bedrock in us-east-1',
+      'Posts results to the prod API. It does not open the database itself',
+    ],
+  },
+];

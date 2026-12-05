@@ -44,6 +44,7 @@ const BUTTON_GUIDES: Record<string, string> = {
   'tenant-suspensions': 'Turn off a tenant\'s public website, its admin and retail dashboards, or both, for example after missed payments. Works for one tenant ID or a whole organization. Platform super admin only.',
   'satellite-domains': 'Extra public domains that sign in through this hub. Platform super admin only.',
   'onboarding-requests': 'New customer applications. Approve one to create a tenant. The site type chosen here decides which tools that tenant sees.',
+  'platform-health': 'Dev and Prod status for Amplify sites, the Adwiise Agent service, batch jobs, and the AI engine. Platform super admin only.',
   'tenant-settings': 'Homepage sections, hero images, and feature flags for the tenant you selected. An organization admin edits the sites in their organization. A platform super admin can open every tenant.',
   'profile-site': 'A personal or hybrid profile site: writings, projects, services, and contact blocks.',
   retail:
@@ -517,6 +518,17 @@ export default function AdminPage() {
       platformOnly: true,
     },
     {
+      href: '/admin/platform-health',
+      icon: 'pulse',
+      label: 'Platform health',
+      hint: 'Dev and Prod app status',
+      summary: 'Healthy, failed, and not running apps',
+      searchTerms: ['health', 'amplify', 'ecs', 'dev', 'prod', 'batch jobs', 'engine'],
+      color: 'platformHealth',
+      key: 'platform-health',
+      platformOnly: true,
+    },
+    {
       href: '/admin/tenant-management/settings',
       icon: 'cog',
       label: 'Tenant Settings',
@@ -816,7 +828,8 @@ export default function AdminPage() {
       recommendationCategoriesBtn: 'bg-[#ffe4e6] hover:bg-[#fecdd3] text-[#9f1239]',
       sportsCategoryBtn: 'bg-[#d1fae5] hover:bg-[#a7f3d0] text-[#065f46]',
       newsAdsBtn: 'bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#006064]',
-      portfolioGroup: 'bg-[#e8f5e9] hover:bg-[#c8e6c9] text-[#1b5e20]'
+      portfolioGroup: 'bg-[#e8f5e9] hover:bg-[#c8e6c9] text-[#1b5e20]',
+      platformHealth: 'bg-[#ede9fe] hover:bg-[#ddd6fe] text-[#4c1d95]',
     };
     return colorMap[color] || colorMap.blue;
   };
@@ -872,7 +885,8 @@ export default function AdminPage() {
       recommendationCategoriesBtn: 'bg-[#fecdd3]',
       sportsCategoryBtn: 'bg-[#a7f3d0]',
       newsAdsBtn: 'bg-[#b2ebf2]',
-      portfolioGroup: 'bg-[#c8e6c9]'
+      portfolioGroup: 'bg-[#c8e6c9]',
+      platformHealth: 'bg-[#ddd6fe]',
     };
     return colorMap[color] || colorMap.blue;
   };
@@ -928,7 +942,8 @@ export default function AdminPage() {
       recommendationCategoriesBtn: 'text-[#9f1239]',
       sportsCategoryBtn: 'text-[#047857]',
       newsAdsBtn: 'text-[#00838f]',
-      portfolioGroup: 'text-[#1b5e20]'
+      portfolioGroup: 'text-[#1b5e20]',
+      platformHealth: 'text-[#5b21b6]',
     };
     return colorMap[color] || colorMap.blue;
   };
@@ -1007,6 +1022,8 @@ export default function AdminPage() {
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
       case 'userPlus':
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>;
+      case 'pulse':
+        return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h4l2-6 4 12 2-6h6" /></svg>;
       case 'newspaper':
         return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V9a2 2 0 012-2h2a2 2 0 012 2v9a2 2 0 01-2 2h-2z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h6M7 12h6M7 16h4" /></svg>;
       default:

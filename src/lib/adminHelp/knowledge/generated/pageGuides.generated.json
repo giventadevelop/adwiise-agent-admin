@@ -6027,6 +6027,169 @@
       ]
     },
     {
+      "featureKey": "platform-health",
+      "title": "Platform health",
+      "pathPrefixes": [
+        "/admin/platform-health"
+      ],
+      "routes": [
+        "/admin/platform-health"
+      ],
+      "sourceFiles": [
+        "src/app/admin/platform-health/ApiServerActions.ts",
+        "src/app/admin/platform-health/PlatformHealthClient.tsx",
+        "src/app/admin/platform-health/catalog.ts",
+        "src/app/admin/platform-health/deriveHealth.ts",
+        "src/app/admin/platform-health/help/PLATFORM_HEALTH.help.md",
+        "src/app/admin/platform-health/help/PLATFORM_HEALTH_OPERATOR_GUIDE.html",
+        "src/app/admin/platform-health/page.tsx"
+      ],
+      "sourceHash": "7396e686485ca9d7",
+      "platformOnly": true,
+      "sections": [
+        {
+          "slug": "overview",
+          "heading": "What the Platform health page is for",
+          "body": "Platform health shows the Dev and Prod status of every app the hub knows about: Amplify sites, the Adwiise Agent service, Adwiise Agent batch jobs, and the Adwiise Agent AI engine. Each row is one app in one environment. At the top are four count tiles: \"Healthy\", \"Failed\", \"Not running\", and \"Check unavailable\". Below them are a search box, a status filter, and a table with the columns \"App\", \"Environment\", \"Kind\", \"Status\", \"Region\", \"Links\", \"Where it runs\", and \"Check\". Use \"Back to Admin\" to return to Admin Home. The page only shows status. It does not start, stop, or redeploy apps.",
+          "keywords": [
+            "platform health",
+            "status",
+            "dev",
+            "prod",
+            "apps",
+            "overview",
+            "health check",
+            "amplify",
+            "monitoring"
+          ]
+        },
+        {
+          "slug": "who-can-open",
+          "heading": "Who can open the page",
+          "body": "Only a platform super admin can use this page. If you are one, you will see a \"Platform health\" card on Admin Home. 1) Sign in as a super admin. 2) On Admin Home, open the \"Platform health\" card. Other admins do not see the card and are redirected away from /admin/platform-health.",
+          "keywords": [
+            "access",
+            "permission",
+            "super admin",
+            "who can see",
+            "card",
+            "admin home",
+            "redirected",
+            "role"
+          ]
+        },
+        {
+          "slug": "read-counts",
+          "heading": "Read the status counts",
+          "body": "The four tiles show how many apps are \"Healthy\", \"Failed\", \"Not running\", or \"Check unavailable\". Healthy means, for example, an Amplify job succeeded and the public site responds, or ECS running tasks match the desired count and are above zero, or the health check returns UP. Failed means the latest Amplify job failed, the public check returned an HTTP 5xx error, the health reply is not UP, or ECS reports failed tasks with nothing running. Not running means the desired ECS task count is zero, the service is missing, or an Amplify job is still running and the site does not respond. Check unavailable means the server could not decide.",
+          "keywords": [
+            "healthy",
+            "failed",
+            "not running",
+            "check unavailable",
+            "counts",
+            "tiles",
+            "meaning",
+            "status rules",
+            "down"
+          ]
+        },
+        {
+          "slug": "search-filter",
+          "heading": "Search and filter the list",
+          "body": "1) Type in the box labeled \"Search name, domain, region, database, bucket, or status\". It matches the app name, Dev or Prod, kind (Amplify, Backend, Batch jobs, AI engine), domain, region, database, S3 bucket, status, and the check text. 2) Use the status filter to pick \"All\", \"Healthy\", \"Failed\", or \"Not running\". You can also click a count tile to show only those rows. \"Check unavailable\" rows stay visible under \"All\". If nothing matches you will see \"No apps match this search.\"",
+          "keywords": [
+            "search",
+            "filter",
+            "find",
+            "healthy",
+            "failed",
+            "not running",
+            "all",
+            "tile",
+            "environment",
+            "dev or prod"
+          ]
+        },
+        {
+          "slug": "pagination",
+          "heading": "Move between pages",
+          "body": "The list shows eight rows at a time. Use \"Previous\" and \"Next\" (also the arrow buttons titled \"Previous Page\" and \"Next Page\") under the table to move between pages. The page text shows which page you are on and how many rows are being shown.",
+          "keywords": [
+            "pagination",
+            "next page",
+            "previous page",
+            "more rows",
+            "pages",
+            "eight rows",
+            "navigate"
+          ]
+        },
+        {
+          "slug": "refresh",
+          "heading": "Refresh the checks",
+          "body": "Click \"Refresh\" to run all the checks again. The checked time is the time of the last successful load. If the refresh fails, you will see \"Could not refresh health checks\". Try again in a moment.",
+          "keywords": [
+            "refresh",
+            "reload",
+            "rerun",
+            "update",
+            "check again",
+            "error",
+            "could not refresh"
+          ]
+        },
+        {
+          "slug": "open-links",
+          "heading": "Open a public or health link",
+          "body": "In the \"Links\" column, click \"Public URL\" or \"Health URL\" when a row has one; it opens in a new tab. Batch jobs and AI engine health URLs are shown but are on internal load balancers, so they are not reachable from the public internet and are not called from the hub. The status of those rows comes from ECS running and desired task counts.",
+          "keywords": [
+            "public url",
+            "health url",
+            "links",
+            "open site",
+            "internal",
+            "batch jobs",
+            "ai engine",
+            "load balancer"
+          ]
+        },
+        {
+          "slug": "where-it-runs",
+          "heading": "Read the \"Where it runs\" column",
+          "body": "This column lists where each app runs. Amplify sites run in us-east-2 and name the app, the media S3 bucket eventapp-media-bucket, and the database reached through the API. The Adwiise Agent service and batch jobs run on ECS in us-east-1 and name the cluster, service, load balancer, database, image, and log group. AI engine rows name the ECS service, internal load balancer, S3 inbox bucket, and Bedrock in us-east-1. The engine posts results to the API and does not open the database itself. Passwords and secret ARNs are not shown.",
+          "keywords": [
+            "where it runs",
+            "region",
+            "database",
+            "s3 bucket",
+            "load balancer",
+            "ecs",
+            "log group",
+            "rds",
+            "amplify app id",
+            "bedrock"
+          ]
+        },
+        {
+          "slug": "lookup-not-allowed",
+          "heading": "When an AWS lookup is not allowed",
+          "body": "Sometimes a row says an AWS lookup is not allowed for this server role, for example for Amplify jobs or ECS services. The HTTPS check for public sites and the health URLs still ran, and this is not a failed deploy. A successful public check is not labeled Healthy when the AWS lookup was denied, so the row may show \"Check unavailable\". The server role needs permission to list and read Amplify jobs in us-east-2 and to describe ECS services in us-east-1. Do not paste access keys into this screen.",
+          "keywords": [
+            "not allowed",
+            "lookup denied",
+            "permission",
+            "check unavailable",
+            "aws",
+            "iam",
+            "amplify jobs",
+            "ecs",
+            "error"
+          ]
+        }
+      ]
+    },
+    {
       "featureKey": "platform-plans",
       "title": "Billing Plans",
       "pathPrefixes": [

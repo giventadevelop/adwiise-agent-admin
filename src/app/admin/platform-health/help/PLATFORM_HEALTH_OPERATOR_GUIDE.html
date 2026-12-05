@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Operator guide for the Super Admin Platform health page: Dev and Prod app status, AWS region, database, and S3 resources.">
+  <title>Platform Health — Operator Guide</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 1100px; margin: 0 auto; padding: 20px; background: #fff; }
+    h1 { font-size: 2rem; color: #0d3b66; border-bottom: 3px solid #0066cc; padding-bottom: 10px; }
+    h2 { font-size: 1.35rem; color: #0d3b66; border-left: 4px solid #0066cc; padding-left: 12px; }
+    code, .code-highlight { background: #e8f4f8; color: #0d3b66; padding: 2px 6px; border-radius: 3px; border: 1px solid #b8d4e3; font-family: 'Courier New', monospace; }
+    .section-intro { background: linear-gradient(135deg, #e8f4f8 0%, #d1e7f0 100%); border-left: 4px solid #0066cc; border-radius: 8px; padding: 16px 18px; margin: 16px 0; }
+    .section-container { background: linear-gradient(135deg, #f0f7ff 0%, #e6f2ff 100%); border-left: 4px solid #0066cc; border-radius: 8px; padding: 20px; margin: 20px 0; }
+    .section-container.usage { background: linear-gradient(135deg, #f0e6ff 0%, #e6ccff 100%); border-left-color: #9c27b0; }
+    .section-container.parameters { background: linear-gradient(135deg, #fff5e6 0%, #ffe6cc 100%); border-left-color: #ff9800; }
+    .section-container.output { background: linear-gradient(135deg, #e6ffe6 0%, #ccffcc 100%); border-left-color: #28a745; }
+    .section-header { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: #fff; padding: 12px 20px; margin: -20px -20px 16px -20px; border-radius: 8px 8px 0 0; font-weight: bold; }
+    .section-header.usage { background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%); }
+    .section-header.parameters { background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%); }
+    .section-header.output { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); }
+    .info { background: #d1ecf1; border-left: 4px solid #0c5460; padding: 12px 14px; border-radius: 4px; margin: 12px 0; }
+    .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 14px; border-radius: 4px; margin: 12px 0; }
+    .info code, .warning code { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; }
+    table { border-collapse: collapse; width: 100%; margin: 15px 0; background: #fff; }
+    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: top; }
+    th { background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%); color: #fff; }
+    tr:nth-child(even) { background: #f8fbff; }
+    tr:hover { background: #e3f2fd; }
+    td code { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; }
+    .command-block { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border: 1px solid #2196f3; border-radius: 8px; margin: 16px 0; }
+    .command-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; gap: 8px; flex-wrap: wrap; }
+    .command-header-buttons { display: flex; gap: 8px; }
+    .copy-button, .copy-button-template { border: 0; color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .copy-button { background: #0066cc; }
+    .copy-button-template { background: #6c757d; }
+    .command-content, .command-single-line code { background: #e8f4f8; color: #0d3b66; border: 1px solid #b8d4e3; display: block; padding: 12px 15px; border-radius: 4px; font-family: 'Courier New', monospace; }
+    .command-single-line { padding: 0 14px 14px; }
+    .command-single-line-label { color: #0d3b66; font-size: 0.85rem; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Platform health</h1>
+  <div class="section-intro">
+    <p>Super Admin page at <code>/admin/platform-health</code>. It lists every Amplify app in us-east-2, including Kerala Center, KCNJ, MCEFEE, and MOSC, plus the Adwiise Agent service, batch jobs, and the AI engine. Click a count tile to show only that status. Search covers name, domain, region, database, bucket, and status. The list is paginated.</p>
+  </div>
+
+  <div class="section-container usage">
+    <div class="section-header usage">Who can open it</div>
+    <p>Only a profile whose role is <code>SUPER_ADMIN</code>. The <strong>Platform health</strong> card is on Admin Home. Tenant admins do not see the card and cannot open the page.</p>
+  </div>
+
+  <div class="section-container">
+    <div class="section-header">What each status means</div>
+    <table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Healthy</td><td>Amplify job succeeded and the public site responds, ECS running tasks match the desired count, or <code>/management/health</code> returns UP.</td></tr>
+        <tr><td>Failed</td><td>Amplify job failed, HTTP 5xx, health body is not UP, or ECS failed tasks with nothing running.</td></tr>
+        <tr><td>Not running</td><td>Desired tasks are zero, the service is missing, or an Amplify job is still running and the site does not respond.</td></tr>
+        <tr><td>Check unavailable</td><td>The AWS lookup was denied or missing. A public HTTP success alone is not labeled Healthy.</td></tr>
+      </tbody>
+    </table>
+    <div class="warning">The page does not start, stop, or redeploy apps. It does not show passwords or secret ARNs.</div>
+  </div>
+
+  <div class="section-container parameters">
+    <div class="section-header parameters">Where the apps run</div>
+    <ul>
+      <li>Amplify sites: <code>us-east-2</code>. Media bucket <code>eventapp-media-bucket</code>.</li>
+      <li>Adwiise Agent service and batch jobs: ECS in <code>us-east-1</code>, VPC <code>event-site-manager-dev-vpc</code>. Database <code>adwiise_agent_db</code> on <code>adwiise-agent-dev-postgres</code> or <code>adwiise-agent-prod-postgres</code>.</li>
+      <li>AI engine: ECS in <code>us-east-1</code>. Inbox buckets <code>adwiise-agent-dev-engine-inbox-224674645062</code> and <code>adwiise-agent-prod-engine-inbox-224674645062</code>. Bedrock in <code>us-east-1</code>.</li>
+    </ul>
+    <div class="info">Batch jobs and the AI engine use internal load balancers. Their health URL is listed and is not called from the hub. Status comes from ECS task counts.</div>
+  </div>
+
+  <div class="section-container output">
+    <div class="section-header output">Regenerate the Help Chat guide</div>
+    <div class="command-block setup" data-command-base="npm run help:guides -- --only platform-health" data-template-command="npm run help:guides -- --only platform-health">
+      <div class="command-header">
+        <span>Regenerate</span>
+        <div class="command-header-buttons">
+          <button class="copy-button-template" type="button" onclick="copyTemplateCommand(this, 'regen-health')">Template</button>
+          <button class="copy-button" type="button" onclick="copyCommand(this, 'regen-health')">Copy</button>
+        </div>
+      </div>
+      <div class="command-content" id="regen-health">npm run help:guides -- --only platform-health</div>
+      <div class="command-single-line">
+        <div class="command-single-line-label">Windows single line</div>
+        <code id="regen-health-single-code">npm run help:guides -- --only platform-health</code>
+      </div>
+    </div>
+  </div>
+  <script>
+    function copyText(text, button, label) {
+      navigator.clipboard.writeText(text).then(function () {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = label; }, 2000);
+      });
+    }
+    function copyCommand(button, id) {
+      var el = document.getElementById(id);
+      if (el) copyText(el.textContent.trim(), button, 'Copy');
+    }
+    function copyTemplateCommand(button, id) {
+      var block = button.closest('.command-block');
+      var text = block ? block.getAttribute('data-template-command') : '';
+      copyText((text || '').replace(/&quot;/g, '"'), button, 'Template');
+    }
+  </script>
+</body>
+</html>
