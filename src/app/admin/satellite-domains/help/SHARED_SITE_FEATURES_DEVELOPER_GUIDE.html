@@ -141,7 +141,7 @@
 
     <h2 id="status">1. Current status</h2>
     <div class="info-box">
-      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.2.0</code> is vendored into each site at
+      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.3.0</code> is vendored into each site at
       <code>vendor/site-features</code> with the dependency <code>"@adwiise/site-features": "file:vendor/site-features"</code>, so Amplify's
       <code>npm ci</code> needs no registry. Each site's <code>main</code> and <code>release/v1.0.0</code> carry it.
     </div>
@@ -149,10 +149,10 @@
     <table>
       <thead><tr><th>Item</th><th>State</th></tr></thead>
       <tbody>
-        <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0)</td></tr>
-        <tr><td>Package version</td><td><code>0.2.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
+        <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0); focus groups (<code>/focus-groups</code>, <code>/focus-groups/[slug]</code>), events calendar (<code>/calendar</code>) and executive team (<code>/team</code>), since 0.3.0</td></tr>
+        <tr><td>Package version</td><td><code>0.3.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
         <tr><td>Sites</td><td><code>kcnj-temp</code>, <code>kcnj-prod</code>, <code>mcefee-temp</code>, <code>mosc-temp</code>, <code>roy-and-bindu-productions</code>, <code>bst-school-demo</code>. <code>alumni-of-the-sacreds</code> is a separate static site and is out of scope.</td></tr>
-        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations and membership. They hold payment logic and are the next candidates.</td></tr>
+        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations, membership, sponsors, event details, events list, contact form, polls and gallery. Planned order: sponsors, event details, events list rules, contact form, polls, gallery, then the payment flows last.</td></tr>
       </tbody>
     </table>
     </div>
@@ -388,6 +388,20 @@ export default function Page({ params }: { params: Promise&lt;{ id: string }&gt;
       <li><code>loadRegistration</code> (success page) → attendee, guests (<code>primaryAttendeeId.equals</code>) and attachments (needs <code>tenantId.equals</code>)</li>
     </ul>
     <p><code>roy-and-bindu-productions</code> passes <code>options={{ registrationStatus: 'PENDING' }}</code> because the organizer reviews sign-ups.</p>
+
+    <h2 id="fg-calendar-team">9c. Reference: focus groups, calendar and team (0.3.0)</h2>
+    <p>These features take one <code>SfBackend</code> object instead of a per-feature adapter: <code>{ tenantId(), request(path, { method, body, contentType }) }</code> returning <code>{ ok, status, data, total, text }</code>. Each site implements it once as <code>sfBackend</code> in <code>src/lib/site-features/backend.ts</code> with fetchWithJwtRetry and getApiBaseUrl. The package builds every URL and filter and adds <code>tenantId.equals</code> to every list, so the queries are identical on every site.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Entry point and rules</th></tr></thead>
+      <tbody>
+        <tr><td>Focus groups</td><td><code>@adwiise/site-features/focus-groups</code>: <code>FocusGroupsList({ backend })</code>, <code>FocusGroupDetailPage({ params, adapter })</code>, <code>focusGroupMetadata</code>. List: active groups by name, each with its next 3 upcoming linked events from <code>/api/event-focus-groups</code>. Detail: member count, organisers (EXECUTIVE or ORGANISER, emails only to active members), member and media galleries, Join/Leave (PENDING members see Request pending; Leave only deletes the user's own membership) and a guest interest form that creates a PENDING membership. Writes: <code>src/lib/site-features/focusGroupsActions.ts</code> ('use server', Clerk userId).</td></tr>
+        <tr><td>Calendar</td><td><code>@adwiise/site-features/calendar</code>: <code>CalendarClient</code> with a <code>loadMonth</code> server action (site file <code>src/app/calendar/ApiServerActions.ts</code>). Events load with startDate &lt;= range end and endDate &gt;= range start, so multi-month events show in every month. The views use Tailwind: each site's tailwind.config content includes <code>./vendor/site-features/src/**/*.{ts,tsx}</code>.</td></tr>
+        <tr><td>Executive team</td><td><code>@adwiise/site-features/team</code>: <code>ExecutiveTeam({ backend, intro, placeholderImage })</code> reads <code>/api/executive-committee-team-members</code> (active, sorted by priorityOrder) and opens a profile dialog per member. roy-and-bindu-productions has no team page.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Rule: a package module that uses React hooks and can be reached from a server module through an <code>index.ts</code> needs <code>'use client'</code> at the top, or the page fails with a 500.</p>
 
     <h2 id="gotchas">10. Gotchas</h2>
     <ul>
