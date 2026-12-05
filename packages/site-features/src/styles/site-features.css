@@ -537,3 +537,10 @@
 .sf-contact-status { padding: 0.875rem 1rem; border-radius: var(--sf-radius-control); border-left: 5px solid var(--sf-danger); background: var(--sf-danger-tint); color: var(--sf-danger); }
 .sf-contact-status.is-sent { border-left-color: var(--sf-success); background: var(--sf-success-tint); color: var(--sf-success); }
 .sf-contact-status p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--sf-text); }
+
+/* ── Sports: league table ───────────────────────────────────────────────── */
+.sf-standings-caption { caption-side: top; text-align: left; padding: 0 0 0.75rem; font-family: var(--sf-heading-font); font-weight: var(--sf-heading-weight); color: var(--sf-heading); }
+.sf-standings-club { display: inline-flex; align-items: center; gap: 0.6rem; }
+.sf-standings-logo { width: 1.75rem; height: 1.75rem; object-fit: contain; }
+.sf-standings-points { font-weight: 700; }
+.sf-standings tr.is-home-club td { background: var(--sf-tint); font-weight: 600; }
