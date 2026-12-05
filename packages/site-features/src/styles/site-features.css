@@ -40,7 +40,11 @@
   --sf-radius-control: 8px;
   --sf-radius-btn: 12px;
   --sf-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.18);
-  --sf-max-width: 56rem;
+  --sf-max-width: 72rem;
+}
+/* Wide and high-resolution screens: let the flow use more of the width. */
+@media (min-width: 1920px) {
+  :where(:root) { --sf-max-width: 80rem; }
 }
 
 /* ── Page frame ─────────────────────────────────────────────────────────── */
@@ -58,7 +62,7 @@
 }
 .sf-flyer {
   width: calc(100% - 2rem);
-  max-width: 1100px;
+  max-width: calc(var(--sf-max-width) - 2rem);
   margin: 1.5rem auto 0;
   border-radius: var(--sf-radius-card);
   overflow: hidden;
@@ -344,3 +348,12 @@
 .sf-table th.sf-center, .sf-table td.sf-center { text-align: center; }
 .sf-table th.sf-right, .sf-table td.sf-right { text-align: right; }
 .sf-table-total td { background: var(--sf-surface-2); font-weight: 700; }
+
+/* ── Phones: less nested padding so the form keeps its width ────────────── */
+@media (max-width: 639px) {
+  .sf-container { padding: 1.5rem 0.75rem 2rem; }
+  .sf-flyer { width: calc(100% - 1.5rem); }
+  .sf-card { padding: 1rem; }
+  .sf-section { padding: 1rem; }
+  .sf-ticket-row { padding: 1rem; }
+}
