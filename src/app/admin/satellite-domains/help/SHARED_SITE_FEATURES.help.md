@@ -86,6 +86,8 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 
 - Contact form (0.8.0): every public contact form uses @adwiise/site-features/contact-form. validateContactForm checks name (at least 2 characters), a valid email, a message of at least 10 characters and the consent box; buildContactMessage splits first and last name and adds subject and phone to the message body; submitContactForm posts to /api/proxy/contact-form-email (backend /api/contact-form-email/send, CONTACT email type) and treats success:false as a failure. Each site keeps its own form design. Recipients stay per site: kcnj-prod sends through its HTML sender (send-html) to sales@giventa.com, mcefee-temp and roy-and-bindu-productions pass toEmail sales@giventa.com, and kcnj-temp, mosc-temp and bst-school-demo use the tenant CONTACT inbox. mosc-temp /contact now shows the ready-made ContactForm.
 
+- Payment flows (checked 2026-12-05): ticket checkout (Stripe), payment success, event donations and membership are kept as identical copies on every satellite rather than in the package. Compared with kcnj-prod they match line for line apart from page design; roy-and-bindu-productions was brought in line (request-host URLs on the success and donation pages) and tested with a Stripe test-mode checkout. When you fix a payment file, copy the same change to every satellite.
+
 ## Manual checkout reference
 
 - Required: first name, last name, email. Optional buyer notes (buyer_notes varchar(1000)), shown by default.
