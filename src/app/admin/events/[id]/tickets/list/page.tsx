@@ -251,6 +251,28 @@ export default async function TicketListPage({ params, searchParams }: { params:
       )}
       <EventSectionTiles eventId={eventId} current="tickets" showTickets showDiscounts showCheckIn />
 
+      {/* Day-of turnout — prominent entry to Check-In Analytics */}
+      <div className="mb-6">
+        <Link
+          href={`/admin/check-in-analytics?eventId=${eventId}`}
+          className="w-full flex-shrink-0 h-14 rounded-xl bg-cyan-100 hover:bg-cyan-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+          title="Day-of Check-In Turnout"
+          aria-label="Day-of Check-In Turnout"
+        >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-cyan-200 flex items-center justify-center">
+            <svg className="w-6 h-6 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+              />
+            </svg>
+          </div>
+          <span className="font-semibold text-cyan-700">Day-of Check-In Turnout</span>
+        </Link>
+      </div>
+
       {/* Statistics Dashboard - Stats Cards Pattern */}
       {statistics && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
@@ -660,12 +682,13 @@ export default async function TicketListPage({ params, searchParams }: { params:
                 <th className="w-[16%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
                 <th className="w-28 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
                 <th className="w-[14%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Comments</th>
-                <th className="w-40 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
+                <th className="w-52 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-300 bg-white">
               <TicketTableClient
                 rows={rows}
+                eventId={eventId}
                 paymentFlowMode={eventDetails?.paymentFlowMode}
                 manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
                 isPlatformSuperAdmin={isPlatformSuperAdmin}

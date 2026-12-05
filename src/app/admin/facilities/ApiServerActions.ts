@@ -1,6 +1,8 @@
 'use server';
 
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
+import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
+import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import type {
@@ -18,6 +20,29 @@ const RESOURCES = new Set([
   'facility-blackouts',
   'facility-bookings',
 ]);
+
+/** Max rows pulled per OR-branch when “All fields” search merges contains queries. */
+const ALL_FIELDS_FETCH_SIZE = 200;
+
+const ALL_FIELDS_BY_RESOURCE: Record<string, readonly string[]> = {
+  'facility-spaces': [
+    'name.contains',
+    'slug.contains',
+    'description.contains',
+    'addressText.contains',
+  ],
+  'facility-rate-plans': ['label.contains', 'rateType.contains'],
+  'facility-blackouts': ['reason.contains'],
+  'facility-bookings': [
+    'requesterName.contains',
+    'requesterEmail.contains',
+    'requesterPhone.contains',
+    'organizationName.contains',
+    'purpose.contains',
+    'status.contains',
+    'adminNotes.contains',
+  ],
+};
 
 function assertResource(resource: string): string {
   if (!RESOURCES.has(resource)) {
@@ -67,6 +92,57 @@ export async function fetchFacilityListServer<T>(
   return { rows, totalCount: Number.isFinite(totalCount) ? totalCount : rows.length };
 }
 
+/**
+ * List with optional named criteria (AND) and/or All-fields OR search across contains keys.
+ * All-fields uses merge-by-id then client page slice (same pattern as event contacts).
+ */
+export async function fetchFacilityListWithSearchServer<T extends { id?: number | null }>(
+  resource: string,
+  page = 0,
+  pageSize = 10,
+  sort = 'id,desc',
+  options?: {
+    allFieldsQuery?: string;
+    fieldFilters?: Record<string, string>;
+  }
+): Promise<{ rows: T[]; totalCount: number }> {
+  const path = assertResource(resource);
+  const fieldFilters: Record<string, string> = {};
+  if (options?.fieldFilters) {
+    for (const [key, value] of Object.entries(options.fieldFilters)) {
+      const trimmed = value?.trim();
+      if (trimmed) fieldFilters[key] = trimmed;
+    }
+  }
+
+  const allQ = options?.allFieldsQuery?.trim() || '';
+  const allKeys = ALL_FIELDS_BY_RESOURCE[path] || [];
+
+  if (!allQ || allKeys.length === 0) {
+    return fetchFacilityListServer<T>(path, page, pageSize, sort, fieldFilters);
+  }
+
+  const variants = searchQueryVariants(allQ);
+  const settled = await Promise.allSettled(
+    variants.flatMap((variant) =>
+      allKeys.map(async (field) => {
+        const { rows } = await fetchFacilityListServer<T>(path, 0, ALL_FIELDS_FETCH_SIZE, sort, {
+          ...fieldFilters,
+          [field]: variant,
+        });
+        return rows;
+      })
+    )
+  );
+
+  const groups = settled
+    .filter((r): r is PromiseFulfilledResult<T[]> => r.status === 'fulfilled')
+    .map((r) => r.value);
+  const merged = mergeById(groups);
+  const sliced = slicePage(merged, page, pageSize);
+  return { rows: sliced.data, totalCount: sliced.totalCount };
+}
+
 export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promise<FacilitySpaceDTO> {
   return saveRecord('facility-spaces', payload);
 }
@@ -87,7 +163,11 @@ async function saveRecord<T extends { id?: number | null; tenantId?: string }>(
   const tenantId = await resolveAdminMutationTenantId(payload.tenantId);
   const id = payload.id;
   const isUpdate = id != null && Number(id) > 0;
-  const body = { ...payload, id: isUpdate ? id : undefined, tenantId };
+  const now = new Date().toISOString();
+  // JHipster facility_* tables require non-null created_at / updated_at on insert
+  const stamped = isUpdate
+    ? { ...payload, id, tenantId, updatedAt: now }
+    : stampCreateTimestamps({ ...payload, id: undefined, tenantId } as Record<string, unknown>);
   const res = await fetchWithJwtRetry(
     `${getApiBaseUrl()}/api/${path}${isUpdate ? `/${id}` : ''}`,
     {
@@ -97,7 +177,7 @@ async function saveRecord<T extends { id?: number | null; tenantId?: string }>(
         'Content-Type': isUpdate ? 'application/merge-patch+json' : 'application/json',
         'X-Tenant-ID': tenantId,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(stamped),
     }
   );
   if (!res.ok) {
@@ -127,6 +207,11 @@ export async function createFacilityBookingRequestServer(
   } catch {
     tenantId = payload.tenantId || getTenantId();
   }
+  const body = stampCreateTimestamps({
+    ...payload,
+    tenantId,
+    id: undefined,
+  } as Record<string, unknown>);
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings`, {
     method: 'POST',
     cache: 'no-store',
@@ -134,7 +219,7 @@ export async function createFacilityBookingRequestServer(
       'Content-Type': 'application/json',
       'X-Tenant-ID': tenantId,
     },
-    body: JSON.stringify({ ...payload, tenantId, id: undefined }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     throw new Error((await res.text()) || `Failed to create booking: ${res.status}`);

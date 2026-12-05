@@ -208,43 +208,144 @@ export async function updateQrCodeCheckIn(
   );
   if (res.status === 404) {
     // Fall back to transaction PATCH (check-in form already uses this path)
-    return updateEventTicketTransactionCheckIn(transactionId, {
+    const fallback = await updateEventTicketTransactionCheckIn(transactionId, {
       checkInStatus: payload.usedAt ? 'CHECKED_IN' : undefined,
       numberOfGuestsCheckedIn: payload.usageCount,
       checkInTime: payload.usedAt,
-    }) as Promise<QrCodeUsageDTO | null>;
+    });
+    if (!fallback.ok) {
+      throw new Error(fallback.message);
+    }
+    return null;
   }
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
+export type CheckInUpdateResult =
+  | { ok: true; data: EventTicketTransactionDTO | null; alreadyCheckedIn?: boolean }
+  | { ok: false; message: string; status?: number };
+
+function extractBackendMessage(status: number, body: string): string {
+  const trimmed = (body || '').trim();
+  let parsed: { message?: string; title?: string; detail?: string; error?: string } | null = null;
+  if (trimmed.startsWith('{')) {
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      parsed = null;
+    }
+  }
+  const fromJson =
+    parsed?.message || parsed?.detail || parsed?.title || parsed?.error || undefined;
+
+  if (status === 409) {
+    return fromJson || 'This ticket is already checked in.';
+  }
+  if (status === 422) {
+    return fromJson || trimmed || 'Check-in update was rejected. Please verify guest count and try again.';
+  }
+  return fromJson || trimmed || `Failed to update check-in (${status}).`;
+}
+
+/**
+ * PATCH check-in fields on an event ticket transaction.
+ * Returns a structured result (does not throw) so Next.js server-action POSTs
+ * do not surface as opaque 500s when the backend returns 409/422.
+ */
 export async function updateEventTicketTransactionCheckIn(
   transactionId: string,
   payload: Partial<EventTicketTransactionDTO>
-) {
-  const apiBase = getApiBaseUrl();
-  const txn = await loadTransaction(transactionId);
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/merge-patch+json',
-    ...tenantHeaders(txn?.tenantId),
-  };
+): Promise<CheckInUpdateResult> {
+  try {
+    const apiBase = getApiBaseUrl();
+    const txn = await loadTransaction(transactionId);
+    if (!txn) {
+      return { ok: false, message: 'Transaction not found.', status: 404 };
+    }
 
-  const url = `${apiBase}/api/event-ticket-transactions/${transactionId}`;
-  const finalPayload = { ...payload, id: Number(transactionId) };
-  const res = await fetchWithJwtRetry(
-    url,
-    {
-      method: 'PATCH',
-      headers,
-      omitEnvTenantId: true,
-      body: JSON.stringify(finalPayload),
-    },
-    'event-ticket-transaction-checkin'
-  );
-  if (!res.ok) {
-    const errorBody = await res.text();
-    console.error(`Failed to update event ticket transaction ${transactionId}:`, errorBody);
-    throw new Error('Failed to update event ticket transaction');
+    const alreadyCheckedIn =
+      txn.checkInStatus === 'CHECKED_IN' || txn.status === 'CHECKED_IN';
+    const incomingStatus = payload.checkInStatus;
+    const incomingGuests = payload.numberOfGuestsCheckedIn;
+    const currentGuests = txn.numberOfGuestsCheckedIn ?? 0;
+
+    // Idempotent: already checked in, still checking in, same guest count — skip PATCH
+    if (
+      alreadyCheckedIn &&
+      (incomingStatus === 'CHECKED_IN' || incomingStatus === undefined) &&
+      (incomingGuests === undefined || incomingGuests === currentGuests)
+    ) {
+      return { ok: true, data: txn, alreadyCheckedIn: true };
+    }
+
+    const finalPayload: Record<string, unknown> = {
+      id: Number(transactionId),
+      updatedAt: new Date().toISOString(),
+    };
+    if (txn.tenantId) {
+      finalPayload.tenantId = txn.tenantId;
+    }
+
+    if (alreadyCheckedIn && incomingStatus === 'CHECKED_IN') {
+      // Guest-count correction only — do not re-send checkInStatus / checkInTime
+      // (backend rejects duplicate check-in with 409)
+      if (incomingGuests !== undefined) {
+        finalPayload.numberOfGuestsCheckedIn = incomingGuests;
+      }
+    } else if (incomingStatus === 'NOT_CHECKED_IN') {
+      finalPayload.checkInStatus = 'NOT_CHECKED_IN';
+      finalPayload.numberOfGuestsCheckedIn = incomingGuests ?? 0;
+    } else {
+      // First check-in or status transitioning to CHECKED_IN
+      if (incomingStatus !== undefined) {
+        finalPayload.checkInStatus = incomingStatus;
+      }
+      if (incomingGuests !== undefined) {
+        finalPayload.numberOfGuestsCheckedIn = incomingGuests;
+      }
+      if (incomingStatus === 'CHECKED_IN') {
+        finalPayload.checkInTime = payload.checkInTime || new Date().toISOString();
+      }
+    }
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/merge-patch+json',
+      ...tenantHeaders(txn.tenantId),
+    };
+
+    const url = `${apiBase}/api/event-ticket-transactions/${transactionId}`;
+    const res = await fetchWithJwtRetry(
+      url,
+      {
+        method: 'PATCH',
+        headers,
+        omitEnvTenantId: true,
+        body: JSON.stringify(finalPayload),
+      },
+      'event-ticket-transaction-checkin'
+    );
+
+    if (!res.ok) {
+      const errorBody = await res.text();
+      console.error(
+        `[event-ticket-transaction-checkin] PATCH failed transactionId=${transactionId} status=${res.status}`,
+        errorBody
+      );
+      return {
+        ok: false,
+        message: extractBackendMessage(res.status, errorBody),
+        status: res.status,
+      };
+    }
+
+    const data = (await res.json()) as EventTicketTransactionDTO;
+    return { ok: true, data };
+  } catch (err) {
+    console.error('[event-ticket-transaction-checkin] Unexpected error', err);
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Failed to update check-in. Please try again.',
+    };
   }
-  return res.json();
 }

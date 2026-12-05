@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
+import { useAdminAccess, useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { searchTenantOrganizationsForSelectServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 
 type AdminTenantIdBannerProps = {
@@ -15,18 +15,24 @@ type AdminTenantIdBannerProps = {
   /** One-line description of the table/form below this card. */
   contextLine?: string;
   className?: string;
+  /**
+   * When true (default for workspace mode), always render the banner —
+   * including an "all tenants / none selected" state. Set false to hide when empty.
+   */
+  alwaysShow?: boolean;
 };
 
 /**
- * Tenant ID banner.
- * - Workspace mode (AdminNavigation): indigo card from AdminTenantContext or tenantId prop.
- * - Entity mode (edit forms): sky card for the record’s tenantId when the top filter bar is hidden.
+ * Tenant banner.
+ * - Workspace mode: full-width bevelled card (same look as the former facilities / AdminRecordTenantLabel).
+ * - Entity mode (edit forms): sky card for the record’s tenantId.
  */
 export default function AdminTenantIdBanner({
   tenantId: tenantIdProp,
   entityLabel,
   contextLine,
   className = '',
+  alwaysShow = true,
 }: AdminTenantIdBannerProps) {
   const workspaceTenantId = useAdminTenantId();
   const isEntityMode = entityLabel !== undefined;
@@ -43,7 +49,14 @@ export default function AdminTenantIdBanner({
   }
 
   const tid = (tenantIdProp?.trim() || workspaceTenantId || '').trim() || undefined;
-  return <WorkspaceTenantIdBanner tenantId={tid} contextLine={contextLine} className={className} />;
+  return (
+    <WorkspaceTenantIdBanner
+      tenantId={tid}
+      contextLine={contextLine}
+      className={className}
+      alwaysShow={alwaysShow}
+    />
+  );
 }
 
 function EntityTenantIdBanner({
@@ -86,26 +99,57 @@ function EntityTenantIdBanner({
   );
 }
 
+/** Full-width bevelled banner — amber / golden (same as facilities AdminRecordTenantLabel). */
+const BANNER_SHELL =
+  'mb-2 flex w-full items-center gap-5 rounded-2xl border-2 border-b-[6px] border-amber-500 border-b-orange-600 bg-gradient-to-br from-yellow-200 via-amber-300 to-orange-400 px-6 py-5 text-orange-950';
+const BANNER_SHADOW =
+  'inset 3px 3px 0 rgba(255,255,255,0.75), inset -3px -3px 0 rgba(154,52,18,0.35), 0 10px 22px rgba(194,65,12,0.35), 0 3px 6px rgba(0,0,0,0.15)';
+const ICON_SHELL =
+  'flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-white to-amber-100 border-2 border-amber-400';
+const ICON_SHADOW = 'inset 2px 2px 0 #fff, inset -2px -2px 0 rgba(180,83,9,0.3), 0 4px 8px rgba(0,0,0,0.2)';
+
+function BuildingIcon() {
+  return (
+    <svg className="h-10 w-10 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+      />
+    </svg>
+  );
+}
+
 function WorkspaceTenantIdBanner({
   tenantId,
   contextLine,
   className = '',
+  alwaysShow = true,
 }: {
   tenantId?: string;
   contextLine?: string;
   className?: string;
+  alwaysShow?: boolean;
 }) {
+  const { canQueryAllTenants } = useAdminAccess();
   const [organizationName, setOrganizationName] = useState<string | null>(null);
+  const [organizationId, setOrganizationId] = useState<number | null>(null);
 
   useEffect(() => {
     setOrganizationName(null);
+    setOrganizationId(null);
     if (!tenantId) return;
     let cancelled = false;
     searchTenantOrganizationsForSelectServer(tenantId)
-      .then(orgs => {
+      .then((orgs) => {
         if (cancelled) return;
-        const match = orgs.find(org => org.tenantId === tenantId);
+        const match = orgs.find(
+          (org) =>
+            org.tenantId === tenantId || (org.websiteTenantIds || []).includes(tenantId),
+        );
         setOrganizationName(match?.organizationName?.trim() || null);
+        setOrganizationId(typeof match?.id === 'number' ? match.id : null);
       })
       .catch(() => {});
     return () => {
@@ -113,31 +157,66 @@ function WorkspaceTenantIdBanner({
     };
   }, [tenantId]);
 
-  if (!tenantId) return null;
+  if (!tenantId && !alwaysShow) return null;
+
+  if (!tenantId) {
+    return (
+      <div
+        className={`${BANNER_SHELL} ${className}`.trim()}
+        style={{ boxShadow: BANNER_SHADOW }}
+        role="status"
+        aria-label="No tenant selected"
+        title="Select a workspace tenant on Admin Home or in the tenant bar."
+      >
+        <div className={ICON_SHELL} style={{ boxShadow: ICON_SHADOW }}>
+          <BuildingIcon />
+        </div>
+        <div className="min-w-0">
+          <span className="block text-sm font-bold uppercase tracking-wider text-orange-800">Tenant</span>
+          <span className="block text-2xl sm:text-3xl font-extrabold leading-tight text-orange-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
+            {canQueryAllTenants ? 'All tenants (none selected)' : 'No tenant in workspace'}
+          </span>
+          <p className="mt-2 text-sm font-medium text-orange-900 leading-snug">
+            {canQueryAllTenants
+              ? 'Select a tenant in the bar above or on Admin Home so this page is scoped to one organization.'
+              : 'Open Admin Home and choose a workspace organization.'}
+          </p>
+          {contextLine ? (
+            <p className="mt-2 text-sm font-semibold text-orange-900 leading-snug">{contextLine}</p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className={`inline-flex items-center gap-4 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-6 py-4 shadow-sm ${className}`.trim()}
-      aria-label={`Tenant ID ${tenantId}`}
+      className={`${BANNER_SHELL} ${className}`.trim()}
+      style={{ boxShadow: BANNER_SHADOW }}
+      title="The tenant that owns this workspace. Change workspace on Admin Home to work on another tenant."
+      aria-label={`Tenant ${organizationName ? `${organizationName} ` : ''}${tenantId}`}
     >
-      <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-100">
-        <svg className="h-10 w-10 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-          />
-        </svg>
+      <div className={ICON_SHELL} style={{ boxShadow: ICON_SHADOW }}>
+        <BuildingIcon />
       </div>
       <div className="min-w-0">
-        <span className="block text-sm font-semibold text-indigo-700">Tenant ID</span>
-        <span className="mt-1 block text-2xl font-bold text-indigo-900 break-all">{tenantId}</span>
+        <span className="block text-sm font-bold uppercase tracking-wider text-orange-800">Tenant</span>
         {organizationName ? (
-          <span className="mt-1 block text-sm font-medium text-indigo-600">{organizationName}</span>
+          <span className="block text-2xl sm:text-3xl font-extrabold leading-tight text-orange-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
+            {organizationName}
+            {organizationId != null ? (
+              <span className="ml-2 text-lg sm:text-xl font-bold text-orange-800">(Org ID: {organizationId})</span>
+            ) : null}
+          </span>
         ) : null}
+        <code
+          className="mt-1 inline-block rounded-lg border-2 border-amber-400 bg-white px-3 py-1 font-mono text-lg sm:text-xl font-bold text-orange-900 break-all"
+          style={{ boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.12)' }}
+        >
+          {tenantId}
+        </code>
         {contextLine ? (
-          <p className="mt-2 text-sm font-semibold text-indigo-800 leading-snug">{contextLine}</p>
+          <p className="mt-2 text-sm font-semibold text-orange-900 leading-snug">{contextLine}</p>
         ) : null}
       </div>
     </div>

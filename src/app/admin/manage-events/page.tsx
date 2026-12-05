@@ -439,8 +439,8 @@ export default function ManageEventsPage() {
 
   // Layout already verifies auth; no need to block on userId (avoids stuck "Loading events..." when useAuth lags).
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
-      {/* Header with back button */}
+    <div className="max-w-5xl mx-auto px-8 py-8">
+      {/* Header with back button — layout already clears sticky header + tenant banner */}
       <div className="flex items-center mb-8 gap-4">
         <AdminBackButton href="/admin" label="Back to Admin" />
         <div className="flex-1 min-w-0">
@@ -451,7 +451,7 @@ export default function ManageEventsPage() {
         </div>
       </div>
 
-      {/* Admin Navigation */}
+      {/* Admin Navigation (back only — tenant banner is global) */}
       <AdminNavigation
         currentPage="manage-events"
         contextLine="Events for this tenant — create, edit, and open event sections."

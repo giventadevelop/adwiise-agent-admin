@@ -20,9 +20,10 @@ interface AdminNavigationProps {
  */
 export default function AdminNavigation({
   showHome = true,
-  contextLine,
-  tenantId,
-  showTenantBanner = true,
+  contextLine: _contextLine,
+  tenantId: _tenantId,
+  // Global indigo card lives in AdminTenantLayoutClient — do not duplicate here.
+  showTenantBanner = false,
 }: AdminNavigationProps) {
   if (!showHome) return null;
 
@@ -32,7 +33,7 @@ export default function AdminNavigation({
       style={{ maxWidth: '100%', width: '100%' }}
     >
       <AdminBackButton href="/admin" label="Admin Home" />
-      {showTenantBanner ? <AdminTenantIdBanner tenantId={tenantId} contextLine={contextLine} /> : null}
+      {showTenantBanner ? <AdminTenantIdBanner tenantId={_tenantId} contextLine={_contextLine} /> : null}
     </div>
   );
 }

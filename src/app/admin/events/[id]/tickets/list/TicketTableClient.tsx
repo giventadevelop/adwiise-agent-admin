@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { EventTicketTransactionDTO } from '@/types';
 import { Modal } from '@/components/Modal';
@@ -182,13 +183,19 @@ function RefundModal({
 
 interface TicketTableClientProps {
   rows: EventTicketTransactionDTO[];
+  eventId?: string | number;
   paymentFlowMode?: string | null;
   manualPaymentEnabled?: boolean;
   isPlatformSuperAdmin?: boolean;
 }
 
+function checkInPath(eventId: string | number, transactionId: string | number) {
+  return `/admin/qrcode-scan/tickets/events/${eventId}/transactions/${transactionId}`;
+}
+
 export default function TicketTableClient({
   rows,
+  eventId: eventIdProp,
   paymentFlowMode,
   manualPaymentEnabled,
   isPlatformSuperAdmin = false,
@@ -198,6 +205,7 @@ export default function TicketTableClient({
   const [emailSentId, setEmailSentId] = useState<number | null>(null);
   const [emailErrorId, setEmailErrorId] = useState<number | null>(null);
   const [emailErrorMessage, setEmailErrorMessage] = useState<string | null>(null);
+  const [copiedCheckInId, setCopiedCheckInId] = useState<number | null>(null);
   const [markingId, setMarkingId] = useState<number | null>(null);
   const [markError, setMarkError] = useState<string | null>(null);
 
@@ -318,6 +326,7 @@ export default function TicketTableClient({
         </tr>
       ) : (
         rows.map((ticket, index) => {
+          const resolvedEventId = eventIdProp ?? ticket.eventId;
           const showMarkReceived =
             isPendingLike(ticket.status) &&
             isManualLikeTicket(ticket, paymentFlowMode, manualPaymentEnabled);
@@ -410,6 +419,51 @@ export default function TicketTableClient({
                       />
                     </svg>
                   </button>
+                  {resolvedEventId && ticket.id != null && (
+                    <>
+                      <Link
+                        href={checkInPath(resolvedEventId, ticket.id)}
+                        className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-100 hover:bg-purple-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                        title="Open check-in"
+                        aria-label="Open check-in"
+                      >
+                        <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                          />
+                        </svg>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const path = checkInPath(resolvedEventId, ticket.id!);
+                          const absolute =
+                            typeof window !== 'undefined'
+                              ? `${window.location.origin}${path}`
+                              : path;
+                          void navigator.clipboard.writeText(absolute).then(() => {
+                            setCopiedCheckInId(ticket.id!);
+                            setTimeout(() => setCopiedCheckInId(null), 2000);
+                          });
+                        }}
+                        className="flex-shrink-0 w-10 h-10 rounded-lg bg-orange-100 hover:bg-orange-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                        title={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
+                        aria-label={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
+                      >
+                        <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                          />
+                        </svg>
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleSendEmail(ticket)}
@@ -504,6 +558,9 @@ export default function TicketTableClient({
                         />
                       </svg>
                     </button>
+                  )}
+                  {copiedCheckInId === ticket.id && (
+                    <span className="text-xs text-orange-600">Copied</span>
                   )}
                   {emailSentId === ticket.id && (
                     <span className="text-xs text-green-600">Sent</span>

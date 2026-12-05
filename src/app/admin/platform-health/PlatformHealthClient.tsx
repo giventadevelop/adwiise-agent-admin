@@ -132,7 +132,7 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(4.5rem+2.5rem)] pb-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-4">
           <AdminBackButton href="/admin" label="Back to Admin" />

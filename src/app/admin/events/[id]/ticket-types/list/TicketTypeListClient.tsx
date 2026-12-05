@@ -768,7 +768,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
               <strong>Note:</strong> Ticket types may not be immediately deletable but you can make them inactive by clicking the edit button and unchecking the Active checkbox.
             </p>
             <p className="text-sm text-blue-700 mt-2">
-              <strong>Tip:</strong> Hover over the Name, Price, or Available columns to see detailed information about each ticket type.
+              <strong>Tip:</strong> Hover over the Name column to see detailed information about each ticket type.
             </p>
           </div>
         </div>
@@ -792,13 +792,13 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                 <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   {ticketType.name}
                 </td>
-                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate">
                   ${ticketType.price.toFixed(2)}
                 </td>
-                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate">
                   ${(ticketType.serviceFee || 0).toFixed(2)}
                 </td>
-                <td className="px-4 sm:px-6 py-4 truncate cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
+                <td className="px-4 sm:px-6 py-4 truncate">
                   {ticketType.availableQuantity}
                 </td>
                 <td className="px-4 sm:px-6 py-4">

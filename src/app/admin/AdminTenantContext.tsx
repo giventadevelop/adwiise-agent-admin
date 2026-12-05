@@ -5,6 +5,7 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import AdminTenantFilterField from './AdminTenantFilterField';
 import AdminHelpChat from '@/components/admin/AdminHelpChat';
+import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 
 export type AdminAccessContextValue = {
   tenantId?: string;
@@ -229,26 +230,33 @@ export function AdminTenantLayoutClient({
 
   return (
     <AdminAccessContext.Provider value={value}>
-      {showTopTenantBar && (
-        <div className="flex items-center gap-3 px-4 py-2 bg-blue-50 border-b border-blue-200 text-sm">
-          <span className="font-medium text-blue-800 whitespace-nowrap">
-            {canQueryAllTenants
-              ? 'Tenant ID (optional – leave empty for all):'
-              : 'Tenant ID (your organizations only):'}
-          </span>
-          <AdminTenantFilterField
-            variant="compact"
-            inputId="admin-tenant-id"
-            className="flex-1 min-w-0 max-w-md"
-          />
-          <a
-            href="/admin"
-            className="whitespace-nowrap font-semibold text-indigo-700 hover:text-indigo-900 underline"
-          >
-            Change workspace
-          </a>
+      {/* Clears sticky site header so filter + tenant banner are never cut off */}
+      <div style={{ paddingTop: '110px' }}>
+        {showTopTenantBar && (
+          <div className="flex items-center gap-3 px-4 py-2 bg-blue-50 border-b border-blue-200 text-sm">
+            <span className="font-medium text-blue-800 whitespace-nowrap">
+              {canQueryAllTenants
+                ? 'Tenant ID (optional – leave empty for all):'
+                : 'Tenant ID (your organizations only):'}
+            </span>
+            <AdminTenantFilterField
+              variant="compact"
+              inputId="admin-tenant-id"
+              className="flex-1 min-w-0 max-w-md"
+            />
+            <a
+              href="/admin"
+              className="whitespace-nowrap font-semibold text-indigo-700 hover:text-indigo-900 underline"
+            >
+              Change workspace
+            </a>
+          </div>
+        )}
+        {/* Global full-width tenant / organization banner (every /admin page) */}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+          <AdminTenantIdBanner alwaysShow />
         </div>
-      )}
+      </div>
       <div className="admin-page-shell w-full">{children}</div>
       <AdminHelpChat />
     </AdminAccessContext.Provider>

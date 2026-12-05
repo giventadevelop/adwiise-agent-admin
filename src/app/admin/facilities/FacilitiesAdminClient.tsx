@@ -1,11 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import AdminHelpDialog from '@/components/admin/AdminHelpDialog';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import SuccessDialog from '@/components/SuccessDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   approveFacilityBookingServer,
   denyFacilityBookingServer,
   deleteFacilityRecordServer,
   fetchFacilityListServer,
+  fetchFacilityListWithSearchServer,
   saveFacilityBlackoutServer,
   saveFacilityRatePlanServer,
   saveFacilitySpaceServer,
@@ -19,6 +35,344 @@ import type {
 
 type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings';
 
+const PAGE_SIZE = 10;
+
+type TabGuide = {
+  id: Tab;
+  label: string;
+  summary: string;
+  footer: string;
+  helpTitle: string;
+  helpSteps: string[];
+};
+
+type ActionColor =
+  | 'cyan'
+  | 'teal'
+  | 'blue'
+  | 'green'
+  | 'orange'
+  | 'indigo'
+  | 'violet'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'fuchsia'
+  | 'purple'
+  | 'pink'
+  | 'lime'
+  | 'sky';
+
+const ACTION_COLOR: Record<
+  ActionColor,
+  { btn: string; iconBg: string; icon: string; text: string; ring: string; activeBtn: string }
+> = {
+  cyan: {
+    btn: 'bg-cyan-100 hover:bg-cyan-200',
+    iconBg: 'bg-cyan-200',
+    icon: 'text-cyan-600',
+    text: 'text-cyan-700',
+    ring: 'ring-cyan-300',
+    activeBtn: 'bg-cyan-600 text-white',
+  },
+  teal: {
+    btn: 'bg-teal-100 hover:bg-teal-200',
+    iconBg: 'bg-teal-200',
+    icon: 'text-teal-600',
+    text: 'text-teal-700',
+    ring: 'ring-teal-300',
+    activeBtn: 'bg-teal-600 text-white',
+  },
+  blue: {
+    btn: 'bg-blue-100 hover:bg-blue-200',
+    iconBg: 'bg-blue-200',
+    icon: 'text-blue-600',
+    text: 'text-blue-700',
+    ring: 'ring-blue-300',
+    activeBtn: 'bg-blue-600 text-white',
+  },
+  green: {
+    btn: 'bg-green-100 hover:bg-green-200',
+    iconBg: 'bg-green-200',
+    icon: 'text-green-600',
+    text: 'text-green-700',
+    ring: 'ring-green-300',
+    activeBtn: 'bg-green-600 text-white',
+  },
+  orange: {
+    btn: 'bg-orange-100 hover:bg-orange-200',
+    iconBg: 'bg-orange-200',
+    icon: 'text-orange-600',
+    text: 'text-orange-700',
+    ring: 'ring-orange-300',
+    activeBtn: 'bg-orange-600 text-white',
+  },
+  indigo: {
+    btn: 'bg-indigo-100 hover:bg-indigo-200',
+    iconBg: 'bg-indigo-200',
+    icon: 'text-indigo-600',
+    text: 'text-indigo-700',
+    ring: 'ring-indigo-300',
+    activeBtn: 'bg-indigo-600 text-white',
+  },
+  violet: {
+    btn: 'bg-violet-100 hover:bg-violet-200',
+    iconBg: 'bg-violet-200',
+    icon: 'text-violet-600',
+    text: 'text-violet-700',
+    ring: 'ring-violet-300',
+    activeBtn: 'bg-violet-600 text-white',
+  },
+  emerald: {
+    btn: 'bg-emerald-100 hover:bg-emerald-200',
+    iconBg: 'bg-emerald-200',
+    icon: 'text-emerald-600',
+    text: 'text-emerald-700',
+    ring: 'ring-emerald-300',
+    activeBtn: 'bg-emerald-600 text-white',
+  },
+  amber: {
+    btn: 'bg-amber-100 hover:bg-amber-200',
+    iconBg: 'bg-amber-200',
+    icon: 'text-amber-600',
+    text: 'text-amber-700',
+    ring: 'ring-amber-300',
+    activeBtn: 'bg-amber-600 text-white',
+  },
+  rose: {
+    btn: 'bg-rose-100 hover:bg-rose-200',
+    iconBg: 'bg-rose-200',
+    icon: 'text-rose-600',
+    text: 'text-rose-700',
+    ring: 'ring-rose-300',
+    activeBtn: 'bg-rose-600 text-white',
+  },
+  fuchsia: {
+    btn: 'bg-fuchsia-100 hover:bg-fuchsia-200',
+    iconBg: 'bg-fuchsia-200',
+    icon: 'text-fuchsia-600',
+    text: 'text-fuchsia-700',
+    ring: 'ring-fuchsia-300',
+    activeBtn: 'bg-fuchsia-600 text-white',
+  },
+  purple: {
+    btn: 'bg-purple-100 hover:bg-purple-200',
+    iconBg: 'bg-purple-200',
+    icon: 'text-purple-600',
+    text: 'text-purple-700',
+    ring: 'ring-purple-300',
+    activeBtn: 'bg-purple-600 text-white',
+  },
+  pink: {
+    btn: 'bg-pink-100 hover:bg-pink-200',
+    iconBg: 'bg-pink-200',
+    icon: 'text-pink-600',
+    text: 'text-pink-700',
+    ring: 'ring-pink-300',
+    activeBtn: 'bg-pink-600 text-white',
+  },
+  lime: {
+    btn: 'bg-lime-100 hover:bg-lime-200',
+    iconBg: 'bg-lime-200',
+    icon: 'text-lime-600',
+    text: 'text-lime-700',
+    ring: 'ring-lime-300',
+    activeBtn: 'bg-lime-600 text-white',
+  },
+  sky: {
+    btn: 'bg-sky-100 hover:bg-sky-200',
+    iconBg: 'bg-sky-200',
+    icon: 'text-sky-600',
+    text: 'text-sky-700',
+    ring: 'ring-sky-300',
+    activeBtn: 'bg-sky-600 text-white',
+  },
+};
+
+/** Distinct tab colors — never gray */
+const TAB_COLOR: Record<Tab, ActionColor> = {
+  bookings: 'violet',
+  spaces: 'sky',
+  rates: 'emerald',
+  blackouts: 'amber',
+};
+
+function IconSvg({
+  path,
+  className = 'w-7 h-7',
+}: {
+  path: string | string[];
+  className?: string;
+}) {
+  const paths = Array.isArray(path) ? path : [path];
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      {paths.map((d) => (
+        <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+const ICONS = {
+  inbox:
+    'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
+  building: [
+    'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+  ],
+  currency: [
+    'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  ],
+  ban: 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636',
+  refresh:
+    'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+  save: 'M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4',
+  update:
+    'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+  cancel: 'M6 18L18 6M6 6l12 12',
+  search: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+  clear: [
+    'M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z',
+  ],
+  check: 'M5 13l4 4L19 7',
+  x: 'M6 18L18 6M6 6l12 12',
+} as const;
+
+const TAB_ICON_PATH: Record<Tab, string | string[]> = {
+  bookings: ICONS.inbox,
+  spaces: ICONS.building,
+  rates: ICONS.currency,
+  blackouts: ICONS.ban,
+};
+
+function FacilityActionButton({
+  type = 'button',
+  color = 'cyan',
+  onClick,
+  disabled,
+  title,
+  iconPath,
+  children,
+  className = '',
+}: {
+  type?: 'button' | 'submit';
+  color?: ActionColor;
+  onClick?: () => void | Promise<void>;
+  disabled?: boolean;
+  title?: string;
+  iconPath: string | string[];
+  children: ReactNode;
+  className?: string;
+}) {
+  const c = ACTION_COLOR[color];
+  const label = title || (typeof children === 'string' ? children : undefined);
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className={`flex-shrink-0 h-16 px-6 sm:px-8 rounded-xl ${c.btn} flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${className}`}
+    >
+      <div className={`flex-shrink-0 w-12 h-12 rounded-lg ${c.iconBg} flex items-center justify-center`}>
+        <IconSvg path={iconPath} className={`w-7 h-7 ${c.icon}`} />
+      </div>
+      <span className={`font-semibold text-base sm:text-lg ${c.text}`}>{children}</span>
+    </button>
+  );
+}
+
+const TAB_GUIDES: TabGuide[] = [
+  {
+    id: 'bookings',
+    label: 'Booking inbox',
+    summary:
+      'Review rental requests newest first. Approve or deny REQUESTED rows. Approve with a deposit moves the booking to DEPOSIT_PENDING; approve with $0 deposit confirms immediately.',
+    footer:
+      'After you approve, share status with the requester. Confirmed bookings (paid deposit or no deposit) appear here for reference; process new REQUESTED rows daily.',
+    helpTitle: 'Booking inbox — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Booking inbox (this list).',
+      'Each card shows requester, email, organization, space, start/end, quote, deposit, purpose, and status.',
+      'For status REQUESTED: click Approve or Deny.',
+      'Approve + deposit > 0 → DEPOSIT_PENDING (wait for Stripe FACILITY_DEPOSIT payment).',
+      'Approve + deposit = 0 → CONFIRMED right away.',
+      'Deny → DENIED. Public visitors book only at /facilities.',
+    ],
+  },
+  {
+    id: 'spaces',
+    label: 'Spaces',
+    summary:
+      'Add each rentable room (name, capacity, description). New spaces default to active and public so they can appear on /facilities.',
+    footer:
+      'Only active + public spaces show on the public rental page. Delete removes a space (confirm first). Set up Spaces before Rate plans.',
+    helpTitle: 'Spaces — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Spaces.',
+      'Add each rentable room: Name (required), Capacity, Description → Save space.',
+      'Slug is generated from the name. New spaces default to active and public.',
+      'Cards below list every space for this tenant. Use Delete only when the room should no longer be rented.',
+      'Next: open Rate plans and attach at least one plan per space.',
+    ],
+  },
+  {
+    id: 'rates',
+    label: 'Rate plans',
+    summary:
+      'For each space, add at least one plan (Hourly / Half day / Full day / Custom), amount, and optional deposit. Currency defaults to USD.',
+    footer:
+      'Public booking uses the selected plan for quote and deposit. Add plans after Spaces exist; without a plan, requesters cannot get a priced quote.',
+    helpTitle: 'Rate plans — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Rate plans.',
+      'Select a space, choose Hourly / Half day / Full day / Custom, enter amount and optional deposit and label → Save rate plan.',
+      'Create at least one plan per space you want rentable on /facilities.',
+      'The list below shows every plan for this tenant (space, type, amount, deposit).',
+    ],
+  },
+  {
+    id: 'blackouts',
+    label: 'Blackouts',
+    summary:
+      'Block holidays or maintenance windows. Apply to one space or all spaces so overlapping public requests are rejected.',
+    footer:
+      'Blackouts prevent booking overlaps with closed times. Use All spaces for campus-wide closures; pick one space for room-specific maintenance.',
+    helpTitle: 'Blackouts — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Blackouts.',
+      'Choose one space or All spaces, set start and end, optional reason → Save blackout.',
+      'The server rejects rental requests that overlap a blackout or a conflicting booking.',
+      'The list below shows every blackout for this tenant.',
+    ],
+  },
+];
+
+type SpacesSearch = { q: string; name: string; slug: string; description: string };
+type RatesSearch = { q: string; label: string; rateType: string; facilitySpaceId: string };
+type BlackoutsSearch = { q: string; reason: string; facilitySpaceId: string };
+type BookingsSearch = {
+  q: string;
+  requesterName: string;
+  requesterEmail: string;
+  organizationName: string;
+  purpose: string;
+  status: string;
+};
+
+const EMPTY_SPACES_SEARCH: SpacesSearch = { q: '', name: '', slug: '', description: '' };
+const EMPTY_RATES_SEARCH: RatesSearch = { q: '', label: '', rateType: '', facilitySpaceId: '' };
+const EMPTY_BLACKOUTS_SEARCH: BlackoutsSearch = { q: '', reason: '', facilitySpaceId: '' };
+const EMPTY_BOOKINGS_SEARCH: BookingsSearch = {
+  q: '',
+  requesterName: '',
+  requesterEmail: '',
+  organizationName: '',
+  purpose: '',
+  status: '',
+};
+
 function slugify(name: string): string {
   return name
     .toLowerCase()
@@ -27,17 +381,409 @@ function slugify(name: string): string {
     .slice(0, 120);
 }
 
+function toDatetimeLocal(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatMoney(amount: number, currency = 'USD') {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function formatDetailValue(value: unknown): string {
+  if (value == null || value === '') return '';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return String(value);
+}
+
+function formatDetailDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString();
+}
+
+const thClass =
+  'px-4 sm:px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300 last:border-r-0 whitespace-nowrap';
+const tdClass =
+  'px-4 sm:px-6 py-4 text-sm text-gray-900 border-r border-gray-200 last:border-r-0 align-middle';
+
+function AdminListTable({
+  headers,
+  children,
+}: {
+  headers: string[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-full table-auto divide-y divide-gray-300">
+          <thead className="bg-gray-50">
+            <tr>
+              {headers.map((h) => (
+                <th key={h} className={thClass}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-300">{children}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+type DetailRow = { label: string; value: string };
+
+function FacilityDetailModal({
+  title,
+  rows,
+  onClose,
+}: {
+  title: string;
+  rows: DetailRow[];
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="facility-detail-title"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/60"
+        aria-label="Close details"
+        onClick={onClose}
+      />
+      <div className="relative z-10 w-[96vw] max-w-7xl max-h-[95vh] overflow-hidden rounded-2xl bg-white shadow-2xl border-2 border-gray-300 flex flex-col">
+        <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-6 border-b border-gray-200 bg-gradient-to-r from-cyan-600 to-cyan-700">
+          <h2 id="facility-detail-title" className="text-2xl sm:text-3xl font-bold text-white">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-shrink-0 w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 text-white text-3xl leading-none flex items-center justify-center transition-all"
+            title="Close"
+            aria-label="Close"
+          >
+            &times;
+          </button>
+        </div>
+        <div className="overflow-y-auto px-6 sm:px-10 py-8">
+          <table className="w-full border border-gray-300 rounded-lg overflow-hidden">
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={row.label} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                  <th className="w-[30%] px-6 py-5 text-left text-base sm:text-lg font-semibold text-gray-700 border-b border-r border-gray-200 align-top">
+                    {row.label}
+                  </th>
+                  <td className="px-6 py-5 text-base sm:text-lg text-gray-900 border-b border-gray-200 break-words whitespace-pre-wrap">
+                    {row.value || (
+                      <span className="italic text-gray-400">(empty)</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-6 sm:px-10 py-5 border-t border-gray-200 bg-gray-50 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-14 px-10 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 font-semibold text-lg transition-all hover:scale-105"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function TabHelpContent({ steps }: { steps: string[] }) {
+  return (
+    <div className="space-y-3 text-sm text-gray-700">
+      <p className="font-medium text-gray-900">What to do on this tab</p>
+      <ol className="list-decimal pl-5 space-y-2">
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <p className="text-xs text-gray-500 pt-2 border-t border-gray-200">
+        Full operator guide:{' '}
+        <a
+          className="text-cyan-700 underline font-semibold"
+          href="/documentation/facilities_management/FACILITIES_OPERATOR_CONSOLE_GUIDE.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Facility Rentals console guide
+        </a>
+      </p>
+    </div>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    </svg>
+  );
+}
+
+function FacilitiesPaginationFooter({
+  page,
+  pageSize,
+  totalCount,
+  loading,
+  itemLabel,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  loading: boolean;
+  itemLabel: string;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const totalPages = Math.ceil(totalCount / pageSize) || 1;
+  const isPrevDisabled = page === 0 || loading;
+  const isNextDisabled = page >= totalPages - 1 || loading;
+  const startItem = totalCount > 0 ? page * pageSize + 1 : 0;
+  const endItem =
+    totalCount > 0 ? page * pageSize + Math.min(pageSize, totalCount - page * pageSize) : 0;
+
+  return (
+    <div className="mt-8">
+      <div className="flex justify-between items-center">
+        <button
+          onClick={onPrev}
+          disabled={isPrevDisabled}
+          className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+          title="Previous Page"
+          aria-label="Previous Page"
+          type="button"
+        >
+          <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+            </svg>
+          </div>
+          <span>Previous</span>
+        </button>
+
+        <div className="px-5 py-3 bg-blue-50 border-2 border-blue-300 rounded-xl shadow-sm">
+          <span className="text-base font-bold text-blue-700">
+            Page <span className="text-blue-600">{page + 1}</span> of{' '}
+            <span className="text-blue-600">{totalPages}</span>
+          </span>
+        </div>
+
+        <button
+          onClick={onNext}
+          disabled={isNextDisabled}
+          className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+          title="Next Page"
+          aria-label="Next Page"
+          type="button"
+        >
+          <span>Next</span>
+          <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <div className="text-center mt-3">
+        {totalCount > 0 ? (
+          <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+            <span className="text-sm text-gray-700">
+              Showing <span className="font-bold text-blue-600">{startItem}</span> to{' '}
+              <span className="font-bold text-blue-600">{endItem}</span> of{' '}
+              <span className="font-bold text-blue-600">{totalCount}</span> {itemLabel}
+            </span>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+            <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span className="text-sm font-medium text-orange-700">No {itemLabel} found</span>
+            <span className="text-sm text-orange-600">[No {itemLabel} match your criteria]</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Label with sample values in brackets, e.g. Name (Parish Hall, Banquet Hall) */
+function FieldLabel({
+  htmlFor,
+  label,
+  samples,
+}: {
+  htmlFor?: string;
+  label: string;
+  samples: string;
+}) {
+  return (
+    <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700 mb-1">
+      {label} <span className="font-normal text-gray-500">({samples})</span>
+    </label>
+  );
+}
+
+function SearchTextField({
+  id,
+  label,
+  samples,
+  value,
+  onChange,
+  onClear,
+  placeholder,
+  clearLabel,
+}: {
+  id: string;
+  label: string;
+  samples: string;
+  value: string;
+  onChange: (v: string) => void;
+  onClear: () => void;
+  placeholder: string;
+  clearLabel: string;
+}) {
+  return (
+    <div className="flex-1 min-w-[160px]">
+      <FieldLabel htmlFor={id} label={label} samples={samples} />
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <SearchIcon />
+        </div>
+        <input
+          id={id}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+        />
+        {value ? <SearchFieldClearButton label={clearLabel} onClear={onClear} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function SearchSelectField({
+  id,
+  label,
+  samples,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  samples: string;
+  value: string;
+  onChange: (v: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex-1 min-w-[160px]">
+      <FieldLabel htmlFor={id} label={label} samples={samples} />
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base"
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
 export default function FacilitiesAdminClient() {
   const [tab, setTab] = useState<Tab>('bookings');
+  const [spaceOptions, setSpaceOptions] = useState<FacilitySpaceDTO[]>([]);
   const [spaces, setSpaces] = useState<FacilitySpaceDTO[]>([]);
   const [rates, setRates] = useState<FacilityRatePlanDTO[]>([]);
   const [blackouts, setBlackouts] = useState<FacilityBlackoutDTO[]>([]);
   const [bookings, setBookings] = useState<FacilityBookingDTO[]>([]);
+
+  const [spacesPage, setSpacesPage] = useState(0);
+  const [ratesPage, setRatesPage] = useState(0);
+  const [blackoutsPage, setBlackoutsPage] = useState(0);
+  const [bookingsPage, setBookingsPage] = useState(0);
+
+  const [spacesTotal, setSpacesTotal] = useState(0);
+  const [ratesTotal, setRatesTotal] = useState(0);
+  const [blackoutsTotal, setBlackoutsTotal] = useState(0);
+  const [bookingsTotal, setBookingsTotal] = useState(0);
+
+  const [spacesDraft, setSpacesDraft] = useState<SpacesSearch>(EMPTY_SPACES_SEARCH);
+  const [spacesSearch, setSpacesSearch] = useState<SpacesSearch>(EMPTY_SPACES_SEARCH);
+  const [ratesDraft, setRatesDraft] = useState<RatesSearch>(EMPTY_RATES_SEARCH);
+  const [ratesSearch, setRatesSearch] = useState<RatesSearch>(EMPTY_RATES_SEARCH);
+  const [blackoutsDraft, setBlackoutsDraft] = useState<BlackoutsSearch>(EMPTY_BLACKOUTS_SEARCH);
+  const [blackoutsSearch, setBlackoutsSearch] = useState<BlackoutsSearch>(EMPTY_BLACKOUTS_SEARCH);
+  const [bookingsDraft, setBookingsDraft] = useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
+  const [bookingsSearch, setBookingsSearch] = useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [successDialog, setSuccessDialog] = useState<{ title: string; message: string } | null>(
+    null
+  );
+  const [deletePending, setDeletePending] = useState<{
+    resource: string;
+    id: number;
+    label: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [spaceForm, setSpaceForm] = useState({ name: '', capacity: '', description: '' });
+  const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
   const [rateForm, setRateForm] = useState({
     facilitySpaceId: '',
     rateType: 'HOURLY',
@@ -45,55 +791,221 @@ export default function FacilitiesAdminClient() {
     depositAmount: '',
     label: '',
   });
+  const [editingRate, setEditingRate] = useState<FacilityRatePlanDTO | null>(null);
   const [blackoutForm, setBlackoutForm] = useState({
     facilitySpaceId: '',
     startAt: '',
     endAt: '',
     reason: '',
   });
+  const [editingBlackout, setEditingBlackout] = useState<FacilityBlackoutDTO | null>(null);
+  const [detailView, setDetailView] = useState<{ title: string; rows: DetailRow[] } | null>(null);
 
-  async function reload() {
+  const closeDetailView = useCallback(() => setDetailView(null), []);
+
+  const loadSpaceOptions = useCallback(async () => {
+    const result = await fetchFacilityListServer<FacilitySpaceDTO>(
+      'facility-spaces',
+      0,
+      200,
+      'sortOrder,asc'
+    );
+    setSpaceOptions(result.rows);
+  }, []);
+
+  const loadSpaces = useCallback(async () => {
+    const fieldFilters: Record<string, string> = {};
+    if (spacesSearch.name.trim()) fieldFilters['name.contains'] = spacesSearch.name.trim();
+    if (spacesSearch.slug.trim()) fieldFilters['slug.contains'] = spacesSearch.slug.trim();
+    if (spacesSearch.description.trim()) {
+      fieldFilters['description.contains'] = spacesSearch.description.trim();
+    }
+    const result = await fetchFacilityListWithSearchServer<FacilitySpaceDTO>(
+      'facility-spaces',
+      spacesPage,
+      PAGE_SIZE,
+      'sortOrder,asc',
+      {
+        allFieldsQuery: spacesSearch.q,
+        fieldFilters,
+      }
+    );
+    setSpaces(result.rows);
+    setSpacesTotal(result.totalCount);
+  }, [spacesPage, spacesSearch]);
+
+  const loadRates = useCallback(async () => {
+    const fieldFilters: Record<string, string> = {};
+    if (ratesSearch.label.trim()) fieldFilters['label.contains'] = ratesSearch.label.trim();
+    if (ratesSearch.rateType.trim()) fieldFilters['rateType.equals'] = ratesSearch.rateType.trim();
+    if (ratesSearch.facilitySpaceId.trim()) {
+      fieldFilters['facilitySpaceId.equals'] = ratesSearch.facilitySpaceId.trim();
+    }
+    const result = await fetchFacilityListWithSearchServer<FacilityRatePlanDTO>(
+      'facility-rate-plans',
+      ratesPage,
+      PAGE_SIZE,
+      'id,desc',
+      {
+        allFieldsQuery: ratesSearch.q,
+        fieldFilters,
+      }
+    );
+    setRates(result.rows);
+    setRatesTotal(result.totalCount);
+  }, [ratesPage, ratesSearch]);
+
+  const loadBlackouts = useCallback(async () => {
+    const fieldFilters: Record<string, string> = {};
+    if (blackoutsSearch.reason.trim()) {
+      fieldFilters['reason.contains'] = blackoutsSearch.reason.trim();
+    }
+    if (blackoutsSearch.facilitySpaceId.trim()) {
+      fieldFilters['facilitySpaceId.equals'] = blackoutsSearch.facilitySpaceId.trim();
+    }
+    const result = await fetchFacilityListWithSearchServer<FacilityBlackoutDTO>(
+      'facility-blackouts',
+      blackoutsPage,
+      PAGE_SIZE,
+      'startAt,asc',
+      {
+        allFieldsQuery: blackoutsSearch.q,
+        fieldFilters,
+      }
+    );
+    setBlackouts(result.rows);
+    setBlackoutsTotal(result.totalCount);
+  }, [blackoutsPage, blackoutsSearch]);
+
+  const loadBookings = useCallback(async () => {
+    const fieldFilters: Record<string, string> = {};
+    if (bookingsSearch.requesterName.trim()) {
+      fieldFilters['requesterName.contains'] = bookingsSearch.requesterName.trim();
+    }
+    if (bookingsSearch.requesterEmail.trim()) {
+      fieldFilters['requesterEmail.contains'] = bookingsSearch.requesterEmail.trim();
+    }
+    if (bookingsSearch.organizationName.trim()) {
+      fieldFilters['organizationName.contains'] = bookingsSearch.organizationName.trim();
+    }
+    if (bookingsSearch.purpose.trim()) {
+      fieldFilters['purpose.contains'] = bookingsSearch.purpose.trim();
+    }
+    if (bookingsSearch.status.trim()) {
+      fieldFilters['status.equals'] = bookingsSearch.status.trim();
+    }
+    const result = await fetchFacilityListWithSearchServer<FacilityBookingDTO>(
+      'facility-bookings',
+      bookingsPage,
+      PAGE_SIZE,
+      'createdAt,desc',
+      {
+        allFieldsQuery: bookingsSearch.q,
+        fieldFilters,
+      }
+    );
+    setBookings(result.rows);
+    setBookingsTotal(result.totalCount);
+  }, [bookingsPage, bookingsSearch]);
+
+  const reloadActiveTab = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [s, r, b, k] = await Promise.all([
-        fetchFacilityListServer<FacilitySpaceDTO>('facility-spaces', 0, 100, 'sortOrder,asc'),
-        fetchFacilityListServer<FacilityRatePlanDTO>('facility-rate-plans', 0, 100, 'id,desc'),
-        fetchFacilityListServer<FacilityBlackoutDTO>('facility-blackouts', 0, 100, 'startAt,asc'),
-        fetchFacilityListServer<FacilityBookingDTO>('facility-bookings', 0, 100, 'createdAt,desc'),
-      ]);
-      setSpaces(s.rows);
-      setRates(r.rows);
-      setBlackouts(b.rows);
-      setBookings(k.rows);
+      await loadSpaceOptions();
+      if (tab === 'spaces') await loadSpaces();
+      else if (tab === 'rates') await loadRates();
+      else if (tab === 'blackouts') await loadBlackouts();
+      else await loadBookings();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }
+  }, [tab, loadSpaceOptions, loadSpaces, loadRates, loadBlackouts, loadBookings]);
 
   useEffect(() => {
-    void reload();
-  }, []);
+    void reloadActiveTab();
+  }, [reloadActiveTab]);
+
+  function startEditSpace(s: FacilitySpaceDTO) {
+    setEditingSpace(s);
+    setSpaceForm({
+      name: s.name || '',
+      capacity: s.capacity != null ? String(s.capacity) : '',
+      description: s.description || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEditSpace() {
+    setEditingSpace(null);
+    setSpaceForm({ name: '', capacity: '', description: '' });
+  }
+
+  function startEditRate(r: FacilityRatePlanDTO) {
+    setEditingRate(r);
+    setRateForm({
+      facilitySpaceId: String(r.facilitySpaceId ?? ''),
+      rateType: r.rateType || 'HOURLY',
+      amount: String(r.amount ?? ''),
+      depositAmount: String(r.depositAmount ?? ''),
+      label: r.label || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEditRate() {
+    setEditingRate(null);
+    setRateForm({ facilitySpaceId: '', rateType: 'HOURLY', amount: '', depositAmount: '', label: '' });
+  }
+
+  function startEditBlackout(b: FacilityBlackoutDTO) {
+    setEditingBlackout(b);
+    setBlackoutForm({
+      facilitySpaceId: b.facilitySpaceId != null ? String(b.facilitySpaceId) : '',
+      startAt: toDatetimeLocal(b.startAt),
+      endAt: toDatetimeLocal(b.endAt),
+      reason: b.reason || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEditBlackout() {
+    setEditingBlackout(null);
+    setBlackoutForm({ facilitySpaceId: '', startAt: '', endAt: '', reason: '' });
+  }
+
+  function showSuccess(title: string, message: string) {
+    setSuccessDialog({ title, message });
+  }
 
   async function handleCreateSpace(e: React.FormEvent) {
     e.preventDefault();
-    setMessage(null);
+    setError(null);
+    const wasEdit = !!editingSpace;
     try {
       await saveFacilitySpaceServer({
-        tenantId: '',
+        ...(editingSpace || {}),
+        id: editingSpace?.id ?? null,
+        tenantId: editingSpace?.tenantId || '',
         name: spaceForm.name.trim(),
-        slug: slugify(spaceForm.name),
+        slug: editingSpace?.slug || slugify(spaceForm.name),
         description: spaceForm.description || null,
         capacity: spaceForm.capacity ? Number(spaceForm.capacity) : null,
-        isActive: true,
-        isPublic: true,
-        sortOrder: spaces.length,
+        isActive: editingSpace?.isActive ?? true,
+        isPublic: editingSpace?.isPublic ?? true,
+        sortOrder: editingSpace?.sortOrder ?? spaceOptions.length,
       });
-      setSpaceForm({ name: '', capacity: '', description: '' });
-      setMessage('Space saved');
-      await reload();
+      cancelEditSpace();
+      showSuccess(
+        wasEdit ? 'Space updated' : 'Space saved',
+        wasEdit
+          ? 'The space was updated successfully.'
+          : 'The new space was saved successfully.'
+      );
+      if (!wasEdit) setSpacesPage(0);
+      await reloadActiveTab();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -101,20 +1013,30 @@ export default function FacilitiesAdminClient() {
 
   async function handleCreateRate(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+    const wasEdit = !!editingRate;
     try {
       await saveFacilityRatePlanServer({
-        tenantId: '',
+        ...(editingRate || {}),
+        id: editingRate?.id ?? null,
+        tenantId: editingRate?.tenantId || '',
         facilitySpaceId: Number(rateForm.facilitySpaceId),
         rateType: rateForm.rateType as FacilityRatePlanDTO['rateType'],
         amount: Number(rateForm.amount) || 0,
         depositAmount: Number(rateForm.depositAmount) || 0,
-        currency: 'USD',
+        currency: editingRate?.currency || 'USD',
         label: rateForm.label || null,
-        isActive: true,
+        isActive: editingRate?.isActive ?? true,
       });
-      setRateForm({ facilitySpaceId: '', rateType: 'HOURLY', amount: '', depositAmount: '', label: '' });
-      setMessage('Rate plan saved');
-      await reload();
+      cancelEditRate();
+      showSuccess(
+        wasEdit ? 'Rate plan updated' : 'Rate plan saved',
+        wasEdit
+          ? 'The rate plan was updated successfully.'
+          : 'The new rate plan was saved successfully.'
+      );
+      if (!wasEdit) setRatesPage(0);
+      await reloadActiveTab();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -122,115 +1044,443 @@ export default function FacilitiesAdminClient() {
 
   async function handleCreateBlackout(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+    const wasEdit = !!editingBlackout;
     try {
       await saveFacilityBlackoutServer({
-        tenantId: '',
+        ...(editingBlackout || {}),
+        id: editingBlackout?.id ?? null,
+        tenantId: editingBlackout?.tenantId || '',
         facilitySpaceId: blackoutForm.facilitySpaceId
           ? Number(blackoutForm.facilitySpaceId)
           : null,
         startAt: new Date(blackoutForm.startAt).toISOString(),
         endAt: new Date(blackoutForm.endAt).toISOString(),
         reason: blackoutForm.reason || null,
-        allDay: false,
+        allDay: editingBlackout?.allDay ?? false,
       });
-      setBlackoutForm({ facilitySpaceId: '', startAt: '', endAt: '', reason: '' });
-      setMessage('Blackout saved');
-      await reload();
+      cancelEditBlackout();
+      showSuccess(
+        wasEdit ? 'Blackout updated' : 'Blackout saved',
+        wasEdit
+          ? 'The blackout was updated successfully.'
+          : 'The new blackout was saved successfully.'
+      );
+      if (!wasEdit) setBlackoutsPage(0);
+      await reloadActiveTab();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
   }
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'bookings', label: 'Booking inbox' },
-    { id: 'spaces', label: 'Spaces' },
-    { id: 'rates', label: 'Rate plans' },
-    { id: 'blackouts', label: 'Blackouts' },
-  ];
+  function requestDelete(resource: string, id: number, label: string) {
+    setDeletePending({ resource, id, label });
+  }
+
+  async function executeDelete() {
+    if (!deletePending) return;
+    const { resource, id, label } = deletePending;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteFacilityRecordServer(resource, id);
+      setDeletePending(null);
+      showSuccess(
+        `${label.charAt(0).toUpperCase()}${label.slice(1)} deleted`,
+        `The ${label} was deleted successfully.`
+      );
+      await reloadActiveTab();
+    } catch (err) {
+      setDeletePending(null);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const activeGuide = useMemo(
+    () => TAB_GUIDES.find((g) => g.id === tab) ?? TAB_GUIDES[0],
+    [tab]
+  );
+
+  const spaceNameById = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const s of spaceOptions) {
+      if (s.id != null) map.set(s.id, s.name);
+    }
+    return map;
+  }, [spaceOptions]);
+
+  function spaceLabel(id: number | null | undefined): string {
+    if (id == null) return 'All spaces';
+    return spaceNameById.get(id) ?? `Space #${id}`;
+  }
+
+  function openSpaceDetails(s: FacilitySpaceDTO) {
+    setDetailView({
+      title: `Space — ${s.name}`,
+      rows: [
+        { label: 'ID', value: formatDetailValue(s.id) },
+        { label: 'Name', value: s.name },
+        { label: 'Slug', value: s.slug },
+        { label: 'Capacity', value: formatDetailValue(s.capacity) },
+        { label: 'Description', value: formatDetailValue(s.description) },
+        { label: 'Address', value: formatDetailValue(s.addressText) },
+        { label: 'Active', value: formatDetailValue(s.isActive) },
+        { label: 'Public', value: formatDetailValue(s.isPublic) },
+        { label: 'Sort order', value: formatDetailValue(s.sortOrder) },
+        { label: 'School facility ID', value: formatDetailValue(s.schoolFacilityId) },
+        { label: 'Image URLs JSON', value: formatDetailValue(s.imageUrlsJson) },
+        { label: 'Tenant ID', value: s.tenantId },
+        { label: 'Created', value: formatDetailDate(s.createdAt) },
+        { label: 'Updated', value: formatDetailDate(s.updatedAt) },
+      ],
+    });
+  }
+
+  function openRateDetails(r: FacilityRatePlanDTO) {
+    setDetailView({
+      title: `Rate plan — ${r.label || r.rateType}`,
+      rows: [
+        { label: 'ID', value: formatDetailValue(r.id) },
+        { label: 'Space', value: spaceLabel(r.facilitySpaceId) },
+        { label: 'Space ID', value: formatDetailValue(r.facilitySpaceId) },
+        { label: 'Rate type', value: r.rateType },
+        { label: 'Label', value: formatDetailValue(r.label) },
+        { label: 'Amount', value: formatMoney(Number(r.amount), r.currency || 'USD') },
+        { label: 'Deposit', value: formatMoney(Number(r.depositAmount), r.currency || 'USD') },
+        { label: 'Currency', value: r.currency || 'USD' },
+        { label: 'Min hours', value: formatDetailValue(r.minHours) },
+        { label: 'Active', value: formatDetailValue(r.isActive !== false) },
+        { label: 'Tenant ID', value: r.tenantId },
+        { label: 'Created', value: formatDetailDate(r.createdAt) },
+        { label: 'Updated', value: formatDetailDate(r.updatedAt) },
+      ],
+    });
+  }
+
+  function openBlackoutDetails(b: FacilityBlackoutDTO) {
+    setDetailView({
+      title: `Blackout #${b.id ?? ''}`,
+      rows: [
+        { label: 'ID', value: formatDetailValue(b.id) },
+        { label: 'Space', value: spaceLabel(b.facilitySpaceId) },
+        { label: 'Space ID', value: formatDetailValue(b.facilitySpaceId) },
+        { label: 'Start', value: formatDetailDate(b.startAt) },
+        { label: 'End', value: formatDetailDate(b.endAt) },
+        { label: 'All day', value: formatDetailValue(b.allDay) },
+        { label: 'Reason', value: formatDetailValue(b.reason) },
+        { label: 'Tenant ID', value: b.tenantId },
+        { label: 'Created', value: formatDetailDate(b.createdAt) },
+        { label: 'Updated', value: formatDetailDate(b.updatedAt) },
+      ],
+    });
+  }
+
+  function openBookingDetails(b: FacilityBookingDTO) {
+    setDetailView({
+      title: `Booking #${b.id ?? ''} — ${b.requesterName}`,
+      rows: [
+        { label: 'ID', value: formatDetailValue(b.id) },
+        { label: 'Status', value: b.status },
+        { label: 'Space', value: spaceLabel(b.facilitySpaceId) },
+        { label: 'Space ID', value: formatDetailValue(b.facilitySpaceId) },
+        { label: 'Rate plan ID', value: formatDetailValue(b.ratePlanId) },
+        { label: 'Requester name', value: b.requesterName },
+        { label: 'Requester email', value: b.requesterEmail },
+        { label: 'Requester phone', value: formatDetailValue(b.requesterPhone) },
+        { label: 'Organization', value: formatDetailValue(b.organizationName) },
+        { label: 'Purpose', value: formatDetailValue(b.purpose) },
+        { label: 'Start', value: formatDetailDate(b.startAt) },
+        { label: 'End', value: formatDetailDate(b.endAt) },
+        { label: 'Quoted amount', value: formatMoney(Number(b.quotedAmount), b.currency || 'USD') },
+        { label: 'Deposit amount', value: formatMoney(Number(b.depositAmount), b.currency || 'USD') },
+        { label: 'Currency', value: b.currency || 'USD' },
+        { label: 'Deposit due', value: formatDetailDate(b.depositDueAt) },
+        { label: 'Stripe payment intent', value: formatDetailValue(b.stripePaymentIntentId) },
+        { label: 'Stripe charge', value: formatDetailValue(b.stripeChargeId) },
+        { label: 'Admin notes', value: formatDetailValue(b.adminNotes) },
+        { label: 'User profile ID', value: formatDetailValue(b.userProfileId) },
+        { label: 'Answers JSON', value: formatDetailValue(b.answersJson) },
+        { label: 'Tenant ID', value: b.tenantId },
+        { label: 'Created', value: formatDetailDate(b.createdAt) },
+        { label: 'Updated', value: formatDetailDate(b.updatedAt) },
+      ],
+    });
+  }
+
+  function switchTab(next: Tab) {
+    setTab(next);
+    setError(null);
+  }
+
+  const searchActions = (
+    <FacilityActionButton type="submit" color="teal" title="Search" iconPath={ICONS.search}>
+      Search
+    </FacilityActionButton>
+  );
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2 mb-6">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-              tab === t.id ? 'bg-cyan-600 text-white' : 'bg-cyan-100 text-cyan-800 hover:bg-cyan-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => void reload()}
-          className="ml-auto px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold"
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-6">
+        {TAB_GUIDES.map((t) => {
+          const active = tab === t.id;
+          const tc = ACTION_COLOR[TAB_COLOR[t.id]];
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => switchTab(t.id)}
+              className={`flex-shrink-0 h-20 sm:h-24 px-5 sm:px-8 rounded-2xl font-semibold text-base sm:text-xl flex items-center justify-center gap-3 sm:gap-4 transition-all duration-300 hover:scale-105 shadow-md ${
+                active ? `${tc.activeBtn} ring-4 ${tc.ring}` : `${tc.btn} ${tc.text}`
+              }`}
+              aria-pressed={active}
+              title={t.label}
+              aria-label={t.label}
+            >
+              <div
+                className={`flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center ${
+                  active ? 'bg-white/25' : tc.iconBg
+                }`}
+              >
+                <IconSvg
+                  path={TAB_ICON_PATH[t.id]}
+                  className={`w-9 h-9 sm:w-10 sm:h-10 ${active ? 'text-white' : tc.icon}`}
+                />
+              </div>
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+        <FacilityActionButton
+          color="indigo"
+          title="Refresh"
+          iconPath={ICONS.refresh}
+          onClick={() => void reloadActiveTab()}
+          className="ml-auto"
         >
           Refresh
-        </button>
+        </FacilityActionButton>
+      </div>
+
+      <div className="mb-6 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 flex gap-3 items-start">
+        <div className="flex-shrink-0 mt-0.5">
+          <AdminHelpDialog
+            title={activeGuide.helpTitle}
+            ariaLabel={`${activeGuide.label} usage help`}
+            accent="teal"
+            customContent={<TabHelpContent steps={activeGuide.helpSteps} />}
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-cyan-900 mb-1">{activeGuide.label}</p>
+          <p className="text-sm text-cyan-900/90 leading-relaxed">{activeGuide.summary}</p>
+        </div>
       </div>
 
       {loading && <p className="text-gray-500 mb-4">Loading…</p>}
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
-      {message && (
-        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{message}</div>
-      )}
 
       {tab === 'spaces' && (
         <div className="space-y-6">
           <form onSubmit={handleCreateSpace} className="bg-white rounded-xl shadow p-6 space-y-3">
-            <h2 className="font-semibold text-lg">Add space</h2>
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Name (e.g. Parish Hall)"
-              value={spaceForm.name}
-              onChange={(e) => setSpaceForm((p) => ({ ...p, name: e.target.value }))}
-              required
-            />
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Capacity"
-              value={spaceForm.capacity}
-              onChange={(e) => setSpaceForm((p) => ({ ...p, capacity: e.target.value }))}
-            />
-            <textarea
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Description"
-              value={spaceForm.description}
-              onChange={(e) => setSpaceForm((p) => ({ ...p, description: e.target.value }))}
-              rows={3}
-            />
-            <button type="submit" className="h-14 px-6 rounded-xl bg-cyan-100 hover:bg-cyan-200 font-semibold text-cyan-700">
-              Save space
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-lg">
+                {editingSpace ? `Edit space #${editingSpace.id}` : 'Add space'}
+              </h2>
+              {editingSpace ? (
+                <FacilityActionButton
+                  color="rose"
+                  title="Cancel edit"
+                  iconPath={ICONS.cancel}
+                  onClick={cancelEditSpace}
+                >
+                  Cancel edit
+                </FacilityActionButton>
+              ) : null}
+            </div>
+            <p className="text-sm text-gray-600">
+              Name, capacity, and description. New spaces default to <strong>active</strong> and{' '}
+              <strong>public</strong>.
+            </p>
+            <div>
+              <FieldLabel
+                htmlFor="space-name"
+                label="Name"
+                samples="Parish Hall, Banquet Hall, Conference Room"
+              />
+              <input
+                id="space-name"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. Parish Hall"
+                value={spaceForm.name}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, name: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="space-capacity" label="Capacity" samples="50, 100, 200" />
+              <input
+                id="space-capacity"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. 150"
+                value={spaceForm.capacity}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, capacity: e.target.value }))}
+              />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="space-description"
+                label="Description"
+                samples="Seats 200 with stage and AV, Classroom with projector"
+              />
+              <textarea
+                id="space-description"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. Seats 200 with stage and AV"
+                value={spaceForm.description}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, description: e.target.value }))}
+                rows={3}
+              />
+            </div>
+            <FacilityActionButton
+              type="submit"
+              color={editingSpace ? 'blue' : 'emerald'}
+              title={editingSpace ? 'Update space' : 'Save space'}
+              iconPath={editingSpace ? ICONS.update : ICONS.save}
+            >
+              {editingSpace ? 'Update space' : 'Save space'}
+            </FacilityActionButton>
           </form>
-          <div className="grid gap-4 md:grid-cols-2">
-            {spaces.map((s) => (
-              <div key={s.id} className="bg-white rounded-xl shadow p-4 flex justify-between gap-3">
-                <div>
-                  <div className="font-semibold">{s.name}</div>
-                  <div className="text-sm text-gray-500">
-                    slug: {s.slug} · capacity: {s.capacity ?? '—'} · {s.isPublic ? 'public' : 'private'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="text-red-600 text-sm font-semibold"
-                  onClick={async () => {
-                    if (s.id && confirm('Delete this space?')) {
-                      await deleteFacilityRecordServer('facility-spaces', s.id);
-                      await reload();
-                    }
+
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSpacesPage(0);
+                setSpacesSearch({ ...spacesDraft });
+              }}
+            >
+              <SearchTextField
+                id="spaces-q"
+                label="All fields"
+                samples="Parish Hall, parish-hall, main auditorium"
+                value={spacesDraft.q}
+                onChange={(v) => setSpacesDraft((p) => ({ ...p, q: v }))}
+                onClear={() => setSpacesDraft((p) => ({ ...p, q: '' }))}
+                placeholder="Search name, slug, description, address…"
+                clearLabel="Clear all-fields search"
+              />
+              <SearchTextField
+                id="spaces-name"
+                label="Name"
+                samples="Parish Hall, Banquet Hall, Conference Room"
+                value={spacesDraft.name}
+                onChange={(v) => setSpacesDraft((p) => ({ ...p, name: v }))}
+                onClear={() => setSpacesDraft((p) => ({ ...p, name: '' }))}
+                placeholder="Search by name"
+                clearLabel="Clear name search"
+              />
+              <SearchTextField
+                id="spaces-slug"
+                label="Slug"
+                samples="parish-hall, banquet-hall, conference-room"
+                value={spacesDraft.slug}
+                onChange={(v) => setSpacesDraft((p) => ({ ...p, slug: v }))}
+                onClear={() => setSpacesDraft((p) => ({ ...p, slug: '' }))}
+                placeholder="Search by slug"
+                clearLabel="Clear slug search"
+              />
+              <SearchTextField
+                id="spaces-description"
+                label="Description"
+                samples="seats 200, stage and AV, classroom with projector"
+                value={spacesDraft.description}
+                onChange={(v) => setSpacesDraft((p) => ({ ...p, description: v }))}
+                onClear={() => setSpacesDraft((p) => ({ ...p, description: '' }))}
+                placeholder="Search by description"
+                clearLabel="Clear description search"
+              />
+              <div className="flex flex-wrap gap-3">
+                {searchActions}
+                <FacilityActionButton
+                  color="fuchsia"
+                  title="Clear search"
+                  iconPath={ICONS.clear}
+                  onClick={() => {
+                    setSpacesDraft(EMPTY_SPACES_SEARCH);
+                    setSpacesSearch(EMPTY_SPACES_SEARCH);
+                    setSpacesPage(0);
                   }}
                 >
-                  Delete
-                </button>
+                  Clear
+                </FacilityActionButton>
               </div>
-            ))}
+            </form>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-3">Spaces list</h3>
+            {spaces.length > 0 && (
+              <AdminListTable
+                headers={['Name', 'Slug', 'Capacity', 'Status', 'Description', 'Actions']}
+              >
+                {spaces.map((s, index) => (
+                  <tr
+                    key={s.id}
+                    className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors`}
+                  >
+                    <td className={`${tdClass} font-semibold`}>{s.name}</td>
+                    <td className={tdClass}>{s.slug}</td>
+                    <td className={tdClass}>{s.capacity ?? '—'}</td>
+                    <td className={tdClass}>
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          s.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
+                        }`}
+                      >
+                        {s.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      <span
+                        className={`ml-1 inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          s.isPublic ? 'bg-cyan-100 text-cyan-800' : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {s.isPublic ? 'Public' : 'Private'}
+                      </span>
+                    </td>
+                    <td className={`${tdClass} max-w-xs`}>
+                      <span className="line-clamp-2">{s.description || '—'}</span>
+                    </td>
+                    <td className={`${tdClass} min-w-[16rem]`}>
+                      <AdminTableActionButtons
+                        size="large"
+                        onView={() => openSpaceDetails(s)}
+                        onEdit={() => startEditSpace(s)}
+                        onDelete={() => s.id && requestDelete('facility-spaces', s.id, 'space')}
+                        viewTitle="View space details"
+                        editTitle="Edit space"
+                        deleteTitle="Delete space"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </AdminListTable>
+            )}
+            <FacilitiesPaginationFooter
+              page={spacesPage}
+              pageSize={PAGE_SIZE}
+              totalCount={spacesTotal}
+              loading={loading}
+              itemLabel="spaces"
+              onPrev={() => setSpacesPage((p) => Math.max(0, p - 1))}
+              onNext={() =>
+                setSpacesPage((p) => Math.min(Math.max(0, Math.ceil(spacesTotal / PAGE_SIZE) - 1), p + 1))
+              }
+            />
           </div>
         </div>
       )}
@@ -238,184 +1488,753 @@ export default function FacilitiesAdminClient() {
       {tab === 'rates' && (
         <div className="space-y-6">
           <form onSubmit={handleCreateRate} className="bg-white rounded-xl shadow p-6 space-y-3">
-            <h2 className="font-semibold text-lg">Add rate plan</h2>
-            <select
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={rateForm.facilitySpaceId}
-              onChange={(e) => setRateForm((p) => ({ ...p, facilitySpaceId: e.target.value }))}
-              required
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-lg">
+                {editingRate ? `Edit rate plan #${editingRate.id}` : 'Add rate plan'}
+              </h2>
+              {editingRate ? (
+                <FacilityActionButton
+                  color="rose"
+                  title="Cancel edit"
+                  iconPath={ICONS.cancel}
+                  onClick={cancelEditRate}
+                >
+                  Cancel edit
+                </FacilityActionButton>
+              ) : null}
+            </div>
+            <p className="text-sm text-gray-600">
+              For each space, add at least one plan (Hourly / Half day / Full day / Custom), amount, and
+              optional deposit.
+            </p>
+            <div>
+              <FieldLabel
+                htmlFor="rate-space"
+                label="Space"
+                samples="Parish Hall, Banquet Hall, Conference Room"
+              />
+              <select
+                id="rate-space"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={rateForm.facilitySpaceId}
+                onChange={(e) => setRateForm((p) => ({ ...p, facilitySpaceId: e.target.value }))}
+                required
+              >
+                <option value="">Select space</option>
+                {spaceOptions.map((s) => (
+                  <option key={s.id} value={s.id ?? ''}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {spaceOptions.length === 0 && (
+              <p className="text-amber-700 text-sm">Create a space on the Spaces tab first.</p>
+            )}
+            <div>
+              <FieldLabel
+                htmlFor="rate-type"
+                label="Rate type"
+                samples="Hourly, Half day, Full day, Custom"
+              />
+              <select
+                id="rate-type"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={rateForm.rateType}
+                onChange={(e) => setRateForm((p) => ({ ...p, rateType: e.target.value }))}
+              >
+                <option value="HOURLY">Hourly</option>
+                <option value="HALF_DAY">Half day</option>
+                <option value="FULL_DAY">Full day</option>
+                <option value="CUSTOM">Custom</option>
+              </select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="rate-amount" label="Amount" samples="75.00, 150.00, 400.00" />
+              <input
+                id="rate-amount"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. 150.00"
+                value={rateForm.amount}
+                onChange={(e) => setRateForm((p) => ({ ...p, amount: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="rate-deposit"
+                label="Deposit amount"
+                samples="0, 50.00, 100.00"
+              />
+              <input
+                id="rate-deposit"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. 50.00 (optional)"
+                value={rateForm.depositAmount}
+                onChange={(e) => setRateForm((p) => ({ ...p, depositAmount: e.target.value }))}
+              />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="rate-label"
+                label="Label"
+                samples="Weekend hourly, Weekday half day, Member rate"
+              />
+              <input
+                id="rate-label"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. Weekend hourly (optional)"
+                value={rateForm.label}
+                onChange={(e) => setRateForm((p) => ({ ...p, label: e.target.value }))}
+              />
+            </div>
+            <FacilityActionButton
+              type="submit"
+              color={editingRate ? 'blue' : 'emerald'}
+              title={editingRate ? 'Update rate plan' : 'Save rate plan'}
+              iconPath={editingRate ? ICONS.update : ICONS.save}
             >
-              <option value="">Select space</option>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id ?? ''}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={rateForm.rateType}
-              onChange={(e) => setRateForm((p) => ({ ...p, rateType: e.target.value }))}
-            >
-              <option value="HOURLY">Hourly</option>
-              <option value="HALF_DAY">Half day</option>
-              <option value="FULL_DAY">Full day</option>
-              <option value="CUSTOM">Custom</option>
-            </select>
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Amount"
-              value={rateForm.amount}
-              onChange={(e) => setRateForm((p) => ({ ...p, amount: e.target.value }))}
-              required
-            />
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Deposit amount"
-              value={rateForm.depositAmount}
-              onChange={(e) => setRateForm((p) => ({ ...p, depositAmount: e.target.value }))}
-            />
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Label (optional)"
-              value={rateForm.label}
-              onChange={(e) => setRateForm((p) => ({ ...p, label: e.target.value }))}
-            />
-            <button type="submit" className="h-14 px-6 rounded-xl bg-cyan-100 hover:bg-cyan-200 font-semibold text-cyan-700">
-              Save rate plan
-            </button>
+              {editingRate ? 'Update rate plan' : 'Save rate plan'}
+            </FacilityActionButton>
           </form>
-          <ul className="space-y-2">
-            {rates.map((r) => (
-              <li key={r.id} className="bg-white rounded-xl shadow p-4 text-sm">
-                Space #{r.facilitySpaceId} · {r.rateType} · ${Number(r.amount).toFixed(2)} · deposit $
-                {Number(r.depositAmount).toFixed(2)} {r.label ? `· ${r.label}` : ''}
-              </li>
-            ))}
-          </ul>
+
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setRatesPage(0);
+                setRatesSearch({ ...ratesDraft });
+              }}
+            >
+              <SearchTextField
+                id="rates-q"
+                label="All fields"
+                samples="Weekend rate, HOURLY, half day"
+                value={ratesDraft.q}
+                onChange={(v) => setRatesDraft((p) => ({ ...p, q: v }))}
+                onClear={() => setRatesDraft((p) => ({ ...p, q: '' }))}
+                placeholder="Search label, rate type…"
+                clearLabel="Clear all-fields search"
+              />
+              <SearchTextField
+                id="rates-label"
+                label="Label"
+                samples="Weekend hourly, Weekday half day, Member rate"
+                value={ratesDraft.label}
+                onChange={(v) => setRatesDraft((p) => ({ ...p, label: v }))}
+                onClear={() => setRatesDraft((p) => ({ ...p, label: '' }))}
+                placeholder="Search by label"
+                clearLabel="Clear label search"
+              />
+              <SearchSelectField
+                id="rates-type"
+                label="Rate type"
+                samples="Hourly, Half day, Full day, Custom"
+                value={ratesDraft.rateType}
+                onChange={(v) => setRatesDraft((p) => ({ ...p, rateType: v }))}
+              >
+                <option value="">Any type</option>
+                <option value="HOURLY">Hourly</option>
+                <option value="HALF_DAY">Half day</option>
+                <option value="FULL_DAY">Full day</option>
+                <option value="CUSTOM">Custom</option>
+              </SearchSelectField>
+              <SearchSelectField
+                id="rates-space"
+                label="Space"
+                samples="Parish Hall, Banquet Hall, Conference Room"
+                value={ratesDraft.facilitySpaceId}
+                onChange={(v) => setRatesDraft((p) => ({ ...p, facilitySpaceId: v }))}
+              >
+                <option value="">Any space</option>
+                {spaceOptions.map((s) => (
+                  <option key={s.id} value={s.id ?? ''}>
+                    {s.name}
+                  </option>
+                ))}
+              </SearchSelectField>
+              <div className="flex flex-wrap gap-3">
+                {searchActions}
+                <FacilityActionButton
+                  color="fuchsia"
+                  title="Clear search"
+                  iconPath={ICONS.clear}
+                  onClick={() => {
+                    setRatesDraft(EMPTY_RATES_SEARCH);
+                    setRatesSearch(EMPTY_RATES_SEARCH);
+                    setRatesPage(0);
+                  }}
+                >
+                  Clear
+                </FacilityActionButton>
+              </div>
+            </form>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-3">Rate plans list</h3>
+            {rates.length > 0 && (
+              <AdminListTable
+                headers={['Space', 'Type', 'Amount', 'Deposit', 'Label', 'Status', 'Actions']}
+              >
+                {rates.map((r, index) => (
+                  <tr
+                    key={r.id}
+                    className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors`}
+                  >
+                    <td className={`${tdClass} font-semibold`}>{spaceLabel(r.facilitySpaceId)}</td>
+                    <td className={tdClass}>{r.rateType}</td>
+                    <td className={tdClass}>{formatMoney(Number(r.amount), r.currency || 'USD')}</td>
+                    <td className={tdClass}>
+                      {formatMoney(Number(r.depositAmount), r.currency || 'USD')}
+                    </td>
+                    <td className={tdClass}>{r.label || '—'}</td>
+                    <td className={tdClass}>
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          r.isActive === false
+                            ? 'bg-gray-100 text-gray-700'
+                            : 'bg-green-100 text-green-800'
+                        }`}
+                      >
+                        {r.isActive === false ? 'Inactive' : 'Active'}
+                      </span>
+                    </td>
+                    <td className={`${tdClass} min-w-[16rem]`}>
+                      <AdminTableActionButtons
+                        size="large"
+                        onView={() => openRateDetails(r)}
+                        onEdit={() => startEditRate(r)}
+                        onDelete={() =>
+                          r.id && requestDelete('facility-rate-plans', r.id, 'rate plan')
+                        }
+                        viewTitle="View rate plan details"
+                        editTitle="Edit rate plan"
+                        deleteTitle="Delete rate plan"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </AdminListTable>
+            )}
+            <FacilitiesPaginationFooter
+              page={ratesPage}
+              pageSize={PAGE_SIZE}
+              totalCount={ratesTotal}
+              loading={loading}
+              itemLabel="rate plans"
+              onPrev={() => setRatesPage((p) => Math.max(0, p - 1))}
+              onNext={() =>
+                setRatesPage((p) => Math.min(Math.max(0, Math.ceil(ratesTotal / PAGE_SIZE) - 1), p + 1))
+              }
+            />
+          </div>
         </div>
       )}
 
       {tab === 'blackouts' && (
         <div className="space-y-6">
           <form onSubmit={handleCreateBlackout} className="bg-white rounded-xl shadow p-6 space-y-3">
-            <h2 className="font-semibold text-lg">Add blackout</h2>
-            <select
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={blackoutForm.facilitySpaceId}
-              onChange={(e) => setBlackoutForm((p) => ({ ...p, facilitySpaceId: e.target.value }))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold text-lg">
+                {editingBlackout ? `Edit blackout #${editingBlackout.id}` : 'Add blackout'}
+              </h2>
+              {editingBlackout ? (
+                <FacilityActionButton
+                  color="rose"
+                  title="Cancel edit"
+                  iconPath={ICONS.cancel}
+                  onClick={cancelEditBlackout}
+                >
+                  Cancel edit
+                </FacilityActionButton>
+              ) : null}
+            </div>
+            <p className="text-sm text-gray-600">
+              Block holidays or maintenance (one space or all spaces). Overlapping public requests are
+              rejected.
+            </p>
+            <div>
+              <FieldLabel
+                htmlFor="blackout-space"
+                label="Space"
+                samples="All spaces, Parish Hall, Conference Room"
+              />
+              <select
+                id="blackout-space"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={blackoutForm.facilitySpaceId}
+                onChange={(e) => setBlackoutForm((p) => ({ ...p, facilitySpaceId: e.target.value }))}
+              >
+                <option value="">All spaces</option>
+                {spaceOptions.map((s) => (
+                  <option key={s.id} value={s.id ?? ''}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="blackout-start"
+                label="Start"
+                samples="2026-12-25 08:00, 2026-01-01 00:00"
+              />
+              <input
+                id="blackout-start"
+                type="datetime-local"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={blackoutForm.startAt}
+                onChange={(e) => setBlackoutForm((p) => ({ ...p, startAt: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="blackout-end"
+                label="End"
+                samples="2026-12-25 22:00, 2026-01-02 00:00"
+              />
+              <input
+                id="blackout-end"
+                type="datetime-local"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={blackoutForm.endAt}
+                onChange={(e) => setBlackoutForm((p) => ({ ...p, endAt: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="blackout-reason"
+                label="Reason"
+                samples="Holiday, HVAC maintenance, Floor refinishing"
+              />
+              <input
+                id="blackout-reason"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. Holiday, Maintenance"
+                value={blackoutForm.reason}
+                onChange={(e) => setBlackoutForm((p) => ({ ...p, reason: e.target.value }))}
+              />
+            </div>
+            <FacilityActionButton
+              type="submit"
+              color={editingBlackout ? 'blue' : 'emerald'}
+              title={editingBlackout ? 'Update blackout' : 'Save blackout'}
+              iconPath={editingBlackout ? ICONS.update : ICONS.save}
             >
-              <option value="">All spaces</option>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id ?? ''}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="datetime-local"
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={blackoutForm.startAt}
-              onChange={(e) => setBlackoutForm((p) => ({ ...p, startAt: e.target.value }))}
-              required
-            />
-            <input
-              type="datetime-local"
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={blackoutForm.endAt}
-              onChange={(e) => setBlackoutForm((p) => ({ ...p, endAt: e.target.value }))}
-              required
-            />
-            <input
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              placeholder="Reason"
-              value={blackoutForm.reason}
-              onChange={(e) => setBlackoutForm((p) => ({ ...p, reason: e.target.value }))}
-            />
-            <button type="submit" className="h-14 px-6 rounded-xl bg-cyan-100 hover:bg-cyan-200 font-semibold text-cyan-700">
-              Save blackout
-            </button>
+              {editingBlackout ? 'Update blackout' : 'Save blackout'}
+            </FacilityActionButton>
           </form>
-          <ul className="space-y-2">
-            {blackouts.map((b) => (
-              <li key={b.id} className="bg-white rounded-xl shadow p-4 text-sm">
-                {b.startAt} → {b.endAt} · space {b.facilitySpaceId ?? 'ALL'} · {b.reason || '—'}
-              </li>
-            ))}
-          </ul>
+
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setBlackoutsPage(0);
+                setBlackoutsSearch({ ...blackoutsDraft });
+              }}
+            >
+              <SearchTextField
+                id="blackouts-q"
+                label="All fields"
+                samples="Holiday, HVAC maintenance, Floor refinishing"
+                value={blackoutsDraft.q}
+                onChange={(v) => setBlackoutsDraft((p) => ({ ...p, q: v }))}
+                onClear={() => setBlackoutsDraft((p) => ({ ...p, q: '' }))}
+                placeholder="Search reason…"
+                clearLabel="Clear all-fields search"
+              />
+              <SearchTextField
+                id="blackouts-reason"
+                label="Reason"
+                samples="Christmas closure, HVAC maintenance, Floor refinishing"
+                value={blackoutsDraft.reason}
+                onChange={(v) => setBlackoutsDraft((p) => ({ ...p, reason: v }))}
+                onClear={() => setBlackoutsDraft((p) => ({ ...p, reason: '' }))}
+                placeholder="Search by reason"
+                clearLabel="Clear reason search"
+              />
+              <SearchSelectField
+                id="blackouts-space"
+                label="Space"
+                samples="All spaces, Parish Hall, Conference Room"
+                value={blackoutsDraft.facilitySpaceId}
+                onChange={(v) => setBlackoutsDraft((p) => ({ ...p, facilitySpaceId: v }))}
+              >
+                <option value="">Any / all spaces</option>
+                {spaceOptions.map((s) => (
+                  <option key={s.id} value={s.id ?? ''}>
+                    {s.name}
+                  </option>
+                ))}
+              </SearchSelectField>
+              <div className="flex flex-wrap gap-3">
+                {searchActions}
+                <FacilityActionButton
+                  color="fuchsia"
+                  title="Clear search"
+                  iconPath={ICONS.clear}
+                  onClick={() => {
+                    setBlackoutsDraft(EMPTY_BLACKOUTS_SEARCH);
+                    setBlackoutsSearch(EMPTY_BLACKOUTS_SEARCH);
+                    setBlackoutsPage(0);
+                  }}
+                >
+                  Clear
+                </FacilityActionButton>
+              </div>
+            </form>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-3">Blackouts list</h3>
+            {blackouts.length > 0 && (
+              <AdminListTable headers={['Space', 'Start', 'End', 'Reason', 'Actions']}>
+                {blackouts.map((b, index) => (
+                  <tr
+                    key={b.id}
+                    className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors`}
+                  >
+                    <td className={`${tdClass} font-semibold`}>{spaceLabel(b.facilitySpaceId)}</td>
+                    <td className={tdClass}>{new Date(b.startAt).toLocaleString()}</td>
+                    <td className={tdClass}>{new Date(b.endAt).toLocaleString()}</td>
+                    <td className={tdClass}>{b.reason || '—'}</td>
+                    <td className={`${tdClass} min-w-[16rem]`}>
+                      <AdminTableActionButtons
+                        size="large"
+                        onView={() => openBlackoutDetails(b)}
+                        onEdit={() => startEditBlackout(b)}
+                        onDelete={() =>
+                          b.id && requestDelete('facility-blackouts', b.id, 'blackout')
+                        }
+                        viewTitle="View blackout details"
+                        editTitle="Edit blackout"
+                        deleteTitle="Delete blackout"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </AdminListTable>
+            )}
+            <FacilitiesPaginationFooter
+              page={blackoutsPage}
+              pageSize={PAGE_SIZE}
+              totalCount={blackoutsTotal}
+              loading={loading}
+              itemLabel="blackouts"
+              onPrev={() => setBlackoutsPage((p) => Math.max(0, p - 1))}
+              onNext={() =>
+                setBlackoutsPage((p) =>
+                  Math.min(Math.max(0, Math.ceil(blackoutsTotal / PAGE_SIZE) - 1), p + 1)
+                )
+              }
+            />
+          </div>
         </div>
       )}
 
       {tab === 'bookings' && (
         <div className="space-y-4">
-          {bookings.length === 0 && <p className="text-gray-500">No booking requests yet.</p>}
-          {bookings.map((b) => (
-            <div key={b.id} className="bg-white rounded-xl shadow p-5">
-              <div className="flex flex-wrap justify-between gap-3 mb-2">
-                <div>
-                  <div className="font-semibold text-lg">{b.requesterName}</div>
-                  <div className="text-sm text-gray-600">
-                    {b.requesterEmail}
-                    {b.organizationName ? ` · ${b.organizationName}` : ''}
-                  </div>
-                </div>
-                <span className="px-3 py-1 rounded-full text-sm font-semibold bg-cyan-50 text-cyan-800">
-                  {b.status}
-                </span>
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setBookingsPage(0);
+                setBookingsSearch({ ...bookingsDraft });
+              }}
+            >
+              <SearchTextField
+                id="bookings-q"
+                label="All fields"
+                samples="Jane Doe, jane@email.com, REQUESTED"
+                value={bookingsDraft.q}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, q: v }))}
+                onClear={() => setBookingsDraft((p) => ({ ...p, q: '' }))}
+                placeholder="Search name, email, org, purpose, status…"
+                clearLabel="Clear all-fields search"
+              />
+              <SearchTextField
+                id="bookings-name"
+                label="Requester name"
+                samples="Jane Doe, John Smith"
+                value={bookingsDraft.requesterName}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, requesterName: v }))}
+                onClear={() => setBookingsDraft((p) => ({ ...p, requesterName: '' }))}
+                placeholder="Search by name"
+                clearLabel="Clear name search"
+              />
+              <SearchTextField
+                id="bookings-email"
+                label="Email"
+                samples="jane@example.com, contact@org.org"
+                value={bookingsDraft.requesterEmail}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, requesterEmail: v }))}
+                onClear={() => setBookingsDraft((p) => ({ ...p, requesterEmail: '' }))}
+                placeholder="Search by email"
+                clearLabel="Clear email search"
+              />
+              <SearchTextField
+                id="bookings-org"
+                label="Organization"
+                samples="St. Mary Youth Group, Rotary Club"
+                value={bookingsDraft.organizationName}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, organizationName: v }))}
+                onClear={() => setBookingsDraft((p) => ({ ...p, organizationName: '' }))}
+                placeholder="Search by organization"
+                clearLabel="Clear organization search"
+              />
+              <SearchTextField
+                id="bookings-purpose"
+                label="Purpose"
+                samples="Wedding reception, Birthday party, Meeting"
+                value={bookingsDraft.purpose}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, purpose: v }))}
+                onClear={() => setBookingsDraft((p) => ({ ...p, purpose: '' }))}
+                placeholder="Search by purpose"
+                clearLabel="Clear purpose search"
+              />
+              <SearchSelectField
+                id="bookings-status"
+                label="Status"
+                samples="REQUESTED, CONFIRMED, DENIED"
+                value={bookingsDraft.status}
+                onChange={(v) => setBookingsDraft((p) => ({ ...p, status: v }))}
+              >
+                <option value="">Any status</option>
+                <option value="REQUESTED">REQUESTED</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="DENIED">DENIED</option>
+                <option value="DEPOSIT_PENDING">DEPOSIT_PENDING</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="CANCELLED">CANCELLED</option>
+                <option value="COMPLETED">COMPLETED</option>
+              </SearchSelectField>
+              <div className="flex flex-wrap gap-3">
+                {searchActions}
+                <FacilityActionButton
+                  color="fuchsia"
+                  title="Clear search"
+                  iconPath={ICONS.clear}
+                  onClick={() => {
+                    setBookingsDraft(EMPTY_BOOKINGS_SEARCH);
+                    setBookingsSearch(EMPTY_BOOKINGS_SEARCH);
+                    setBookingsPage(0);
+                  }}
+                >
+                  Clear
+                </FacilityActionButton>
               </div>
-              <div className="text-sm text-gray-700 mb-3">
-                Space #{b.facilitySpaceId} · {new Date(b.startAt).toLocaleString()} →{' '}
-                {new Date(b.endAt).toLocaleString()}
-                <br />
-                Quote ${Number(b.quotedAmount).toFixed(2)} · Deposit ${Number(b.depositAmount).toFixed(2)}{' '}
-                {b.currency}
-                {b.purpose ? (
-                  <>
-                    <br />
-                    Purpose: {b.purpose}
-                  </>
-                ) : null}
-              </div>
-              {b.status === 'REQUESTED' && (
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    className="h-12 px-5 rounded-xl bg-green-100 hover:bg-green-200 text-green-700 font-semibold"
-                    onClick={async () => {
-                      if (!b.id) return;
-                      try {
-                        await approveFacilityBookingServer(b.id);
-                        setMessage(`Booking #${b.id} approved`);
-                        await reload();
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : String(err));
-                      }
-                    }}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    className="h-12 px-5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-semibold"
-                    onClick={async () => {
-                      if (!b.id) return;
-                      try {
-                        await denyFacilityBookingServer(b.id);
-                        setMessage(`Booking #${b.id} denied`);
-                        await reload();
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : String(err));
-                      }
-                    }}
-                  >
-                    Deny
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
+            </form>
+          </div>
+
+          <h3 className="font-semibold text-gray-800 mb-3">Booking inbox</h3>
+          {bookings.length > 0 && (
+            <AdminListTable
+              headers={[
+                'Requester',
+                'Organization',
+                'Space',
+                'Schedule',
+                'Quote / Deposit',
+                'Status',
+                'Actions',
+              ]}
+            >
+              {bookings.map((b, index) => (
+                <tr
+                  key={b.id}
+                  className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors`}
+                >
+                  <td className={tdClass}>
+                    <div className="font-semibold">{b.requesterName}</div>
+                    <div className="text-xs text-gray-500">{b.requesterEmail}</div>
+                    {b.purpose ? (
+                      <div className="text-xs text-gray-600 mt-1 line-clamp-2">Purpose: {b.purpose}</div>
+                    ) : null}
+                  </td>
+                  <td className={tdClass}>{b.organizationName || '—'}</td>
+                  <td className={`${tdClass} font-semibold`}>{spaceLabel(b.facilitySpaceId)}</td>
+                  <td className={tdClass}>
+                    <div>{new Date(b.startAt).toLocaleString()}</div>
+                    <div className="text-xs text-gray-500">→ {new Date(b.endAt).toLocaleString()}</div>
+                  </td>
+                  <td className={tdClass}>
+                    {formatMoney(Number(b.quotedAmount), b.currency || 'USD')}
+                    <div className="text-xs text-gray-500">
+                      Deposit {formatMoney(Number(b.depositAmount), b.currency || 'USD')}
+                    </div>
+                  </td>
+                  <td className={tdClass}>
+                    <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-cyan-50 text-cyan-800">
+                      {b.status}
+                    </span>
+                  </td>
+                  <td className={`${tdClass} min-w-[16rem]`}>
+                    <div className="flex flex-col gap-2">
+                      {b.status === 'REQUESTED' && (
+                        <div className="flex flex-wrap gap-3">
+                          <FacilityActionButton
+                            color="green"
+                            title="Approve booking"
+                            iconPath={ICONS.check}
+                            onClick={async () => {
+                              if (!b.id) return;
+                              try {
+                                await approveFacilityBookingServer(b.id);
+                                showSuccess(
+                                  'Booking approved',
+                                  `Booking #${b.id} was approved successfully.`
+                                );
+                                await reloadActiveTab();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            Approve
+                          </FacilityActionButton>
+                          <FacilityActionButton
+                            color="orange"
+                            title="Deny booking"
+                            iconPath={ICONS.x}
+                            onClick={async () => {
+                              if (!b.id) return;
+                              try {
+                                await denyFacilityBookingServer(b.id);
+                                showSuccess(
+                                  'Booking denied',
+                                  `Booking #${b.id} was denied.`
+                                );
+                                await reloadActiveTab();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            Deny
+                          </FacilityActionButton>
+                        </div>
+                      )}
+                      <AdminTableActionButtons
+                        size="large"
+                        onView={() => openBookingDetails(b)}
+                        onDelete={() =>
+                          b.id && requestDelete('facility-bookings', b.id, 'booking')
+                        }
+                        viewTitle="View booking details"
+                        deleteTitle="Delete booking"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </AdminListTable>
+          )}
+          <FacilitiesPaginationFooter
+            page={bookingsPage}
+            pageSize={PAGE_SIZE}
+            totalCount={bookingsTotal}
+            loading={loading}
+            itemLabel="bookings"
+            onPrev={() => setBookingsPage((p) => Math.max(0, p - 1))}
+            onNext={() =>
+              setBookingsPage((p) =>
+                Math.min(Math.max(0, Math.ceil(bookingsTotal / PAGE_SIZE) - 1), p + 1)
+              )
+            }
+          />
         </div>
       )}
+
+      <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-1">
+          What to finish on {activeGuide.label}
+        </p>
+        <p className="text-sm text-amber-900/90 leading-relaxed">{activeGuide.footer}</p>
+      </div>
+
+      {detailView ? (
+        <FacilityDetailModal
+          title={detailView.title}
+          rows={detailView.rows}
+          onClose={closeDetailView}
+        />
+      ) : null}
+
+      <AlertDialog
+        open={!!deletePending}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeletePending(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deletePending?.label}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this {deletePending?.label}. This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
+            <AlertDialogCancel
+              disabled={deleting}
+              onClick={() => setDeletePending(null)}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Cancel</span>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void executeDelete();
+              }}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
+                {deleting ? (
+                  <svg className="animate-spin w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                )}
+              </div>
+              <span className="font-semibold text-red-700">{deleting ? 'Deleting…' : 'Delete'}</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <SuccessDialog
+        isOpen={!!successDialog}
+        onClose={() => setSuccessDialog(null)}
+        title={successDialog?.title || 'Success'}
+        message={successDialog?.message || ''}
+        buttonText="OK"
+      />
     </div>
   );
 }
