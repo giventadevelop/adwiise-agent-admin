@@ -5,9 +5,9 @@ Public HTML (same content, fuller): `/documentation/shared_site_features/SHARED_
 
 ## What it is
 
-Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. The first feature is manual checkout (`/events/[id]/manual-checkout` and `/events/[id]/manual-checkout/success`).
+Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. Features: manual checkout (`/events/[id]/manual-checkout` and its success page) and, since 0.2.0, event registration (`/events/[id]/register` and its success page).
 
-Status (2026-12-04): pilot, local only, on kcnj-temp and kcnj-prod (branch `feature/site-features-pilot`). Not published to a registry yet, so those branches cannot deploy on Amplify until it is published and package-lock.json is updated.
+Status (2026-12-05): live on all six satellites (kcnj-temp, kcnj-prod, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo) at version 0.2.0. Each site vendors the package at `vendor/site-features` with the dependency `"@adwiise/site-features": "file:vendor/site-features"`, so Amplify needs no registry. Still per-site copies: ticket checkout (Stripe), payment success, donations and membership.
 
 ## Where the package lives
 
@@ -36,7 +36,7 @@ Renaming a hook class or `data-sf-part` is a breaking change. The package uses n
 
 ## Local sync (until published)
 
-Run `C:\Users\gain\sf-pilot\sync-sf.cmd`: it runs npm pack in the package folder and unpacks the tarball into `node_modules\@adwiise\site-features` of kcnj-temp and kcnj-prod. Then delete `.next\dev\cache` and restart `npm run dev` with NODE_ENV cleared.
+Run `C:\Users\gain\sf-pilot\sync-sf.cmd`: it copies the package into each site's `vendor/site-features`, links `node_modules\@adwiise\site-features` to it and clears `.next\dev\cache`. Restart `npm run dev` with NODE_ENV cleared. After a version bump, edit the `vendor/site-features` version in each package-lock.json by hand (Windows npm drops libc fields), then commit vendor/ and the lockfile.
 
 ## Publishing and deploying
 
@@ -58,6 +58,12 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 8. Document it in the package README.md and in this guide.
 9. Wire one pilot site (adapter, actions, layout, one-line page, theme), run sync-sf.cmd, test, and delete the site's old copy of the feature.
 10. Bump, publish, and roll out site by site.
+
+## Event registration reference
+
+- `EventRegistrationPage` (options: registrationStatus default REGISTERED, attachments, guests) and `EventRegistrationSuccessPage` from `@adwiise/site-features/event-registration`.
+- Site adapter `src/lib/site-features/eventRegistrationAdapter.ts` (event, flyer, Clerk prefill, success record) and actions `eventRegistrationActions.ts` (register: POST /api/event-attendees then /api/event-attendee-guests with the site tenant; uploadAttachment: POST /api/event-attendee-attachments/upload, private S3, up to 2 files of 10MB).
+- A duplicate registration shows "You have already registered for this event." roy-and-bindu-productions saves registrations as PENDING.
 
 ## Manual checkout reference
 

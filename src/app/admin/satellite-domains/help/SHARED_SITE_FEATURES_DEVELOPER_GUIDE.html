@@ -134,25 +134,25 @@
         <li><a href="#publish">Publishing and deploying</a></li>
         <li><a href="#new-feature">Adding a new shared feature</a></li>
         <li><a href="#manual-checkout">Reference: manual checkout</a></li>
+        <li><a href="#event-registration">Reference: event registration</a></li>
         <li><a href="#gotchas">Gotchas</a></li>
       </ol>
     </div>
 
     <h2 id="status">1. Current status</h2>
-    <div class="warning-box">
-      <strong>Pilot, local only.</strong> The package is on a feature branch and is not published yet. The two pilot sites
-      (<code>kcnj-temp</code>, <code>kcnj-prod</code>) install it by unpacking a tarball into <code>node_modules</code>, and their
-      <code>package-lock.json</code> does not list it. Amplify's <code>npm ci</code> will fail on those branches until the package is
-      published (see <a href="#publish">Publishing and deploying</a>). Nothing has been pushed.
+    <div class="info-box">
+      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.2.0</code> is vendored into each site at
+      <code>vendor/site-features</code> with the dependency <code>"@adwiise/site-features": "file:vendor/site-features"</code>, so Amplify's
+      <code>npm ci</code> needs no registry. Each site's <code>main</code> and <code>release/v1.0.0</code> carry it.
     </div>
     <div class="table-wrap">
     <table>
       <thead><tr><th>Item</th><th>State</th></tr></thead>
       <tbody>
-        <tr><td>First feature</td><td>Manual checkout: <code>/events/[id]/manual-checkout</code> and its <code>/success</code> page</td></tr>
-        <tr><td>Package version</td><td><code>0.1.0</code></td></tr>
-        <tr><td>Pilot sites</td><td><code>kcnj-temp</code> (tenant <code>kcnj_parsippany_8</code>) and <code>kcnj-prod</code> (tenant <code>keralacenter_org_9</code>), branch <code>feature/site-features-pilot</code></td></tr>
-        <tr><td>Not migrated</td><td>mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo, and the hub's own public pages. <code>alumni-of-the-sacreds</code> is a separate static site (Next 15, no Clerk) and is out of scope.</td></tr>
+        <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0)</td></tr>
+        <tr><td>Package version</td><td><code>0.2.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
+        <tr><td>Sites</td><td><code>kcnj-temp</code>, <code>kcnj-prod</code>, <code>mcefee-temp</code>, <code>mosc-temp</code>, <code>roy-and-bindu-productions</code>, <code>bst-school-demo</code>. <code>alumni-of-the-sacreds</code> is a separate static site and is out of scope.</td></tr>
+        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations and membership. They hold payment logic and are the next candidates.</td></tr>
       </tbody>
     </table>
     </div>
@@ -286,11 +286,9 @@ export default function Page({ params }: { params: Promise&lt;{ id: string }&gt;
     </p>
 
     <h2 id="sync">6. Local development and sync</h2>
-    <p>Until the package is published, <code>C:\Users\gain\sf-pilot\sync-sf.cmd</code> packs it and unpacks it into each pilot site's <code>node_modules</code>:</p>
+    <p>Each site keeps a copy of the package in <code>vendor/site-features</code>. <code>C:\Users\gain\sf-pilot\sync-sf.cmd</code> copies the package source into every site's vendor folder, links <code>node_modules\@adwiise\site-features</code> to it, and clears <code>.next\dev\cache</code>:</p>
     <div class="code-block"><button class="copy-btn" type="button">Copy</button>C:\Users\gain\sf-pilot\sync-sf.cmd</div>
-    <p>What it does: <code>npm pack</code> in <code>F:\project_workspace\adwiise-sf-wt\packages\site-features</code>, then extracts the tarball into
-      <code>F:\project_workspace\&lt;site&gt;\node_modules\@adwiise\site-features</code> for <code>kcnj-temp</code> and <code>kcnj-prod</code>.
-      To pilot another site, add its folder name to the <code>for</code> loop.</p>
+    <p>After a version bump, change the <code>version</code> of the <code>vendor/site-features</code> entry in each site's <code>package-lock.json</code> by hand (Windows npm drops the <code>libc</code> fields if you let it rewrite the lockfile), then commit <code>vendor/</code> and the lockfile.</p>
     <p>After a sync, clear the dev cache and restart the site, or webpack keeps serving the old copy (Windows, one line):</p>
     <div class="code-block"><button class="copy-btn" type="button">Copy</button>cd /d F:\project_workspace\kcnj-temp &amp;&amp; rmdir /s /q .next\dev\cache &amp; set NODE_ENV=&amp;&amp; npm run dev</div>
 
@@ -369,6 +367,27 @@ export default function Page({ params }: { params: Promise&lt;{ id: string }&gt;
       <li>Each method can carry a pay-to name, a handle (Zelle email or phone, Venmo or Cash App handle) and instructions; the form shows a "How to pay" panel with copy buttons, and the request saves a snapshot in <code>payment_handle</code> / <code>payment_instructions</code>.</li>
       <li><code>HYBRID</code> events still show card checkout; only <code>MANUAL_ONLY</code> events are redirected.</li>
     </ul>
+
+    <h2 id="event-registration">9b. Reference: event registration</h2>
+    <h3>Public API (<code>@adwiise/site-features/event-registration</code>)</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Export</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td><code>EventRegistrationPage</code></td><td>Props <code>params</code>, <code>adapter</code>, <code>options</code> (<code>registrationStatus</code> default <code>REGISTERED</code>, <code>attachments</code>, <code>guests</code>, <code>eventsBasePath</code>)</td></tr>
+        <tr><td><code>EventRegistrationSuccessPage</code></td><td>Props <code>params</code>, <code>searchParams</code> (<code>attendeeId</code>), <code>adapter</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <h3>Adapter (site file <code>src/lib/site-features/eventRegistrationAdapter.ts</code>)</h3>
+    <ul>
+      <li><code>loadEvent</code> → <code>GET /api/event-details/{id}</code>; <code>loadFlyerUrl</code> → event flyer from <code>/api/event-medias</code></li>
+      <li><code>loadPrefill</code> → Clerk <code>auth()</code> plus <code>/api/user-profiles/by-user/{userId}</code></li>
+      <li><code>register</code> (<code>'use server'</code>, <code>eventRegistrationActions.ts</code>) → <code>POST /api/event-attendees</code> then <code>POST /api/event-attendee-guests</code>; adds the tenant; a duplicate shows "You have already registered for this event."</li>
+      <li><code>uploadAttachment</code> (<code>'use server'</code>) → <code>POST /api/event-attendee-attachments/upload</code> (S3, private, type <code>ATTENDEE_ATTACHMENT</code>); up to 2 files, 10MB each</li>
+      <li><code>loadRegistration</code> (success page) → attendee, guests (<code>primaryAttendeeId.equals</code>) and attachments (needs <code>tenantId.equals</code>)</li>
+    </ul>
+    <p><code>roy-and-bindu-productions</code> passes <code>options={{ registrationStatus: 'PENDING' }}</code> because the organizer reviews sign-ups.</p>
 
     <h2 id="gotchas">10. Gotchas</h2>
     <ul>
