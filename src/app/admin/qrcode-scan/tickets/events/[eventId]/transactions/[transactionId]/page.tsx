@@ -32,6 +32,7 @@ export default async function QrCodeScanPage({ params }: { params: Promise<{ eve
   try {
     qrCodeUsage = await fetchQrCodeUsageDetails(eventId, transactionId);
   } catch (err: any) {
+    console.error('[QrCodeScanPage] Failed to load check-in', { eventId, transactionId, err });
     if (err?.status === 404) {
       fetchError = 'No ticket or check-in record found for this QR code or transaction.';
     } else {
