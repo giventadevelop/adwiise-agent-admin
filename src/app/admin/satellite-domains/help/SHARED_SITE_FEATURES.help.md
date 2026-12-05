@@ -5,16 +5,16 @@ Public HTML (same content, fuller): `/documentation/shared_site_features/SHARED_
 
 ## What it is
 
-Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. Features: manual checkout (`/events/[id]/manual-checkout` and its success page), event registration (`/events/[id]/register` and its success page, since 0.2.0), and since 0.3.0 focus groups (`/focus-groups` and `/focus-groups/[slug]`), the events calendar (`/calendar`) and the executive team page (`/team`).
+Satellite sites (kcnj-temp, kcnj-prod, mosc-temp, mcefee-temp, roy-and-bindu-productions, bst-school-demo and the hub) are forks of one Next.js template. Shared site features are public-site features built once in the private npm package `@adwiise/site-features` and embedded in each satellite with only its tenant ID (NEXT_PUBLIC_TENANT_ID), a small backend adapter, and its own theme. Features: manual checkout (`/events/[id]/manual-checkout` and its success page), event registration (`/events/[id]/register` and its success page, since 0.2.0), and since 0.3.0 focus groups (`/focus-groups` and `/focus-groups/[slug]`), the events calendar (`/calendar`) and the executive team page (`/team`); since 0.4.0 sponsors (`/sponsors`, `/sponsors/[id]`); since 0.5.0 the agenda on the event details page.
 
-Status (2026-12-05): live on all six satellites (kcnj-temp, kcnj-prod, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo) at version 0.3.0. Each site vendors the package at `vendor/site-features` with the dependency `"@adwiise/site-features": "file:vendor/site-features"`, so Amplify needs no registry. Still per-site copies: ticket checkout (Stripe), payment success, donations, membership, sponsors, event details, events list, contact form, polls and gallery (planned next: sponsors, then event details).
+Status (2026-12-05): live on all six satellites (kcnj-temp, kcnj-prod, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo) at version 0.5.0. Each site vendors the package at `vendor/site-features` with the dependency `"@adwiise/site-features": "file:vendor/site-features"`, so Amplify needs no registry. Still per-site copies: ticket checkout (Stripe), payment success, donations, membership, the rest of the event details page, events list, contact form, polls and gallery (planned next: events list rules).
 
 ## Where the package lives
 
 - Folder `packages/site-features/` inside the hub repo `giventadevelop/adwiise-agent-admin` (this admin app's repo), branch `feature/site-features-package`.
 - Local checkout on HP-OMEN: git worktree `F:\project_workspace\adwiise-sf-wt`.
 - It ships TypeScript source; satellites compile it with `transpilePackages: ['@adwiise/site-features']` in next.config.mjs.
-- Entry points (package.json `exports`): `manual-checkout`, `event-registration`, `focus-groups`, `calendar`, `team`, `core`, `ui`, `styles.css` (each as `@adwiise/site-features/<name>`).
+- Entry points (package.json `exports`): `manual-checkout`, `event-registration`, `focus-groups`, `calendar`, `team`, `sponsors`, `event-agenda`, `core`, `ui`, `styles.css` (each as `@adwiise/site-features/<name>`).
 - Planned registry: GitHub Packages. The scope must match the GitHub owner, so publish as `@giventadevelop/site-features` and keep imports with an npm alias: `"@adwiise/site-features": "npm:@giventadevelop/site-features@^0.1.0"`.
 
 ## How it is injected into a satellite
@@ -74,6 +74,11 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 - Focus groups: `FocusGroupsList({ backend })` and `FocusGroupDetailPage({ params, adapter })` with `focusGroupMetadata`. The list shows active groups by name with each group's next 3 upcoming linked events (from /api/event-focus-groups). The detail page shows member count, organisers (role EXECUTIVE or ORGANISER; emails only to active members), member and media galleries, Join/Leave (PENDING members see Request pending; Leave only deletes the user's own membership) and the interest form for guests.
 - Calendar: `CalendarClient` takes a `loadMonth` server action; events are loaded with the overlap rule startDate <= range end and endDate >= range start, so multi-month events show in every month. Its views use Tailwind, so each site's tailwind.config content includes `./vendor/site-features/src/**/*.{ts,tsx}`.
 - Team: `ExecutiveTeam({ backend, intro, placeholderImage })` reads /api/executive-committee-team-members (active, sorted by priorityOrder) and opens a profile dialog per member. roy-and-bindu-productions has no team page.
+
+## Sponsors and event agenda reference
+
+- Sponsors (since 0.4.0): /sponsors and /sponsors/[id] use SponsorsList and SponsorDetailPage from @adwiise/site-features/sponsors: active sponsors by priorityRanking, search over name, company, tagline, description, type and searchText, 20 per page; detail shows the SPONSOR_BANNER media (else bannerImageUrl), contact and social links and a gallery viewer; another tenant's or an inactive sponsor shows Not Found.
+- Event agenda (0.5.0): the event details page renders EventAgenda from @adwiise/site-features/event-agenda with the site action src/lib/site-features/eventAgendaActions.ts. It shows the agenda flyer (event-medias isAgendaFlyer, newest; card with View and Download, kcnj-prod uses flyerLayout banner) and the published agenda items by sortOrder grouped by day. kcnj-temp and bst-school-demo had no agenda before; roy-and-bindu-productions showed the flyer twice.
 
 ## Manual checkout reference
 

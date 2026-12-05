@@ -141,7 +141,7 @@
 
     <h2 id="status">1. Current status</h2>
     <div class="info-box">
-      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.3.0</code> is vendored into each site at
+      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.5.0</code> is vendored into each site at
       <code>vendor/site-features</code> with the dependency <code>"@adwiise/site-features": "file:vendor/site-features"</code>, so Amplify's
       <code>npm ci</code> needs no registry. Each site's <code>main</code> and <code>release/v1.0.0</code> carry it.
     </div>
@@ -149,10 +149,10 @@
     <table>
       <thead><tr><th>Item</th><th>State</th></tr></thead>
       <tbody>
-        <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0); focus groups (<code>/focus-groups</code>, <code>/focus-groups/[slug]</code>), events calendar (<code>/calendar</code>) and executive team (<code>/team</code>), since 0.3.0</td></tr>
-        <tr><td>Package version</td><td><code>0.3.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
+        <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0); focus groups (<code>/focus-groups</code>, <code>/focus-groups/[slug]</code>), events calendar (<code>/calendar</code>) and executive team (<code>/team</code>), since 0.3.0; sponsors (<code>/sponsors</code>, <code>/sponsors/[id]</code>), since 0.4.0; the agenda on <code>/events/[id]</code>, since 0.5.0</td></tr>
+        <tr><td>Package version</td><td><code>0.5.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
         <tr><td>Sites</td><td><code>kcnj-temp</code>, <code>kcnj-prod</code>, <code>mcefee-temp</code>, <code>mosc-temp</code>, <code>roy-and-bindu-productions</code>, <code>bst-school-demo</code>. <code>alumni-of-the-sacreds</code> is a separate static site and is out of scope.</td></tr>
-        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations, membership, sponsors, event details, events list, contact form, polls and gallery. Planned order: sponsors, event details, events list rules, contact form, polls, gallery, then the payment flows last.</td></tr>
+        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations, membership, the rest of the event details page, events list, contact form, polls and gallery. Planned order: events list rules, contact form, polls, gallery, then the payment flows last.</td></tr>
       </tbody>
     </table>
     </div>
@@ -402,6 +402,12 @@ export default function Page({ params }: { params: Promise&lt;{ id: string }&gt;
     </table>
     </div>
     <p>Rule: a package module that uses React hooks and can be reached from a server module through an <code>index.ts</code> needs <code>'use client'</code> at the top, or the page fails with a 500.</p>
+
+    <h2 id="sponsors-agenda">9d. Reference: sponsors and event agenda (0.4.0, 0.5.0)</h2>
+    <ul>
+      <li>Sponsors (since 0.4.0): /sponsors and /sponsors/[id] use SponsorsList and SponsorDetailPage from @adwiise/site-features/sponsors: active sponsors by priorityRanking, search over name, company, tagline, description, type and searchText, 20 per page; detail shows the SPONSOR_BANNER media (else bannerImageUrl), contact and social links and a gallery viewer; another tenant's or an inactive sponsor shows Not Found.</li>
+      <li>Event agenda (0.5.0): the event details page renders EventAgenda from @adwiise/site-features/event-agenda with the site action src/lib/site-features/eventAgendaActions.ts. It shows the agenda flyer (event-medias isAgendaFlyer, newest; card with View and Download, kcnj-prod uses flyerLayout banner) and the published agenda items by sortOrder grouped by day. kcnj-temp and bst-school-demo had no agenda before; roy-and-bindu-productions showed the flyer twice.</li>
+    </ul>
 
     <h2 id="gotchas">10. Gotchas</h2>
     <ul>
