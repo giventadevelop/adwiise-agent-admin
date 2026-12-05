@@ -28,95 +28,101 @@ export default function EventSearchSelector({
   const [error, setError] = useState<string | null>(null);
   const [hasInitializedFromSelectedId, setHasInitializedFromSelectedId] = useState(false);
 
-  const loadEvents = useCallback(async () => {
-    // Don't show loading if we're just initializing from selectedEventId
-    if (selectedEventId && !hasInitializedFromSelectedId) {
-      return;
-    }
+  const loadEvents = useCallback(
+    async (override?: { field?: 'title' | 'id' | 'caption'; id?: string }) => {
+      const field = override?.field ?? searchField;
+      const idValue = override?.id ?? searchId;
 
-    setLoading(true);
-    setError(null);
-    try {
-      const filterParams: any = {
-        admissionType: searchAdmissionType,
-        sort,
-        pageNum: 0,
-        pageSize: 50, // Show up to 50 events for selection
-      };
+      setLoading(true);
+      setError(null);
+      try {
+        const filterParams: any = {
+          admissionType: searchAdmissionType,
+          sort,
+          pageNum: 0,
+          pageSize: 50,
+        };
 
-      // Apply date filtering - show future events by default, but allow override
-      // EXCEPTION: When searching by ID, don't apply date filter (we want to find the event regardless of date)
-      const today = new Date().toISOString().split('T')[0];
-      if (searchField === 'id' && searchId) {
-        // When searching by ID, don't apply date filters - we want to find the event regardless of date
-        // Only apply date filters if explicitly provided
-        if (searchStartDate) filterParams.startDate = searchStartDate;
-        if (searchEndDate) filterParams.endDate = searchEndDate;
-      } else {
-        // For other search types, default to future events
-        if (!searchStartDate && !searchEndDate) {
-          filterParams.startDate = today; // Default to future events
+        const today = new Date().toISOString().split('T')[0];
+        if (field === 'id' && idValue) {
+          if (searchStartDate) filterParams.startDate = searchStartDate;
+          if (searchEndDate) filterParams.endDate = searchEndDate;
+        } else {
+          if (!searchStartDate && !searchEndDate) {
+            filterParams.startDate = today;
+          }
+          if (searchStartDate) filterParams.startDate = searchStartDate;
+          if (searchEndDate) filterParams.endDate = searchEndDate;
         }
-        if (searchStartDate) filterParams.startDate = searchStartDate;
-        if (searchEndDate) filterParams.endDate = searchEndDate;
+
+        if (field === 'title' && searchTitle) filterParams.title = searchTitle;
+        else if (field === 'id' && idValue) filterParams.id = idValue;
+        else if (field === 'caption' && searchCaption) filterParams.caption = searchCaption;
+
+        const { events: eventsResult } = await fetchEventsFilteredServer(filterParams);
+        setEvents(eventsResult);
+      } catch (e: any) {
+        setError(e.message || 'Failed to load events');
+        setEvents([]);
+      } finally {
+        setLoading(false);
       }
+    },
+    [
+      searchField,
+      searchId,
+      searchTitle,
+      searchCaption,
+      searchStartDate,
+      searchEndDate,
+      searchAdmissionType,
+      sort,
+    ]
+  );
 
-      // Add search filters based on selected field
-      if (searchField === 'title' && searchTitle) filterParams.title = searchTitle;
-      else if (searchField === 'id' && searchId) filterParams.id = searchId;
-      else if (searchField === 'caption' && searchCaption) filterParams.caption = searchCaption;
-
-      const { events: eventsResult } = await fetchEventsFilteredServer(filterParams);
-      setEvents(eventsResult);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load events');
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [searchField, searchId, searchTitle, searchCaption, searchStartDate, searchEndDate, searchAdmissionType, sort, selectedEventId, hasInitializedFromSelectedId]);
-
-  // Initialize search fields when selectedEventId is provided (from URL query params)
+  // Initialize from URL selectedEventId — set fields and fetch in one path (no stale early-return)
   useEffect(() => {
-    if (selectedEventId && !hasInitializedFromSelectedId) {
-      // Auto-populate search fields when eventId comes from URL
-      setSearchField('id');
-      setSearchId(selectedEventId);
-      setHasInitializedFromSelectedId(true);
-      // Load the event immediately when eventId is provided from URL
-      // This ensures the event appears in the list without showing "Loading events..." unnecessarily
-      if (selectedEventId) {
-        loadEvents();
-      }
-    }
+    if (!selectedEventId || hasInitializedFromSelectedId) return;
+    setSearchField('id');
+    setSearchId(selectedEventId);
+    setHasInitializedFromSelectedId(true);
+    void loadEvents({ field: 'id', id: selectedEventId });
   }, [selectedEventId, hasInitializedFromSelectedId, loadEvents]);
 
   useEffect(() => {
-    // Skip if we're initializing from selectedEventId (handled by the effect above)
+    // Skip until URL init has seeded searchId (avoids racing the init effect)
     if (selectedEventId && !hasInitializedFromSelectedId) {
       return;
     }
 
-    // Only auto-load if there's at least one search parameter
-    const hasSearchCriteria = searchTitle || searchId || searchCaption || searchStartDate || searchEndDate;
+    const hasSearchCriteria =
+      searchTitle || searchId || searchCaption || searchStartDate || searchEndDate;
 
     if (hasSearchCriteria) {
-      // Auto-load events when filters change (with debounce for text inputs)
-      // No debounce for ID search (instant results)
       const debounceDelay = searchField === 'id' ? 0 : 300;
       const timer = setTimeout(() => {
-        loadEvents();
+        void loadEvents();
       }, debounceDelay);
 
       return () => clearTimeout(timer);
-    } else {
-      // Clear events if no search criteria
-      // BUT: If we have a selectedEventId, don't clear - we want to show it
-      if (!selectedEventId) {
-        setEvents([]);
-      }
     }
-  }, [searchField, searchTitle, searchId, searchCaption, searchStartDate, searchEndDate, searchAdmissionType, sort, selectedEventId, hasInitializedFromSelectedId, loadEvents]);
+
+    if (!selectedEventId) {
+      setEvents([]);
+    }
+  }, [
+    searchField,
+    searchTitle,
+    searchId,
+    searchCaption,
+    searchStartDate,
+    searchEndDate,
+    searchAdmissionType,
+    sort,
+    selectedEventId,
+    hasInitializedFromSelectedId,
+    loadEvents,
+  ]);
 
   const handleEventClick = (event: EventDetailsDTO) => {
     if (event.id) {

@@ -1,12 +1,83 @@
 "use server";
 import { getApiBaseUrl } from '@/lib/env';
 
-import { appendAdminTenantFilter } from '@/app/admin/adminAccessServer';
+import {
+  headersForAdminTenantScope,
+  resolveAdminTenantFilterForRequest,
+} from '@/app/admin/adminAccessServer';
+import { fetchEventDetailsServer } from '@/app/admin/ApiServerActions';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import type { EventTicketTransactionDTO } from '@/types';
 
 function requireApiBaseUrl(): string {
   return getApiBaseUrl();
+}
+
+/**
+ * Resolve tenant query + X-Tenant-ID for check-in analytics.
+ * When workspace is "all tenants" and eventId is known, scope to the event's tenantId
+ * so hub door staff get fast, correct results without picking a workspace first.
+ */
+async function resolveCheckInScope(eventId?: string): Promise<{
+  applyTenantFilter: (params: URLSearchParams) => void;
+  headers: Record<string, string>;
+}> {
+  const resolved = await resolveAdminTenantFilterForRequest();
+
+  if (resolved.kind === 'equals') {
+    return {
+      applyTenantFilter: (params) => {
+        params.set('tenantId.equals', resolved.tenantId);
+      },
+      headers: { 'X-Tenant-ID': resolved.tenantId },
+    };
+  }
+
+  if (resolved.kind === 'in') {
+    return {
+      applyTenantFilter: (params) => {
+        if (resolved.tenantIds.length > 0) {
+          params.set('tenantId.in', resolved.tenantIds.join(','));
+        } else {
+          params.set('tenantId.equals', '__unauthorized__');
+        }
+      },
+      headers: await headersForAdminTenantScope(),
+    };
+  }
+
+  // kind === 'all' — prefer event tenant when eventId is present
+  let eventTenant: string | undefined;
+  if (eventId) {
+    const eventIdNum = parseInt(eventId, 10);
+    if (!Number.isNaN(eventIdNum)) {
+      try {
+        const event = await fetchEventDetailsServer(eventIdNum);
+        eventTenant = event?.tenantId?.trim() || undefined;
+      } catch (err) {
+        console.warn('[check-in-analytics] Could not resolve event tenantId', {
+          eventId,
+          err,
+        });
+      }
+    }
+  }
+
+  if (eventTenant) {
+    return {
+      applyTenantFilter: (params) => {
+        params.set('tenantId.equals', eventTenant!);
+      },
+      headers: { 'X-Tenant-ID': eventTenant },
+    };
+  }
+
+  return {
+    applyTenantFilter: () => {
+      /* unscoped all-tenants fallback */
+    },
+    headers: await headersForAdminTenantScope(),
+  };
 }
 
 export interface CheckInHistoryOptions {
@@ -56,14 +127,17 @@ export async function fetchCheckInHistoryServer(
   if (options.sort) {
     params.append('sort', options.sort);
   } else {
-    // Default sort by check-in time descending
     params.append('sort', 'checkInTime,desc');
   }
 
-  await appendAdminTenantFilter(params);
+  const scope = await resolveCheckInScope(options.eventId);
+  scope.applyTenantFilter(params);
 
   const url = `${requireApiBaseUrl()}/api/event-ticket-transactions?${params.toString()}`;
-  const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
+  const response = await fetchWithJwtRetry(url, {
+    cache: 'no-store',
+    headers: scope.headers,
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch check-in history: ${response.status} ${response.statusText}`);
@@ -94,16 +168,19 @@ export interface CheckInAnalytics {
 export async function fetchCheckInAnalyticsServer(
   eventId: string
 ): Promise<CheckInAnalytics> {
-  // Fetch all transactions for the event
+  const scope = await resolveCheckInScope(eventId);
+
   const allParams = new URLSearchParams({
     'eventId.equals': eventId,
-    'size': '1000', // Get all for analytics
+    size: '1000',
   });
-
-  await appendAdminTenantFilter(allParams);
+  scope.applyTenantFilter(allParams);
 
   const allUrl = `${requireApiBaseUrl()}/api/event-ticket-transactions?${allParams.toString()}`;
-  const allResponse = await fetchWithJwtRetry(allUrl, { cache: 'no-store' });
+  const allResponse = await fetchWithJwtRetry(allUrl, {
+    cache: 'no-store',
+    headers: scope.headers,
+  });
 
   if (!allResponse.ok) {
     throw new Error(`Failed to fetch check-in analytics: ${allResponse.status} ${allResponse.statusText}`);
@@ -112,17 +189,18 @@ export async function fetchCheckInAnalyticsServer(
   const allTransactions: EventTicketTransactionDTO[] = await allResponse.json();
   const transactions = Array.isArray(allTransactions) ? allTransactions : [];
 
-  // Fetch checked-in transactions
   const checkedInParams = new URLSearchParams({
     'eventId.equals': eventId,
     'checkInStatus.equals': 'CHECKED_IN',
-    'size': '1000',
+    size: '1000',
   });
-
-  await appendAdminTenantFilter(checkedInParams);
+  scope.applyTenantFilter(checkedInParams);
 
   const checkedInUrl = `${requireApiBaseUrl()}/api/event-ticket-transactions?${checkedInParams.toString()}`;
-  const checkedInResponse = await fetchWithJwtRetry(checkedInUrl, { cache: 'no-store' });
+  const checkedInResponse = await fetchWithJwtRetry(checkedInUrl, {
+    cache: 'no-store',
+    headers: scope.headers,
+  });
 
   if (!checkedInResponse.ok) {
     throw new Error(`Failed to fetch checked-in transactions: ${checkedInResponse.status}`);
@@ -131,20 +209,21 @@ export async function fetchCheckInAnalyticsServer(
   const checkedInTransactions: EventTicketTransactionDTO[] = await checkedInResponse.json();
   const checkedIn = Array.isArray(checkedInTransactions) ? checkedInTransactions : [];
 
-  // Calculate analytics
   const totalTickets = transactions.reduce((sum, t) => sum + (t.quantity || 0), 0);
   const checkedInCount = checkedIn.length;
-  const totalGuestsCheckedIn = checkedIn.reduce((sum, t) => sum + (t.numberOfGuestsCheckedIn || 0), 0);
+  const totalGuestsCheckedIn = checkedIn.reduce(
+    (sum, t) => sum + (t.numberOfGuestsCheckedIn || 0),
+    0
+  );
 
-  // Group by hour
   const checkInsByHourMap: Record<string, number> = {};
-  checkedIn.forEach(t => {
+  checkedIn.forEach((t) => {
     if (t.checkInTime) {
       const date = new Date(t.checkInTime);
       const hour = date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
-        hour12: true
+        hour12: true,
       });
       checkInsByHourMap[hour] = (checkInsByHourMap[hour] || 0) + 1;
     }
@@ -154,9 +233,11 @@ export async function fetchCheckInAnalyticsServer(
     .map(([hour, count]) => ({ hour, count }))
     .sort((a, b) => a.hour.localeCompare(b.hour));
 
-  // Group by ticket type (would need to fetch transaction items for this)
-  // For now, return empty array - can be enhanced later
-  const checkInsByTicketType: Array<{ ticketTypeName: string; checkedIn: number; total: number }> = [];
+  const checkInsByTicketType: Array<{
+    ticketTypeName: string;
+    checkedIn: number;
+    total: number;
+  }> = [];
 
   return {
     eventId: parseInt(eventId, 10),

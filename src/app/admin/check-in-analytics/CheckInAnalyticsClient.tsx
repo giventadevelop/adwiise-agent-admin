@@ -1,14 +1,31 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DateRangeSelector, { DateRange } from '@/components/admin/DateRangeSelector';
 import EventSearchSelector from '@/components/admin/EventSearchSelector';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
-import { fetchCheckInHistoryServer, fetchCheckInAnalyticsServer, type CheckInAnalytics } from './ApiServerActions';
+import {
+  fetchCheckInHistoryServer,
+  fetchCheckInAnalyticsServer,
+  type CheckInAnalytics,
+} from './ApiServerActions';
 import type { EventTicketTransactionDTO } from '@/types';
 import { FaCheckCircle, FaUsers, FaChartLine, FaSpinner, FaDownload, FaSearch } from 'react-icons/fa';
-import Link from 'next/link';
+
+const FETCH_TIMEOUT_MS = 120000;
+
+function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      reject(new Error(`${label} timed out. Please try again or select a workspace tenant.`));
+    }, FETCH_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timeoutId) clearTimeout(timeoutId);
+  }) as Promise<T>;
+}
 
 interface CheckInAnalyticsClientProps {
   initialEventId?: string;
@@ -27,68 +44,111 @@ export default function CheckInAnalyticsClient({
 }: CheckInAnalyticsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [eventId, setEventId] = useState(initialEventId);
+  const urlEventId = searchParams.get('eventId') || '';
+  const urlStartDate = searchParams.get('startDate') || '';
+  const urlEndDate = searchParams.get('endDate') || '';
+
+  const [eventId, setEventId] = useState(initialEventId || urlEventId);
   const [dateRange, setDateRange] = useState<DateRange>({
-    startDate: initialStartDate || null,
-    endDate: initialEndDate || null,
+    startDate: initialStartDate || urlStartDate || null,
+    endDate: initialEndDate || urlEndDate || null,
   });
   const [analytics, setAnalytics] = useState<CheckInAnalytics | null>(initialAnalytics);
   const [history, setHistory] = useState<EventTicketTransactionDTO[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [page, setPage] = useState(0);
   const [pageSize] = useState(20);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const startDateStr = dateRange.startDate || '';
+  const endDateStr = dateRange.endDate || '';
+  const skipAnalyticsRefetchRef = useRef(
+    Boolean(initialAnalytics || initialError) && Boolean(initialEventId || urlEventId)
+  );
+
   useEffect(() => {
-    if (eventId) {
-      loadAnalytics();
-      loadHistory();
+    if (urlEventId && urlEventId !== eventId) {
+      setEventId(urlEventId);
+      setAnalytics(initialAnalytics);
+      setError(initialError);
+      skipAnalyticsRefetchRef.current = Boolean(initialAnalytics || initialError);
     }
-  }, [eventId, dateRange, page]);
+  }, [urlEventId, initialAnalytics, initialError, eventId]);
+
+  useEffect(() => {
+    if (!eventId) return;
+
+    const shouldSkipAnalytics =
+      skipAnalyticsRefetchRef.current &&
+      analytics != null &&
+      String(analytics.eventId) === String(eventId);
+
+    if (shouldSkipAnalytics) {
+      skipAnalyticsRefetchRef.current = false;
+    } else {
+      void loadAnalytics();
+    }
+
+    void loadHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- string deps stabilize dateRange object churn
+  }, [eventId, startDateStr, endDateStr, page]);
 
   const loadAnalytics = async () => {
     if (!eventId) return;
-    setLoading(true);
+    setAnalyticsLoading(true);
     setError(null);
     try {
-      const data = await fetchCheckInAnalyticsServer(eventId);
+      const data = await withTimeout(
+        fetchCheckInAnalyticsServer(eventId),
+        'Check-in analytics'
+      );
       setAnalytics(data);
     } catch (err: any) {
+      console.error('[CheckInAnalytics] loadAnalytics failed', err);
       setError(err.message || 'Failed to load analytics');
     } finally {
-      setLoading(false);
+      setAnalyticsLoading(false);
     }
   };
 
   const loadHistory = async () => {
     if (!eventId) return;
-    setLoading(true);
+    setHistoryLoading(true);
     setError(null);
     try {
-      const result = await fetchCheckInHistoryServer({
-        eventId,
-        startDate: dateRange.startDate || undefined,
-        endDate: dateRange.endDate || undefined,
-        checkInStatus: 'CHECKED_IN',
-        page,
-        pageSize,
-        sort: 'checkInTime,desc',
-      });
+      const result = await withTimeout(
+        fetchCheckInHistoryServer({
+          eventId,
+          startDate: dateRange.startDate || undefined,
+          endDate: dateRange.endDate || undefined,
+          checkInStatus: 'CHECKED_IN',
+          page,
+          pageSize,
+          sort: 'checkInTime,desc',
+        }),
+        'Check-in history'
+      );
       setHistory(result.transactions);
       setTotalCount(result.totalCount);
     } catch (err: any) {
+      console.error('[CheckInAnalytics] loadHistory failed', err);
       setError(err.message || 'Failed to load check-in history');
     } finally {
-      setLoading(false);
+      setHistoryLoading(false);
     }
   };
 
   const handleDateRangeChange = (range: DateRange) => {
+    const nextStart = range.startDate || '';
+    const nextEnd = range.endDate || '';
+    if (nextStart === startDateStr && nextEnd === endDateStr) {
+      return;
+    }
     setDateRange(range);
-    setPage(0); // Reset to first page
-    // Update URL params
+    setPage(0);
     const params = new URLSearchParams(searchParams.toString());
     if (range.startDate) {
       params.set('startDate', range.startDate);
@@ -106,7 +166,8 @@ export default function CheckInAnalyticsClient({
   const handleEventSelect = (selectedEventId: string) => {
     setEventId(selectedEventId);
     setPage(0);
-    // Update URL params
+    setAnalytics(null);
+    skipAnalyticsRefetchRef.current = false;
     const params = new URLSearchParams(searchParams.toString());
     if (selectedEventId) {
       params.set('eventId', selectedEventId);
@@ -119,8 +180,15 @@ export default function CheckInAnalyticsClient({
   const handleExportCSV = () => {
     if (!history.length) return;
 
-    const headers = ['Transaction ID', 'Name', 'Email', 'Quantity', 'Check-In Time', 'Guests Checked In'];
-    const rows = history.map(t => [
+    const headers = [
+      'Transaction ID',
+      'Name',
+      'Email',
+      'Quantity',
+      'Check-In Time',
+      'Guests Checked In',
+    ];
+    const rows = history.map((t) => [
       t.id?.toString() || '',
       `${t.firstName || ''} ${t.lastName || ''}`.trim(),
       t.email || '',
@@ -131,7 +199,7 @@ export default function CheckInAnalyticsClient({
 
     const csvContent = [
       headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
@@ -144,7 +212,7 @@ export default function CheckInAnalyticsClient({
   };
 
   const filteredHistory = searchQuery
-    ? history.filter(t => {
+    ? history.filter((t) => {
         const searchLower = searchQuery.toLowerCase();
         return (
           t.email?.toLowerCase().includes(searchLower) ||
@@ -155,46 +223,40 @@ export default function CheckInAnalyticsClient({
       })
     : history;
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const startItem = totalCount > 0 ? page * pageSize + 1 : 0;
   const endItem = Math.min((page + 1) * pageSize, totalCount);
 
   return (
     <div className="space-y-6">
-      {/* Event Search Selector */}
-      <EventSearchSelector
-        onEventSelect={handleEventSelect}
-        selectedEventId={eventId}
-      />
+      <EventSearchSelector onEventSelect={handleEventSelect} selectedEventId={eventId} />
 
-      {/* Date Range Selector */}
       {eventId && (
-        <DateRangeSelector
-          onRangeChange={handleDateRangeChange}
-          defaultRange={dateRange}
-        />
+        <DateRangeSelector onRangeChange={handleDateRangeChange} defaultRange={dateRange} />
       )}
 
-      {/* Loading State */}
-      {loading && (
+      {analyticsLoading && !analytics && (
         <div className="flex items-center justify-center py-8">
           <FaSpinner className="w-8 h-8 text-blue-500 animate-spin" />
           <span className="ml-3 text-gray-600">Loading analytics...</span>
         </div>
       )}
 
-      {/* Error State */}
       {error && (
         <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
           <p className="text-red-700 font-semibold">Error: {error}</p>
         </div>
       )}
 
-      {/* Analytics Cards */}
-      {analytics && !loading && (
+      {analytics && (
         <>
+          {analyticsLoading && (
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <FaSpinner className="w-4 h-4 text-blue-500 animate-spin" />
+              Refreshing analytics…
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Total Tickets */}
             <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -205,7 +267,6 @@ export default function CheckInAnalyticsClient({
               </div>
             </div>
 
-            {/* Checked In Count */}
             <div className="bg-green-50 border-2 border-green-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -216,7 +277,6 @@ export default function CheckInAnalyticsClient({
               </div>
             </div>
 
-            {/* Check-In Percentage */}
             <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -229,19 +289,19 @@ export default function CheckInAnalyticsClient({
               </div>
             </div>
 
-            {/* Total Guests Checked In */}
             <div className="bg-teal-50 border-2 border-teal-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-teal-600 text-sm font-medium">Total Guests</p>
-                  <p className="text-3xl font-bold text-teal-900 mt-2">{analytics.totalGuestsCheckedIn}</p>
+                  <p className="text-3xl font-bold text-teal-900 mt-2">
+                    {analytics.totalGuestsCheckedIn}
+                  </p>
                 </div>
                 <FaUsers className="w-10 h-10 text-teal-500" />
               </div>
             </div>
           </div>
 
-          {/* Check-Ins by Hour Chart */}
           {analytics.checkInsByHour.length > 0 && (
             <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Check-Ins by Hour</h3>
@@ -252,7 +312,13 @@ export default function CheckInAnalyticsClient({
                     <div className="flex-1 bg-gray-200 rounded-full h-6 relative overflow-hidden">
                       <div
                         className="bg-blue-500 h-full rounded-full flex items-center justify-end pr-2"
-                        style={{ width: `${(item.count / Math.max(...analytics.checkInsByHour.map(i => i.count))) * 100}%` }}
+                        style={{
+                          width: `${
+                            (item.count /
+                              Math.max(...analytics.checkInsByHour.map((i) => i.count))) *
+                            100
+                          }%`,
+                        }}
                       >
                         <span className="text-xs font-semibold text-white">{item.count}</span>
                       </div>
@@ -265,13 +331,11 @@ export default function CheckInAnalyticsClient({
         </>
       )}
 
-      {/* Check-In History */}
       {eventId && (
         <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Check-In History</h3>
             <div className="flex flex-col sm:flex-row gap-3">
-              {/* Search */}
               <div className="relative">
                 <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-blue-500 h-5 w-5" />
                 <input
@@ -282,10 +346,12 @@ export default function CheckInAnalyticsClient({
                   className="pl-12 pr-10 py-3 border-2 border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 w-full sm:w-64 text-base transition-all"
                 />
                 {searchQuery ? (
-                  <SearchFieldClearButton label="Clear check-in search" onClear={() => setSearchQuery('')} />
+                  <SearchFieldClearButton
+                    label="Clear check-in search"
+                    onClear={() => setSearchQuery('')}
+                  />
                 ) : null}
               </div>
-              {/* Export Button */}
               {history.length > 0 && (
                 <button
                   onClick={handleExportCSV}
@@ -303,7 +369,6 @@ export default function CheckInAnalyticsClient({
             </div>
           </div>
 
-          {/* History Table */}
           {filteredHistory.length > 0 ? (
             <>
               <div className="overflow-x-auto">
@@ -337,7 +402,8 @@ export default function CheckInAnalyticsClient({
                           {transaction.id}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
-                          {`${transaction.firstName || ''} ${transaction.lastName || ''}`.trim() || '-'}
+                          {`${transaction.firstName || ''} ${transaction.lastName || ''}`.trim() ||
+                            '-'}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
                           {transaction.email || '-'}
@@ -359,7 +425,6 @@ export default function CheckInAnalyticsClient({
                 </table>
               </div>
 
-              {/* Pagination */}
               {totalPages > 1 && (
                 <div className="mt-6 flex items-center justify-between">
                   <div className="text-sm text-gray-700">
@@ -368,7 +433,7 @@ export default function CheckInAnalyticsClient({
                   <div className="flex gap-2">
                     <button
                       onClick={() => setPage(Math.max(0, page - 1))}
-                      disabled={page === 0}
+                      disabled={page === 0 || historyLoading}
                       className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       type="button"
                     >
@@ -376,7 +441,7 @@ export default function CheckInAnalyticsClient({
                     </button>
                     <button
                       onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
-                      disabled={page >= totalPages - 1}
+                      disabled={page >= totalPages - 1 || historyLoading}
                       className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       type="button"
                     >
@@ -388,18 +453,25 @@ export default function CheckInAnalyticsClient({
             </>
           ) : (
             <div className="text-center py-8 text-gray-500">
-              {loading ? 'Loading check-in history...' : 'No check-ins found for this event.'}
+              {historyLoading ? (
+                <span className="inline-flex items-center gap-2">
+                  <FaSpinner className="w-5 h-5 text-blue-500 animate-spin" />
+                  Loading check-in history...
+                </span>
+              ) : (
+                'No check-ins found for this event.'
+              )}
             </div>
           )}
         </div>
       )}
 
-      {/* Instructions */}
       {!eventId && (
         <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6">
           <h3 className="text-lg font-semibold text-blue-900 mb-2">Getting Started</h3>
           <p className="text-blue-700 text-sm">
-            Enter an Event ID above to view check-in analytics and history. You can filter by date range and export the data to CSV.
+            Enter an Event ID above to view check-in analytics and history. You can filter by date
+            range and export the data to CSV.
           </p>
         </div>
       )}

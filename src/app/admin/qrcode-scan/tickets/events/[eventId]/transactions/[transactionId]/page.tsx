@@ -1,8 +1,10 @@
 import { fetchQrCodeUsageDetails } from './ApiServerActions';
 import { QrCodeUsageDTO } from '@/types';
 import CheckInFormClient from './CheckInFormClient';
-import { FaCalendarAlt, FaClock, FaMapMarkerAlt, FaTicketAlt, FaMoneyBillAlt } from 'react-icons/fa';
+import { FaCalendarAlt, FaClock, FaTicketAlt, FaMoneyBillAlt } from 'react-icons/fa';
 import LocationDisplay from '@/components/LocationDisplay';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import EventSectionTiles from '@/components/admin/EventSectionTiles';
 
 function formatDate(dateStr?: string) {
   if (!dateStr) return '-';
@@ -62,6 +64,20 @@ export default async function QrCodeScanPage({ params }: { params: Promise<{ eve
 
   return (
     <div className="max-w-5xl mx-auto px-8 pt-[calc(var(--header-bar-height,4.5rem)+2rem)] pb-8">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <AdminBackButton
+          href={`/admin/events/${eventId}/tickets/list`}
+          label="Back to Tickets"
+        />
+      </div>
+      <EventSectionTiles
+        eventId={eventId}
+        showTickets
+        showDiscounts={false}
+        showCheckIn
+        showAgenda={false}
+      />
+
       {/* Event Details Card */}
       {event && (
         <div className="bg-gray-100 rounded-2xl shadow-md p-8 mb-8 text-center">
