@@ -10,6 +10,7 @@ Features:
 - **focus groups** (`@adwiise/site-features/focus-groups`, since 0.3.0): `/focus-groups` body (`FocusGroupsList`) and `/focus-groups/[slug]` (`FocusGroupDetailPage`, `focusGroupMetadata`), with join, leave and guest interest.
 - **calendar** (`@adwiise/site-features/calendar`, since 0.3.0): `CalendarClient` (month, week, day) and `loadCalendarMonth` / `loadCalendarEvents` (events that overlap the range).
 - **executive team** (`@adwiise/site-features/team`, since 0.3.0): `ExecutiveTeam` body for `/team`.
+- **sponsors** (`@adwiise/site-features/sponsors`, since 0.4.0): `/sponsors` body (`SponsorsList`: active sponsors by priorityRanking, search over name, company, tagline, description, type and searchText, 20 per page) and `/sponsors/[id]` (`SponsorDetailPage`, `sponsorMetadata`: banner from SPONSOR_BANNER media, contact and social links, gallery with a viewer; another tenant's or an inactive sponsor shows Not Found).
 
 ## Using a feature in a satellite
 
@@ -100,7 +101,7 @@ Sites need `serverActions.bodySizeLimit` large enough for the attachments (the s
 
 ## Backend access (since 0.3.0)
 
-Focus groups, calendar and team take an `SfBackend` (`@adwiise/site-features/core`) instead of a
+Focus groups, calendar, team and sponsors take an `SfBackend` (`@adwiise/site-features/core`) instead of a
 per-feature adapter: `{ tenantId(), request(path, { method, body, contentType }) }`. The site's
 `src/lib/site-features/backend.ts` implements it with `fetchWithJwtRetry` and `getApiBaseUrl`.
 The package builds every URL and filter (and adds `tenantId.equals` to lists), so every site runs

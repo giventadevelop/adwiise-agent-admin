@@ -1,6 +1,6 @@
 {
   "name": "@adwiise/site-features",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Shared public-site features for Adwiise satellite sites, built once and themed per site.",
   "license": "UNLICENSED",
   "sideEffects": [
@@ -12,6 +12,7 @@
     "./focus-groups": "./src/focus-groups/index.ts",
     "./calendar": "./src/calendar/index.ts",
     "./team": "./src/team/index.ts",
+    "./sponsors": "./src/sponsors/index.ts",
     "./core": "./src/core/index.ts",
     "./ui": "./src/ui/index.ts",
     "./styles.css": "./src/styles/site-features.css",
