@@ -525,3 +525,15 @@
 .sf-agenda-banner-hit { position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
 .sf-agenda-banner-hit img { display: block; max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: var(--sf-radius-control); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35); }
 
+
+/* ── Contact form ───────────────────────────────────────────────────────── */
+.sf-contact { display: flex; flex-direction: column; gap: 0.75rem; }
+.sf-contact-intro { margin: 0; }
+.sf-contact-form { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem; }
+.sf-contact-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.sf-contact-message { min-height: 9rem; max-height: none; }
+.sf-contact-consent { display: flex; gap: 0.75rem; align-items: flex-start; font-size: 0.9375rem; color: var(--sf-text); cursor: pointer; }
+.sf-contact-consent .sf-checkbox { width: 1.5rem; height: 1.5rem; margin-top: 0.05rem; }
+.sf-contact-status { padding: 0.875rem 1rem; border-radius: var(--sf-radius-control); border-left: 5px solid var(--sf-danger); background: var(--sf-danger-tint); color: var(--sf-danger); }
+.sf-contact-status.is-sent { border-left-color: var(--sf-success); background: var(--sf-success-tint); color: var(--sf-success); }
+.sf-contact-status p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--sf-text); }
