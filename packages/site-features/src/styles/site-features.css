@@ -544,3 +544,23 @@
 .sf-standings-logo { width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .sf-standings-points { font-weight: 700; }
 .sf-standings tr.is-home-club td { background: var(--sf-tint); font-weight: 600; }
+
+/* ── Facility rentals ───────────────────────────────────────────────────── */
+.sf-fr-hero { margin: 0 0 1.75rem; }
+.sf-fr-hero .sf-title { margin-bottom: 0.5rem; }
+.sf-fr-layout { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
+@media (min-width: 900px) { .sf-fr-layout { grid-template-columns: minmax(16rem, 1fr) minmax(20rem, 1.2fr); } }
+.sf-fr-space-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.sf-fr-space { display: flex; gap: 1rem; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; border: 2px solid transparent; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.sf-fr-space:hover { border-color: var(--sf-border); }
+.sf-fr-space:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
+.sf-fr-space.is-selected { border-color: var(--sf-accent); background: var(--sf-tint); }
+.sf-fr-space-img { width: 6.5rem; height: 6.5rem; object-fit: cover; border-radius: var(--sf-radius-control); flex: none; }
+.sf-fr-space-body { display: grid; gap: 0.3rem; min-width: 0; }
+.sf-fr-space-name { font-family: var(--sf-heading-font); font-weight: var(--sf-heading-weight); color: var(--sf-heading); font-size: 1.1rem; }
+.sf-fr-space-desc { color: var(--sf-text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sf-fr-form .sf-fr-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 1rem; }
+.sf-fr-form .sf-fr-fields:disabled { opacity: 0.6; }
+.sf-fr-estimate { margin: 0; }
+.sf-fr-success p { margin: 0.5rem 0 1rem; }
+@media (max-width: 520px) { .sf-fr-space-img { width: 4.5rem; height: 4.5rem; } }

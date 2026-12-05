@@ -16,6 +16,7 @@ Features:
 - **gallery data rules** (`@adwiise/site-features/gallery`, since 0.7.0): `loadGalleryAlbums`, `loadGalleryEvents`, `loadGalleryAlbum`, `searchGalleryAlbums`, `searchGalleryEvents`, filter options, and the YouTube helpers. Tenant-only lists; public albums; active events; public media without official documents (50 per card, 100 per album); a direct album link of another tenant returns null. Each site's `src/app/gallery/ApiServerActions.ts` is a thin `'use server'` wrapper.
 - **contact form** (`@adwiise/site-features/contact-form`, since 0.8.0): `validateContactForm` (name at least 2 characters, valid email, message at least 10 characters, consent), `buildContactMessage` (first/last name split, subject and phone folded into the body), `submitContactForm` (posts to `/api/proxy/contact-form-email` or a site's own endpoint, optional `toEmail`, treats `success: false` as a failure) and a ready-made `ContactForm` for sites without one. Each site keeps its own form markup and recipient.
 - **sports** (`@adwiise/site-features/sports`, since 0.9.0): data rules for sports-type sites (reference: md-strikers). Roster and squads (`loadRoster`, `loadSquads`, `loadSquadMemberships`, `loadSquadCards` for the first-team carousel, `loadPlayerCards`), the player page (`loadPlayer`: another tenant's or an inactive member is not found; achievements grouped as medals, trophies, recognition, awards, caps; recent matches; per-sport profiles for cricket, football, basketball, volleyball, tennis and squash, badminton, table tennis and golf), leagues (`loadPublishedLeagues`, `loadLeagueBySlug`, `loadLeagueStandings`, `loadLeagueClubs`, `loadLeagueMatches`, `loadHomepageLeagueTables`, `loadLeagueCatalog`; published only), results and fixtures (`loadLastMatches`) and tournaments (`loadPublishedTournaments`, `loadTournamentBySlug`, `loadFeaturedTournament` when the tenant turned the header menu on). Pure rules: `publicPlayerName` (import placeholders such as "Player 4-01" fall back to the real name), `publishableText`, `isPublishableExecutive`, `groupAchievements`, `parseRecentMatches`, `splitMatchTitle`. A ready-made `StandingsTable` (sf-* classes, `showGoals` off for sports without goals) for sites without their own. Each site keeps its own club pages and calls these from thin `'use server'` wrappers.
+- **facility rentals** (`@adwiise/site-features/facility-rentals`, since 0.10.0): public `/facilities` page (`FacilityRentalsPage`): the tenant's active public spaces (photo, capacity, address, cheapest rate) and a booking request form that creates a `REQUESTED` facility booking. The tenant comes from the site's `getTenantId()`, never the browser; on submit the server re-reads the space and rate plan, so the quote (hourly rate times hours, at least `minHours`; other rates flat), deposit and currency never come from the browser. Staff review requests on the hub at `/admin/facilities` (not in the package).
 
 ## Using a feature in a satellite
 
@@ -103,6 +104,25 @@ site's `'use server'` actions `register` (attendee plus guests; the site adds it
 `uploadAttachment?` (fields `file`, `attendeeId`, `eventId`). The success page takes
 `EventRegistrationSuccessAdapter` (`loadEvent`, `loadFlyerUrl?`, `loadRegistration`).
 Sites need `serverActions.bodySizeLimit` large enough for the attachments (the satellites use `50mb`).
+
+### Facility rentals (opt-in)
+
+```tsx
+// src/app/facilities/page.tsx
+import { FacilityRentalsPage } from '@adwiise/site-features/facility-rentals';
+import { getTenantId } from '@/lib/env';
+import { facilityRentalsAdapter, facilityRentalsOptions } from '@/lib/site-features/facilityRentalsAdapter';
+
+export default function Page() {
+  return <FacilityRentalsPage tenantId={getTenantId()} adapter={facilityRentalsAdapter} options={facilityRentalsOptions} />;
+}
+```
+
+`FacilityRentalsAdapter` (all backend I/O, server side): `listPublicSpaces(tenantId)` (facility-spaces, isPublic and isActive), `listActiveRatePlans(tenantId)` (facility-rate-plans, isActive), `createBookingRequest(tenantId, payload)` (POST facility-bookings) and `submitBookingRequest(input)`, the site's own `'use server'` action, which returns `submitFacilityBookingRequest(backend, getTenantId(), input, options)`. Reference files in kcnj-temp: `src/lib/site-features/facilityRentalsBackend.ts`, `facilityRentalsActions.ts`, `facilityRentalsAdapter.ts`, `src/app/facilities/layout.tsx` (styles, theme, SiteFeaturesUI, the site's hero) and `page.tsx`.
+
+`FacilityRentalsOptions`: `showPhoneField` (default `true`), `showOrganizationField` (default `true`), `requireRatePlan` (default `false`), `successMessage` (`{id}` = request number), `title`, `intro`, `hideHero` (when the site's layout already shows a hero), `currency` (default `USD`).
+
+Site setup: add `'/facilities(.*)'` to the middleware public routes, and show a "Facility Rentals" link only when `NEXT_PUBLIC_FACILITY_RENTALS_ENABLED=true`. Parts: `data-sf-part` `hero`, `space-list`, `space`, `booking-form`, `estimate`, `success`; classes `sf-fr-*`.
 
 ## Backend access (since 0.3.0)
 
