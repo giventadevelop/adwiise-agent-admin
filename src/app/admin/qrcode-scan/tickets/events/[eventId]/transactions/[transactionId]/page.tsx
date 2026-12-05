@@ -45,7 +45,7 @@ export default async function QrCodeScanPage({ params }: { params: Promise<{ eve
 
   if (fetchError) {
     return (
-      <div className="max-w-2xl mx-auto px-8 py-16 text-center">
+      <div className="max-w-2xl mx-auto px-8 pt-[calc(var(--header-bar-height,4.5rem)+3rem)] pb-16 text-center">
         <div className="text-3xl font-bold text-red-600 mb-4">Check-In Not Found</div>
         <div className="text-lg text-gray-700 mb-8">{fetchError}</div>
         <div className="text-gray-500">Please verify the QR code or transaction link and try again. If you believe this is an error, contact event support.</div>
@@ -61,7 +61,7 @@ export default async function QrCodeScanPage({ params }: { params: Promise<{ eve
   const checkedIn = transaction?.status === 'CHECKED_IN' || !!qrCodeUsage.usedAt;
 
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8">
+    <div className="max-w-5xl mx-auto px-8 pt-[calc(var(--header-bar-height,4.5rem)+2rem)] pb-8">
       {/* Event Details Card */}
       {event && (
         <div className="bg-gray-100 rounded-2xl shadow-md p-8 mb-8 text-center">
