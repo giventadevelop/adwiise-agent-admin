@@ -16,8 +16,8 @@ import {
   searchTenantOrganizationsForSelectServer,
 } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 import { useAdminAccess } from './AdminTenantContext';
-import { selectAdminSessionTenant } from '@/app/admin/adminSessionActions';
 import { ADMIN_SESSION_ALL_TENANTS } from '@/lib/adminSessionTenant';
+import { selectAdminSessionTenantClient } from '@/lib/adminSessionTenantClient';
 
 const SEARCH_DEBOUNCE_MS = 280;
 const MAX_SUGGESTIONS = 20;
@@ -336,12 +336,12 @@ export default function AdminTenantFilterField({
       setInputValue('');
       resolveAttemptedRef.current = null;
       if (canQueryAllTenants) {
-        void selectAdminSessionTenant(ADMIN_SESSION_ALL_TENANTS);
+        void selectAdminSessionTenantClient(ADMIN_SESSION_ALL_TENANTS);
       }
       commitToUrl('');
       return;
     }
-    void selectAdminSessionTenant(next);
+    void selectAdminSessionTenantClient(next);
     if (org) {
       setCachedOrgs((prev) => mergeOrgs(prev, [org]));
       setInputValue(formatOrgLabel(org));

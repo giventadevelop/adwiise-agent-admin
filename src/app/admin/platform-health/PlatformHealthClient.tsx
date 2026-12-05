@@ -35,7 +35,8 @@ function kindLabel(kind: HealthRow['kind']): string {
   return 'AI engine';
 }
 
-function rowSearchText(row: HealthRow): string {
+/** Name, URLs, kind, env — what operators mean when typing "adwiise" or "hub". */
+function rowIdentitySearchText(row: HealthRow): string {
   return [
     row.name,
     row.environment,
@@ -44,16 +45,30 @@ function rowSearchText(row: HealthRow): string {
     row.region,
     row.publicUrl,
     row.healthUrl,
-    row.connectionDetail,
-    row.resources.join(' '),
     row.status,
     STATUS_LABEL[row.status],
-    row.probeDetail,
-    row.awsDetail,
   ]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
+}
+
+/**
+ * Connection/resources/probe text. Shared Amplify boilerplate often includes
+ * "adwiise" (shared API/RDS) on every site row — prefer identity matches first.
+ */
+function rowDetailSearchText(row: HealthRow): string {
+  return [row.connectionDetail, row.resources.join(' '), row.probeDetail, row.awsDetail]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
+function rowMatchesQuery(row: HealthRow, needle: string): boolean {
+  if (!needle) return true;
+  return (
+    rowIdentitySearchText(row).includes(needle) || rowDetailSearchText(row).includes(needle)
+  );
 }
 
 export default function PlatformHealthClient({ initialRows }: { initialRows: HealthRow[] }) {
@@ -76,11 +91,19 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return rows.filter((row) => {
-      if (filter !== 'all' && row.status !== filter) return false;
-      if (!needle) return true;
-      return rowSearchText(row).includes(needle);
-    });
+    const statusFiltered =
+      filter === 'all' ? rows : rows.filter((row) => row.status === filter);
+
+    if (!needle) return statusFiltered;
+
+    // Prefer identity hits so "adwiise" narrows to hub (name/URL), not every
+    // Amplify row that shares the prod API/RDS boilerplate in resources.
+    const identityHits = statusFiltered.filter((row) =>
+      rowIdentitySearchText(row).includes(needle),
+    );
+    if (identityHits.length > 0) return identityHits;
+
+    return statusFiltered.filter((row) => rowMatchesQuery(row, needle));
   }, [rows, query, filter]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));

@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import {
-  loadAdminWorkspaceTenants,
-  selectAdminSessionTenant,
-} from '@/app/admin/adminSessionActions';
+import { loadAdminWorkspaceTenants } from '@/app/admin/adminSessionActions';
 import { searchTenantOrganizationsForSelectServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 import { ADMIN_SESSION_ALL_TENANTS, type AdminWorkspaceTenant } from '@/lib/adminSessionTenant';
+import { selectAdminSessionTenantClient } from '@/lib/adminSessionTenantClient';
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { websiteTenantIdsOf } from '@/app/admin/tenant-management/organizations/websiteTenantIds';
 
@@ -234,7 +232,7 @@ export default function AdminTenantWorkspacePicker({
         if (!didAutoSelectRef.current && !data.sessionAllTenants && !data.sessionTenantId) {
           if (data.canQueryAllTenants) {
             didAutoSelectRef.current = true;
-            const result = await selectAdminSessionTenant(ADMIN_SESSION_ALL_TENANTS);
+            const result = await selectAdminSessionTenantClient(ADMIN_SESSION_ALL_TENANTS);
             if (cancelled) return;
             if (result.ok) {
               setSessionTenantId(result.tenantId);
@@ -245,7 +243,7 @@ export default function AdminTenantWorkspacePicker({
           } else if (visible.length === 1) {
             didAutoSelectRef.current = true;
             const only = visible[0].tenantId;
-            const result = await selectAdminSessionTenant(only);
+            const result = await selectAdminSessionTenantClient(only);
             if (cancelled) return;
             if (result.ok) {
               setSessionTenantId(result.tenantId);
@@ -381,7 +379,8 @@ export default function AdminTenantWorkspacePicker({
     setSaving(tenantId);
     setError(null);
     try {
-      const result = await selectAdminSessionTenant(tenantId);
+      // API route (not Server Action) — survives Amplify deploys without a hard refresh.
+      const result = await selectAdminSessionTenantClient(tenantId);
       if (!result.ok) {
         setError(result.error);
         return;

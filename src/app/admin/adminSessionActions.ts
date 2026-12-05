@@ -28,6 +28,10 @@ export async function loadAdminWorkspaceTenants() {
 /**
  * Persist the tenant this admin will work on for the rest of the browser session.
  * Pass `__all__` only as a platform SUPER_ADMIN (query every tenant).
+ *
+ * Prefer `selectAdminSessionTenantClient` → POST `/api/admin/session-tenant` from
+ * client components. Server Actions hash IDs change on every Amplify deploy; open
+ * admin tabs then throw "Server Action was not found" until a hard refresh.
  */
 export async function selectAdminSessionTenant(
   tenantId: string,
