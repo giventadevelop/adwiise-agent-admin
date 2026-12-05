@@ -141,7 +141,7 @@
 
     <h2 id="status">1. Current status</h2>
     <div class="info-box">
-      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.7.0</code> is vendored into each site at
+      <strong>Live on all six satellites (2026-12-05).</strong> Package <code>0.8.0</code> is vendored into each site at
       <code>vendor/site-features</code> with the dependency <code>"@adwiise/site-features": "file:vendor/site-features"</code>, so Amplify's
       <code>npm ci</code> needs no registry. Each site's <code>main</code> and <code>release/v1.0.0</code> carry it.
     </div>
@@ -150,9 +150,9 @@
       <thead><tr><th>Item</th><th>State</th></tr></thead>
       <tbody>
         <tr><td>Features</td><td>Manual checkout (<code>/events/[id]/manual-checkout</code> and <code>/success</code>); event registration (<code>/events/[id]/register</code> and <code>/success</code>, since 0.2.0); focus groups (<code>/focus-groups</code>, <code>/focus-groups/[slug]</code>), events calendar (<code>/calendar</code>) and executive team (<code>/team</code>), since 0.3.0; sponsors (<code>/sponsors</code>, <code>/sponsors/[id]</code>), since 0.4.0; the agenda on <code>/events/[id]</code>, since 0.5.0</td></tr>
-        <tr><td>Package version</td><td><code>0.7.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
+        <tr><td>Package version</td><td><code>0.8.0</code> (branch <code>feature/site-features-package</code>)</td></tr>
         <tr><td>Sites</td><td><code>kcnj-temp</code>, <code>kcnj-prod</code>, <code>mcefee-temp</code>, <code>mosc-temp</code>, <code>roy-and-bindu-productions</code>, <code>bst-school-demo</code>. <code>alumni-of-the-sacreds</code> is a separate static site and is out of scope.</td></tr>
-        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations, membership, the rest of the event details page, contact form, polls (logic already identical) and the gallery screens (data rules shared since 0.7.0). Planned order: contact form, then the payment flows last.</td></tr>
+        <tr><td>Still per-site copies</td><td>Ticket checkout (Stripe), event payment success, donations, membership, the rest of the event details page, polls (logic already identical), the gallery screens (data rules shared since 0.7.0) and the contact form markup (rules shared since 0.8.0). Planned order: the payment flows, one at a time.</td></tr>
       </tbody>
     </table>
     </div>
@@ -409,6 +409,7 @@ export default function Page({ params }: { params: Promise&lt;{ id: string }&gt;
       <li>Event agenda (0.5.0): the event details page renders EventAgenda from @adwiise/site-features/event-agenda with the site action src/lib/site-features/eventAgendaActions.ts. It shows the agenda flyer (event-medias isAgendaFlyer, newest; card with View and Download, kcnj-prod uses flyerLayout banner) and the published agenda items by sortOrder grouped by day. kcnj-temp and bst-school-demo had no agenda before; roy-and-bindu-productions showed the flyer twice.</li>
       <li>Events list rule (0.6.0): every events list uses eventListFilters and todayInTimezone from @adwiise/site-features/events. Upcoming = active events that have not ended (endDate &gt;= today), so events already in progress stay listed; past = endDate &lt; today; a date search lists events overlapping the range; today is the US-local date (America/New_York), not UTC.</li>
       <li>Gallery rules (0.7.0): each site keeps its /gallery screens, but src/app/gallery/ApiServerActions.ts is now a thin server wrapper over @adwiise/site-features/gallery, so every site loads albums, event galleries, media and search the same way: tenant-scoped albums and events, public media only, event official documents excluded, up to 50 media per event card and 100 per album, album search and filters with the same contains rules, and an album from another tenant is not shown. YouTube helpers (src/lib/gallery/youtubeMedia.ts) re-export from the package.</li>
+      <li>Contact form (0.8.0): every public contact form uses @adwiise/site-features/contact-form. validateContactForm checks name (at least 2 characters), a valid email, a message of at least 10 characters and the consent box; buildContactMessage splits first and last name and adds subject and phone to the message body; submitContactForm posts to /api/proxy/contact-form-email (backend /api/contact-form-email/send, CONTACT email type) and treats success:false as a failure. Each site keeps its own form design. Recipients stay per site: kcnj-prod sends through its HTML sender (send-html) to sales@giventa.com, mcefee-temp and roy-and-bindu-productions pass toEmail sales@giventa.com, and kcnj-temp, mosc-temp and bst-school-demo use the tenant CONTACT inbox. mosc-temp /contact now shows the ready-made ContactForm.</li>
     </ul>
 
     <h2 id="gotchas">10. Gotchas</h2>
