@@ -724,6 +724,8 @@ export interface EventTicketQrBulkEmailRequest {
   eventId: number;
   tenantId?: string;
   emailHostUrlPrefix?: string;
+  /** Optional EVENT_PROMOTION template for header/footer/subject/from branding wrap. */
+  templateId?: number;
 }
 
 export interface EventTicketQrBulkEmailResponse {
@@ -750,6 +752,9 @@ export async function triggerEventTicketQrBulkEmailServer(
       tenantId: request.tenantId || (await resolveAdminMutationTenantId()),
       emailHostUrlPrefix: request.emailHostUrlPrefix || (await getAppUrlFromRequestHeaders()),
     };
+    if (request.templateId != null && Number.isFinite(Number(request.templateId))) {
+      payload.templateId = Number(request.templateId);
+    }
 
     const url = `${requireApiBaseUrl()}/api/cron/event-ticket-qr-bulk-email`;
     const response = await fetchWithJwtRetry(url, {

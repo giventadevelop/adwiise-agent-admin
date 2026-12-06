@@ -53,6 +53,8 @@ Use the event Tickets Sold page for all ticket transactions for one event: refun
 
 On the tickets list, open Bulk QR Email and trigger the job. It emails QR codes only to COMPLETED tickets for that event (skips PENDING, CANCELLED, and REFUNDED). The job runs asynchronously in the batch-jobs service; you get a job ID when it starts. Per-row send remains available for one buyer at a time.
 
+**Branding template (optional):** Before sending, choose an active EVENT_PROMOTION template for this event, or **Use event/tenant branding (no template)**. When a template is selected, it supplies only header image, footer HTML, subject, and from-email. The built-in QR codes and ticket table body stay the same (branding wrap — the template body HTML is not used for ticket mail). Newest active template is pre-selected when one exists. If none exist, create an EVENT_PROMOTION under Promotion Emails (`/admin/promotion-emails`) for this event, then return. Template choice is at send time only — no database column stores a default. Invalid template IDs fall back to event/tenant branding; send still succeeds.
+
 Do not use Manual Payments for bulk QR blast. Bulk QR email lives on the event tickets list only. Manual Payments remains the place for offline method, handle, proof, and request lifecycle.
 
 ## When to use which

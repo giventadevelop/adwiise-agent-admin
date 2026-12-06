@@ -169,6 +169,16 @@
       <code>PENDING</code>, <code>CANCELLED</code>, and <code>REFUNDED</code>).
       The job runs asynchronously in the batch-jobs service; you get a job ID when it starts.
       Per-row send remains available for one buyer at a time.
+      <br /><br />
+      <strong>Branding template (optional):</strong>
+      Before sending, choose an active <code>EVENT_PROMOTION</code> template for this event, or
+      <strong>Use event/tenant branding (no template)</strong>.
+      A selected template supplies only header image, footer HTML, subject, and from-email.
+      The QR codes and ticket table body stay the same (branding wrap — template body HTML is not used).
+      Newest active template is pre-selected when one exists.
+      If none exist, create one under <a href="/admin/promotion-emails">Promotion Emails</a>, then return.
+      Choice is at send time only (no database column for a saved default).
+      Invalid template IDs fall back to event/tenant branding; send still succeeds.
     </div>
 
     <div class="warning-box">

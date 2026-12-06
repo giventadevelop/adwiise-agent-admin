@@ -215,6 +215,9 @@
           <code class="inline">POST /api/cron/event-ticket-qr-bulk-email</code>, which proxies to batch-jobs
           <code class="inline">POST /api/batch-jobs/event-ticket-qr-bulk-email</code> and emails QR codes to
           <code class="inline">COMPLETED</code> ticket holders for that event (skips PENDING / CANCELLED / REFUNDED).
+          The request may include an optional <code class="inline">templateId</code> (active
+          <code class="inline">EVENT_PROMOTION</code> for branding wrap: header, footer, subject, from only;
+          QR and ticket table body stay built-in). No database column stores a default — selection is at send time.
           Per-row “Send tickets and QR code” remains available.
         </li>
       </ul>

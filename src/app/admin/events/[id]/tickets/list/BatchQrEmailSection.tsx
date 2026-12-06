@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { FaEnvelope, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import {
   AlertDialog,
@@ -12,6 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { fetchPromotionEmailTemplatesServer } from '@/app/admin/promotion-emails/ApiServerActions';
+import type { PromotionEmailTemplateDTO } from '@/types';
 import {
   triggerEventTicketQrBulkEmailServer,
   type EventTicketQrBulkEmailResponse,
@@ -21,6 +24,8 @@ interface BatchQrEmailSectionProps {
   eventId: number;
 }
 
+const NONE_VALUE = '';
+
 export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProps) {
   const [showSection, setShowSection] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -29,6 +34,53 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
   const [response, setResponse] = useState<EventTicketQrBulkEmailResponse | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
+  const [templates, setTemplates] = useState<PromotionEmailTemplateDTO[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
+  /** Empty string = no template (event/tenant branding). */
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(NONE_VALUE);
+
+  useEffect(() => {
+    if (!showSection || !eventId) return;
+
+    let cancelled = false;
+    (async () => {
+      setTemplatesLoading(true);
+      setTemplatesError(null);
+      try {
+        const { templates: rows } = await fetchPromotionEmailTemplatesServer({
+          eventId,
+          isActive: true,
+          sort: 'id,desc',
+          size: 50,
+        });
+        if (cancelled) return;
+        const list = Array.isArray(rows) ? rows : [];
+        setTemplates(list);
+        // Smart-default to newest active EVENT_PROMOTION for this event
+        if (list.length > 0 && list[0]?.id != null) {
+          setSelectedTemplateId(String(list[0].id));
+        } else {
+          setSelectedTemplateId(NONE_VALUE);
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error('[BatchQrEmailSection] Failed to load templates:', err);
+        setTemplates([]);
+        setSelectedTemplateId(NONE_VALUE);
+        setTemplatesError(err?.message || 'Unable to load email templates.');
+      } finally {
+        if (!cancelled) setTemplatesLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showSection, eventId]);
+
+  const selectedTemplate = templates.find((t) => String(t.id) === selectedTemplateId) || null;
+
   const handleTrigger = async () => {
     setLoading(true);
     setError(null);
@@ -36,7 +88,14 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
     setResponse(null);
 
     try {
-      const result = await triggerEventTicketQrBulkEmailServer({ eventId });
+      const templateId =
+        selectedTemplateId && selectedTemplateId !== NONE_VALUE
+          ? Number(selectedTemplateId)
+          : undefined;
+      const result = await triggerEventTicketQrBulkEmailServer({
+        eventId,
+        ...(templateId && !Number.isNaN(templateId) ? { templateId } : {}),
+      });
       setResponse(result);
       setSuccess(true);
       setShowConfirmDialog(false);
@@ -83,6 +142,62 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
                 Use this before event day to re-send QR codes to everyone who already paid. Unsubscribed
                 recipients are skipped.
               </p>
+            </div>
+
+            {/* Template picker — branding wrap (header / footer / subject / from) */}
+            <div className="border-2 border-purple-200 bg-purple-50 rounded-lg p-4 space-y-3">
+              <label htmlFor="bulk-qr-template" className="block text-sm font-semibold text-purple-900">
+                Email branding template (optional)
+              </label>
+              <p className="text-sm text-purple-800">
+                Ticket QR codes and the ticket table stay the same. A selected promotion template supplies
+                header image, footer HTML, subject, and from-address when set.
+              </p>
+
+              {templatesLoading ? (
+                <div className="flex items-center gap-2 text-sm text-purple-700">
+                  <FaSpinner className="w-4 h-4 animate-spin" />
+                  Loading templates…
+                </div>
+              ) : templatesError ? (
+                <p className="text-sm text-red-700">{templatesError}</p>
+              ) : templates.length === 0 ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-purple-800">
+                    No active promotion templates for this event. Emails will use the event header and
+                    tenant footer.
+                  </p>
+                  <Link
+                    href="/admin/promotion-emails"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-purple-700 hover:text-purple-900 underline"
+                  >
+                    Create a template
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <select
+                    id="bulk-qr-template"
+                    value={selectedTemplateId}
+                    onChange={(e) => setSelectedTemplateId(e.target.value)}
+                    className="mt-1 block w-full border border-purple-300 rounded-xl focus:border-purple-500 focus:ring-purple-500 px-4 py-3 text-base bg-white"
+                  >
+                    <option value={NONE_VALUE}>Use event/tenant branding (no template)</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={String(t.id)}>
+                        {t.templateName || `Template #${t.id}`}
+                        {t.subject ? ` — ${t.subject}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-purple-700">
+                    Need a different look?{' '}
+                    <Link href="/admin/promotion-emails" className="font-semibold underline">
+                      Manage or create templates
+                    </Link>
+                  </p>
+                </>
+              )}
             </div>
 
             {success && response && (
@@ -157,6 +272,14 @@ export default function BatchQrEmailSection({ eventId }: BatchQrEmailSectionProp
                 </p>
                 <p className="font-semibold text-gray-800">
                   PENDING, CANCELLED, REFUNDED, TEST_DATA, and DISPUTE tickets will not receive email.
+                </p>
+                <p className="text-sm text-gray-700">
+                  <strong>Branding:</strong>{' '}
+                  {selectedTemplate
+                    ? `${selectedTemplate.templateName || `Template #${selectedTemplate.id}`}${
+                        selectedTemplate.subject ? ` (${selectedTemplate.subject})` : ''
+                      }`
+                    : 'Event/tenant defaults (no promotion template)'}
                 </p>
               </div>
             </AlertDialogDescription>

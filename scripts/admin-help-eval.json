@@ -61,6 +61,9 @@
     {"id": "cross-facebook-from-event-settings", "pathname": "/admin/events/settings", "question": "where do I add our facebook link?", "expectFeature": "tenant-settings", "mustMention": ["Tenant Settings", "Facebook"], "crossPage": true},
     {"id": "cross-organization-from-event-settings", "pathname": "/admin/events/settings", "question": "what is an organization?", "expectFeature": "concepts", "mustMention": ["tenant"], "crossPage": true},
     {"id": "cross-approve-from-event-settings", "pathname": "/admin/events/settings", "question": "how do I approve a pending member?", "expectFeature": "manage-usage", "mustMention": ["Manage Users", "Approve"], "crossPage": true},
-    {"id": "cross-colors-from-media", "pathname": "/admin/media", "question": "how do I change the brand colors of our website?", "expectFeature": "tenant-settings", "mustMention": ["Tenant Settings", "Primary color"], "crossPage": true}
+    {"id": "cross-colors-from-media", "pathname": "/admin/media", "question": "how do I change the brand colors of our website?", "expectFeature": "tenant-settings", "mustMention": ["Tenant Settings", "Primary color"], "crossPage": true},
+    {"id": "bulk-qr-branding-template", "pathname": "/admin/events/95/tickets/list", "question": "how do I choose a branding template for Bulk QR email?", "expectFeature": "manage-events", "mustMention": ["Bulk QR", "EVENT_PROMOTION"]},
+    {"id": "bulk-qr-template-body", "pathname": "/admin/events/95/tickets/list", "question": "does the promotion template replace the QR ticket body when I send Bulk QR email?", "expectFeature": "manage-events", "mustMention": ["branding", "header"]},
+    {"id": "bulk-qr-from-manual-payments", "pathname": "/admin/manual-payments", "question": "where do I send Bulk QR email and can I pick a promotion template?", "expectFeature": "manual-payments", "mustMention": ["Tickets list", "Bulk QR"], "crossPage": true}
   ]
 }

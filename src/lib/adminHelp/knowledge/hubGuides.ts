@@ -305,6 +305,7 @@ const HUB_GUIDE_ROWS: Array<{
       'The event Tickets list tracks ticket transactions (PENDING, COMPLETED, CANCELLED, REFUNDED) for card and offline sales.',
       'They are related but not the same. Keep both pages. On Tickets list, Mark payment received sets the ticket to COMPLETED and flips any linked manual payment to RECEIVED.',
       'Bulk QR email for COMPLETED ticket holders is triggered from the Tickets list (batch job), not from Manual Payments.',
+      'On Bulk QR Email you can pick an EVENT_PROMOTION branding template (header/footer/subject/from) or use event/tenant defaults; the QR and ticket table body stay the same.',
     ].join(' '),
     keywords: [
       'zelle',
@@ -316,6 +317,8 @@ const HUB_GUIDE_ROWS: Array<{
       'tickets list',
       'mark received',
       'qr email',
+      'promotion template',
+      'email branding',
     ],
     pathPrefixes: ['/admin/manual-payments', '/admin/events'],
   },

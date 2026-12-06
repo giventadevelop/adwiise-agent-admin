@@ -80,9 +80,14 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
         'Edit an event',
         'Manage tickets and QR email',
         'Manage event media',
+        'Choose Bulk QR email branding template',
       ],
       relatedRoutes: ['/admin/manage-events', '/admin/media', '/admin/manual-payments'],
-      suggestedChips: ['How do I edit an event?', 'How do I add event media?'],
+      suggestedChips: [
+        'How do I edit an event?',
+        'How do I add event media?',
+        'How do I choose a branding template for Bulk QR email?',
+      ],
     },
   },
   {

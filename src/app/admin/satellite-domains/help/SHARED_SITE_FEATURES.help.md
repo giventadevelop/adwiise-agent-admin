@@ -38,6 +38,8 @@ Newer features take one `SfBackend` object instead of a per-feature adapter: `{ 
 4. Component slots: `SiteFeaturesProvider value={{ components: { SubmitButton, LocationDisplay } }}`.
 Renaming a hook class or `data-sf-part` is a breaking change. The package uses no Tailwind and no cascade layers.
 
+**High-res / multi-screen page width:** shared `--sf-max-width` and `--sf-page-inline` (progressive breakpoints from 0.11.1) control gutters for all `.sf-container` flows. Cursor rule: `.cursor/rules/site_features_responsive_page_width.mdc`. Hub `vendor/` edits are not live on satellites until `sync-sf.cmd` + commit/deploy of each site’s `vendor/site-features`.
+
 ## Local sync (until published)
 
 Run `C:\Users\gain\sf-pilot\sync-sf.cmd`: it copies the package into each site's `vendor/site-features`, links `node_modules\@adwiise\site-features` to it and clears `.next\dev\cache`. Restart `npm run dev` with NODE_ENV cleared. After a version bump, edit the `vendor/site-features` version in each package-lock.json by hand (Windows npm drops libc fields), then commit vendor/ and the lockfile.

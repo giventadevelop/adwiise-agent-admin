@@ -462,7 +462,8 @@ export default function TenantSettingsForm({
       const html = buildSiteFooterEmailHtmlFromTenant(
         settingsSnapshot,
         organization,
-        identity
+        identity,
+        identity.websiteUrl?.trim() || undefined
       );
       const file = new File([html], 'site-footer-email.html', { type: 'text/html' });
       const uploaded = await processFooterHtmlUpload(file);

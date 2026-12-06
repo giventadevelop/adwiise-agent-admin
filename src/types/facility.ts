@@ -144,6 +144,8 @@ export interface FacilityBookingDTO {
   depositDueAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  /** Transient: chosen offline method on public create (not persisted on facility_booking). */
+  manualPaymentMethodType?: string | null;
 }
 
 export interface FacilityAvailabilityIntervalDTO {
