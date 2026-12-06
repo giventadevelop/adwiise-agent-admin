@@ -36,7 +36,8 @@ const HUB_GUIDE_ROWS: Array<{
   {
     key: 'facility-rentals',
     title: 'Facility Rentals',
-    body: 'Rentable halls and rooms: spaces, rate plans, blackouts, and the booking inbox (approve or deny requests). Public requesters use /facilities. This is not School Facilities brochure and does not use Calendly.',
+    body:
+      'Rentable halls and rooms: spaces, rate plans, blackouts, Calendar, booking inbox, Export Excel (max 365 days), and facility manual payments. Set Payment flow to Manual only and Configure methods for Zelle/Venmo offline deposits. Public requesters use /facilities or hub /t/<tenantId>/facilities; payment instructions appear after submit, not on the booking form. Not School Facilities brochure; not Calendly; not event Manual Payments.',
     keywords: [
       'facility',
       'facilities',
@@ -46,10 +47,24 @@ const HUB_GUIDE_ROWS: Array<{
       'booking',
       'blackout',
       'deposit',
+      'deposit received',
       'parish hall',
       'calendly',
+      'export',
+      'excel',
+      'calendar',
+      'manual payment',
+      'zelle',
+      'venmo',
+      'manual only',
+      'configure methods',
     ],
-    pathPrefixes: ['/admin/facilities', '/facilities'],
+    pathPrefixes: [
+      '/admin/facilities',
+      '/admin/facilities/export',
+      '/admin/facility-manual-payments',
+      '/facilities',
+    ],
   },
   {
     key: 'event-analytics',

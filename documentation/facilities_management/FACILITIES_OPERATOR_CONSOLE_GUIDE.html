@@ -87,7 +87,7 @@
     <h2 class="section-header">1. What Facility Rentals is (and is not)</h2>
     <p class="section-intro" style="margin-top:0">
       Native Adwiise module inspired by Keyhall-class church rentals:
-      <strong>request → admin approve/deny → Stripe deposit (if required) → confirmed</strong>.
+      <strong>request → admin approve/deny → deposit (manual offline or Stripe later) → confirmed</strong>.
     </p>
     <table>
       <thead>
@@ -97,7 +97,17 @@
         <tr>
           <td><strong>Facility Rentals</strong> (this guide)</td>
           <td>Admin Home → <code class="code-highlight">Facility Rentals</code> → <code class="code-highlight">/admin/facilities</code></td>
-          <td>Rentable spaces, rates, blackouts, booking inbox, deposits</td>
+          <td>Rentable spaces, rates, blackouts, calendar, booking inbox, export Excel, manual deposits</td>
+        </tr>
+        <tr>
+          <td>Facility manual payments</td>
+          <td><code class="code-highlight">/admin/facility-manual-payments</code></td>
+          <td>Offline deposit inbox (Mark Received). Not event Manual Payments.</td>
+        </tr>
+        <tr>
+          <td>Export Excel</td>
+          <td><code class="code-highlight">/admin/facilities/export</code></td>
+          <td>Bookings download; custom range max 365 days</td>
         </tr>
         <tr>
           <td>School Facilities (brochure)</td>
@@ -144,13 +154,25 @@
           <td>Admin</td>
           <td>Facility Rentals console</td>
           <td><code class="code-highlight">/admin/facilities</code></td>
-          <td>Four tabs: Booking inbox, Spaces, Rate plans, Blackouts</td>
+          <td>Tabs: Booking inbox, Spaces, Rate plans, Blackouts, Calendar</td>
+        </tr>
+        <tr>
+          <td>Admin</td>
+          <td>Export Excel</td>
+          <td><code class="code-highlight">/admin/facilities/export</code></td>
+          <td>Month / year / FY / custom (≤365 days); optional space &amp; status</td>
+        </tr>
+        <tr>
+          <td>Admin</td>
+          <td>Facility manual payments</td>
+          <td><code class="code-highlight">/admin/facility-manual-payments</code></td>
+          <td>Offline deposits; Mark Received confirms booking when API is live</td>
         </tr>
         <tr>
           <td>Public / requester</td>
           <td>Public rentals</td>
-          <td><code class="code-highlight">/facilities</code></td>
-          <td>Browse public spaces and submit a rental request</td>
+          <td><code class="code-highlight">/facilities</code> or hub <code class="code-highlight">/t/&lt;tenantId&gt;/facilities</code></td>
+          <td>Browse public spaces and submit a rental request; manual spaces get payment instructions after submit</td>
         </tr>
         <tr>
           <td>Admin (platform)</td>
@@ -171,14 +193,15 @@
     <h2 class="section-header parameters">3. First-time setup order</h2>
     <ol>
       <li>Sign in as an organization <strong>ADMIN</strong> on the hub admin (<code class="code-highlight">/admin</code>).</li>
-      <li>Open <strong>Facility Rentals</strong> → tab <strong>Spaces</strong>. Add each rentable room (name, capacity, description). New spaces default to active and public.</li>
+      <li>Open <strong>Facility Rentals</strong> → tab <strong>Spaces</strong>. Add each rentable room (name, capacity, description). Set <strong>Payment flow</strong> to Off or Manual only (Stripe modes reserved). New spaces default to active and public.</li>
+      <li>If Manual only: <strong>Configure methods</strong> on the space (Zelle / Venmo / etc.) → Save.</li>
       <li>Open <strong>Rate plans</strong>. For each space, add at least one plan (Hourly / Half day / Full day / Custom), amount, and optional deposit.</li>
       <li>Open <strong>Blackouts</strong>. Block holidays or maintenance (one space or all spaces).</li>
-      <li>Share the public URL <code class="code-highlight">https://&lt;your-site&gt;/facilities</code> with requesters.</li>
-      <li>Watch <strong>Booking inbox</strong> for <code class="code-highlight">REQUESTED</code> rows; Approve or Deny.</li>
+      <li>Share the public URL <code class="code-highlight">/facilities</code> or hub <code class="code-highlight">/t/&lt;tenantId&gt;/facilities</code> with requesters.</li>
+      <li>Watch <strong>Booking inbox</strong> for <code class="code-highlight">REQUESTED</code> rows; Approve or Deny. Use Calendar and Export Excel as needed.</li>
     </ol>
     <div class="success">
-      Recommended order: <strong>Spaces → Rates → Blackouts → go live on /facilities → process inbox</strong>.
+      Recommended order: <strong>Spaces (+ payment mode/methods) → Rates → Blackouts → go live → process inbox</strong>.
     </div>
   </section>
 
@@ -191,16 +214,17 @@
     <ul>
       <li>Lists rental requests newest first: requester, email, organization, space id, start/end, quote, deposit, purpose, status badge.</li>
       <li>For <code class="code-highlight">REQUESTED</code>: click <strong>Approve</strong> or <strong>Deny</strong>.</li>
-      <li><strong>Approve</strong> with deposit &gt; 0 → status becomes <code class="code-highlight">DEPOSIT_PENDING</code> (requester pays deposit via Stripe PaymentIntent).</li>
+      <li><strong>Approve</strong> with deposit &gt; 0 → <code class="code-highlight">DEPOSIT_PENDING</code>. Manual-only: offline pay → Mark Received in facility MP inbox. Stripe deposit is reserved for later.</li>
       <li><strong>Approve</strong> with deposit = 0 → status becomes <code class="code-highlight">CONFIRMED</code> immediately.</li>
       <li><strong>Deny</strong> → <code class="code-highlight">DENIED</code>. No further public action.</li>
-      <li>Other statuses (CONFIRMED, CANCELLED, COMPLETED) are informational in MVP; Approve/Deny buttons only show for REQUESTED.</li>
+      <li>Friendly labels when editing status: <strong>Deposit received</strong> → <code class="code-highlight">CONFIRMED</code>; <strong>Payment received / Completed</strong> → <code class="code-highlight">COMPLETED</code>.</li>
+      <li>Links: <strong>Export Excel</strong> → <code class="code-highlight">/admin/facilities/export</code>; <strong>Manual payments</strong> → <code class="code-highlight">/admin/facility-manual-payments</code>.</li>
     </ul>
 
     <h3>4.2 Spaces</h3>
     <ul>
-      <li><strong>Add space</strong>: Name (required), Capacity, Description → <strong>Save space</strong>. Slug is generated from the name.</li>
-      <li>Cards show slug, capacity, public/private. <strong>Delete</strong> removes the space (confirm prompt).</li>
+      <li><strong>Add space</strong>: Name (required), Capacity, Description, Payment flow → <strong>Save space</strong>. Slug is generated from the name.</li>
+      <li>When Manual only: <strong>Configure methods</strong> → <code class="code-highlight">/admin/facilities/spaces/[id]/manual-payment-methods</code>.</li>
       <li>Only active + public spaces appear on <code class="code-highlight">/facilities</code>.</li>
     </ul>
 
@@ -216,6 +240,18 @@
       <li>Choose one space or <strong>All spaces</strong>, set start and end (datetime-local), optional reason → <strong>Save blackout</strong>.</li>
       <li>Overlap with a blackout blocks new booking requests on the server.</li>
     </ul>
+
+    <h3>4.5 Calendar</h3>
+    <ul>
+      <li>Pick a space → month grid of blackouts vs bookings; inspect details; edit status with friendly labels.</li>
+      <li><strong>Export this calendar</strong>: start/end (default visible month), Link to export page + Download (max 365 days).</li>
+    </ul>
+
+    <h3>4.6 Export Excel &amp; facility manual payments</h3>
+    <ul>
+      <li>Export page: month, calendar year, FY Apr–Mar, or custom start–end (≤365 days); optional space and status.</li>
+      <li>MP inbox: filter by space/status/search; Mark Received / Void / Cancel. If API returns 404, UI shows backend not deployed yet (see <code class="code-highlight">FACILITY_MANUAL_PAYMENTS_BACKEND.md</code>).</li>
+    </ul>
   </section>
 
   <!-- 5 -->
@@ -229,8 +265,8 @@
         <tr><td><code class="code-highlight">REQUESTED</code></td><td>Public form submitted; waiting for review</td><td>Admin Approve / Deny</td></tr>
         <tr><td><code class="code-highlight">APPROVED</code></td><td>Approved (rare if deposit path auto-moves)</td><td>—</td></tr>
         <tr><td><code class="code-highlight">DENIED</code></td><td>Rejected</td><td>—</td></tr>
-        <tr><td><code class="code-highlight">DEPOSIT_PENDING</code></td><td>Approved; waiting for Stripe deposit</td><td>Requester pays; webhook confirms</td></tr>
-        <tr><td><code class="code-highlight">CONFIRMED</code></td><td>Booked (deposit paid or no deposit)</td><td>Batch reminder email before start</td></tr>
+        <tr><td><code class="code-highlight">DEPOSIT_PENDING</code></td><td>Approved; deposit owed</td><td>Manual: offline pay → Mark Received in facility MP inbox. Stripe later</td></tr>
+        <tr><td><code class="code-highlight">CONFIRMED</code> (label: Deposit received)</td><td>Booked (deposit paid or no deposit)</td><td>Batch reminder email before start</td></tr>
         <tr><td><code class="code-highlight">CANCELLED</code> / <code class="code-highlight">COMPLETED</code></td><td>Lifecycle end states</td><td>Ops / Phase 2 polish</td></tr>
       </tbody>
     </table>
@@ -248,13 +284,14 @@
 
   <!-- 6 -->
   <section class="section-container parameters" id="public">
-    <h2 class="section-header parameters">6. Public site (/facilities)</h2>
+    <h2 class="section-header parameters">6. Public site (/facilities and hub)</h2>
     <ol>
-      <li>Visitor opens <code class="code-highlight">/facilities</code> (public route; no login required to browse).</li>
+      <li>Visitor opens <code class="code-highlight">/facilities</code> or hub <code class="code-highlight">/t/&lt;tenantId&gt;/facilities</code> (no login required to browse).</li>
       <li>Select a public active space from the list.</li>
       <li>Fill name, email, phone, organization, purpose, start/end, optional rate plan.</li>
       <li>Submit → creates a <code class="code-highlight">REQUESTED</code> booking if the window is free and not blacked out.</li>
-      <li>Success message shows request id; admin reviews in Booking inbox.</li>
+      <li>Success shows request id. There is <strong>no</strong> payment picker on the booking form. If the space is Manual only, a <strong>View payment instructions</strong> link opens manual-checkout.</li>
+      <li>Admin reviews in Booking inbox.</li>
     </ol>
     <div class="warning">
       If no spaces appear publicly, check Spaces: each space must be <strong>active</strong> and <strong>public</strong>,
@@ -368,7 +405,7 @@
       </div>
     </div>
 
-    <div class="command-block setup" data-command-base="npm run help:guides -- --only facility-rentals" data-template-command="npm run help:guides -- --only facility-rentals">
+    <div class="command-block setup" data-command-base="npm run help:guides -- --only facility-rentals --force" data-template-command="npm run help:guides -- --only facility-rentals --force">
       <div class="command-header">
         <span>2) Generate Facility Rentals page guide (Manual Payments–style; needs Bedrock credentials)</span>
         <div class="command-header-buttons">
@@ -376,10 +413,10 @@
           <button class="copy-button" type="button" onclick="copyCommand(this, 'fac-help-guides')">Copy</button>
         </div>
       </div>
-      <div class="command-content" id="fac-help-guides">npm run help:guides -- --only facility-rentals</div>
+      <div class="command-content" id="fac-help-guides">npm run help:guides -- --only facility-rentals --force</div>
       <div class="command-single-line">
         <div class="command-single-line-label">Windows single-line</div>
-        <code id="fac-help-guides-single-code">npm run help:guides -- --only facility-rentals</code>
+        <code id="fac-help-guides-single-code">npm run help:guides -- --only facility-rentals --force</code>
       </div>
     </div>
 

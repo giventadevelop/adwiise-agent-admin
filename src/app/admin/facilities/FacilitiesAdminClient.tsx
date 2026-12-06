@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AdminHelpDialog from '@/components/admin/AdminHelpDialog';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
@@ -22,18 +24,56 @@ import {
   deleteFacilityRecordServer,
   fetchFacilityListServer,
   fetchFacilityListWithSearchServer,
+  markFacilityDepositReceivedServer,
+  patchFacilityBookingServer,
   saveFacilityBlackoutServer,
   saveFacilityRatePlanServer,
   saveFacilitySpaceServer,
 } from './ApiServerActions';
+import AdminFacilityAvailabilityPanel from './AdminFacilityAvailabilityPanel';
+import {
+  DEFAULT_FACILITY_TIMEZONE,
+  FACILITY_TIMEZONE_OPTIONS,
+  normalizeFacilityTimezone,
+} from '@/lib/facilityTimezones';
 import type {
   FacilityBlackoutDTO,
   FacilityBookingDTO,
+  FacilityBookingStatus,
+  FacilityPaymentFlowMode,
   FacilityRatePlanDTO,
   FacilitySpaceDTO,
 } from '@/types/facility';
 
-type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings';
+type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings' | 'calendar';
+
+const VALID_TABS: Tab[] = ['bookings', 'calendar', 'spaces', 'rates', 'blackouts'];
+
+const BOOKING_STATUS_OPTIONS: FacilityBookingStatus[] = [
+  'REQUESTED',
+  'APPROVED',
+  'DENIED',
+  'DEPOSIT_PENDING',
+  'CONFIRMED',
+  'CANCELLED',
+  'COMPLETED',
+];
+
+/** Friendly labels for admin status dropdowns (values stay as FacilityBookingStatus). */
+const BOOKING_STATUS_LABELS: Record<FacilityBookingStatus, string> = {
+  REQUESTED: 'Requested',
+  APPROVED: 'Approved',
+  DENIED: 'Denied',
+  DEPOSIT_PENDING: 'Deposit pending',
+  CONFIRMED: 'Deposit received',
+  CANCELLED: 'Cancelled',
+  COMPLETED: 'Payment received / Completed',
+};
+
+function parseTabParam(value: string | null): Tab {
+  if (value && VALID_TABS.includes(value as Tab)) return value as Tab;
+  return 'bookings';
+}
 
 const PAGE_SIZE = 10;
 
@@ -192,6 +232,7 @@ const ACTION_COLOR: Record<
 /** Distinct tab colors — never gray */
 const TAB_COLOR: Record<Tab, ActionColor> = {
   bookings: 'violet',
+  calendar: 'teal',
   spaces: 'sky',
   rates: 'emerald',
   blackouts: 'amber',
@@ -201,7 +242,7 @@ function IconSvg({
   path,
   className = 'w-7 h-7',
 }: {
-  path: string | string[];
+  path: string | readonly string[];
   className?: string;
 }) {
   const paths = Array.isArray(path) ? path : [path];
@@ -236,10 +277,14 @@ const ICONS = {
   ],
   check: 'M5 13l4 4L19 7',
   x: 'M6 18L18 6M6 6l12 12',
+  calendar: [
+    'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+  ],
 } as const;
 
-const TAB_ICON_PATH: Record<Tab, string | string[]> = {
+const TAB_ICON_PATH: Record<Tab, string | readonly string[]> = {
   bookings: ICONS.inbox,
+  calendar: ICONS.calendar,
   spaces: ICONS.building,
   rates: ICONS.currency,
   blackouts: ICONS.ban,
@@ -254,18 +299,37 @@ function FacilityActionButton({
   iconPath,
   children,
   className = '',
+  href,
 }: {
   type?: 'button' | 'submit';
   color?: ActionColor;
   onClick?: () => void | Promise<void>;
   disabled?: boolean;
   title?: string;
-  iconPath: string | string[];
+  iconPath: string | readonly string[];
   children: ReactNode;
   className?: string;
+  /** When set, renders a Link so right-click → Open in new tab works. */
+  href?: string;
 }) {
   const c = ACTION_COLOR[color];
   const label = title || (typeof children === 'string' ? children : undefined);
+  const classes = `flex-shrink-0 h-16 px-6 sm:px-8 rounded-xl ${c.btn} flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${className}`;
+  const inner = (
+    <>
+      <div className={`flex-shrink-0 w-12 h-12 rounded-lg ${c.iconBg} flex items-center justify-center`}>
+        <IconSvg path={iconPath} className={`w-7 h-7 ${c.icon}`} />
+      </div>
+      <span className={`font-semibold text-base sm:text-lg ${c.text}`}>{children}</span>
+    </>
+  );
+  if (href && !disabled) {
+    return (
+      <Link href={href} className={classes} title={label} aria-label={label} onClick={onClick}>
+        {inner}
+      </Link>
+    );
+  }
   return (
     <button
       type={type}
@@ -273,12 +337,9 @@ function FacilityActionButton({
       disabled={disabled}
       title={label}
       aria-label={label}
-      className={`flex-shrink-0 h-16 px-6 sm:px-8 rounded-xl ${c.btn} flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${className}`}
+      className={classes}
     >
-      <div className={`flex-shrink-0 w-12 h-12 rounded-lg ${c.iconBg} flex items-center justify-center`}>
-        <IconSvg path={iconPath} className={`w-7 h-7 ${c.icon}`} />
-      </div>
-      <span className={`font-semibold text-base sm:text-lg ${c.text}`}>{children}</span>
+      {inner}
     </button>
   );
 }
@@ -296,9 +357,28 @@ const TAB_GUIDES: TabGuide[] = [
       'Open Facility Rentals → tab Booking inbox (this list).',
       'Each card shows requester, email, organization, space, start/end, quote, deposit, purpose, and status.',
       'For status REQUESTED: click Approve or Deny.',
-      'Approve + deposit > 0 → DEPOSIT_PENDING (wait for Stripe FACILITY_DEPOSIT payment).',
+      'Approve + deposit > 0 → DEPOSIT_PENDING. Manual-only spaces: requester pays offline (Facility manual payments inbox). Stripe deposit is reserved for later.',
       'Approve + deposit = 0 → CONFIRMED right away.',
       'Deny → DENIED. Public visitors book only at /facilities.',
+      'Use View on calendar to open the Calendar tab for that space’s booked vs available hours.',
+      'Use Export Excel (opens /admin/facilities/export) to download bookings for a period — right-click to open in a new tab.',
+    ],
+  },
+  {
+    id: 'calendar',
+    label: 'Calendar',
+    summary:
+      'Month calendar for one space: closed (blackout) days, booked intervals, and available gaps — same layout as the public page, with booking labels visible for staff.',
+    footer:
+      'Use this tab to plan blackouts and review conflicts before approving requests. Switch spaces with the dropdown; Booking inbox → View on calendar jumps here for that room.',
+    helpTitle: 'Calendar — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Calendar.',
+      'Choose a space. The month grid highlights Closed (blackout) days; other days stay Open even if some hours are booked.',
+      'Click a day to see Closed / Booked / Available intervals in the space timezone.',
+      'Use Export this calendar (start/end dates) to download Excel for the selected space, or open the full export page in a new tab.',
+      'From Booking inbox, click View on calendar on a row to open this tab with that space selected.',
+      'Add or edit blackouts on the Blackouts tab after checking the calendar.',
     ],
   },
   {
@@ -312,6 +392,7 @@ const TAB_GUIDES: TabGuide[] = [
     helpSteps: [
       'Open Facility Rentals → tab Spaces.',
       'Add each rentable room: Name (required), Capacity, Description → Save space.',
+      'Set Payment flow (Off / Manual only). Stripe modes are reserved for later. When Manual only, use Configure methods.',
       'Slug is generated from the name. New spaces default to active and public.',
       'Cards below list every space for this tenant. Use Delete only when the room should no longer be rented.',
       'Next: open Rate plans and attach at least one plan per space.',
@@ -338,12 +419,13 @@ const TAB_GUIDES: TabGuide[] = [
     summary:
       'Block holidays or maintenance windows. Apply to one space or all spaces so overlapping public requests are rejected.',
     footer:
-      'Blackouts prevent booking overlaps with closed times. Use All spaces for campus-wide closures; pick one space for room-specific maintenance.',
+      'Blackouts prevent booking overlaps with closed times. Use the availability calendar to see closed vs booked days, then add blackouts as a list. Use All spaces for campus-wide closures; pick one space for room-specific maintenance.',
     helpTitle: 'Blackouts — how to use',
     helpSteps: [
       'Open Facility Rentals → tab Blackouts.',
+      'Use Availability calendar: pick a space to see closed (blackout) and booked days for the month.',
       'Choose one space or All spaces, set start and end, optional reason → Save blackout.',
-      'The server rejects rental requests that overlap a blackout or a conflicting booking.',
+      'The server rejects rental requests that overlap a blackout or a conflicting booking; the public form shows a clear blackout/booked message.',
       'The list below shows every blackout for this tenant.',
     ],
   },
@@ -448,11 +530,27 @@ function FacilityDetailModal({
   title,
   rows,
   onClose,
+  bookingEdit,
 }: {
   title: string;
   rows: DetailRow[];
   onClose: () => void;
+  bookingEdit?: {
+    bookingId: number;
+    status: FacilityBookingStatus;
+    onSaved: (updated: FacilityBookingDTO) => void;
+  };
 }) {
+  const [statusDraft, setStatusDraft] = useState<FacilityBookingStatus>(
+    bookingEdit?.status || 'REQUESTED'
+  );
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (bookingEdit?.status) setStatusDraft(bookingEdit.status);
+  }, [bookingEdit?.status, bookingEdit?.bookingId]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -467,6 +565,22 @@ function FacilityDetailModal({
   }, [onClose]);
 
   if (typeof document === 'undefined') return null;
+
+  const saveStatus = async () => {
+    if (!bookingEdit) return;
+    setSavingStatus(true);
+    setStatusError(null);
+    try {
+      const updated = await patchFacilityBookingServer(bookingEdit.bookingId, {
+        status: statusDraft,
+      });
+      bookingEdit.onSaved(updated);
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingStatus(false);
+    }
+  };
 
   return createPortal(
     <div
@@ -496,7 +610,44 @@ function FacilityDetailModal({
             &times;
           </button>
         </div>
-        <div className="overflow-y-auto px-6 sm:px-10 py-8">
+        <div className="overflow-y-auto px-6 sm:px-10 py-8 space-y-6">
+          {bookingEdit ? (
+            <div className="rounded-xl border-2 border-blue-200 bg-blue-50 p-5 space-y-3">
+              <h3 className="text-lg font-bold text-blue-900">Edit booking status</h3>
+              <p className="text-sm text-blue-800">
+                Use this to move a booking manually (e.g. DEPOSIT_PENDING → CONFIRMED when deposit was
+                received outside Stripe, or mark COMPLETED / CANCELLED).
+              </p>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[14rem]">
+                  <label htmlFor="facility-booking-status" className="block text-sm font-semibold text-blue-900 mb-1">
+                    Status
+                  </label>
+                  <select
+                    id="facility-booking-status"
+                    value={statusDraft}
+                    onChange={(e) => setStatusDraft(e.target.value as FacilityBookingStatus)}
+                    className="block w-full border border-blue-300 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base bg-white"
+                  >
+                    {BOOKING_STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {BOOKING_STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveStatus()}
+                  disabled={savingStatus || statusDraft === bookingEdit.status}
+                  className="h-14 px-6 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-800 font-semibold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+                >
+                  {savingStatus ? 'Saving…' : 'Save status'}
+                </button>
+              </div>
+              {statusError ? <p className="text-sm text-red-600">{statusError}</p> : null}
+            </div>
+          ) : null}
           <table className="w-full border border-gray-300 rounded-lg overflow-hidden">
             <tbody>
               {rows.map((row, i) => (
@@ -743,8 +894,27 @@ function SearchSelectField({
   );
 }
 
+type DetailViewState = {
+  title: string;
+  rows: DetailRow[];
+  booking?: FacilityBookingDTO;
+};
+
 export default function FacilitiesAdminClient() {
-  const [tab, setTab] = useState<Tab>('bookings');
+  const pathname = usePathname() || '/admin/facilities';
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryString = searchParams?.toString() || '';
+
+  const tab = parseTabParam(searchParams?.get('tab') ?? null);
+  const spaceIdFromUrl = (() => {
+    const raw = searchParams?.get('spaceId') ?? null;
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  })();
+
+  const [calendarSpaceId, setCalendarSpaceId] = useState<number | null>(spaceIdFromUrl);
   const [spaceOptions, setSpaceOptions] = useState<FacilitySpaceDTO[]>([]);
   const [spaces, setSpaces] = useState<FacilitySpaceDTO[]>([]);
   const [rates, setRates] = useState<FacilityRatePlanDTO[]>([]);
@@ -782,7 +952,14 @@ export default function FacilitiesAdminClient() {
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const [spaceForm, setSpaceForm] = useState({ name: '', capacity: '', description: '' });
+  const [spaceForm, setSpaceForm] = useState({
+    name: '',
+    capacity: '',
+    description: '',
+    addressText: '',
+    timezone: DEFAULT_FACILITY_TIMEZONE,
+    paymentFlowMode: 'OFF' as FacilityPaymentFlowMode,
+  });
   const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
   const [rateForm, setRateForm] = useState({
     facilitySpaceId: '',
@@ -799,9 +976,29 @@ export default function FacilitiesAdminClient() {
     reason: '',
   });
   const [editingBlackout, setEditingBlackout] = useState<FacilityBlackoutDTO | null>(null);
-  const [detailView, setDetailView] = useState<{ title: string; rows: DetailRow[] } | null>(null);
+  const [detailView, setDetailView] = useState<DetailViewState | null>(null);
 
   const closeDetailView = useCallback(() => setDetailView(null), []);
+
+  useEffect(() => {
+    if (spaceIdFromUrl != null) setCalendarSpaceId(spaceIdFromUrl);
+  }, [spaceIdFromUrl]);
+
+  const buildFacilitiesHref = useCallback(
+    (nextTab: Tab, spaceId?: number | null): string => {
+      const params = new URLSearchParams(queryString);
+      params.set('tab', nextTab);
+      const sid = spaceId !== undefined ? spaceId : calendarSpaceId;
+      if (nextTab === 'calendar' && sid != null) {
+        params.set('spaceId', String(sid));
+      } else if (nextTab !== 'calendar') {
+        params.delete('spaceId');
+      }
+      const qs = params.toString();
+      return qs ? `${pathname}?${qs}` : pathname;
+    },
+    [pathname, queryString, calendarSpaceId]
+  );
 
   const loadSpaceOptions = useCallback(async () => {
     const result = await fetchFacilityListServer<FacilitySpaceDTO>(
@@ -916,7 +1113,8 @@ export default function FacilitiesAdminClient() {
       if (tab === 'spaces') await loadSpaces();
       else if (tab === 'rates') await loadRates();
       else if (tab === 'blackouts') await loadBlackouts();
-      else await loadBookings();
+      else if (tab === 'bookings') await loadBookings();
+      // calendar tab only needs space options (availability loads inside the panel)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -934,13 +1132,23 @@ export default function FacilitiesAdminClient() {
       name: s.name || '',
       capacity: s.capacity != null ? String(s.capacity) : '',
       description: s.description || '',
+      addressText: s.addressText || '',
+      timezone: normalizeFacilityTimezone(s.timezone),
+      paymentFlowMode: (s.paymentFlowMode as FacilityPaymentFlowMode) || 'OFF',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function cancelEditSpace() {
     setEditingSpace(null);
-    setSpaceForm({ name: '', capacity: '', description: '' });
+    setSpaceForm({
+      name: '',
+      capacity: '',
+      description: '',
+      addressText: '',
+      timezone: DEFAULT_FACILITY_TIMEZONE,
+      paymentFlowMode: 'OFF',
+    });
   }
 
   function startEditRate(r: FacilityRatePlanDTO) {
@@ -985,6 +1193,7 @@ export default function FacilitiesAdminClient() {
     setError(null);
     const wasEdit = !!editingSpace;
     try {
+      const paymentFlowMode = spaceForm.paymentFlowMode || 'OFF';
       await saveFacilitySpaceServer({
         ...(editingSpace || {}),
         id: editingSpace?.id ?? null,
@@ -992,7 +1201,12 @@ export default function FacilitiesAdminClient() {
         name: spaceForm.name.trim(),
         slug: editingSpace?.slug || slugify(spaceForm.name),
         description: spaceForm.description || null,
+        addressText: spaceForm.addressText.trim() || null,
         capacity: spaceForm.capacity ? Number(spaceForm.capacity) : null,
+        timezone: normalizeFacilityTimezone(spaceForm.timezone),
+        paymentFlowMode,
+        manualPaymentEnabled:
+          paymentFlowMode === 'MANUAL_ONLY' || paymentFlowMode === 'HYBRID',
         isActive: editingSpace?.isActive ?? true,
         isPublic: editingSpace?.isPublic ?? true,
         sortOrder: editingSpace?.sortOrder ?? spaceOptions.length,
@@ -1124,6 +1338,9 @@ export default function FacilitiesAdminClient() {
         { label: 'Name', value: s.name },
         { label: 'Slug', value: s.slug },
         { label: 'Capacity', value: formatDetailValue(s.capacity) },
+        { label: 'Timezone', value: normalizeFacilityTimezone(s.timezone) },
+        { label: 'Payment flow', value: formatDetailValue(s.paymentFlowMode || 'OFF') },
+        { label: 'Manual payment enabled', value: formatDetailValue(s.manualPaymentEnabled) },
         { label: 'Description', value: formatDetailValue(s.description) },
         { label: 'Address', value: formatDetailValue(s.addressText) },
         { label: 'Active', value: formatDetailValue(s.isActive) },
@@ -1177,42 +1394,58 @@ export default function FacilitiesAdminClient() {
     });
   }
 
+  function bookingDetailRows(b: FacilityBookingDTO): DetailRow[] {
+    return [
+      { label: 'ID', value: formatDetailValue(b.id) },
+      { label: 'Status', value: b.status },
+      { label: 'Space', value: spaceLabel(b.facilitySpaceId) },
+      { label: 'Space ID', value: formatDetailValue(b.facilitySpaceId) },
+      { label: 'Rate plan ID', value: formatDetailValue(b.ratePlanId) },
+      { label: 'Requester name', value: b.requesterName },
+      { label: 'Requester email', value: b.requesterEmail },
+      { label: 'Requester phone', value: formatDetailValue(b.requesterPhone) },
+      { label: 'Organization', value: formatDetailValue(b.organizationName) },
+      { label: 'Purpose', value: formatDetailValue(b.purpose) },
+      { label: 'Start', value: formatDetailDate(b.startAt) },
+      { label: 'End', value: formatDetailDate(b.endAt) },
+      { label: 'Quoted amount', value: formatMoney(Number(b.quotedAmount), b.currency || 'USD') },
+      { label: 'Deposit amount', value: formatMoney(Number(b.depositAmount), b.currency || 'USD') },
+      { label: 'Currency', value: b.currency || 'USD' },
+      { label: 'Deposit due', value: formatDetailDate(b.depositDueAt) },
+      { label: 'Stripe payment intent', value: formatDetailValue(b.stripePaymentIntentId) },
+      { label: 'Stripe charge', value: formatDetailValue(b.stripeChargeId) },
+      { label: 'Admin notes', value: formatDetailValue(b.adminNotes) },
+      { label: 'User profile ID', value: formatDetailValue(b.userProfileId) },
+      { label: 'Answers JSON', value: formatDetailValue(b.answersJson) },
+      { label: 'Tenant ID', value: b.tenantId },
+      { label: 'Created', value: formatDetailDate(b.createdAt) },
+      { label: 'Updated', value: formatDetailDate(b.updatedAt) },
+    ];
+  }
+
   function openBookingDetails(b: FacilityBookingDTO) {
     setDetailView({
       title: `Booking #${b.id ?? ''} — ${b.requesterName}`,
-      rows: [
-        { label: 'ID', value: formatDetailValue(b.id) },
-        { label: 'Status', value: b.status },
-        { label: 'Space', value: spaceLabel(b.facilitySpaceId) },
-        { label: 'Space ID', value: formatDetailValue(b.facilitySpaceId) },
-        { label: 'Rate plan ID', value: formatDetailValue(b.ratePlanId) },
-        { label: 'Requester name', value: b.requesterName },
-        { label: 'Requester email', value: b.requesterEmail },
-        { label: 'Requester phone', value: formatDetailValue(b.requesterPhone) },
-        { label: 'Organization', value: formatDetailValue(b.organizationName) },
-        { label: 'Purpose', value: formatDetailValue(b.purpose) },
-        { label: 'Start', value: formatDetailDate(b.startAt) },
-        { label: 'End', value: formatDetailDate(b.endAt) },
-        { label: 'Quoted amount', value: formatMoney(Number(b.quotedAmount), b.currency || 'USD') },
-        { label: 'Deposit amount', value: formatMoney(Number(b.depositAmount), b.currency || 'USD') },
-        { label: 'Currency', value: b.currency || 'USD' },
-        { label: 'Deposit due', value: formatDetailDate(b.depositDueAt) },
-        { label: 'Stripe payment intent', value: formatDetailValue(b.stripePaymentIntentId) },
-        { label: 'Stripe charge', value: formatDetailValue(b.stripeChargeId) },
-        { label: 'Admin notes', value: formatDetailValue(b.adminNotes) },
-        { label: 'User profile ID', value: formatDetailValue(b.userProfileId) },
-        { label: 'Answers JSON', value: formatDetailValue(b.answersJson) },
-        { label: 'Tenant ID', value: b.tenantId },
-        { label: 'Created', value: formatDetailDate(b.createdAt) },
-        { label: 'Updated', value: formatDetailDate(b.updatedAt) },
-      ],
+      rows: bookingDetailRows(b),
+      booking: b,
     });
   }
 
-  function switchTab(next: Tab) {
-    setTab(next);
+  function switchTab(next: Tab, spaceId?: number | null) {
     setError(null);
+    if (spaceId != null) setCalendarSpaceId(Number(spaceId));
+    router.push(buildFacilitiesHref(next, spaceId !== undefined ? spaceId : calendarSpaceId), {
+      scroll: false,
+    });
   }
+
+  const exportPageHref = useMemo(() => {
+    const params = new URLSearchParams(queryString);
+    params.delete('tab');
+    params.delete('spaceId');
+    const qs = params.toString();
+    return qs ? `/admin/facilities/export?${qs}` : '/admin/facilities/export';
+  }, [queryString]);
 
   const searchActions = (
     <FacilityActionButton type="submit" color="teal" title="Search" iconPath={ICONS.search}>
@@ -1227,16 +1460,16 @@ export default function FacilitiesAdminClient() {
           const active = tab === t.id;
           const tc = ACTION_COLOR[TAB_COLOR[t.id]];
           return (
-            <button
+            <Link
               key={t.id}
-              type="button"
-              onClick={() => switchTab(t.id)}
+              href={buildFacilitiesHref(t.id)}
               className={`flex-shrink-0 h-20 sm:h-24 px-5 sm:px-8 rounded-2xl font-semibold text-base sm:text-xl flex items-center justify-center gap-3 sm:gap-4 transition-all duration-300 hover:scale-105 shadow-md ${
                 active ? `${tc.activeBtn} ring-4 ${tc.ring}` : `${tc.btn} ${tc.text}`
               }`}
-              aria-pressed={active}
-              title={t.label}
+              aria-current={active ? 'page' : undefined}
+              title={`${t.label} (right-click to open in new tab)`}
               aria-label={t.label}
+              onClick={() => setError(null)}
             >
               <div
                 className={`flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center ${
@@ -1249,7 +1482,7 @@ export default function FacilitiesAdminClient() {
                 />
               </div>
               <span>{t.label}</span>
-            </button>
+            </Link>
           );
         })}
         <FacilityActionButton
@@ -1302,8 +1535,9 @@ export default function FacilitiesAdminClient() {
               ) : null}
             </div>
             <p className="text-sm text-gray-600">
-              Name, capacity, and description. New spaces default to <strong>active</strong> and{' '}
-              <strong>public</strong>.
+              Name, address, capacity, timezone, payment mode, and description. New spaces default to{' '}
+              <strong>active</strong> and <strong>public</strong>. The timezone drives the public
+              availability calendar. Stripe modes are reserved for later.
             </p>
             <div>
               <FieldLabel
@@ -1321,6 +1555,23 @@ export default function FacilitiesAdminClient() {
               />
             </div>
             <div>
+              <FieldLabel
+                htmlFor="space-address"
+                label="Address / location"
+                samples="Kerala Center of New Jersey (KCNJ), Parsippany, NJ"
+              />
+              <input
+                id="space-address"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. Kerala Center of New Jersey (KCNJ), Parsippany, NJ"
+                value={spaceForm.addressText}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, addressText: e.target.value }))}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Shown on the public booking form and in booking / payment confirmation emails.
+              </p>
+            </div>
+            <div>
               <FieldLabel htmlFor="space-capacity" label="Capacity" samples="50, 100, 200" />
               <input
                 id="space-capacity"
@@ -1329,6 +1580,53 @@ export default function FacilitiesAdminClient() {
                 value={spaceForm.capacity}
                 onChange={(e) => setSpaceForm((p) => ({ ...p, capacity: e.target.value }))}
               />
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="space-timezone"
+                label="Timezone"
+                samples="America/New_York, America/Chicago, America/Los_Angeles"
+              />
+              <select
+                id="space-timezone"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={spaceForm.timezone}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, timezone: e.target.value }))}
+                required
+              >
+                {FACILITY_TIMEZONE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="space-payment-flow"
+                label="Payment flow"
+                samples="Off, Manual only, Stripe only, Hybrid"
+              />
+              <select
+                id="space-payment-flow"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                value={spaceForm.paymentFlowMode}
+                onChange={(e) =>
+                  setSpaceForm((p) => ({
+                    ...p,
+                    paymentFlowMode: e.target.value as FacilityPaymentFlowMode,
+                  }))
+                }
+              >
+                <option value="OFF">Off (no deposit collection UI)</option>
+                <option value="MANUAL_ONLY">Manual only (Zelle / Venmo / cash / check)</option>
+                <option value="STRIPE_ONLY">Stripe only (card deposit intent)</option>
+                <option value="HYBRID">Hybrid (manual + Stripe)</option>
+              </select>
+              <p className="mt-2 text-xs text-gray-600">
+                Manual only / Hybrid enable Configure methods. Stripe only / Hybrid (Stripe side) use
+                create-deposit-intent. Off blocks both until you choose a mode.
+              </p>
             </div>
             <div>
               <FieldLabel
@@ -1345,14 +1643,28 @@ export default function FacilitiesAdminClient() {
                 rows={3}
               />
             </div>
-            <FacilityActionButton
-              type="submit"
-              color={editingSpace ? 'blue' : 'emerald'}
-              title={editingSpace ? 'Update space' : 'Save space'}
-              iconPath={editingSpace ? ICONS.update : ICONS.save}
-            >
-              {editingSpace ? 'Update space' : 'Save space'}
-            </FacilityActionButton>
+            <div className="flex flex-wrap gap-3">
+              <FacilityActionButton
+                type="submit"
+                color={editingSpace ? 'blue' : 'emerald'}
+                title={editingSpace ? 'Update space' : 'Save space'}
+                iconPath={editingSpace ? ICONS.update : ICONS.save}
+              >
+                {editingSpace ? 'Update space' : 'Save space'}
+              </FacilityActionButton>
+              {editingSpace?.id != null &&
+              spaceForm.paymentFlowMode !== 'OFF' &&
+              spaceForm.paymentFlowMode !== 'STRIPE_ONLY' ? (
+                <FacilityActionButton
+                  color="teal"
+                  title="Configure methods"
+                  iconPath={ICONS.currency}
+                  href={`/admin/facilities/spaces/${editingSpace.id}/manual-payment-methods`}
+                >
+                  Configure methods
+                </FacilityActionButton>
+              ) : null}
+            </div>
           </form>
 
           <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
@@ -1426,7 +1738,7 @@ export default function FacilitiesAdminClient() {
             <h3 className="font-semibold text-gray-800 mb-3">Spaces list</h3>
             {spaces.length > 0 && (
               <AdminListTable
-                headers={['Name', 'Slug', 'Capacity', 'Status', 'Description', 'Actions']}
+                headers={['Name', 'Slug', 'Capacity', 'Timezone', 'Status', 'Description', 'Actions']}
               >
                 {spaces.map((s, index) => (
                   <tr
@@ -1436,6 +1748,9 @@ export default function FacilitiesAdminClient() {
                     <td className={`${tdClass} font-semibold`}>{s.name}</td>
                     <td className={tdClass}>{s.slug}</td>
                     <td className={tdClass}>{s.capacity ?? '—'}</td>
+                    <td className={`${tdClass} whitespace-nowrap`}>
+                      {normalizeFacilityTimezone(s.timezone)}
+                    </td>
                     <td className={tdClass}>
                       <span
                         className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -1456,15 +1771,30 @@ export default function FacilitiesAdminClient() {
                       <span className="line-clamp-2">{s.description || '—'}</span>
                     </td>
                     <td className={`${tdClass} min-w-[16rem]`}>
-                      <AdminTableActionButtons
-                        size="large"
-                        onView={() => openSpaceDetails(s)}
-                        onEdit={() => startEditSpace(s)}
-                        onDelete={() => s.id && requestDelete('facility-spaces', s.id, 'space')}
-                        viewTitle="View space details"
-                        editTitle="Edit space"
-                        deleteTitle="Delete space"
-                      />
+                      <div className="flex flex-col gap-2">
+                        <AdminTableActionButtons
+                          size="large"
+                          onView={() => openSpaceDetails(s)}
+                          onEdit={() => startEditSpace(s)}
+                          onDelete={() => s.id && requestDelete('facility-spaces', s.id, 'space')}
+                          viewTitle="View space details"
+                          editTitle="Edit space"
+                          deleteTitle="Delete space"
+                        />
+                        {s.id != null &&
+                          (s.paymentFlowMode === 'MANUAL_ONLY' ||
+                            s.paymentFlowMode === 'HYBRID' ||
+                            s.manualPaymentEnabled) && (
+                            <FacilityActionButton
+                              color="teal"
+                              title="Configure methods"
+                              iconPath={ICONS.currency}
+                              href={`/admin/facilities/spaces/${s.id}/manual-payment-methods`}
+                            >
+                              Configure methods
+                            </FacilityActionButton>
+                          )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -1735,6 +2065,7 @@ export default function FacilitiesAdminClient() {
 
       {tab === 'blackouts' && (
         <div className="space-y-6">
+          <AdminFacilityAvailabilityPanel spaces={spaceOptions} />
           <form onSubmit={handleCreateBlackout} className="bg-white rounded-xl shadow p-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-lg">
@@ -1937,8 +2268,61 @@ export default function FacilitiesAdminClient() {
         </div>
       )}
 
+      {tab === 'calendar' && (
+        <div className="space-y-4">
+          <AdminFacilityAvailabilityPanel
+            spaces={spaceOptions}
+            spaceId={calendarSpaceId}
+            onSpaceChange={(next) => {
+              setCalendarSpaceId(next);
+              router.replace(buildFacilitiesHref('calendar', next), { scroll: false });
+            }}
+          />
+        </div>
+      )}
+
       {tab === 'bookings' && (
         <div className="space-y-4">
+          <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-teal-900">
+              Need the full month view with booked vs available hours? Open the{' '}
+              <strong>Calendar</strong> tab (or use <strong>View on calendar</strong> on a booking row).
+            </p>
+            <FacilityActionButton
+              color="teal"
+              title="Open Calendar tab"
+              iconPath={ICONS.calendar}
+              href={buildFacilitiesHref('calendar')}
+            >
+              Open calendar
+            </FacilityActionButton>
+          </div>
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-amber-900">
+              Download bookings to Excel for a month, year, FY Apr–Mar, or custom dates (max 365 days).
+              Right-click <strong>Export Excel</strong> to open the export page in a new tab.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <FacilityActionButton
+                color="amber"
+                title="Export Excel"
+                iconPath={ICONS.save}
+                href={exportPageHref}
+              >
+                Export Excel
+              </FacilityActionButton>
+              <FacilityActionButton
+                color="teal"
+                title="Facility manual payments"
+                iconPath={ICONS.currency}
+                href="/admin/facility-manual-payments"
+              >
+                Manual payments
+              </FacilityActionButton>
+            </div>
+          </div>
+
           <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
             <form
               className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
@@ -2006,13 +2390,11 @@ export default function FacilitiesAdminClient() {
                 onChange={(v) => setBookingsDraft((p) => ({ ...p, status: v }))}
               >
                 <option value="">Any status</option>
-                <option value="REQUESTED">REQUESTED</option>
-                <option value="APPROVED">APPROVED</option>
-                <option value="DENIED">DENIED</option>
-                <option value="DEPOSIT_PENDING">DEPOSIT_PENDING</option>
-                <option value="CONFIRMED">CONFIRMED</option>
-                <option value="CANCELLED">CANCELLED</option>
-                <option value="COMPLETED">COMPLETED</option>
+                {BOOKING_STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {BOOKING_STATUS_LABELS[s]}
+                  </option>
+                ))}
               </SearchSelectField>
               <div className="flex flex-wrap gap-3">
                 {searchActions}
@@ -2120,13 +2502,61 @@ export default function FacilitiesAdminClient() {
                           </FacilityActionButton>
                         </div>
                       )}
+                      {b.status === 'DEPOSIT_PENDING' &&
+                        (() => {
+                          const space = spaces.find((s) => Number(s.id) === Number(b.facilitySpaceId));
+                          const mode = space?.paymentFlowMode || 'OFF';
+                          const manualLike =
+                            mode === 'MANUAL_ONLY' ||
+                            mode === 'HYBRID' ||
+                            !!space?.manualPaymentEnabled ||
+                            // If space not on current page, still allow mark for operators
+                            !space;
+                          return manualLike ? (
+                            <FacilityActionButton
+                              color="emerald"
+                              title="Mark deposit received"
+                              iconPath={ICONS.check}
+                              onClick={async () => {
+                                if (!b.id) return;
+                                try {
+                                  const result = await markFacilityDepositReceivedServer(b.id);
+                                  showSuccess(
+                                    'Deposit marked received',
+                                    result.paymentsUpdated > 0
+                                      ? `Updated ${result.paymentsUpdated} manual payment(s); booking #${b.id} confirmed.`
+                                      : `Booking #${b.id} confirmed (no open manual payment rows).`
+                                  );
+                                  await reloadActiveTab();
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : String(err));
+                                }
+                              }}
+                            >
+                              Mark deposit received
+                            </FacilityActionButton>
+                          ) : null;
+                        })()}
+                      <FacilityActionButton
+                        color="teal"
+                        title="View on calendar"
+                        iconPath={ICONS.calendar}
+                        href={buildFacilitiesHref('calendar', b.facilitySpaceId)}
+                        onClick={() => {
+                          if (b.facilitySpaceId != null) setCalendarSpaceId(Number(b.facilitySpaceId));
+                        }}
+                      >
+                        View on calendar
+                      </FacilityActionButton>
                       <AdminTableActionButtons
                         size="large"
                         onView={() => openBookingDetails(b)}
+                        onEdit={() => openBookingDetails(b)}
                         onDelete={() =>
                           b.id && requestDelete('facility-bookings', b.id, 'booking')
                         }
                         viewTitle="View booking details"
+                        editTitle="Edit booking status"
                         deleteTitle="Delete booking"
                       />
                     </div>
@@ -2163,6 +2593,25 @@ export default function FacilitiesAdminClient() {
           title={detailView.title}
           rows={detailView.rows}
           onClose={closeDetailView}
+          bookingEdit={
+            detailView.booking?.id != null
+              ? {
+                  bookingId: Number(detailView.booking.id),
+                  status: detailView.booking.status,
+                  onSaved: (updated) => {
+                    setBookings((prev) =>
+                      prev.map((row) => (row.id === updated.id ? updated : row))
+                    );
+                    setDetailView({
+                      title: `Booking #${updated.id ?? ''} — ${updated.requesterName}`,
+                      rows: bookingDetailRows(updated),
+                      booking: updated,
+                    });
+                    showSuccess('Status updated', `Booking #${updated.id} is now ${updated.status}.`);
+                  },
+                }
+              : undefined
+          }
         />
       ) : null}
 

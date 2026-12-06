@@ -8,6 +8,8 @@ import {
 import {
   createHubFacilityRentalsAdapter,
   hubFacilityRentalsOptions,
+  loadHubFacilityAvailability,
+  loadHubFacilityManualPaymentMethods,
   submitHubFacilityBooking,
 } from '@/lib/site-features/facilityRentalsAdapter';
 import { checkHubFacilityTenant } from '@/lib/site-features/hubFacilityRentalsTenant';
@@ -48,12 +50,25 @@ export default async function HubFacilityRentalsPage({ params }: Params) {
     return submitHubFacilityBooking(tenantId, input);
   }
 
+  async function loadAvailability(spaceId: number, from: string, to: string) {
+    'use server';
+    return loadHubFacilityAvailability(tenantId, spaceId, from, to);
+  }
+
+  async function loadManualPaymentMethods(spaceId: number) {
+    'use server';
+    return loadHubFacilityManualPaymentMethods(tenantId, spaceId);
+  }
+
   return (
     <FacilityRentalsPage
       tenantId={tenantId}
       adapter={createHubFacilityRentalsAdapter(submitBookingRequest)}
+      loadAvailability={loadAvailability}
       options={{
         ...hubFacilityRentalsOptions,
+        manualCheckoutPath: `/t/${tenantId}/facilities/manual-checkout`,
+        loadManualPaymentMethods,
         intro: check.organizationName
           ? `Browse the spaces ${check.organizationName} rents out and send a booking request. Staff will review it and get back to you.`
           : undefined,

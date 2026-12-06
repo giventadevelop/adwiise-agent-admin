@@ -1,3 +1,14 @@
+/** Re-declare locally to avoid circular imports with `@/types` index. */
+export type ManualPaymentMethodType =
+  | 'ZELLE_MANUAL'
+  | 'VENMO_MANUAL'
+  | 'CASH_APP_MANUAL'
+  | 'CASH'
+  | 'CHECK'
+  | 'OTHER_MANUAL';
+
+export type ManualPaymentStatus = 'REQUESTED' | 'RECEIVED' | 'VOIDED' | 'CANCELLED';
+
 export type FacilityRateType = 'HOURLY' | 'HALF_DAY' | 'FULL_DAY' | 'CUSTOM';
 
 export type FacilityBookingStatus =
@@ -9,6 +20,9 @@ export type FacilityBookingStatus =
   | 'CANCELLED'
   | 'COMPLETED';
 
+/** Space-level payment mode. Stripe paths reserved for later; default OFF / MANUAL_ONLY for deposits. */
+export type FacilityPaymentFlowMode = 'OFF' | 'MANUAL_ONLY' | 'STRIPE_ONLY' | 'HYBRID';
+
 export interface FacilitySpaceDTO {
   id?: number | null;
   tenantId: string;
@@ -18,10 +32,63 @@ export interface FacilitySpaceDTO {
   capacity?: number | null;
   addressText?: string | null;
   imageUrlsJson?: string | null;
+  /** IANA timezone for availability calendar (e.g. America/New_York). */
+  timezone?: string | null;
   isActive?: boolean;
   isPublic?: boolean;
   sortOrder?: number;
   schoolFacilityId?: number | null;
+  /** How deposits/payments are collected for this space. Default OFF until configured. */
+  paymentFlowMode?: FacilityPaymentFlowMode | null;
+  /** When true (or mode MANUAL_ONLY/HYBRID), space can use facility manual payment methods. */
+  manualPaymentEnabled?: boolean | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Manual payment method configured for a facility space (mirrors event_manual_payment_method).
+ * Backend: /api/facility-manual-payment-methods/space/{spaceId}
+ */
+export interface FacilityManualPaymentMethodDTO {
+  id?: number | null;
+  tenantId?: string | null;
+  facilitySpaceId?: number | null;
+  paymentMethodType: ManualPaymentMethodType;
+  isEnabled: boolean;
+  displayOrder?: number | null;
+  payeeName?: string | null;
+  paymentHandle?: string | null;
+  instructions?: string | null;
+  source?: 'FACILITY' | 'TENANT' | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+/**
+ * Manual payment request linked to a facility booking.
+ * Backend: /api/facility-manual-payments
+ */
+export interface FacilityManualPaymentRequestDTO {
+  id?: number;
+  tenantId?: string;
+  facilitySpaceId: number;
+  facilityBookingId?: number | null;
+  amountDue: number;
+  manualPaymentMethodType: ManualPaymentMethodType;
+  paymentHandle?: string;
+  paymentInstructions?: string;
+  buyerNotes?: string;
+  status: ManualPaymentStatus;
+  proofOfPaymentFileKey?: string;
+  proofOfPaymentFileUrl?: string;
+  proofOfPaymentUploadedAt?: string;
+  receivedAt?: string;
+  receivedBy?: string;
+  voidReason?: string;
+  requesterEmail?: string;
+  requesterName?: string;
+  requesterPhone?: string;
   createdAt?: string;
   updatedAt?: string;
 }

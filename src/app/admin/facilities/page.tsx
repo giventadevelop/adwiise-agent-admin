@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import FacilitiesAdminClient from './FacilitiesAdminClient';
 import AdminNavigation from '@/components/AdminNavigation';
 import HubPublicBookingLink from './HubPublicBookingLink';
@@ -12,7 +13,9 @@ export default function FacilitiesAdminPage() {
           Manage rentable spaces, rate plans, blackouts, and booking requests (request → approve → deposit → confirm).
         </p>
         <HubPublicBookingLink />
-        <FacilitiesAdminClient />
+        <Suspense fallback={<p className="text-gray-500">Loading facility console…</p>}>
+          <FacilitiesAdminClient />
+        </Suspense>
       </div>
     </div>
   );

@@ -320,17 +320,9 @@ html {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.header-hamburger-line:nth-child(1) {
-  width: 0.75rem;
-  margin-bottom: 4px;
-}
-
+.header-hamburger-line:nth-child(1),
 .header-hamburger-line:nth-child(2) {
   margin-bottom: 4px;
-}
-
-.header-hamburger-line:nth-child(3) {
-  width: 0.5rem;
 }
 
 .header-hamburger:hover .header-hamburger-line {

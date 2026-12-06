@@ -1,7 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { createPublicFacilityBookingServer } from '@/app/admin/facilities/ApiServerActions';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  FacilityAvailabilityCalendar,
+  facilityConflictMessage,
+  findFacilityTimeConflict,
+  isoToDatetimeLocalValue,
+  mapFacilityBookingApiError,
+  type SfFacilityAvailabilityInterval,
+} from '@adwiise/site-features/facility-rentals';
+import '@adwiise/site-features/styles.css';
+import {
+  createPublicFacilityBookingServer,
+  fetchFacilityAvailabilityServer,
+} from '@/app/admin/facilities/ApiServerActions';
 import type { FacilityRatePlanDTO, FacilitySpaceDTO } from '@/types/facility';
 
 function parseList<T>(data: unknown): T[] {
@@ -20,6 +32,7 @@ export default function FacilitiesPublicClient() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [successCheckoutHref, setSuccessCheckoutHref] = useState<string | null>(null);
   const [form, setForm] = useState({
     requesterName: '',
     requesterEmail: '',
@@ -30,6 +43,7 @@ export default function FacilitiesPublicClient() {
     endAt: '',
     ratePlanId: '',
   });
+  const [availabilityIntervals, setAvailabilityIntervals] = useState<SfFacilityAvailabilityInterval[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -53,6 +67,55 @@ export default function FacilitiesPublicClient() {
   }, []);
 
   const spaceRates = rates.filter((r) => r.facilitySpaceId === selectedSpaceId);
+  const selectedSpace = spaces.find((s) => s.id === selectedSpaceId) || null;
+  const selectedRate = spaceRates.find((r) => String(r.id) === form.ratePlanId) || null;
+  const suggestionDurationHours = Math.max(1, Number(selectedRate?.minHours) || 1);
+
+  const startIso = form.startAt ? new Date(form.startAt).toISOString() : '';
+  const endIso = form.endAt ? new Date(form.endAt).toISOString() : '';
+  const conflictMessage = useMemo(() => {
+    if (!form.startAt || !form.endAt || Number.isNaN(new Date(form.startAt).getTime())) return null;
+    return facilityConflictMessage(findFacilityTimeConflict(availabilityIntervals, startIso, endIso));
+  }, [availabilityIntervals, form.startAt, form.endAt, startIso, endIso]);
+
+  useEffect(() => {
+    if (conflictMessage) setError(conflictMessage);
+  }, [conflictMessage]);
+
+  const loadAvailability = useCallback(async (id: number, from: string, to: string) => {
+    const rows = await fetchFacilityAvailabilityServer(id, from, to);
+    return rows as SfFacilityAvailabilityInterval[];
+  }, []);
+
+  const onIntervalsChange = useCallback((rows: SfFacilityAvailabilityInterval[]) => {
+    setAvailabilityIntervals(rows);
+  }, []);
+
+  const applyCalendarDay = (ymd: string) => {
+    setForm((f) => {
+      const startH = f.startAt.includes('T') ? f.startAt.slice(11, 16) : '09:00';
+      let endH = f.endAt.includes('T') ? f.endAt.slice(11, 16) : '10:00';
+      const nextStart = `${ymd}T${startH}`;
+      let nextEnd = `${ymd}T${endH}`;
+      if (nextEnd <= nextStart) {
+        const [hh, mm] = startH.split(':').map((n) => Number(n) || 0);
+        const bumped = new Date(2000, 0, 1, hh + 1, mm);
+        endH = `${String(bumped.getHours()).padStart(2, '0')}:${String(bumped.getMinutes()).padStart(2, '0')}`;
+        nextEnd = `${ymd}T${endH}`;
+      }
+      return { ...f, startAt: nextStart, endAt: nextEnd };
+    });
+    setError(null);
+  };
+
+  const applyCalendarRange = (rangeStartIso: string, rangeEndIso: string) => {
+    setForm((f) => ({
+      ...f,
+      startAt: isoToDatetimeLocalValue(rangeStartIso),
+      endAt: isoToDatetimeLocalValue(rangeEndIso),
+    }));
+    setError(null);
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,11 +123,21 @@ export default function FacilitiesPublicClient() {
       setError('Select a space');
       return;
     }
+    const conflict = findFacilityTimeConflict(
+      availabilityIntervals,
+      new Date(form.startAt).toISOString(),
+      new Date(form.endAt).toISOString(),
+    );
+    const conflictMsg = facilityConflictMessage(conflict);
+    if (conflictMsg) {
+      setError(conflictMsg);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
     try {
-      const selectedRate = spaceRates.find((r) => String(r.id) === form.ratePlanId);
+      const rate = spaceRates.find((r) => String(r.id) === form.ratePlanId);
       const booking = await createPublicFacilityBookingServer({
         facilitySpaceId: selectedSpaceId,
         ratePlanId: form.ratePlanId ? Number(form.ratePlanId) : null,
@@ -75,11 +148,22 @@ export default function FacilitiesPublicClient() {
         purpose: form.purpose.trim() || null,
         startAt: new Date(form.startAt).toISOString(),
         endAt: new Date(form.endAt).toISOString(),
-        quotedAmount: selectedRate ? Number(selectedRate.amount) : 0,
-        depositAmount: selectedRate ? Number(selectedRate.depositAmount) : 0,
-        currency: selectedRate?.currency || 'USD',
+        quotedAmount: rate ? Number(rate.amount) : 0,
+        depositAmount: rate ? Number(rate.depositAmount) : 0,
+        currency: rate?.currency || 'USD',
       });
       setSuccess(`Request #${booking.id} submitted. We will email you after review.`);
+      const space = spaces.find((s) => Number(s.id) === selectedSpaceId);
+      const manual =
+        space &&
+        (space.paymentFlowMode === 'MANUAL_ONLY' ||
+          space.paymentFlowMode === 'HYBRID' ||
+          space.manualPaymentEnabled);
+      setSuccessCheckoutHref(
+        manual
+          ? `/facilities/manual-checkout?spaceId=${selectedSpaceId}${booking.id != null ? `&bookingId=${booking.id}` : ''}`
+          : null
+      );
       setForm({
         requesterName: '',
         requesterEmail: '',
@@ -91,123 +175,243 @@ export default function FacilitiesPublicClient() {
         ratePlanId: '',
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(mapFacilityBookingApiError(err));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loading) return <p className="text-gray-500">Loading spaces…</p>;
+  if (loading) return <p className="sf-muted">Loading spaces…</p>;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Available spaces</h2>
-        {spaces.length === 0 && <p className="text-gray-500">No public spaces are listed yet.</p>}
-        {spaces.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setSelectedSpaceId(s.id ?? null)}
-            className={`w-full text-left bg-white rounded-xl shadow p-5 border-2 transition-all ${
-              selectedSpaceId === s.id ? 'border-cyan-500' : 'border-transparent hover:border-cyan-200'
-            }`}
-          >
-            <div className="font-semibold text-lg">{s.name}</div>
-            {s.capacity != null && <div className="text-sm text-gray-500">Capacity {s.capacity}</div>}
-            {s.description && <p className="text-sm text-gray-600 mt-2 line-clamp-3">{s.description}</p>}
-          </button>
-        ))}
-      </div>
+    <div className="sf-root sf-facility-rentals" data-sf-feature="facility-rentals">
+      <div className="sf-fr-layout sf-fr-layout--stacked">
+        <section className="sf-fr-spaces" aria-label="Available spaces">
+          <h2 className="sf-section-heading">Available spaces</h2>
+          {spaces.length === 0 && <p className="sf-muted">No public spaces are listed yet.</p>}
+          <ul className="sf-fr-space-dial">
+            {spaces.map((s) => {
+              const id = Number(s.id);
+              const selected = selectedSpaceId === id;
+              return (
+                <li key={id} className="sf-fr-space-dial-item">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSpaceId(s.id ?? null);
+                      setAvailabilityIntervals([]);
+                      setError(null);
+                    }}
+                    className={`sf-card sf-fr-space sf-fr-space--tile${selected ? ' is-selected' : ''}`}
+                    aria-pressed={selected}
+                  >
+                    <span className="sf-fr-space-body">
+                      <span className="sf-fr-space-name">{s.name}</span>
+                      {s.capacity != null ? (
+                        <span className="sf-fr-space-meta sf-muted sf-small">Capacity {s.capacity}</span>
+                      ) : null}
+                      {s.description ? <span className="sf-fr-space-desc sf-small">{s.description}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-      <div className="bg-white rounded-xl shadow p-6">
-        <h2 className="text-xl font-semibold mb-4">Request a booking</h2>
-        {!selectedSpaceId && <p className="text-gray-500 mb-4">Select a space to continue.</p>}
-        {error && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-        {success && (
-          <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{success}</div>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {spaceRates.length > 0 && (
-            <select
-              className="w-full border border-gray-400 rounded-xl px-4 py-3"
-              value={form.ratePlanId}
-              onChange={(e) => setForm((p) => ({ ...p, ratePlanId: e.target.value }))}
-            >
-              <option value="">Rate plan (optional)</option>
-              {spaceRates.map((r) => (
-                <option key={r.id} value={r.id ?? ''}>
-                  {r.label || r.rateType} — ${Number(r.amount).toFixed(2)} (deposit $
-                  {Number(r.depositAmount).toFixed(2)})
-                </option>
-              ))}
-            </select>
-          )}
-          <input
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            placeholder="Your name *"
-            value={form.requesterName}
-            onChange={(e) => setForm((p) => ({ ...p, requesterName: e.target.value }))}
-            required
-            disabled={!selectedSpaceId}
-          />
-          <input
-            type="email"
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            placeholder="Email *"
-            value={form.requesterEmail}
-            onChange={(e) => setForm((p) => ({ ...p, requesterEmail: e.target.value }))}
-            required
-            disabled={!selectedSpaceId}
-          />
-          <input
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            placeholder="Phone"
-            value={form.requesterPhone}
-            onChange={(e) => setForm((p) => ({ ...p, requesterPhone: e.target.value }))}
-            disabled={!selectedSpaceId}
-          />
-          <input
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            placeholder="Organization"
-            value={form.organizationName}
-            onChange={(e) => setForm((p) => ({ ...p, organizationName: e.target.value }))}
-            disabled={!selectedSpaceId}
-          />
-          <textarea
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            placeholder="Purpose / event description"
-            rows={3}
-            value={form.purpose}
-            onChange={(e) => setForm((p) => ({ ...p, purpose: e.target.value }))}
-            disabled={!selectedSpaceId}
-          />
-          <label className="block text-sm text-gray-600">Start *</label>
-          <input
-            type="datetime-local"
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            value={form.startAt}
-            onChange={(e) => setForm((p) => ({ ...p, startAt: e.target.value }))}
-            required
-            disabled={!selectedSpaceId}
-          />
-          <label className="block text-sm text-gray-600">End *</label>
-          <input
-            type="datetime-local"
-            className="w-full border border-gray-400 rounded-xl px-4 py-3"
-            value={form.endAt}
-            onChange={(e) => setForm((p) => ({ ...p, endAt: e.target.value }))}
-            required
-            disabled={!selectedSpaceId}
-          />
-          <button
-            type="submit"
-            disabled={!selectedSpaceId || submitting}
-            className="w-full h-14 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold disabled:opacity-50"
-          >
-            {submitting ? 'Submitting…' : 'Submit request'}
-          </button>
-        </form>
+        <section className="sf-fr-request" aria-label="Booking request">
+          <form onSubmit={handleSubmit} className="sf-card sf-fr-form" noValidate>
+            <h2 className="sf-section-heading">Request a booking</h2>
+            {!selectedSpaceId && <p className="sf-muted sf-small mb-3">Select a space above to continue.</p>}
+            {error && (
+              <div className="sf-alert" role="alert">
+                <div className="sf-alert-body">
+                  <h3 className="sf-alert-title">Request not sent</h3>
+                  <p>{error}</p>
+                </div>
+              </div>
+            )}
+            {success && (
+              <div className="sf-notice" role="status">
+                <p>{success}</p>
+                {successCheckoutHref ? (
+                  <p className="sf-small mt-2">
+                    This space collects deposits offline.{' '}
+                    <a className="sf-link" href={successCheckoutHref}>
+                      View payment instructions
+                    </a>
+                    .
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            <div className="sf-fr-detail-grid">
+              {selectedSpaceId != null && selectedSpace ? (
+                <FacilityAvailabilityCalendar
+                  spaceId={selectedSpaceId}
+                  spaceName={selectedSpace.name}
+                  timeZone={selectedSpace.timezone}
+                  loadAvailability={loadAvailability}
+                  privacyMode
+                  onSelectDay={(ymd) => applyCalendarDay(ymd)}
+                  onApplyRange={applyCalendarRange}
+                  onIntervalsChange={onIntervalsChange}
+                  suggestionDurationHours={suggestionDurationHours}
+                  bufferHours={1}
+                />
+              ) : null}
+
+              <fieldset className="sf-fr-fields" disabled={!selectedSpaceId || submitting}>
+                <div className="sf-fr-field-group sf-fr-field-group--schedule">
+                  <h3 className="sf-fr-field-group-title">Schedule &amp; rate</h3>
+                  {spaceRates.length > 0 && (
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-rate">
+                        Rate plan
+                      </label>
+                      <select
+                        id="pub-fr-rate"
+                        className="sf-input"
+                        value={form.ratePlanId}
+                        onChange={(e) => setForm((p) => ({ ...p, ratePlanId: e.target.value }))}
+                      >
+                        <option value="">Rate plan (optional)</option>
+                        {spaceRates.map((r) => (
+                          <option key={r.id} value={r.id ?? ''}>
+                            {r.label || r.rateType} — ${Number(r.amount).toFixed(2)} (deposit $
+                            {Number(r.depositAmount).toFixed(2)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="sf-grid-2">
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-start">
+                        Start *
+                      </label>
+                      <input
+                        id="pub-fr-start"
+                        type="datetime-local"
+                        className="sf-input"
+                        value={form.startAt}
+                        onChange={(e) => setForm((p) => ({ ...p, startAt: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-end">
+                        End *
+                      </label>
+                      <input
+                        id="pub-fr-end"
+                        type="datetime-local"
+                        className="sf-input"
+                        value={form.endAt}
+                        onChange={(e) => setForm((p) => ({ ...p, endAt: e.target.value }))}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sf-fr-field-group sf-fr-field-group--contact">
+                  <h3 className="sf-fr-field-group-title">Your contact</h3>
+                  <div className="sf-grid-2">
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-name">
+                        Your name *
+                      </label>
+                      <input
+                        id="pub-fr-name"
+                        className="sf-input"
+                        value={form.requesterName}
+                        onChange={(e) => setForm((p) => ({ ...p, requesterName: e.target.value }))}
+                        required
+                        autoComplete="name"
+                      />
+                    </div>
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-email">
+                        Email *
+                      </label>
+                      <input
+                        id="pub-fr-email"
+                        type="email"
+                        className="sf-input"
+                        value={form.requesterEmail}
+                        onChange={(e) => setForm((p) => ({ ...p, requesterEmail: e.target.value }))}
+                        required
+                        autoComplete="email"
+                      />
+                    </div>
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-phone">
+                        Phone
+                      </label>
+                      <input
+                        id="pub-fr-phone"
+                        className="sf-input"
+                        value={form.requesterPhone}
+                        onChange={(e) => setForm((p) => ({ ...p, requesterPhone: e.target.value }))}
+                        autoComplete="tel"
+                      />
+                    </div>
+                    <div className="sf-fr-field">
+                      <label className="sf-label" htmlFor="pub-fr-org">
+                        Organization
+                      </label>
+                      <input
+                        id="pub-fr-org"
+                        className="sf-input"
+                        value={form.organizationName}
+                        onChange={(e) => setForm((p) => ({ ...p, organizationName: e.target.value }))}
+                        autoComplete="organization"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sf-fr-field-group sf-fr-field-group--details">
+                  <h3 className="sf-fr-field-group-title">Event details</h3>
+                  <div className="sf-fr-field">
+                    <label className="sf-label" htmlFor="pub-fr-purpose">
+                      Purpose
+                    </label>
+                    <textarea
+                      id="pub-fr-purpose"
+                      className="sf-input sf-textarea"
+                      rows={3}
+                      value={form.purpose}
+                      onChange={(e) => setForm((p) => ({ ...p, purpose: e.target.value }))}
+                      placeholder="Purpose / event description"
+                    />
+                  </div>
+                </div>
+
+                {conflictMessage ? (
+                  <div className="sf-alert" role="alert">
+                    <div className="sf-alert-body">
+                      <h3 className="sf-alert-title">Time not available</h3>
+                      <p>{conflictMessage}</p>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="sf-actions">
+                  <button
+                    type="submit"
+                    disabled={!selectedSpaceId || submitting || !!conflictMessage}
+                    className="sf-button sf-button--primary sf-submit-button"
+                  >
+                    {submitting ? 'Submitting…' : 'Submit request'}
+                  </button>
+                </div>
+              </fieldset>
+            </div>
+          </form>
+        </section>
       </div>
     </div>
   );

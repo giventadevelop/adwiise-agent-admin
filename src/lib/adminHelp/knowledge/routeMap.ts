@@ -452,22 +452,100 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     },
   },
   {
+    prefix: '/admin/facilities/export',
+    info: {
+      featureKey: 'facility-rentals',
+      label: 'Facility Rentals — Export Excel',
+      summary:
+        'Download facility bookings to Excel for a month, year, FY Apr–Mar, or custom range (max 365 days). Optional space and status filters.',
+      commonTasks: [
+        'Export bookings for a month',
+        'Export a custom date range (max 365 days)',
+        'Filter export by space or status',
+      ],
+      relatedRoutes: [
+        '/admin/facilities',
+        '/admin/facilities/export',
+        '/admin/facility-manual-payments',
+      ],
+      suggestedChips: [
+        'How do I export facility bookings to Excel?',
+        'What is the max export date range?',
+      ],
+    },
+  },
+  {
+    prefix: '/admin/facilities/spaces',
+    info: {
+      featureKey: 'facility-rentals',
+      label: 'Facility Rentals — space methods',
+      summary:
+        'Per-space manual payment methods (Zelle, Venmo, cash, check). Configure after setting Payment flow to Manual only on the Spaces tab.',
+      commonTasks: [
+        'Configure methods for a space',
+        'Enable Zelle or Venmo for hall deposits',
+      ],
+      relatedRoutes: [
+        '/admin/facilities',
+        '/admin/facility-manual-payments',
+        '/admin/facilities/spaces',
+      ],
+      suggestedChips: [
+        'How do I turn on manual payments for a hall?',
+        'Where do I configure Zelle for a space?',
+      ],
+    },
+  },
+  {
+    prefix: '/admin/facility-manual-payments',
+    info: {
+      featureKey: 'facility-rentals',
+      label: 'Facility manual payments',
+      summary:
+        'Offline deposit inbox for facility bookings. Mark Received confirms the linked booking when the API is live. Not event Manual Payments.',
+      commonTasks: [
+        'Mark a facility deposit as Received',
+        'Filter facility manual payments by space',
+        'Open a payment detail page',
+      ],
+      relatedRoutes: [
+        '/admin/facilities',
+        '/admin/facility-manual-payments',
+        '/admin/facilities/export',
+      ],
+      suggestedChips: [
+        'How do I mark a facility deposit as received?',
+        'Where is the facility manual payments inbox?',
+      ],
+    },
+  },
+  {
     prefix: '/admin/facilities',
     info: {
       featureKey: 'facility-rentals',
       label: 'Facility Rentals',
-      summary: 'Spaces, rate plans, blackouts, and booking inbox for hall rentals. Public requests at /facilities. Not Calendly; not School Facilities brochure.',
+      summary:
+        'Spaces, rate plans, blackouts, Calendar, booking inbox, Export Excel, and facility manual payments. Public requests at /facilities or hub /t/<tenantId>/facilities. Not Calendly; not School Facilities brochure.',
       commonTasks: [
         'Add a rentable space',
+        'Set Payment flow to Manual only and Configure methods',
         'Add a rate plan and deposit',
         'Block dates with a blackout',
         'Approve or deny a booking request',
+        'Export Excel (max 365 days)',
+        'Open facility manual payments inbox',
       ],
-      relatedRoutes: ['/admin/facilities', '/facilities'],
+      relatedRoutes: [
+        '/admin/facilities',
+        '/admin/facilities/export',
+        '/admin/facility-manual-payments',
+        '/facilities',
+      ],
       suggestedChips: [
         'How do I approve a rental request?',
+        'How do I enable Manual only for a space?',
+        'How do I export facility bookings to Excel?',
         'Do I need Calendly for facility rentals?',
-        'How do I add a hall and rate?',
         'Where do public requesters book?',
       ],
     },

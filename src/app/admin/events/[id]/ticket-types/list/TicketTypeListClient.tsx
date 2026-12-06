@@ -20,6 +20,7 @@ interface ValidationErrors {
   description?: string;
   price?: string;
   availableQuantity?: string;
+  minQuantityPerOrder?: string;
   maxQuantityPerOrder?: string;
 }
 
@@ -818,12 +819,12 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                       aria-label="Edit Ticket Type"
                       type="button"
                     >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center">
+                        <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                       </div>
-                      <span className="text-[10px] text-blue-700 mt-1 block font-bold">Edit</span>
+                      <span className="text-xs text-blue-700 mt-1 block font-bold">Edit</span>
                     </button>
                     <button
                       onClick={() => handleDeleteClick(ticketType)}
@@ -832,12 +833,12 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                       aria-label="Delete Ticket Type"
                       type="button"
                     >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center">
+                        <svg className="w-10 h-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                       </div>
-                      <span className="text-[10px] text-red-700 mt-1 block font-bold">Delete</span>
+                      <span className="text-xs text-red-700 mt-1 block font-bold">Delete</span>
                     </button>
                   </div>
                 </td>

@@ -109,7 +109,8 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
     pathname === "/about" ||
     pathname === "/contact" ||
     pathname === "/creator-analytics" ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/t/");
   const usePlaceholderContact = contact === undefined;
   const resolved: FooterContactProps = {
     formattedAddress: usePlaceholderContact

@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
   FacilityRentalsOptions,
+  SfFacilityAvailabilityInterval,
   SfFacilityBooking,
   SfFacilityBookingCreate,
   SfFacilityRatePlan,
@@ -22,6 +23,7 @@ import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
 /** Options shared by the page and the booking action (request -> admin approve flow, no payment). */
 export const hubFacilityRentalsOptions: FacilityRentalsOptions = {
   showPhoneField: true,
+  requirePhoneField: true,
   showOrganizationField: true,
   requireRatePlan: false,
 };
@@ -87,5 +89,27 @@ export const hubFacilityRentalsBackend = {
     });
     if (!res.ok) throw new Error((await res.text()) || `Failed to create booking: ${res.status}`);
     return (await res.json()) as SfFacilityBooking;
+  },
+
+  /** Busy windows (bookings + blackouts) for the public availability calendar. */
+  async listSpaceAvailability(
+    tenantId: string,
+    spaceId: number,
+    from: string,
+    to: string,
+  ): Promise<SfFacilityAvailabilityInterval[]> {
+    const id = requireTenant(tenantId);
+    if (!Number.isFinite(spaceId) || spaceId <= 0) return [];
+    const params = new URLSearchParams({ from, to });
+    const res = await fetchWithJwtRetry(
+      `${apiBase()}/api/facility-spaces/${spaceId}/availability?${params.toString()}`,
+      {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': id },
+        cache: 'no-store',
+      },
+    );
+    if (!res.ok) throw new Error((await res.text()) || `Failed to load availability: ${res.status}`);
+    return asList<SfFacilityAvailabilityInterval>(await res.json());
   },
 };

@@ -13,8 +13,13 @@ Public operator guide (served for humans):
 Facility Rentals is **not** in `MANUAL_PAGE_GUIDES` — it is generated into  
 `src/lib/adminHelp/knowledge/generated/pageGuides.generated.json`.
 
+Also: `FACILITY_MANUAL_PAYMENTS_BACKEND.md` (API contract; not `*.help.md`). Inbox guide:
+`src/app/admin/facility-manual-payments/help/FACILITY_MANUAL_PAYMENTS_INBOX.help.md`.
+
 After editing workflow rules, keep `.help.md` and the public HTML in sync, then run:
 
 ```bash
-npm run help:guides -- --only facility-rentals
+node scripts/check-admin-help-coverage.mjs
+npm run help:guides -- --only facility-rentals --force
+npm run test:admin-help
 ```

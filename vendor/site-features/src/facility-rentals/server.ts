@@ -4,9 +4,17 @@
  * environment, the space and rate are re-read from the backend, and the price is never taken from
  * the browser.
  */
-import { buildFacilityBooking, FACILITY_RENTALS_TEXT, publicSpaces, ratePlansForSpace, validateFacilityBookingRequest } from './rules';
+import {
+  buildFacilityBooking,
+  FACILITY_RENTALS_TEXT,
+  mapFacilityBookingApiError,
+  publicSpaces,
+  ratePlansForSpace,
+  validateFacilityBookingRequest,
+} from './rules';
 import type {
   FacilityRentalsOptions,
+  SfFacilityAvailabilityInterval,
   SfFacilityBooking,
   SfFacilityBookingCreate,
   SfFacilityBookingRequest,
@@ -23,6 +31,13 @@ export interface FacilityRentalsAdapter {
   listActiveRatePlans: (tenantId: string) => Promise<SfFacilityRatePlan[]>;
   /** POST facility-bookings (status REQUESTED). */
   createBookingRequest: (tenantId: string, payload: SfFacilityBookingCreate) => Promise<SfFacilityBooking>;
+  /** Optional: GET facility-spaces/{id}/availability?from&to (used by the public calendar). */
+  listSpaceAvailability?: (
+    tenantId: string,
+    spaceId: number,
+    from: string,
+    to: string,
+  ) => Promise<SfFacilityAvailabilityInterval[]>;
   /**
    * The site's own 'use server' action the form calls. It must take the tenant from the site's
    * environment, typically: `return submitFacilityBookingRequest(facilityRentalsAdapter, getTenantId(), input, options)`.
@@ -58,6 +73,6 @@ export async function submitFacilityBookingRequest(
     return { ok: true, bookingId: booking?.id ?? null };
   } catch (error) {
     console.error('[site-features/facility-rentals] booking request failed', error);
-    return { ok: false, error: FACILITY_RENTALS_TEXT.failed };
+    return { ok: false, error: mapFacilityBookingApiError(error) };
   }
 }

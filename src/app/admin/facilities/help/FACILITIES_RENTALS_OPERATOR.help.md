@@ -9,9 +9,18 @@ Feature key: `facility-rentals` · Admin: `/admin/facilities` · Public: satelli
 
 Native Adwiise hall / classroom / gym rental (Keyhall-class flow):
 
-**request → admin approve/deny → Stripe deposit (if required) → confirmed**
+**request → admin approve/deny → deposit (manual offline or Stripe later) → confirmed**
 
 Use Admin Home → **Facility Rentals** (cyan tile) → `/admin/facilities`.
+
+Related screens:
+
+- **Calendar** tab on the console (space availability + bookings).
+- **Export Excel** at `/admin/facilities/export` (custom range max **365 days**). Booking inbox has an **Export Excel** link (right-click → open in new tab).
+- **Facility manual payments** inbox at `/admin/facility-manual-payments` (Mark Received confirms the linked booking when the API is live).
+- Space **payment flow** + **Configure methods** at `/admin/facilities/spaces/[id]/manual-payment-methods`.
+
+Backend API/schema contract (not day-to-day UI copy): `help/FACILITY_MANUAL_PAYMENTS_BACKEND.md`. Until those routes are deployed, the MP inbox and methods pages may show “not available yet” (HTTP 404).
 
 ## What this module is NOT
 
@@ -20,20 +29,23 @@ Use Admin Home → **Facility Rentals** (cyan tile) → `/admin/facilities`.
 | **Calendly** | Facility Rentals is native. Do **not** integrate Calendly for halls. |
 | **School site → Facilities tab** (`/admin/school`) | Brochure campus places only — not the rental booking engine. |
 | **Profile appointments** (`profile_appointment`) | Personal Calendly-style 1:1 slots — different product. |
-| Event ticket checkout | Tickets are for events; rentals use `/facilities`. |
+| Event ticket checkout / event Manual Payments | Tickets and `/admin/manual-payments` are for **events**; hall deposits use Facility Rentals + `/admin/facility-manual-payments`. |
 
 ## Page traversal
 
 1. Admin Home (`/admin`) → open **Facility Rentals**
-2. Console (`/admin/facilities`) — four tabs: **Booking inbox** | **Spaces** | **Rate plans** | **Blackouts** (+ **Refresh**)
-3. Public requesters book at the tenant's own website `/facilities`, or at the hub link `/t/<tenantId>/facilities` (see "Where the public books")
+2. Console (`/admin/facilities`) — tabs: **Booking inbox** | **Spaces** | **Rate plans** | **Blackouts** | **Calendar** (+ **Refresh**)
+3. Export: `/admin/facilities/export` (or Export Excel from the inbox / calendar form group)
+4. Manual payments: `/admin/facility-manual-payments` (and space methods under Spaces)
+5. Public requesters book at the tenant website `/facilities`, or hub `/t/<tenantId>/facilities`
 
 ## First-time setup order
 
-1. **Spaces** — add each rentable room (name required, capacity, description). New spaces default **active** and **public**.
-2. **Rate plans** — for each space: Hourly / Half day / Full day / Custom, amount, deposit, optional label → Save.
-3. **Blackouts** — block holidays/maintenance (one space or All spaces).
-4. Share the public booking link (satellite `https://<site>/facilities`, or the hub link shown on `/admin/facilities`), then process **Booking inbox**.
+1. **Spaces** — name (required), capacity, description; set **Payment flow** (`OFF` or **Manual only**; Stripe modes reserved for later). New spaces default **active** and **public**.
+2. If Manual only (or Hybrid): **Configure methods** → enable Zelle / Venmo / Cash App / cash / check / other with payee + handle + instructions → Save.
+3. **Rate plans** — Hourly / Half day / Full day / Custom, amount, deposit, optional label → Save.
+4. **Blackouts** — block holidays/maintenance.
+5. Share the public booking link, then process **Booking inbox**. Use **Calendar** and **Export Excel** as needed.
 
 ## Where the public books
 
@@ -57,11 +69,23 @@ There are two public booking pages. Both use the same shared booking form (`@adw
 
 Lists requests newest first: requester, email, organization, space, start/end, quote, deposit, purpose, status.
 
+Friendly status labels in edit/calendar modals (stored enum unchanged):
+
+| Label shown | Stored status |
+|-------------|----------------|
+| Requested | `REQUESTED` |
+| Approved | `APPROVED` |
+| Denied | `DENIED` |
+| Deposit pending | `DEPOSIT_PENDING` |
+| **Deposit received** | `CONFIRMED` |
+| **Payment received / Completed** | `COMPLETED` |
+| Cancelled | `CANCELLED` |
+
 | Status | Meaning | Admin action |
 |--------|---------|--------------|
 | `REQUESTED` | Waiting for review | **Approve** or **Deny** |
-| `DEPOSIT_PENDING` | Approved; deposit owed | Wait for Stripe `FACILITY_DEPOSIT` webhook |
-| `CONFIRMED` | Booked (paid or no deposit) | Informational; batch reminder before start |
+| `DEPOSIT_PENDING` | Approved; deposit owed | Manual-only: requester pays offline → Mark **Received** in facility MP inbox. Stripe `FACILITY_DEPOSIT` later |
+| `CONFIRMED` | Deposit received / booked | Informational; batch reminder before start |
 | `DENIED` | Rejected | — |
 | `CANCELLED` / `COMPLETED` | Lifecycle end | MVP informational |
 
@@ -69,14 +93,46 @@ Lists requests newest first: requester, email, organization, space, start/end, q
 - **Approve** + deposit = 0 → `CONFIRMED`
 - **Deny** → `DENIED`
 
-Stripe PaymentIntent metadata scope: `FACILITY_DEPOSIT` (distinct from tickets/memberships). On `payment_intent.succeeded`, booking becomes `CONFIRMED`.
+Stripe PaymentIntent metadata scope: `FACILITY_DEPOSIT` (distinct from tickets/memberships). Reserved until space payment flow is Stripe-only/Hybrid Stripe path. On `payment_intent.succeeded`, booking becomes `CONFIRMED`.
+
+Inbox also links to **Export Excel** and **Manual payments**.
 
 ## Spaces tab
 
-- Form: Name (required), Capacity, Description → **Save space** (slug from name).
-- Cards show slug, capacity, public/private.
-- **Delete** removes the space (confirm).
+- Form: Name (required), Capacity, Description, **Payment flow** (`OFF` / `MANUAL_ONLY`; Stripe options reserved) → **Save space** (slug from name).
+- When payment flow is Manual only (or Hybrid), use **Configure methods**.
+- List rows show View / Edit / Delete; Configure methods appears when manual is on.
 - Only **active + public** spaces appear on `/facilities`.
+
+## Manual payment methods (per space)
+
+Path: `/admin/facilities/spaces/[id]/manual-payment-methods`
+
+- Mirror of event manual methods: enable types, payee name, handle, instructions, display order → Save.
+- Requesters see only enabled methods on the public manual-checkout page after a booking request (not as a picker on the booking form itself).
+- If the methods API returns 404, the page explains the backend is not deployed yet (see `FACILITY_MANUAL_PAYMENTS_BACKEND.md`).
+
+## Facility manual payments inbox
+
+Path: `/admin/facility-manual-payments` (detail: `/admin/facility-manual-payments/[id]`)
+
+- Filter by space, status, search; deep-linkable permalink (right-click → new tab).
+- Mark **Received** / Void / Cancel. Marking Received should confirm the linked booking (`DEPOSIT_PENDING` → `CONFIRMED`) when the API supports it.
+- If `/api/facility-manual-payments` is missing, the UI shows an amber “not available yet” message instead of raw JSON.
+
+## Export Excel
+
+Path: `/admin/facilities/export`
+
+- Period: month, calendar year, FY Apr–Mar, or **custom start–end**.
+- **Constraint:** custom range span ≤ **365 days** (rejected in UI and server).
+- Optional filters: space, status.
+- Calendar tab: **Export this calendar** form group (start/end defaulting to visible month) with a Link to the export page (prefilled) plus same-page Download for the selected space.
+
+## Calendar tab
+
+- Pick a space → month grid of blackouts vs bookings; inspect booking details; friendly status labels when editing status.
+- Compact export controls for the current space’s date range (max 1 year).
 
 ## Rate plans tab
 
@@ -85,25 +141,30 @@ Stripe PaymentIntent metadata scope: `FACILITY_DEPOSIT` (distinct from tickets/m
 
 ## Blackouts tab
 
+- Availability calendar also appears here and on Booking inbox.
+- Public hub page `/t/<tenantId>/facilities` shows the same calendar (booking titles stay private).
 - One space or **All spaces**, start/end (datetime-local), optional reason → **Save blackout**.
 - Server rejects requests that overlap a blackout or a conflicting booking.
 
-## Public /facilities (and hub /t/<tenantId>/facilities)
+## Public booking + payment instructions
 
-1. Visitor opens `/facilities` on the tenant site, or the hub link `/t/<tenantId>/facilities` (browse without login).
-2. Select a public active space.
-3. Enter name, email, phone, organization, purpose, start/end, optional rate plan → submit.
-4. Creates `REQUESTED`; success shows request id; admin reviews in Booking inbox.
+1. Visitor opens `/facilities` or hub `/t/<tenantId>/facilities` (no login).
+2. Select a public active space; enter details → submit → creates `REQUESTED`.
+3. There is **no** manual-payment option on the booking form itself.
+4. After success, if the space is **Manual only** (or Hybrid / `manualPaymentEnabled`), a **View payment instructions** link appears → `/facilities/manual-checkout?spaceId=…&bookingId=…` (hub: `/t/<tenantId>/facilities/manual-checkout?…`).
+5. Admin reviews in Booking inbox; offline deposits appear in the facility MP inbox when the API is live.
 
 ## Daily / weekly ops
 
-- **Daily:** clear `REQUESTED` (Approve/Deny); follow up stale `DEPOSIT_PENDING`.
-- **Weekly:** review blackouts and rates; spot-check `/facilities` (or the hub link).
+- **Daily:** clear `REQUESTED` (Approve/Deny); follow up stale `DEPOSIT_PENDING` (manual inbox or Stripe later).
+- **Weekly:** review blackouts and rates; spot-check `/facilities` (or the hub link); export Excel for reports as needed.
 
 ## Help inject (after editing this file or the UI)
 
 ```bash
-npm run help:guides -- --only facility-rentals
 node scripts/check-admin-help-coverage.mjs
+npm run help:guides -- --only facility-rentals --force
+# if a second generated group appears for the inbox:
+npm run help:guides -- --only facility-rentals--facility-manual-payments --force
 npm run test:admin-help
 ```

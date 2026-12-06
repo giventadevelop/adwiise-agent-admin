@@ -1,8 +1,14 @@
 'use server';
 
-import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
+import {
+  appendAdminTenantFilter,
+  headersForAdminTenantScope,
+  resolveAdminMutationTenantId,
+} from '@/app/admin/adminAccessServer';
+import { mapFacilityBookingApiError } from '@adwiise/site-features/facility-rentals';
 import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
 import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
+import { facilityManualPaymentApiError } from '@/lib/facilityManualPaymentApiError';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import type {
@@ -10,6 +16,8 @@ import type {
   FacilityBlackoutDTO,
   FacilityBookingDTO,
   FacilityDepositIntentDTO,
+  FacilityManualPaymentMethodDTO,
+  FacilityManualPaymentRequestDTO,
   FacilityRatePlanDTO,
   FacilitySpaceDTO,
 } from '@/types/facility';
@@ -222,7 +230,7 @@ export async function createFacilityBookingRequestServer(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    throw new Error((await res.text()) || `Failed to create booking: ${res.status}`);
+    throw new Error(mapFacilityBookingApiError((await res.text()) || `Failed to create booking: ${res.status}`));
   }
   return (await res.json()) as FacilityBookingDTO;
 }
@@ -232,14 +240,18 @@ export async function createPublicFacilityBookingServer(
   payload: Omit<FacilityBookingDTO, 'tenantId' | 'status'> & { tenantId?: string }
 ): Promise<FacilityBookingDTO> {
   const tenantId = payload.tenantId || getTenantId();
-  return createFacilityBookingRequestServer({
-    ...payload,
-    tenantId,
-    status: 'REQUESTED',
-    quotedAmount: payload.quotedAmount ?? 0,
-    depositAmount: payload.depositAmount ?? 0,
-    currency: payload.currency || 'USD',
-  } as FacilityBookingDTO);
+  try {
+    return await createFacilityBookingRequestServer({
+      ...payload,
+      tenantId,
+      status: 'REQUESTED',
+      quotedAmount: payload.quotedAmount ?? 0,
+      depositAmount: payload.depositAmount ?? 0,
+      currency: payload.currency || 'USD',
+    } as FacilityBookingDTO);
+  } catch (error) {
+    throw new Error(mapFacilityBookingApiError(error));
+  }
 }
 
 export async function approveFacilityBookingServer(
@@ -295,15 +307,100 @@ export async function fetchFacilityAvailabilityServer(
   from: string,
   to: string
 ): Promise<FacilityAvailabilityIntervalDTO[]> {
+  if (!Number.isFinite(spaceId) || spaceId <= 0) return [];
   const params = new URLSearchParams({ from, to });
+  const headers = await headersForAdminTenantScope(null, { 'Content-Type': 'application/json' });
   const res = await fetchWithJwtRetry(
     `${getApiBaseUrl()}/api/facility-spaces/${spaceId}/availability?${params.toString()}`,
-    { method: 'GET', cache: 'no-store' }
+    { method: 'GET', cache: 'no-store', headers }
   );
   if (!res.ok) {
-    throw new Error(`Failed to load availability: ${res.status}`);
+    throw new Error((await res.text()) || `Failed to load availability: ${res.status}`);
   }
   return parseList<FacilityAvailabilityIntervalDTO>(await res.json());
+}
+
+export async function fetchFacilityBookingByIdServer(
+  id: number
+): Promise<FacilityBookingDTO | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const headers = await headersForAdminTenantScope(null, { 'Content-Type': 'application/json' });
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings/${id}`, {
+    method: 'GET',
+    cache: 'no-store',
+    headers,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to load booking: ${res.status}`);
+  }
+  return (await res.json()) as FacilityBookingDTO;
+}
+
+/** Admin status override (deposit pending → confirmed, cancel, complete, etc.). */
+export async function patchFacilityBookingServer(
+  id: number,
+  payload: Partial<FacilityBookingDTO>
+): Promise<FacilityBookingDTO> {
+  if (!Number.isFinite(id) || id <= 0) {
+    throw new Error('Invalid booking id');
+  }
+  const headers = await headersForAdminTenantScope(null, {
+    'Content-Type': 'application/merge-patch+json',
+  });
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings/${id}`, {
+    method: 'PATCH',
+    cache: 'no-store',
+    headers,
+    body: JSON.stringify({
+      ...payload,
+      id,
+      updatedAt: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to update booking: ${res.status}`);
+  }
+  return (await res.json()) as FacilityBookingDTO;
+}
+
+const EXPORT_PAGE_SIZE = 200;
+const EXPORT_MAX_PAGES = 25;
+
+/** Fetch bookings whose startAt falls in [fromIso, toIso) for Excel export (max 365 days). */
+export async function exportFacilityBookingsServer(options: {
+  fromIso: string;
+  toIso: string;
+  status?: string;
+  spaceId?: number | null;
+}): Promise<FacilityBookingDTO[]> {
+  const { assertExportRangeWithinOneYear } = await import('./exportUtils');
+  assertExportRangeWithinOneYear(options.fromIso, options.toIso);
+
+  const fieldFilters: Record<string, string> = {
+    'startAt.greaterThanOrEqual': options.fromIso,
+    'startAt.lessThan': options.toIso,
+  };
+  if (options.status?.trim()) {
+    fieldFilters['status.equals'] = options.status.trim();
+  }
+  if (options.spaceId != null && Number.isFinite(options.spaceId) && options.spaceId > 0) {
+    fieldFilters['facilitySpaceId.equals'] = String(options.spaceId);
+  }
+
+  const all: FacilityBookingDTO[] = [];
+  for (let page = 0; page < EXPORT_MAX_PAGES; page++) {
+    const { rows, totalCount } = await fetchFacilityListServer<FacilityBookingDTO>(
+      'facility-bookings',
+      page,
+      EXPORT_PAGE_SIZE,
+      'startAt,asc',
+      fieldFilters
+    );
+    all.push(...rows);
+    if (rows.length < EXPORT_PAGE_SIZE || all.length >= totalCount) break;
+  }
+  return all;
 }
 
 export async function confirmFacilityDepositServer(
@@ -321,4 +418,370 @@ export async function confirmFacilityDepositServer(
     throw new Error((await res.text()) || `Failed to confirm deposit: ${res.status}`);
   }
   return (await res.json()) as FacilityBookingDTO;
+}
+
+/** Load facility space by id (admin). */
+export async function fetchFacilitySpaceByIdServer(
+  spaceId: number
+): Promise<FacilitySpaceDTO | null> {
+  const headers = await headersForAdminTenantScope();
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-spaces/${spaceId}`, {
+    cache: 'no-store',
+    headers,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to load space: ${res.status}`);
+  }
+  return (await res.json()) as FacilitySpaceDTO;
+}
+
+/**
+ * Public/hub checkout: load space with explicit tenant (path tenant), not env JWT tenant alone.
+ */
+export async function fetchFacilitySpaceByIdForCheckoutServer(
+  spaceId: number,
+  tenantIdHint?: string | null
+): Promise<FacilitySpaceDTO | null> {
+  if (!Number.isFinite(spaceId) || spaceId <= 0) return null;
+  const tenantId = (tenantIdHint || getTenantId() || '').trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tenantId) headers['X-Tenant-ID'] = tenantId;
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-spaces/${spaceId}`, {
+    cache: 'no-store',
+    headers,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to load space: ${res.status}`);
+  }
+  return (await res.json()) as FacilitySpaceDTO;
+}
+
+/**
+ * Public/hub checkout: load booking with explicit tenant so deposit/requester fields resolve.
+ */
+export async function fetchFacilityBookingByIdForCheckoutServer(
+  id: number,
+  tenantIdHint?: string | null
+): Promise<FacilityBookingDTO | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const tenantId = (tenantIdHint || getTenantId() || '').trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tenantId) headers['X-Tenant-ID'] = tenantId;
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings/${id}`, {
+    method: 'GET',
+    cache: 'no-store',
+    headers,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to load booking: ${res.status}`);
+  }
+  return (await res.json()) as FacilityBookingDTO;
+}
+
+/** Trigger facility MP confirmation email (idempotent / resend). */
+export async function sendFacilityManualPaymentConfirmationEmailServer(
+  paymentRequestId: number,
+  tenantIdHint?: string | null
+): Promise<{ success: boolean; message?: string }> {
+  if (!Number.isFinite(paymentRequestId) || paymentRequestId <= 0) {
+    return { success: false, message: 'Invalid payment request id' };
+  }
+  const tenantId = (tenantIdHint || getTenantId() || '').trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tenantId) headers['X-Tenant-ID'] = tenantId;
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/facility-manual-payments/${paymentRequestId}/send-confirmation-email`,
+    { method: 'POST', cache: 'no-store', headers, body: '{}' }
+  );
+  if (!res.ok) {
+    const body = await res.text();
+    return { success: false, message: body || `Failed: ${res.status}` };
+  }
+  try {
+    return (await res.json()) as { success: boolean; message?: string };
+  } catch {
+    return { success: true };
+  }
+}
+
+/** Every manual payment method row for a space (enabled or not). */
+export async function fetchFacilityManualPaymentMethodsServer(
+  spaceId: number,
+  spaceTenantId?: string | null
+): Promise<FacilityManualPaymentMethodDTO[]> {
+  const tenantId = await resolveAdminMutationTenantId(spaceTenantId);
+  const response = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/facility-manual-payment-methods/space/${spaceId}`,
+    {
+      headers: { 'X-Tenant-ID': tenantId },
+      cache: 'no-store',
+    }
+  );
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(facilityManualPaymentApiError(response.status, body));
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Buyer/checkout methods for a space (enabled only). Falls back to tenant methods when empty
+ * if the backend supports it; otherwise returns [].
+ */
+export async function fetchFacilityManualPaymentMethodsCheckoutServer(
+  spaceId: number,
+  tenantIdHint?: string | null
+): Promise<FacilityManualPaymentMethodDTO[]> {
+  const tenantId = (tenantIdHint || getTenantId() || '').trim();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tenantId) headers['X-Tenant-ID'] = tenantId;
+  const response = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/facility-manual-payment-methods/space/${spaceId}/checkout`,
+    { headers, cache: 'no-store' }
+  );
+  if (response.status === 404) {
+    // Fallback: tenant-level manual methods when space-specific checkout is missing
+    const tenantRes = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/manual-payment-methods`, {
+      headers,
+      cache: 'no-store',
+    });
+    if (!tenantRes.ok) return [];
+    const data = await tenantRes.json();
+    const rows = Array.isArray(data) ? data : [];
+    return rows.map((m: FacilityManualPaymentMethodDTO) => ({
+      ...m,
+      facilitySpaceId: spaceId,
+      source: 'TENANT' as const,
+    }));
+  }
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(facilityManualPaymentApiError(response.status, body));
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
+/** Replace the space's manual payment methods. */
+export async function saveFacilityManualPaymentMethodsServer(
+  spaceId: number,
+  spaceTenantId: string | null | undefined,
+  methods: FacilityManualPaymentMethodDTO[]
+): Promise<FacilityManualPaymentMethodDTO[]> {
+  const tenantId = await resolveAdminMutationTenantId(spaceTenantId);
+  const payload = methods.map((m, index) => ({
+    paymentMethodType: m.paymentMethodType,
+    isEnabled: m.isEnabled,
+    displayOrder: index,
+    payeeName: m.payeeName?.trim() || null,
+    paymentHandle: m.paymentHandle?.trim() || null,
+    instructions: m.instructions?.trim() || null,
+  }));
+  const response = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/facility-manual-payment-methods/space/${spaceId}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    }
+  );
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(facilityManualPaymentApiError(response.status, body));
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export interface FacilityManualPaymentListOptions {
+  spaceId?: string;
+  status?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+  sort?: string;
+  tenantId?: string;
+}
+
+export async function fetchFacilityManualPaymentsServer(
+  options: FacilityManualPaymentListOptions = {}
+): Promise<{ payments: FacilityManualPaymentRequestDTO[]; totalCount: number }> {
+  const params = new URLSearchParams();
+  if (options.spaceId) params.append('facilitySpaceId.equals', options.spaceId);
+  if (options.status) params.append('status.equals', options.status);
+  if (options.q?.trim()) params.append('search.contains', options.q.trim());
+  params.append('page', String(options.page ?? 0));
+  params.append('size', String(options.pageSize ?? 20));
+  params.append('sort', options.sort || 'createdAt,desc');
+  await appendAdminTenantFilter(params, options.tenantId);
+
+  const url = `${getApiBaseUrl()}/api/facility-manual-payments?${params.toString()}`;
+  const response = await fetchWithJwtRetry(url, { cache: 'no-store' });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(facilityManualPaymentApiError(response.status, body));
+  }
+  const data = await response.json();
+  const totalCount = parseInt(response.headers.get('x-total-count') || '0', 10);
+  const payments = (Array.isArray(data) ? data : []).map(normalizeFacilityManualPaymentDto);
+  return { payments, totalCount };
+}
+
+function normalizeFacilityManualPaymentDto(raw: Record<string, unknown>): FacilityManualPaymentRequestDTO {
+  const dto = { ...raw } as FacilityManualPaymentRequestDTO & {
+    paymentMethodType?: string;
+    requesterFirstName?: string;
+    requesterLastName?: string;
+  };
+  if (dto.paymentMethodType && !dto.manualPaymentMethodType) {
+    dto.manualPaymentMethodType =
+      dto.paymentMethodType as FacilityManualPaymentRequestDTO['manualPaymentMethodType'];
+  }
+  if (!dto.requesterName) {
+    const first = (dto.requesterFirstName || '').trim();
+    const last = (dto.requesterLastName || '').trim();
+    const combined = `${first} ${last}`.trim();
+    if (combined) dto.requesterName = combined;
+  }
+  return dto;
+}
+
+export async function fetchFacilityManualPaymentByIdServer(
+  id: number
+): Promise<FacilityManualPaymentRequestDTO | null> {
+  const headers = await headersForAdminTenantScope();
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-manual-payments/${id}`, {
+    cache: 'no-store',
+    headers,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(facilityManualPaymentApiError(res.status, body));
+  }
+  return normalizeFacilityManualPaymentDto((await res.json()) as Record<string, unknown>);
+}
+
+/**
+ * Patch facility manual payment status. On RECEIVED, backend should transition linked booking
+ * (typically DEPOSIT_PENDING → CONFIRMED); frontend also best-effort patches the booking.
+ */
+export async function updateFacilityManualPaymentStatusServer(
+  id: number,
+  status: 'REQUESTED' | 'RECEIVED' | 'VOIDED' | 'CANCELLED',
+  extra?: { voidReason?: string; bookingId?: number | null }
+): Promise<FacilityManualPaymentRequestDTO> {
+  const headers = await headersForAdminTenantScope(null, {
+    'Content-Type': 'application/merge-patch+json',
+  });
+  const payload: Record<string, unknown> = {
+    id,
+    status,
+    updatedAt: new Date().toISOString(),
+  };
+  if (status === 'RECEIVED') {
+    payload.receivedAt = new Date().toISOString();
+  }
+  if (status === 'VOIDED' && extra?.voidReason) {
+    payload.voidReason = extra.voidReason;
+  }
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-manual-payments/${id}`, {
+    method: 'PATCH',
+    cache: 'no-store',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(facilityManualPaymentApiError(res.status, body));
+  }
+  const updated = (await res.json()) as FacilityManualPaymentRequestDTO;
+  if (status === 'RECEIVED' && (extra?.bookingId || updated.facilityBookingId)) {
+    const bookingId = Number(extra?.bookingId || updated.facilityBookingId);
+    if (Number.isFinite(bookingId) && bookingId > 0) {
+      try {
+        await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' });
+      } catch (err) {
+        console.warn('[facility-mp] Could not confirm linked booking after RECEIVED:', err);
+      }
+    }
+  }
+  return updated;
+}
+
+/** Create a facility manual payment request (public/admin). */
+export async function createFacilityManualPaymentRequestServer(
+  payload: Omit<FacilityManualPaymentRequestDTO, 'id' | 'createdAt' | 'updatedAt'> & {
+    tenantId: string;
+  }
+): Promise<FacilityManualPaymentRequestDTO> {
+  const { manualPaymentMethodType, requesterName, ...rest } = payload as FacilityManualPaymentRequestDTO & {
+    tenantId: string;
+  };
+  const body = stampCreateTimestamps({
+    ...rest,
+    id: undefined,
+    status: payload.status || 'REQUESTED',
+    // Backend field is paymentMethodType; Jackson also accepts manualPaymentMethodType
+    paymentMethodType: manualPaymentMethodType,
+    manualPaymentMethodType,
+    requesterName,
+  } as Record<string, unknown>);
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-manual-payments`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-ID': payload.tenantId,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(facilityManualPaymentApiError(res.status, errBody));
+  }
+  const data = (await res.json()) as FacilityManualPaymentRequestDTO & {
+    paymentMethodType?: string;
+  };
+  if (data.paymentMethodType && !data.manualPaymentMethodType) {
+    data.manualPaymentMethodType = data.paymentMethodType as FacilityManualPaymentRequestDTO['manualPaymentMethodType'];
+  }
+  return data;
+}
+
+/**
+ * Mark deposit received for a facility booking: find linked facility MP REQUESTED rows and
+ * set RECEIVED (backend confirms booking). Falls back to patching booking CONFIRMED.
+ */
+export async function markFacilityDepositReceivedServer(
+  bookingId: number
+): Promise<{ bookingConfirmed: boolean; paymentsUpdated: number }> {
+  const params = new URLSearchParams();
+  params.append('facilityBookingId.equals', String(bookingId));
+  params.append('status.equals', 'REQUESTED');
+  params.append('size', '20');
+  const listUrl = `${getApiBaseUrl()}/api/facility-manual-payments?${params.toString()}`;
+  const listRes = await fetchWithJwtRetry(listUrl, { cache: 'no-store' });
+  let paymentsUpdated = 0;
+  if (listRes.ok) {
+    const data = await listRes.json();
+    const payments = Array.isArray(data) ? data : [];
+    for (const payment of payments) {
+      if (payment?.id != null) {
+        await updateFacilityManualPaymentStatusServer(Number(payment.id), 'RECEIVED', {
+          bookingId,
+        });
+        paymentsUpdated += 1;
+      }
+    }
+  }
+  if (paymentsUpdated === 0) {
+    await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' });
+  }
+  return { bookingConfirmed: true, paymentsUpdated };
 }
