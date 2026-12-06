@@ -24,6 +24,7 @@ import { buildSiteFooterEmailHtmlFromTenant } from '@/lib/newsletter/siteFooterE
 import { tenantSettingsTabQuery, type TenantSettingsTab } from '@/lib/tenantSettingsTabs';
 import { REGISTRAR_NOTES_PROMPT } from '@/lib/onboarding/onboardingShared';
 import { usePathname, useRouter } from 'next/navigation';
+import { backendHasSiteFeatureSwitches, SITE_FEATURE_SWITCH_DEFAULTS } from '@/lib/tenantFeatureSwitches';
 import Link from 'next/link';
 import GoogleAdsensePlacementsFields from '@/app/admin/tenant-management/components/GoogleAdsensePlacementsFields';
 import { SocialUrlInputs } from '@/app/admin/tenant-management/components/SocialUrlFields';
@@ -142,6 +143,8 @@ export default function TenantSettingsForm({
       maxEventsPerMonth: initialData?.maxEventsPerMonth || undefined,
       maxAttendeesPerEvent: initialData?.maxAttendeesPerEvent || undefined,
       enableGuestRegistration: initialData?.enableGuestRegistration ?? true,
+      facilityRentalsEnabled: initialData?.facilityRentalsEnabled ?? SITE_FEATURE_SWITCH_DEFAULTS.facilityRentalsEnabled,
+      guestCheckoutEnabled: initialData?.guestCheckoutEnabled ?? SITE_FEATURE_SWITCH_DEFAULTS.guestCheckoutEnabled,
       maxGuestsPerAttendee: initialData?.maxGuestsPerAttendee || 5,
       defaultEventCapacity: initialData?.defaultEventCapacity || 100,
       platformFeePercentage: initialData?.platformFeePercentage || undefined,
@@ -1241,6 +1244,41 @@ export default function TenantSettingsForm({
 
               <SocialUrlInputs register={register} errors={errors} />
             </div>
+
+            {/* Site feature switches: platform super admin only (src/lib/tenantFeatureSwitches.ts) */}
+            {canEditRepositoryUrl && (
+              <div className="space-y-4">
+                <h4 className="text-md font-medium text-gray-900">Site feature switches (super admin only)</h4>
+                <p className="text-sm text-gray-600">
+                  Turn public site features on or off for this tenant ID. Only platform super admins see and change
+                  these. Live sites pick up a change on the next page load.
+                </p>
+                {mode === 'edit' && !backendHasSiteFeatureSwitches(initialData as Record<string, unknown> | undefined) ? (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
+                    The backend does not return these switches yet. Add the tenant_settings columns
+                    facility_rentals_enabled and guest_checkout_enabled and deploy the backend, then reload this page.
+                    Until then the sites use their environment settings.
+                  </div>
+                ) : (
+                  <div className="bg-gray-50 p-4 rounded-lg space-y-4">
+                    <ToggleSwitch
+                      name="facilityRentalsEnabled"
+                      label="Facility Rentals"
+                      description="Shows the public Facility Rentals booking page (/facilities and its menu link on the site, and /t/<tenant ID>/facilities on the hub). The tenant also needs at least one active public space."
+                      checked={watchedValues.facilityRentalsEnabled ?? false}
+                      onChange={(checked) => setValue('facilityRentalsEnabled', checked)}
+                    />
+                    <ToggleSwitch
+                      name="guestCheckoutEnabled"
+                      label="Guest ticket checkout"
+                      description="Visitors can buy event tickets by card without signing in. Turn off to require sign-in for ticket checkout. Donations stay public and membership always needs sign-in."
+                      checked={watchedValues.guestCheckoutEnabled ?? true}
+                      onChange={(checked) => setValue('guestCheckoutEnabled', checked)}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* User Registration Settings */}
             <div className="space-y-4">

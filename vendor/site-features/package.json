@@ -1,6 +1,6 @@
 {
   "name": "@adwiise/site-features",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Shared public-site features for Adwiise satellite sites, built once and themed per site.",
   "license": "UNLICENSED",
   "sideEffects": [
@@ -19,6 +19,7 @@
     "./contact-form": "./src/contact-form/index.ts",
     "./sports": "./src/sports/index.ts",
     "./facility-rentals": "./src/facility-rentals/index.ts",
+    "./site-flags": "./src/site-flags/index.ts",
     "./core": "./src/core/index.ts",
     "./ui": "./src/ui/index.ts",
     "./styles.css": "./src/styles/site-features.css",

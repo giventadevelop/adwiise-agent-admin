@@ -281,6 +281,26 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
                   : 'The platform Stripe account'}
               </dd>
             </div>
+            {isPlatformSuperAdmin && (
+              <>
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">Facility Rentals (super admin switch)</dt>
+                  <dd className="mt-1 text-sm text-gray-900">
+                    {typeof settings?.facilityRentalsEnabled === 'boolean'
+                      ? settings.facilityRentalsEnabled ? 'On' : 'Off'
+                      : 'Not available yet (backend update pending)'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">Guest ticket checkout (super admin switch)</dt>
+                  <dd className="mt-1 text-sm text-gray-900">
+                    {typeof settings?.guestCheckoutEnabled === 'boolean'
+                      ? settings.guestCheckoutEnabled ? 'On' : 'Off'
+                      : 'Not available yet (backend update pending)'}
+                  </dd>
+                </div>
+              </>
+            )}
             <div>
               <dt className="text-sm font-medium text-gray-500">Max Guests Per Attendee</dt>
               <dd className="mt-1 text-sm text-gray-900">

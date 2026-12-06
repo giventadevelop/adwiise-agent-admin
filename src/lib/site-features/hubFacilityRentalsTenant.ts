@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { publicSpaces } from '@adwiise/site-features/facility-rentals';
+import { readSiteFeatureFlags } from '@adwiise/site-features/site-flags';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl } from '@/lib/env';
 import { getTenantSuspension } from '@/lib/tenantSuspension/server';
@@ -13,13 +14,12 @@ import { hubFacilityRentalsBackend } from './facilityRentalsBackend';
  * A tenant passes when ALL of these hold (checked on the server for every page load and again
  * before every booking is created):
  *   1. The path value looks like a tenant ID (letters, digits, _ and -).
- *   2. If HUB_FACILITY_RENTALS_TENANT_IDS is set (comma-separated), the tenant is in it.
- *   3. The tenant exists: it has a tenant_settings row.
+ *   2. The tenant exists: it has a tenant_settings row.
+ *   3. A platform super admin turned on tenant_settings.facility_rentals_enabled (Tenant Settings >
+ *      General > Site feature switches). Only while the backend does not return that field yet,
+ *      the old env allowlist HUB_FACILITY_RENTALS_TENANT_IDS (comma-separated, optional) applies instead.
  *   4. Its public website is not suspended (tenant or organization suspension).
- *   5. Opt-in gate: it has at least one facility space that is public AND active.
- *      There is no tenant-settings flag for facility rentals yet, so publishing a public, active
- *      space in /admin/facilities is the opt-in. Turning every space private (or inactive) turns
- *      the hub link off again. Replace this with a tenant-settings flag when one is added.
+ *   5. It has at least one facility space that is public AND active.
  *
  * Any failure means "not available" (the page answers 404). Nothing here ever falls back to the
  * hub's own NEXT_PUBLIC_TENANT_ID. Results are not cached across requests (identity data policy);
@@ -31,6 +31,7 @@ const TENANT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
 export type HubFacilityTenantFailure =
   | 'invalid'
   | 'not-allowlisted'
+  | 'disabled'
   | 'unknown'
   | 'suspended'
   | 'no-public-spaces'
@@ -64,12 +65,18 @@ async function runCheck(rawTenantId: string | null | undefined): Promise<HubFaci
   const tenantId = (rawTenantId ?? '').trim();
   if (!TENANT_ID_PATTERN.test(tenantId)) return { ok: false, tenantId, reason: 'invalid' };
 
-  const allow = envAllowlist();
-  if (allow && !allow.has(tenantId)) return { ok: false, tenantId, reason: 'not-allowlisted' };
-
   try {
     const row = await loadTenantSettingsRow(tenantId);
     if (!row) return { ok: false, tenantId, reason: 'unknown' };
+
+    const flags = readSiteFeatureFlags(row, { facilityRentalsEnabled: true, guestCheckoutEnabled: true });
+    if (typeof row.facilityRentalsEnabled === 'boolean') {
+      if (!flags.facilityRentalsEnabled) return { ok: false, tenantId, reason: 'disabled' };
+    } else {
+      // Rollout fallback: backend without the column yet.
+      const allow = envAllowlist();
+      if (allow && !allow.has(tenantId)) return { ok: false, tenantId, reason: 'not-allowlisted' };
+    }
 
     const suspension = await getTenantSuspension(tenantId);
     if (suspension.website) return { ok: false, tenantId, reason: 'suspended' };

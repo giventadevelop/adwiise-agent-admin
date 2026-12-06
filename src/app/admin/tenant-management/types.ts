@@ -70,6 +70,12 @@ export interface TenantSettingsDTO {
   dashboardSuspended?: boolean | null;
   suspensionReason?: string | null;
   suspendedAt?: string | null;
+  /**
+   * Super admin feature switches (see src/lib/tenantFeatureSwitches.ts). Missing (undefined) while the
+   * backend or database does not have the columns yet.
+   */
+  facilityRentalsEnabled?: boolean | null;
+  guestCheckoutEnabled?: boolean | null;
   /** Git repository URL for the project that belongs to this tenant. Empty when no dedicated repo exists. */
   repositoryUrl?: string | null;
   /** Local project folder path or folder name for this tenant. */

@@ -727,6 +727,9 @@ export interface TenantSettingsDTO {
   dashboardSuspended?: boolean | null;
   suspensionReason?: string | null;
   suspendedAt?: string | null;
+  /** Super admin feature switches (see src/lib/tenantFeatureSwitches.ts). */
+  facilityRentalsEnabled?: boolean | null;
+  guestCheckoutEnabled?: boolean | null;
   allowUserRegistration?: boolean;
   requireAdminApproval?: boolean;
   enableWhatsappIntegration?: boolean;

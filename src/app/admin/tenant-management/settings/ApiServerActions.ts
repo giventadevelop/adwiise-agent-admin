@@ -21,6 +21,7 @@ import type {
 import { normalizeDefaultHeroImageUrlsJsonForApi } from '@/lib/hero/defaultHeroImages';
 import { revalidateSatelliteConfigCache } from '@/lib/satelliteConfigRuntime';
 import { keepStoredSuspensionFields, stripSuspensionFields } from '@/lib/tenantSuspension/types';
+import { siteFeatureSwitchesForSave } from '@/lib/tenantFeatureSwitches';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -439,7 +440,10 @@ export async function createTenantSetting(data: TenantSettingsFormDTO): Promise<
     const repositoryUrl = await repositoryUrlForSave(data.repositoryUrl, null);
     const repositoryProjectFolder = await repositoryProjectFolderForSave(data.repositoryProjectFolder, null);
     const payload = withTenantId({
-      ...stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)),
+      // Site feature switches are super admin only (src/lib/tenantFeatureSwitches.ts).
+      ...siteFeatureSwitchesForSave(stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)), {
+        isPlatformSuperAdmin: access.isPlatformSuperAdmin,
+      }),
       ...heroDefaults,
       repositoryUrl,
       repositoryProjectFolder,
@@ -518,7 +522,13 @@ export async function updateTenantSetting(
     );
     const payload = withTenantId({
       // A full save keeps the stored suspension; only the super admin suspension tool changes it.
-      ...keepStoredSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>), existingSetting),
+      ...siteFeatureSwitchesForSave(
+        keepStoredSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>), existingSetting),
+        {
+          isPlatformSuperAdmin: (await getCurrentAdminAccess()).isPlatformSuperAdmin,
+          existing: existingSetting as unknown as Record<string, unknown>,
+        },
+      ),
       repositoryUrl,
       repositoryProjectFolder,
       id,
@@ -617,7 +627,10 @@ export async function patchTenantSetting(
       existingSetting.repositoryProjectFolder,
     );
     const payload = withTenantId({
-      ...stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)),
+      ...siteFeatureSwitchesForSave(stripSuspensionFields(stripDeprecatedSettingsIdentityFields(data as Record<string, unknown>)), {
+        isPlatformSuperAdmin: (await getCurrentAdminAccess()).isPlatformSuperAdmin,
+        existing: existingSetting as unknown as Record<string, unknown>,
+      }),
       repositoryUrl,
       repositoryProjectFolder,
       id,
