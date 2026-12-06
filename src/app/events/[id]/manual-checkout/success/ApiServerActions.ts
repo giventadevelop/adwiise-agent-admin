@@ -126,6 +126,7 @@ export async function sendManualPaymentConfirmationEmailServer(
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({}),
         cache: 'no-store',
       }
     );

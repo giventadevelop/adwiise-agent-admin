@@ -17,6 +17,7 @@ export {
   publicSpaces,
   ratePlansForSpace,
   spaceImages,
+  spaceBrandingImageUrl,
   ratePlanLabel,
   formatMoney,
   bookingHours,

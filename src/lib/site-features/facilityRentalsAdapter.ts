@@ -12,7 +12,6 @@ import {
   createFacilityManualPaymentRequestServer,
   fetchFacilityBookingByIdForCheckoutServer,
   fetchFacilityManualPaymentMethodsCheckoutServer,
-  sendFacilityManualPaymentConfirmationEmailServer,
 } from '@/app/admin/facilities/ApiServerActions';
 import type { ManualPaymentMethodType } from '@/types/facility';
 import { hubFacilityRentalsBackend, hubFacilityRentalsOptions } from './facilityRentalsBackend';
@@ -34,7 +33,7 @@ export function createHubFacilityRentalsAdapter(
 /**
  * Creates a REQUESTED booking for `tenantId` after validating the tenant again on the server
  * (exists, website not suspended, hub booking enabled). When the visitor chose an offline method,
- * also creates the facility MP and triggers confirmation email. Never throws.
+ * also creates the facility MP (service auto-sends confirmation email on create). Never throws.
  */
 export async function submitHubFacilityBooking(
   tenantId: string,
@@ -85,11 +84,7 @@ export async function submitHubFacilityBooking(
       status: 'REQUESTED',
     });
     if (created?.id != null) {
-      try {
-        await sendFacilityManualPaymentConfirmationEmailServer(Number(created.id), check.tenantId);
-      } catch (emailErr) {
-        console.warn('[hubFacilityRentals] MP confirmation email failed', created.id, emailErr);
-      }
+      // MP confirmation email is sent by FacilityManualPaymentRequestService.save — do not resend here.
       return { ...result, manualPaymentCreated: true };
     }
   } catch (mpErr) {

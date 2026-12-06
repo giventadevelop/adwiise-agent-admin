@@ -12,8 +12,9 @@ import {
   fetchFacilityBookingByIdForCheckoutServer,
   fetchFacilityManualPaymentMethodsCheckoutServer,
   fetchFacilitySpaceByIdForCheckoutServer,
-  sendFacilityManualPaymentConfirmationEmailServer,
 } from '@/app/admin/facilities/ApiServerActions';
+import { spaceBrandingImageUrl } from '@adwiise/site-features/facility-rentals';
+import '@adwiise/site-features/styles.css';
 import { getClientTenantId } from '@/lib/env';
 
 const METHOD_LABELS: Record<string, string> = {
@@ -110,13 +111,7 @@ export default function FacilityManualCheckoutClient({
         requesterPhone: booking?.requesterPhone || undefined,
         status: 'REQUESTED',
       });
-      if (created?.id != null) {
-        try {
-          await sendFacilityManualPaymentConfirmationEmailServer(Number(created.id), tenantId);
-        } catch (emailErr) {
-          console.warn('[facility-mp-checkout] Confirmation email trigger failed:', emailErr);
-        }
-      }
+      // MP confirmation email is sent by the service on create — do not resend here.
       setDone(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -145,8 +140,18 @@ export default function FacilityManualCheckoutClient({
     );
   }
 
+  const brandHeroUrl = spaceBrandingImageUrl(space);
+
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6 max-w-2xl sf-facility-rentals">
+      {brandHeroUrl ? (
+        <div className="sf-fr-brand-hero" data-sf-part="space-brand-hero">
+          <img
+            src={brandHeroUrl}
+            alt={space?.name ? `${space.name} banner` : 'Facility banner'}
+          />
+        </div>
+      ) : null}
       <div>
         <Link href={backHref} className="text-sm text-indigo-700 hover:underline">
           ← Back to facility rentals
@@ -160,7 +165,10 @@ export default function FacilityManualCheckoutClient({
             : ''}
         </p>
         {space?.addressText?.trim() ? (
-          <p className="text-gray-600 mt-1 text-sm">Location: {space.addressText.trim()}</p>
+          <p className="sf-fr-summary-row sf-fr-summary-row--location mt-3" data-sf-part="space-address">
+            <span className="sf-fr-summary-kicker">Location</span>
+            <span className="sf-fr-summary-location-text">{space.addressText.trim()}</span>
+          </p>
         ) : null}
       </div>
 

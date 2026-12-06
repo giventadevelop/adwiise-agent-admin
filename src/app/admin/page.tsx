@@ -1094,50 +1094,68 @@ export default function AdminPage() {
         </p>
       )}
 
-      <div className="relative max-w-xl mx-auto mb-6">
-        <div className="mb-3 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 text-center shadow-sm">
-          <p className="text-sm sm:text-base font-bold text-indigo-900 leading-snug">
-            Search features by name or related words
-          </p>
-          <p className="mt-1 text-xs sm:text-sm font-semibold text-indigo-800 leading-snug">
-            Examples: retail, soccer, sports team, or gas station
-          </p>
+      <div className="relative w-full max-w-3xl mx-auto mb-8">
+        <div className="mb-3 flex flex-col items-center gap-2 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border-2 border-teal-500 bg-teal-600 px-4 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wide text-white shadow-md">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            Find a tool
+          </span>
+          <div className="w-full rounded-xl border-2 border-teal-400 bg-gradient-to-r from-teal-100 via-cyan-50 to-teal-100 px-5 py-3 shadow-md">
+            <p className="text-base sm:text-lg font-bold text-teal-950 leading-snug">
+              Search features by name or related words
+            </p>
+            <p className="mt-1 text-sm font-semibold text-teal-800 leading-snug">
+              Examples: retail, soccer, sports team, gas station, tickets, or Zelle
+            </p>
+          </div>
         </div>
-        <div className="relative">
-          <svg
-            className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            id="admin-feature-search"
-            type="text"
-            value={featureQuery}
-            onChange={(event) => setFeatureQuery(event.target.value)}
-            placeholder="Search features…"
-            title="Search admin features"
-            aria-label="Search admin features"
-            className={`box-border block w-full h-12 border rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 text-base ${
-              featureQuery.trim() ? 'border-blue-500 bg-blue-50' : 'border-gray-400 bg-white'
-            }`}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {featureQuery ? (
-            <button
-              type="button"
-              onClick={() => setFeatureQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-gray-400 hover:text-gray-700"
-              title="Clear search"
-              aria-label="Clear feature search"
+        <div
+          className={`relative rounded-2xl border-4 p-2 sm:p-3 shadow-lg ring-4 transition-all duration-300 ${
+            featureQuery.trim()
+              ? 'border-teal-500 bg-teal-100 ring-teal-200'
+              : 'border-teal-400 bg-teal-50 ring-teal-100 hover:border-teal-500 hover:ring-teal-200'
+          }`}
+        >
+          <div className="relative">
+            <svg
+              className="pointer-events-none absolute left-3 top-1/2 h-6 w-6 -translate-y-1/2 text-teal-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
             >
-              ×
-            </button>
-          ) : null}
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="admin-feature-search"
+              type="text"
+              value={featureQuery}
+              onChange={(event) => setFeatureQuery(event.target.value)}
+              placeholder="Search features…"
+              title="Search admin features"
+              aria-label="Search admin features"
+              className={`box-border block w-full h-14 border-2 rounded-xl focus:ring-4 focus:ring-teal-300 focus:border-teal-600 pl-12 pr-12 text-base sm:text-lg font-medium shadow-inner ${
+                featureQuery.trim()
+                  ? 'border-teal-500 bg-white text-teal-950'
+                  : 'border-teal-300 bg-white text-gray-900'
+              }`}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {featureQuery ? (
+              <button
+                type="button"
+                onClick={() => setFeatureQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-teal-100 hover:bg-teal-200 px-2 py-1 text-teal-700 font-bold"
+                title="Clear search"
+                aria-label="Clear feature search"
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 

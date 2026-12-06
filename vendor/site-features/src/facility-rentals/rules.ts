@@ -615,6 +615,18 @@ export function spaceImages(space: Pick<SfFacilitySpace, 'imageUrlsJson'>): stri
   }
 }
 
+/**
+ * Page/hero branding URL: prefer space email header image, else first gallery URL.
+ */
+export function spaceBrandingImageUrl(
+  space: Pick<SfFacilitySpace, 'emailHeaderImageUrl' | 'imageUrlsJson'> | null | undefined
+): string | null {
+  if (!space) return null;
+  const header = space.emailHeaderImageUrl?.trim();
+  if (header && (/^https?:\/\//i.test(header) || header.startsWith('/'))) return header;
+  return spaceImages(space)[0] || null;
+}
+
 const RATE_TYPE_LABELS: Record<string, string> = {
   HOURLY: 'per hour',
   HALF_DAY: 'half day',

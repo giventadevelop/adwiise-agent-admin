@@ -160,7 +160,8 @@ export const MANUAL_PAGE_GUIDES: AdminHelpPageGuide[] = [
         heading: 'Email header image and footer HTML',
         body: [
           'Customization tab → Email Header Image: upload an image file used at the top of emails; it saves immediately and can be removed from the current image preview.',
-          'Email Footer HTML: upload a custom HTML footer file, or use Add site footer to generate the homepage-style footer and save it. The saved footer can be reused for Contact Us and other transactional emails.',
+          'Email Footer HTML: upload a custom .html file for that tenant only. Match the public site footer branding (colors, logo, links, contact). Use tables and inline styles (~600px); optional {{LOGO_URL}} placeholder. Ask Cursor to follow the email_html_footer_generator rule, or use public/images/keralacenter_email/email_footer.html as a structure example only.',
+          'Batch jobs never read the local public/ file — they download tenant_settings.emailFooterHtmlUrl from S3. After upload, open that URL to verify, then restart adwiise-agent-batch-jobs (or wait for tenantFooterHtmlCache eviction) before testing transactional emails.',
           'Both need a saved settings record (save the tenant settings first).',
         ].join(' '),
         keywords: ['email', 'header image', 'footer', 'html', 'email branding', 'transactional'],

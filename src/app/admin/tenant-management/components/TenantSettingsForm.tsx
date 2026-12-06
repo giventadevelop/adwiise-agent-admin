@@ -19,8 +19,6 @@ import TenantOrganizationSearchSelect from '@/app/admin/tenant-management/compon
 import TenantSubscriptionPanel from '@/app/admin/tenant-management/components/TenantSubscriptionPanel';
 import TenantPaymentGateways from '@/app/admin/tenant-management/components/TenantPaymentGateways';
 import MembershipStripeAccountPanel from '@/app/admin/tenant-management/components/MembershipStripeAccountPanel';
-import { resolveTenantOrganizationIdentity } from '@/lib/resolveTenantOrganizationIdentity';
-import { buildSiteFooterEmailHtmlFromTenant } from '@/lib/newsletter/siteFooterEmailHtml';
 import { tenantSettingsTabQuery, type TenantSettingsTab } from '@/lib/tenantSettingsTabs';
 import { REGISTRAR_NOTES_PROMPT } from '@/lib/onboarding/onboardingShared';
 import { usePathname, useRouter } from 'next/navigation';
@@ -79,7 +77,6 @@ export default function TenantSettingsForm({
     [pathname, router]
   );
   const [uploadingFooterHtml, setUploadingFooterHtml] = useState(false);
-  const [addSiteFooter, setAddSiteFooter] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingHeaderImage, setUploadingHeaderImage] = useState(false);
   const [isDraggingFooterHtml, setIsDraggingFooterHtml] = useState(false);
@@ -87,6 +84,11 @@ export default function TenantSettingsForm({
   const [isDraggingHeaderImage, setIsDraggingHeaderImage] = useState(false);
   const [footerHtmlUploadStatus, setFooterHtmlUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
   const [footerHtmlUploadMessage, setFooterHtmlUploadMessage] = useState<string>('');
+  const [testConnectionDialog, setTestConnectionDialog] = useState<{
+    status: SaveStatus;
+    title: string;
+    message: string;
+  } | null>(null);
   const [logoUploadStatus, setLogoUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
   const [logoUploadMessage, setLogoUploadMessage] = useState<string>('');
   const [headerImageUploadStatus, setHeaderImageUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
@@ -421,59 +423,6 @@ export default function TenantSettingsForm({
       if (footerHtmlFileInputRef.current) {
         footerHtmlFileInputRef.current.value = '';
       }
-    }
-  };
-
-  const handleAddSiteFooterChange = async (checked: boolean) => {
-    if (!checked) {
-      // Do not auto-delete the S3 file — user clears via Remove
-      setAddSiteFooter(false);
-      return;
-    }
-
-    if (!settingsId) {
-      setFooterHtmlUploadStatus('error');
-      setFooterHtmlUploadMessage(
-        'Save tenant settings first, then use Add site footer to generate and upload footer HTML.'
-      );
-      return;
-    }
-
-    const currentUrl = (emailFooterHtmlUrl || '').trim();
-    if (currentUrl) {
-      const overwrite = window.confirm(
-        'A footer HTML file is already uploaded. Generate and overwrite it with the homepage-style site footer?'
-      );
-      if (!overwrite) return;
-    }
-
-    setAddSiteFooter(true);
-
-    try {
-      const tenantId = tenantIdForUpload;
-      const organization =
-        availableOrganizations.find((org) => (org.websiteTenantIds || []).includes(tenantId)) ?? null;
-      const settingsSnapshot = {
-        ...(initialData || {}),
-        ...watchedValues,
-        tenantId: tenantId || initialData?.tenantId || '',
-      } as TenantSettingsDTO;
-      const identity = resolveTenantOrganizationIdentity(organization, settingsSnapshot);
-      const html = buildSiteFooterEmailHtmlFromTenant(
-        settingsSnapshot,
-        organization,
-        identity,
-        identity.websiteUrl?.trim() || undefined
-      );
-      const file = new File([html], 'site-footer-email.html', { type: 'text/html' });
-      const uploaded = await processFooterHtmlUpload(file);
-      if (!uploaded) {
-        setAddSiteFooter(false);
-      }
-    } catch (err: any) {
-      setAddSiteFooter(false);
-      setFooterHtmlUploadStatus('error');
-      setFooterHtmlUploadMessage(err.message || 'Failed to generate site footer HTML');
     }
   };
 
@@ -2067,8 +2016,12 @@ export default function TenantSettingsForm({
                         <button
                           type="button"
                           onClick={() => {
-                            // Test connection functionality would be implemented here
-                            alert('Test connection functionality will be implemented');
+                            setTestConnectionDialog({
+                              status: 'error',
+                              title: 'Not available yet',
+                              message:
+                                'Test connection for this integration is not implemented yet. Use Advanced Settings to review WhatsApp configuration.',
+                            });
                           }}
                           className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
                           title="Test Connection"
@@ -2493,53 +2446,38 @@ export default function TenantSettingsForm({
               <h4 className="text-md font-medium text-gray-900 mb-4">Email Footer HTML</h4>
 
               <div className="rounded-lg border border-purple-200 bg-purple-50/60 p-4 mb-4">
-                <p className="text-sm text-gray-700 mb-3">
-                  Upload a custom HTML footer below, or generate the homepage-style site footer and save it to S3.
-                </p>
-                <div className="flex items-start gap-4">
-                  <label
-                    htmlFor="addSiteFooter"
-                    className={`relative flex items-center justify-center flex-shrink-0 mt-1 ${
-                      uploadingFooterHtml || !settingsId ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      id="addSiteFooter"
-                      checked={addSiteFooter}
-                      onChange={(e) => {
-                        void handleAddSiteFooterChange(e.target.checked);
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      disabled={uploadingFooterHtml || !settingsId}
-                      className="custom-checkbox custom-checkbox--yellow disabled:cursor-not-allowed"
-                    />
-                    <span className="custom-checkbox-tick">
-                      {addSiteFooter && (
-                        <svg className="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" strokeWidth="4" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l5 5L19 7" />
-                        </svg>
-                      )}
-                    </span>
-                  </label>
-                  <label
-                    htmlFor="addSiteFooter"
-                    className={`block min-w-0 ${
-                      uploadingFooterHtml || !settingsId ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    <span className="text-xl font-semibold text-gray-900">Add site footer</span>
-                    <span className="block text-base text-gray-600 mt-1">
-                      Inserts your homepage-style footer (tenant name, contact, links) at ~600 px email width and uploads it as the email footer HTML file.
-                    </span>
-                    <span className="block text-base text-gray-600 mt-2">
-                      <span className="font-semibold text-gray-800">Example use:</span> this saved footer HTML can be reused as a template for Contact Us and other transactional emails (upload once, reference via{' '}
-                      <code className="text-sm bg-purple-100 px-1 rounded">emailFooterHtmlUrl</code>).
-                    </span>
-                  </label>
-                </div>
+                <p className="text-base font-semibold text-gray-900 mb-2">How to create and upload a custom email footer</p>
+                <ol className="list-decimal pl-5 space-y-2 text-sm text-gray-700">
+                  <li>
+                    Save this tenant settings record first (edit mode) so uploads can write{' '}
+                    <code className="text-xs bg-purple-100 px-1 rounded">emailFooterHtmlUrl</code>.
+                  </li>
+                  <li>
+                    Build an email-safe HTML file that matches <span className="font-semibold">this tenant&apos;s</span> public
+                    site footer (logo, colors, links, contact)—not a global/dark template. Ask Cursor to follow the{' '}
+                    <code className="text-xs bg-purple-100 px-1 rounded">email_html_footer_generator</code> rule, or start from
+                    the table/inline-CSS example at{' '}
+                    <code className="text-xs bg-purple-100 px-1 rounded">public/images/keralacenter_email/email_footer.html</code>{' '}
+                    (structure only; change branding per site).
+                  </li>
+                  <li>
+                    Use HTML tables and <span className="font-semibold">inline styles</span>, about 600px wide. Optional:{' '}
+                    <code className="text-xs bg-purple-100 px-1 rounded">{'{{LOGO_URL}}'}</code> so batch-jobs can substitute the
+                    tenant logo from settings.
+                  </li>
+                  <li>
+                    Upload the <code className="text-xs bg-purple-100 px-1 rounded">.html</code> file below. It is stored on S3;
+                    batch email jobs load that URL only—not a local repo file.
+                  </li>
+                  <li>Open the linked URL after upload and confirm colors and layout look correct.</li>
+                  <li>
+                    Restart <span className="font-semibold">adwiise-agent-batch-jobs</span> (or wait for{' '}
+                    <code className="text-xs bg-purple-100 px-1 rounded">tenantFooterHtmlCache</code> eviction) before testing
+                    transactional emails so a stale footer is not reused.
+                  </li>
+                </ol>
                 {!settingsId && (
-                  <p className="text-xs text-amber-700 mt-2">
+                  <p className="text-xs text-amber-700 mt-3">
                     Available after settings are saved (edit mode).
                   </p>
                 )}
@@ -2900,6 +2838,14 @@ export default function TenantSettingsForm({
         message={formSaveValidationDialog?.message ?? ''}
         details={formSaveValidationDialog?.details ?? []}
         onClose={() => setFormSaveValidationDialog(null)}
+      />
+
+      <SaveStatusDialog
+        isOpen={testConnectionDialog !== null}
+        status={testConnectionDialog?.status ?? 'error'}
+        title={testConnectionDialog?.title ?? ''}
+        message={testConnectionDialog?.message ?? ''}
+        onClose={() => setTestConnectionDialog(null)}
       />
     </div>
   );

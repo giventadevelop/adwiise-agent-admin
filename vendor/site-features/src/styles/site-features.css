@@ -609,11 +609,72 @@
   background:
     radial-gradient(ellipse at top left, rgba(13, 148, 136, 0.08), transparent 55%),
     linear-gradient(180deg, var(--sf-fr-page-tint) 0%, transparent 42%);
-  border-radius: calc(var(--sf-radius-card) + 4px);
-  padding: 0.25rem;
+  /* No side padding / radius — brand hero must reach the browser edges. */
+  border-radius: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 .sf-fr-hero { margin: 0 0 1.75rem; padding: 0.25rem 0.15rem; }
 .sf-fr-hero .sf-title { margin-bottom: 0.5rem; }
+/*
+ * Space branding banner — full browser width (sibling of .sf-container).
+ * width:100% + height:auto = edge-to-edge, no crop (no max-height letterboxing).
+ * Dark bg only for sub-pixel gaps (hero_mobile_image_containment_aspect_ratio).
+ */
+.sf-fr-brand-hero {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  border: none;
+  background: #1a0a2e;
+  box-shadow: none;
+  line-height: 0;
+}
+.sf-fr-brand-hero img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center center;
+}
+/* Tighten space under a full-bleed banner before the title/form. */
+.sf-facility-rentals:has(.sf-fr-brand-hero) > .sf-container {
+  padding-top: 1.25rem;
+}
+.sf-fr-summary-row--location {
+  margin-top: 0.65rem;
+  padding: 0.85rem 0.95rem;
+  background: linear-gradient(165deg, #faf8ff 0%, #ede9fe 55%, #e9e4ff 100%);
+  border: 2px solid #a78bfa;
+  border-left: 4px solid #7c3aed;
+  border-radius: calc(var(--sf-radius-control) + 2px);
+  /* Beveled plaque: raised face + carved edge */
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 -2px 4px rgba(91, 33, 182, 0.12) inset,
+    2px 2px 0 rgba(255, 255, 255, 0.55) inset,
+    -1px -1px 0 rgba(76, 29, 149, 0.18) inset,
+    0 6px 14px -6px rgba(76, 29, 149, 0.35),
+    0 2px 4px rgba(15, 23, 42, 0.08);
+}
+.sf-fr-summary-row--location .sf-fr-summary-kicker {
+  color: #6d28d9;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.sf-fr-summary-row--location .sf-fr-summary-location-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2e1065;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
 /* Stacked: space dial on top, booking details underneath (responsive). */
 .sf-fr-layout,
 .sf-fr-layout--stacked {
@@ -757,14 +818,44 @@
   align-content: start;
 }
 .sf-fr-space-name {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
   font-family: var(--sf-heading-font);
   font-weight: var(--sf-heading-weight);
   color: var(--sf-heading);
   font-size: 1.1rem;
   overflow-wrap: anywhere;
+  padding: 0.35rem 0.65rem;
+  border: 2px solid #0d9488;
+  border-radius: 0.5rem;
+  background: rgba(240, 253, 250, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+.sf-fr-space--tile.is-selected .sf-fr-space-name {
+  border-color: #0f766e;
+  background: #ccfbf1;
 }
 .sf-fr-space-meta {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
   overflow-wrap: anywhere;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #115e59;
+  background: linear-gradient(135deg, #ecfdf5 0%, #fef3c7 100%);
+  border: 1px solid #5eead4;
+  border-radius: 0.45rem;
+  box-shadow: 0 1px 2px rgba(13, 148, 136, 0.12);
+}
+.sf-fr-space-meta.sf-muted,
+.sf-fr-space--tile .sf-fr-space-meta {
+  color: #115e59;
+  opacity: 1;
 }
 .sf-fr-space-desc { color: var(--sf-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sf-fr-space--tile .sf-fr-space-desc { -webkit-line-clamp: 2; }

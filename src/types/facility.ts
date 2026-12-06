@@ -42,6 +42,8 @@ export interface FacilitySpaceDTO {
   paymentFlowMode?: FacilityPaymentFlowMode | null;
   /** When true (or mode MANUAL_ONLY/HYBRID), space can use facility manual payment methods. */
   manualPaymentEnabled?: boolean | null;
+  /** Optional space-specific header image for facility booking / manual-payment emails. */
+  emailHeaderImageUrl?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

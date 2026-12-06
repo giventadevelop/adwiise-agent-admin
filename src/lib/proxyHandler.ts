@@ -162,14 +162,19 @@ export function createProxyHandler({ injectTenantId = false, allowedMethods = ['
             payload: json
           });
         } else if (method === 'POST' || method === 'PUT') {
-          // CRITICAL: Read raw body for POST/PUT when bodyParser is disabled
-          // If req.body exists (bodyParser enabled), use it; otherwise read raw body
-          if (body && typeof body === 'object' && Object.keys(body).length > 0) {
-            // Body already parsed by Next.js bodyParser - use it directly
+          // Prefer Next bodyParser result whenever it already produced an object (including {}).
+          // Empty-object POSTs used to fail Object.keys(body).length > 0 and hang in getRawBody
+          // because the stream was already consumed.
+          const bodyIsParsedObject =
+            body != null && typeof body === 'object' && !Buffer.isBuffer(body);
+          const fallbackObjectBody = (): Record<string, unknown> | typeof body =>
+            bodyIsParsedObject ? body : {};
+
+          if (bodyIsParsedObject) {
             console.log('[PROXY] Using req.body (already parsed by bodyParser):', body);
             payload = body;
           } else {
-            // BodyParser is disabled or body is empty - read raw body
+            // BodyParser disabled / body not an object — read raw body
             console.log('[PROXY] Reading raw body for POST/PUT request (bodyParser disabled or empty)');
             try {
               // Add timeout to prevent hanging
@@ -197,15 +202,13 @@ export function createProxyHandler({ injectTenantId = false, allowedMethods = ['
                   throw new Error(`Invalid JSON in request body: ${e}`);
                 }
               } else {
-                // Fallback to req.body if raw body is empty
-                console.log('[PROXY] Raw body is empty, using req.body as fallback');
-                payload = body;
+                console.log('[PROXY] Raw body is empty, using object body fallback');
+                payload = fallbackObjectBody();
               }
             } catch (e) {
               console.error('[PROXY] Failed to read raw body:', e);
-              // Fallback to req.body if raw body read fails
-              console.log('[PROXY] Falling back to req.body due to raw body read error:', e);
-              payload = body;
+              console.log('[PROXY] Falling back to object body due to raw body read error:', e);
+              payload = fallbackObjectBody();
             }
           }
           // Apply tenantId injection for POST/PUT requests if needed (skip when all-tenants-admin)

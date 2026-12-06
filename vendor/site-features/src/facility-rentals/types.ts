@@ -26,6 +26,8 @@ export interface SfFacilitySpace {
   addressText?: string | null;
   /** JSON array of image URLs. */
   imageUrlsJson?: string | null;
+  /** Optional branding image used in emails and public/hub facility page heroes. */
+  emailHeaderImageUrl?: string | null;
   /** IANA timezone for availability calendar (e.g. America/New_York). */
   timezone?: string | null;
   isActive?: boolean;

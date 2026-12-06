@@ -7,6 +7,8 @@ import {
   findFacilityTimeConflict,
   isoToDatetimeLocalValue,
   mapFacilityBookingApiError,
+  spaceBrandingImageUrl,
+  spaceImages,
   type SfFacilityAvailabilityInterval,
 } from '@adwiise/site-features/facility-rentals';
 import '@adwiise/site-features/styles.css';
@@ -55,7 +57,13 @@ export default function FacilitiesPublicClient() {
           }),
           fetch('/api/proxy/facility-rate-plans?isActive.equals=true&size=100', { cache: 'no-store' }),
         ]);
-        if (spacesRes.ok) setSpaces(parseList(await spacesRes.json()));
+        if (spacesRes.ok) {
+          const rows = parseList<FacilitySpaceDTO>(await spacesRes.json());
+          setSpaces(rows);
+          if (rows.length === 1 && rows[0].id != null) {
+            setSelectedSpaceId(Number(rows[0].id));
+          }
+        }
         if (ratesRes.ok) setRates(parseList(await ratesRes.json()));
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -68,6 +76,8 @@ export default function FacilitiesPublicClient() {
 
   const spaceRates = rates.filter((r) => r.facilitySpaceId === selectedSpaceId);
   const selectedSpace = spaces.find((s) => s.id === selectedSpaceId) || null;
+  const brandingSpace = selectedSpace || (spaces.length === 1 ? spaces[0] : null);
+  const brandHeroUrl = spaceBrandingImageUrl(brandingSpace);
   const selectedRate = spaceRates.find((r) => String(r.id) === form.ratePlanId) || null;
   const suggestionDurationHours = Math.max(1, Number(selectedRate?.minHours) || 1);
 
@@ -186,6 +196,14 @@ export default function FacilitiesPublicClient() {
   return (
     <div className="sf-root sf-facility-rentals" data-sf-feature="facility-rentals">
       <div className="sf-fr-layout sf-fr-layout--stacked">
+        {brandHeroUrl ? (
+          <div className="sf-fr-brand-hero" data-sf-part="space-brand-hero">
+            <img
+              src={brandHeroUrl}
+              alt={brandingSpace?.name ? `${brandingSpace.name} banner` : 'Facility banner'}
+            />
+          </div>
+        ) : null}
         <section className="sf-fr-spaces" aria-label="Available spaces">
           <h2 className="sf-section-heading">Available spaces</h2>
           {spaces.length === 0 && <p className="sf-muted">No public spaces are listed yet.</p>}
@@ -193,6 +211,7 @@ export default function FacilitiesPublicClient() {
             {spaces.map((s) => {
               const id = Number(s.id);
               const selected = selectedSpaceId === id;
+              const thumb = spaceImages(s)[0];
               return (
                 <li key={id} className="sf-fr-space-dial-item">
                   <button
@@ -205,11 +224,17 @@ export default function FacilitiesPublicClient() {
                     className={`sf-card sf-fr-space sf-fr-space--tile${selected ? ' is-selected' : ''}`}
                     aria-pressed={selected}
                   >
+                    {thumb ? <img src={thumb} alt="" className="sf-fr-space-img" loading="lazy" /> : null}
                     <span className="sf-fr-space-body">
                       <span className="sf-fr-space-name">{s.name}</span>
-                      {s.capacity != null ? (
-                        <span className="sf-fr-space-meta sf-muted sf-small">Capacity {s.capacity}</span>
-                      ) : null}
+                      <span className="sf-fr-space-meta">
+                        {[
+                          s.capacity != null ? `Up to ${s.capacity} people` : '',
+                          s.addressText?.trim() || '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
                       {s.description ? <span className="sf-fr-space-desc sf-small">{s.description}</span> : null}
                     </span>
                   </button>
@@ -221,8 +246,27 @@ export default function FacilitiesPublicClient() {
 
         <section className="sf-fr-request" aria-label="Booking request">
           <form onSubmit={handleSubmit} className="sf-card sf-fr-form" noValidate>
-            <h2 className="sf-section-heading">Request a booking</h2>
-            {!selectedSpaceId && <p className="sf-muted sf-small mb-3">Select a space above to continue.</p>}
+            <div className="sf-fr-summary-card sf-fr-summary-card--request">
+              <h2 className="sf-section-heading">Request a booking</h2>
+              {selectedSpace ? (
+                <>
+                  <p className="sf-fr-summary-row">
+                    <span className="sf-fr-summary-kicker">Space</span>
+                    <span className="sf-strong">{selectedSpace.name}</span>
+                  </p>
+                  {selectedSpace.addressText?.trim() ? (
+                    <p className="sf-fr-summary-row sf-fr-summary-row--location" data-sf-part="space-address">
+                      <span className="sf-fr-summary-kicker">Location</span>
+                      <span className="sf-fr-summary-location-text">
+                        {selectedSpace.addressText.trim()}
+                      </span>
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="sf-muted sf-small mb-3">Select a space above to continue.</p>
+              )}
+            </div>
             {error && (
               <div className="sf-alert" role="alert">
                 <div className="sf-alert-body">

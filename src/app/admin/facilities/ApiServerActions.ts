@@ -20,6 +20,7 @@ import type {
   FacilityManualPaymentRequestDTO,
   FacilityRatePlanDTO,
   FacilitySpaceDTO,
+  ManualPaymentMethodType,
 } from '@/types/facility';
 
 const RESOURCES = new Set([
@@ -155,6 +156,36 @@ export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promis
   return saveRecord('facility-spaces', payload);
 }
 
+/**
+ * Upload email/hero header image for a facility space (multipart → backend S3).
+ */
+export async function uploadFacilitySpaceEmailHeaderImageServer(
+  spaceId: number,
+  formData: FormData
+): Promise<FacilitySpaceDTO> {
+  if (!Number.isFinite(spaceId) || spaceId <= 0) {
+    throw new Error('Valid facility space id is required to upload an email header image');
+  }
+  const scopeHeaders = await headersForAdminTenantScope();
+  const headers: Record<string, string> = { ...scopeHeaders };
+  delete headers['Content-Type'];
+  delete headers['content-type'];
+
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/facility-spaces/${spaceId}/upload/email-header-image`,
+    {
+      method: 'POST',
+      body: formData,
+      headers,
+      timeout: 60000,
+    }
+  );
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to upload email header image: ${res.status}`);
+  }
+  return (await res.json()) as FacilitySpaceDTO;
+}
+
 export async function saveFacilityRatePlanServer(payload: FacilityRatePlanDTO): Promise<FacilityRatePlanDTO> {
   return saveRecord('facility-rate-plans', payload);
 }
@@ -251,6 +282,132 @@ export async function createPublicFacilityBookingServer(
     } as FacilityBookingDTO);
   } catch (error) {
     throw new Error(mapFacilityBookingApiError(error));
+  }
+}
+
+export type AdminCreateFacilityBookingInput = {
+  facilitySpaceId: number;
+  ratePlanId?: number | null;
+  requesterName: string;
+  requesterEmail: string;
+  requesterPhone?: string | null;
+  organizationName?: string | null;
+  purpose?: string | null;
+  startAt: string;
+  endAt: string;
+  manualPaymentMethodType?: string | null;
+  tenantId?: string | null;
+};
+
+/**
+ * Admin create booking on behalf of a customer. Re-reads active spaces/rates, builds quote
+ * server-side (never trusts client amounts), creates REQUESTED booking, and optionally creates
+ * a facility manual payment (service auto-sends confirmation email).
+ */
+export async function createFacilityBookingAsAdminServer(
+  input: AdminCreateFacilityBookingInput
+): Promise<{ booking: FacilityBookingDTO; manualPaymentCreated: boolean }> {
+  const {
+    buildFacilityBooking,
+    mapFacilityBookingApiError: mapPkgError,
+    ratePlansForSpace,
+    validateFacilityBookingRequest,
+  } = await import('@adwiise/site-features/facility-rentals');
+
+  const tenantId = await resolveAdminMutationTenantId(input.tenantId);
+  const [spacesResult, ratesResult] = await Promise.all([
+    fetchFacilityListServer<FacilitySpaceDTO>('facility-spaces', 0, 200, 'sortOrder,asc'),
+    fetchFacilityListServer<FacilityRatePlanDTO>('facility-rate-plans', 0, 200, 'id,asc'),
+  ]);
+  const activeSpaces = spacesResult.rows.filter((s) => s.isActive !== false);
+  const space = activeSpaces.find((s) => Number(s.id) === Number(input.facilitySpaceId));
+  if (!space) {
+    throw new Error('Selected space was not found or is inactive');
+  }
+
+  const activeRates = ratesResult.rows.filter((r) => r.isActive !== false);
+  const spaceRates = ratePlansForSpace(activeRates, space.id);
+  const bookingInput = {
+    facilitySpaceId: Number(input.facilitySpaceId),
+    ratePlanId: input.ratePlanId ?? null,
+    requesterName: input.requesterName,
+    requesterEmail: input.requesterEmail,
+    requesterPhone: input.requesterPhone ?? null,
+    organizationName: input.organizationName ?? null,
+    purpose: input.purpose ?? null,
+    startAt: input.startAt,
+    endAt: input.endAt,
+    manualPaymentMethodType: input.manualPaymentMethodType ?? null,
+  };
+  const fieldErrors = validateFacilityBookingRequest(bookingInput, {
+    ratePlanCount: spaceRates.length,
+    options: { requireRatePlan: spaceRates.length > 0, requirePhoneField: false },
+  });
+  let rate = null as (typeof spaceRates)[number] | null;
+  if (input.ratePlanId != null && input.ratePlanId !== ('' as unknown)) {
+    rate = spaceRates.find((r) => Number(r.id) === Number(input.ratePlanId)) ?? null;
+    if (!rate) fieldErrors.ratePlanId = 'Select a valid rate plan';
+  }
+  if (Object.keys(fieldErrors).length) {
+    throw new Error(Object.values(fieldErrors)[0] as string);
+  }
+
+  const built = buildFacilityBooking(tenantId, bookingInput, rate, {
+    requireRatePlan: spaceRates.length > 0,
+    requirePhoneField: false,
+  });
+
+  let booking: FacilityBookingDTO;
+  try {
+    booking = await createFacilityBookingRequestServer({
+      ...built,
+      tenantId,
+      status: 'REQUESTED',
+    } as FacilityBookingDTO);
+  } catch (error) {
+    throw new Error(mapPkgError(error));
+  }
+
+  const methodType = (input.manualPaymentMethodType || '').trim();
+  if (!methodType || booking.id == null) {
+    return { booking, manualPaymentCreated: false };
+  }
+
+  const mode = space.paymentFlowMode || 'OFF';
+  const manualAllowed =
+    mode === 'MANUAL_ONLY' || mode === 'HYBRID' || space.manualPaymentEnabled === true;
+  if (!manualAllowed) {
+    return { booking, manualPaymentCreated: false };
+  }
+
+  try {
+    const methods = await fetchFacilityManualPaymentMethodsCheckoutServer(
+      Number(space.id),
+      tenantId
+    );
+    const selected = (methods || []).find(
+      (m) => m.isEnabled !== false && m.paymentMethodType === methodType
+    );
+    if (!selected) {
+      return { booking, manualPaymentCreated: false };
+    }
+    await createFacilityManualPaymentRequestServer({
+      tenantId,
+      facilitySpaceId: Number(space.id),
+      facilityBookingId: booking.id,
+      amountDue: Number(booking.depositAmount) || 0,
+      manualPaymentMethodType: selected.paymentMethodType as ManualPaymentMethodType,
+      paymentHandle: selected.paymentHandle || undefined,
+      paymentInstructions: selected.instructions || undefined,
+      requesterEmail: booking.requesterEmail || input.requesterEmail || undefined,
+      requesterName: booking.requesterName || input.requesterName || undefined,
+      requesterPhone: booking.requesterPhone || input.requesterPhone || undefined,
+      status: 'REQUESTED',
+    });
+    return { booking, manualPaymentCreated: true };
+  } catch (mpErr) {
+    console.warn('[createFacilityBookingAsAdminServer] MP create failed', booking.id, mpErr);
+    return { booking, manualPaymentCreated: false };
   }
 }
 
@@ -481,7 +638,13 @@ export async function fetchFacilityBookingByIdForCheckoutServer(
   return (await res.json()) as FacilityBookingDTO;
 }
 
-/** Trigger facility MP confirmation email (idempotent / resend). */
+/**
+ * Operator-only resend of facility MP confirmation email.
+ * Do not call after create — FacilityManualPaymentRequestService.save already
+ * triggers the requester confirmation. Hub/admin create paths intentionally omit this.
+ * Dual notify on hub submit+MP is expected: (1) staff REQUESTED booking email,
+ * (2) one requester MP confirmation from the service.
+ */
 export async function sendFacilityManualPaymentConfirmationEmailServer(
   paymentRequestId: number,
   tenantIdHint?: string | null

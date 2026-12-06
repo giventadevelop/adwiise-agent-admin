@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -20,16 +20,27 @@ import {
 } from '@/components/ui/alert-dialog';
 import {
   approveFacilityBookingServer,
+  createFacilityBookingAsAdminServer,
   denyFacilityBookingServer,
   deleteFacilityRecordServer,
+  fetchFacilityAvailabilityServer,
   fetchFacilityListServer,
   fetchFacilityListWithSearchServer,
+  fetchFacilityManualPaymentMethodsCheckoutServer,
   markFacilityDepositReceivedServer,
   patchFacilityBookingServer,
   saveFacilityBlackoutServer,
   saveFacilityRatePlanServer,
   saveFacilitySpaceServer,
+  uploadFacilitySpaceEmailHeaderImageServer,
 } from './ApiServerActions';
+import {
+  FacilityAvailabilityCalendar,
+  facilityConflictMessage,
+  findFacilityTimeConflict,
+  isoToDatetimeLocalValue,
+  type SfFacilityAvailabilityInterval,
+} from '@adwiise/site-features/facility-rentals';
 import AdminFacilityAvailabilityPanel from './AdminFacilityAvailabilityPanel';
 import {
   DEFAULT_FACILITY_TIMEZONE,
@@ -40,6 +51,7 @@ import type {
   FacilityBlackoutDTO,
   FacilityBookingDTO,
   FacilityBookingStatus,
+  FacilityManualPaymentMethodDTO,
   FacilityPaymentFlowMode,
   FacilityRatePlanDTO,
   FacilitySpaceDTO,
@@ -255,7 +267,7 @@ function IconSvg({
   );
 }
 
-const ICONS = {
+  const ICONS = {
   inbox:
     'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
   building: [
@@ -280,6 +292,7 @@ const ICONS = {
   calendar: [
     'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
   ],
+  plus: 'M12 4v16m8-8H4',
 } as const;
 
 const TAB_ICON_PATH: Record<Tab, string | readonly string[]> = {
@@ -392,7 +405,7 @@ const TAB_GUIDES: TabGuide[] = [
     helpSteps: [
       'Open Facility Rentals → tab Spaces.',
       'Add each rentable room: Name (required), Capacity, Description → Save space.',
-      'Set Payment flow (Off / Manual only). Stripe modes are reserved for later. When Manual only, use Configure methods.',
+      'Set Payment flow (Off / Manual only). Stripe modes are reserved for later. When Manual only, use Configure Payment Methods.',
       'Slug is generated from the name. New spaces default to active and public.',
       'Cards below list every space for this tenant. Use Delete only when the room should no longer be rented.',
       'Next: open Rate plans and attach at least one plan per space.',
@@ -959,8 +972,11 @@ export default function FacilitiesAdminClient() {
     addressText: '',
     timezone: DEFAULT_FACILITY_TIMEZONE,
     paymentFlowMode: 'OFF' as FacilityPaymentFlowMode,
+    emailHeaderImageUrl: '',
   });
   const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
+  const [uploadingSpaceHeader, setUploadingSpaceHeader] = useState(false);
+  const spaceHeaderFileInputRef = useRef<HTMLInputElement>(null);
   const [rateForm, setRateForm] = useState({
     facilitySpaceId: '',
     rateType: 'HOURLY',
@@ -977,6 +993,27 @@ export default function FacilitiesAdminClient() {
   });
   const [editingBlackout, setEditingBlackout] = useState<FacilityBlackoutDTO | null>(null);
   const [detailView, setDetailView] = useState<DetailViewState | null>(null);
+  const [showCreateBooking, setShowCreateBooking] = useState(false);
+  const [createBookingSubmitting, setCreateBookingSubmitting] = useState(false);
+  const [createBookingRates, setCreateBookingRates] = useState<FacilityRatePlanDTO[]>([]);
+  const [createBookingMethods, setCreateBookingMethods] = useState<FacilityManualPaymentMethodDTO[]>(
+    []
+  );
+  const [createBookingAvailability, setCreateBookingAvailability] = useState<
+    SfFacilityAvailabilityInterval[]
+  >([]);
+  const [createBookingForm, setCreateBookingForm] = useState({
+    facilitySpaceId: '',
+    ratePlanId: '',
+    requesterName: '',
+    requesterEmail: '',
+    requesterPhone: '',
+    organizationName: '',
+    purpose: '',
+    startAt: '',
+    endAt: '',
+    manualPaymentMethodType: '',
+  });
 
   const closeDetailView = useCallback(() => setDetailView(null), []);
 
@@ -1135,6 +1172,7 @@ export default function FacilitiesAdminClient() {
       addressText: s.addressText || '',
       timezone: normalizeFacilityTimezone(s.timezone),
       paymentFlowMode: (s.paymentFlowMode as FacilityPaymentFlowMode) || 'OFF',
+      emailHeaderImageUrl: s.emailHeaderImageUrl || '',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1148,7 +1186,9 @@ export default function FacilitiesAdminClient() {
       addressText: '',
       timezone: DEFAULT_FACILITY_TIMEZONE,
       paymentFlowMode: 'OFF',
+      emailHeaderImageUrl: '',
     });
+    if (spaceHeaderFileInputRef.current) spaceHeaderFileInputRef.current.value = '';
   }
 
   function startEditRate(r: FacilityRatePlanDTO) {
@@ -1188,6 +1228,140 @@ export default function FacilitiesAdminClient() {
     setSuccessDialog({ title, message });
   }
 
+  const EMPTY_CREATE_BOOKING_FORM = {
+    facilitySpaceId: '',
+    ratePlanId: '',
+    requesterName: '',
+    requesterEmail: '',
+    requesterPhone: '',
+    organizationName: '',
+    purpose: '',
+    startAt: '',
+    endAt: '',
+    manualPaymentMethodType: '',
+  };
+
+  async function openCreateBooking() {
+    setError(null);
+    setCreateBookingForm(EMPTY_CREATE_BOOKING_FORM);
+    setCreateBookingMethods([]);
+    setCreateBookingAvailability([]);
+    setShowCreateBooking(true);
+    try {
+      const [spacesResult, ratesResult] = await Promise.all([
+        spaceOptions.length
+          ? Promise.resolve({ rows: spaceOptions })
+          : fetchFacilityListServer<FacilitySpaceDTO>('facility-spaces', 0, 200, 'sortOrder,asc'),
+        fetchFacilityListServer<FacilityRatePlanDTO>('facility-rate-plans', 0, 200, 'id,asc'),
+      ]);
+      if (!spaceOptions.length) setSpaceOptions(spacesResult.rows);
+      setCreateBookingRates(ratesResult.rows.filter((r) => r.isActive !== false));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function closeCreateBooking() {
+    setShowCreateBooking(false);
+    setCreateBookingForm(EMPTY_CREATE_BOOKING_FORM);
+    setCreateBookingMethods([]);
+    setCreateBookingAvailability([]);
+  }
+
+  async function onCreateBookingSpaceChange(spaceIdStr: string) {
+    setCreateBookingForm((p) => ({
+      ...p,
+      facilitySpaceId: spaceIdStr,
+      ratePlanId: '',
+      manualPaymentMethodType: '',
+    }));
+    setCreateBookingMethods([]);
+    setCreateBookingAvailability([]);
+    const spaceId = Number(spaceIdStr);
+    if (!Number.isFinite(spaceId) || spaceId <= 0) return;
+    const space = spaceOptions.find((s) => Number(s.id) === spaceId);
+    const mode = space?.paymentFlowMode || 'OFF';
+    const manualAllowed =
+      mode === 'MANUAL_ONLY' || mode === 'HYBRID' || space?.manualPaymentEnabled === true;
+    if (!manualAllowed) return;
+    try {
+      const methods = await fetchFacilityManualPaymentMethodsCheckoutServer(
+        spaceId,
+        space?.tenantId
+      );
+      setCreateBookingMethods((methods || []).filter((m) => m.isEnabled !== false));
+    } catch {
+      setCreateBookingMethods([]);
+    }
+  }
+
+  async function handleCreateBookingSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const spaceId = Number(createBookingForm.facilitySpaceId);
+    if (!Number.isFinite(spaceId) || spaceId <= 0) {
+      setError('Select a space');
+      return;
+    }
+    if (!createBookingForm.startAt || !createBookingForm.endAt) {
+      setError('Start and end times are required');
+      return;
+    }
+    const startIso = new Date(createBookingForm.startAt).toISOString();
+    const endIso = new Date(createBookingForm.endAt).toISOString();
+    const conflictMsg = facilityConflictMessage(
+      findFacilityTimeConflict(createBookingAvailability, startIso, endIso)
+    );
+    if (conflictMsg) {
+      setError(conflictMsg);
+      return;
+    }
+    setCreateBookingSubmitting(true);
+    try {
+      const space = spaceOptions.find((s) => Number(s.id) === spaceId);
+      const result = await createFacilityBookingAsAdminServer({
+        facilitySpaceId: spaceId,
+        ratePlanId: createBookingForm.ratePlanId
+          ? Number(createBookingForm.ratePlanId)
+          : null,
+        requesterName: createBookingForm.requesterName.trim(),
+        requesterEmail: createBookingForm.requesterEmail.trim(),
+        requesterPhone: createBookingForm.requesterPhone.trim() || null,
+        organizationName: createBookingForm.organizationName.trim() || null,
+        purpose: createBookingForm.purpose.trim() || null,
+        startAt: startIso,
+        endAt: endIso,
+        manualPaymentMethodType: createBookingForm.manualPaymentMethodType || null,
+        tenantId: space?.tenantId || null,
+      });
+      closeCreateBooking();
+      showSuccess(
+        'Booking created',
+        result.manualPaymentCreated
+          ? `Booking #${result.booking.id} was created and a deposit payment request was started for the customer.`
+          : `Booking #${result.booking.id} was created on behalf of the customer.`
+      );
+      setBookingsPage(0);
+      await reloadActiveTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreateBookingSubmitting(false);
+    }
+  }
+
+  const createBookingSpaceRates = createBookingRates.filter(
+    (r) => Number(r.facilitySpaceId) === Number(createBookingForm.facilitySpaceId)
+  );
+  const createBookingSelectedSpace = spaceOptions.find(
+    (s) => Number(s.id) === Number(createBookingForm.facilitySpaceId)
+  );
+  const createBookingManualAllowed =
+    !!createBookingSelectedSpace &&
+    (createBookingSelectedSpace.paymentFlowMode === 'MANUAL_ONLY' ||
+      createBookingSelectedSpace.paymentFlowMode === 'HYBRID' ||
+      createBookingSelectedSpace.manualPaymentEnabled === true);
+
   async function handleCreateSpace(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -1207,6 +1381,7 @@ export default function FacilitiesAdminClient() {
         paymentFlowMode,
         manualPaymentEnabled:
           paymentFlowMode === 'MANUAL_ONLY' || paymentFlowMode === 'HYBRID',
+        emailHeaderImageUrl: spaceForm.emailHeaderImageUrl.trim() || null,
         isActive: editingSpace?.isActive ?? true,
         isPublic: editingSpace?.isPublic ?? true,
         sortOrder: editingSpace?.sortOrder ?? spaceOptions.length,
@@ -1348,11 +1523,68 @@ export default function FacilitiesAdminClient() {
         { label: 'Sort order', value: formatDetailValue(s.sortOrder) },
         { label: 'School facility ID', value: formatDetailValue(s.schoolFacilityId) },
         { label: 'Image URLs JSON', value: formatDetailValue(s.imageUrlsJson) },
+        { label: 'Email header image', value: formatDetailValue(s.emailHeaderImageUrl) },
         { label: 'Tenant ID', value: s.tenantId },
         { label: 'Created', value: formatDetailDate(s.createdAt) },
         { label: 'Updated', value: formatDetailDate(s.updatedAt) },
       ],
     });
+  }
+
+  async function handleSpaceHeaderUpload(file: File | null) {
+    if (!file || editingSpace?.id == null) return;
+    setError(null);
+    setUploadingSpaceHeader(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const updated = await uploadFacilitySpaceEmailHeaderImageServer(editingSpace.id, formData);
+      const url = updated.emailHeaderImageUrl || '';
+      setSpaceForm((p) => ({ ...p, emailHeaderImageUrl: url }));
+      setEditingSpace((prev) => (prev ? { ...prev, ...updated } : prev));
+      showSuccess('Header image uploaded', 'Facility email header image was uploaded and saved.');
+      await reloadActiveTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUploadingSpaceHeader(false);
+      if (spaceHeaderFileInputRef.current) spaceHeaderFileInputRef.current.value = '';
+    }
+  }
+
+  async function handleRemoveSpaceHeaderImage() {
+    if (editingSpace?.id == null) {
+      setSpaceForm((p) => ({ ...p, emailHeaderImageUrl: '' }));
+      return;
+    }
+    setError(null);
+    try {
+      const paymentFlowMode = spaceForm.paymentFlowMode || 'OFF';
+      const updated = await saveFacilitySpaceServer({
+        ...editingSpace,
+        id: editingSpace.id,
+        tenantId: editingSpace.tenantId || '',
+        name: spaceForm.name.trim() || editingSpace.name,
+        slug: editingSpace.slug,
+        description: spaceForm.description || null,
+        addressText: spaceForm.addressText.trim() || null,
+        capacity: spaceForm.capacity ? Number(spaceForm.capacity) : null,
+        timezone: normalizeFacilityTimezone(spaceForm.timezone),
+        paymentFlowMode,
+        manualPaymentEnabled:
+          paymentFlowMode === 'MANUAL_ONLY' || paymentFlowMode === 'HYBRID',
+        emailHeaderImageUrl: null,
+        isActive: editingSpace.isActive ?? true,
+        isPublic: editingSpace.isPublic ?? true,
+        sortOrder: editingSpace.sortOrder ?? 0,
+      });
+      setSpaceForm((p) => ({ ...p, emailHeaderImageUrl: '' }));
+      setEditingSpace((prev) => (prev ? { ...prev, ...updated, emailHeaderImageUrl: null } : prev));
+      showSuccess('Header image removed', 'Facility email header image was cleared.');
+      await reloadActiveTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   }
 
   function openRateDetails(r: FacilityRatePlanDTO) {
@@ -1624,7 +1856,7 @@ export default function FacilitiesAdminClient() {
                 <option value="HYBRID">Hybrid (manual + Stripe)</option>
               </select>
               <p className="mt-2 text-xs text-gray-600">
-                Manual only / Hybrid enable Configure methods. Stripe only / Hybrid (Stripe side) use
+                Manual only / Hybrid enable Configure Payment Methods. Stripe only / Hybrid (Stripe side) use
                 create-deposit-intent. Off blocks both until you choose a mode.
               </p>
             </div>
@@ -1643,6 +1875,88 @@ export default function FacilitiesAdminClient() {
                 rows={3}
               />
             </div>
+            <div className="border-t border-gray-200 pt-4">
+              <h3 className="text-sm font-semibold text-gray-900 mb-2">Email / hero header image</h3>
+              <p className="text-xs text-gray-600 mb-3">
+                Used at the top of facility booking and manual-payment emails for this space. Falls
+                back to the tenant email header when empty. Save the space first, then upload while
+                editing.
+              </p>
+              {spaceForm.emailHeaderImageUrl ? (
+                <div className="space-y-3">
+                  <div className="p-4 bg-gray-50 border border-gray-300 rounded-lg inline-block max-w-full">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={spaceForm.emailHeaderImageUrl}
+                      alt="Facility email header"
+                      className="max-w-full h-auto max-h-48 rounded-lg border border-gray-300 object-contain"
+                    />
+                    <a
+                      href={spaceForm.emailHeaderImageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block text-blue-600 hover:text-blue-800 underline text-xs mt-2 break-all"
+                    >
+                      {spaceForm.emailHeaderImageUrl}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveSpaceHeaderImage()}
+                    className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                    title="Remove header image"
+                    aria-label="Remove header image"
+                  >
+                    <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <input
+                    ref={spaceHeaderFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+                    className="hidden"
+                    disabled={uploadingSpaceHeader || editingSpace?.id == null}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      void handleSpaceHeaderUpload(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingSpaceHeader || editingSpace?.id == null}
+                    onClick={() => spaceHeaderFileInputRef.current?.click()}
+                    className="w-full border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-lg p-6 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={
+                      editingSpace?.id == null
+                        ? 'Save the space first, then edit to upload a header image'
+                        : 'Upload email header image'
+                    }
+                  >
+                    <div className="flex-shrink-0 w-14 h-14 rounded-xl mx-auto mb-2 bg-gray-100 flex items-center justify-center">
+                      <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                        />
+                      </svg>
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      {uploadingSpaceHeader
+                        ? 'Uploading…'
+                        : editingSpace?.id == null
+                          ? 'Save space first, then edit to upload'
+                          : 'Click to upload header image (PNG, JPG, GIF, WEBP · max 5MB)'}
+                    </p>
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-3">
               <FacilityActionButton
                 type="submit"
@@ -1657,11 +1971,11 @@ export default function FacilitiesAdminClient() {
               spaceForm.paymentFlowMode !== 'STRIPE_ONLY' ? (
                 <FacilityActionButton
                   color="teal"
-                  title="Configure methods"
+                  title="Configure Payment Methods"
                   iconPath={ICONS.currency}
                   href={`/admin/facilities/spaces/${editingSpace.id}/manual-payment-methods`}
                 >
-                  Configure methods
+                  Configure Payment Methods
                 </FacilityActionButton>
               ) : null}
             </div>
@@ -1787,11 +2101,11 @@ export default function FacilitiesAdminClient() {
                             s.manualPaymentEnabled) && (
                             <FacilityActionButton
                               color="teal"
-                              title="Configure methods"
+                              title="Configure Payment Methods"
                               iconPath={ICONS.currency}
                               href={`/admin/facilities/spaces/${s.id}/manual-payment-methods`}
                             >
-                              Configure methods
+                              Configure Payment Methods
                             </FacilityActionButton>
                           )}
                       </div>
@@ -2283,6 +2597,21 @@ export default function FacilitiesAdminClient() {
 
       {tab === 'bookings' && (
         <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-emerald-900">
+              Create a booking on behalf of a customer when they cannot submit the public form
+              themselves. The request starts as <strong>REQUESTED</strong> like a public booking.
+            </p>
+            <FacilityActionButton
+              color="emerald"
+              title="Create booking"
+              iconPath={ICONS.plus}
+              onClick={() => void openCreateBooking()}
+            >
+              Create booking
+            </FacilityActionButton>
+          </div>
+
           <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-teal-900">
               Need the full month view with booked vs available hours? Open the{' '}
@@ -2684,6 +3013,301 @@ export default function FacilitiesAdminClient() {
         message={successDialog?.message || ''}
         buttonText="OK"
       />
+
+      {showCreateBooking &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-booking-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !createBookingSubmitting) closeCreateBooking();
+            }}
+          >
+            <div className="w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-gray-200 my-4">
+              <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
+                <h2 id="create-booking-title" className="text-lg font-semibold text-gray-900">
+                  Create booking on behalf of customer
+                </h2>
+                <button
+                  type="button"
+                  className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+                  title="Close"
+                  aria-label="Close"
+                  disabled={createBookingSubmitting}
+                  onClick={closeCreateBooking}
+                >
+                  <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <form onSubmit={(e) => void handleCreateBookingSubmit(e)} className="px-5 py-4 space-y-4">
+                <p className="text-sm text-gray-600">
+                  Enter the customer&apos;s details and schedule. Status starts as REQUESTED. Optional
+                  deposit payment method creates a facility manual payment (email is sent by the
+                  service).
+                </p>
+                <div>
+                  <label htmlFor="admin-cb-space" className="block text-sm font-medium text-gray-700 mb-1">
+                    Space *
+                  </label>
+                  <select
+                    id="admin-cb-space"
+                    className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                    value={createBookingForm.facilitySpaceId}
+                    onChange={(e) => void onCreateBookingSpaceChange(e.target.value)}
+                    required
+                  >
+                    <option value="">Select space</option>
+                    {spaceOptions
+                      .filter((s) => s.isActive !== false)
+                      .map((s) => (
+                        <option key={s.id} value={s.id ?? ''}>
+                          {s.name}
+                          {s.isPublic === false ? ' (private)' : ''}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                {createBookingSelectedSpace?.addressText?.trim() ? (
+                  <div className="rounded-xl border-2 border-violet-300 bg-violet-50 px-4 py-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-800">Location</p>
+                    <p className="text-sm text-violet-950 mt-1">
+                      {createBookingSelectedSpace.addressText.trim()}
+                    </p>
+                  </div>
+                ) : null}
+                {createBookingSpaceRates.length > 0 ? (
+                  <div>
+                    <label htmlFor="admin-cb-rate" className="block text-sm font-medium text-gray-700 mb-1">
+                      Rate plan *
+                    </label>
+                    <select
+                      id="admin-cb-rate"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.ratePlanId}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, ratePlanId: e.target.value }))
+                      }
+                      required
+                    >
+                      <option value="">Select rate plan</option>
+                      {createBookingSpaceRates.map((r) => (
+                        <option key={r.id} value={r.id ?? ''}>
+                          {r.label || r.rateType} — ${Number(r.amount).toFixed(2)} (deposit $
+                          {Number(r.depositAmount).toFixed(2)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+                {createBookingForm.facilitySpaceId ? (
+                  <FacilityAvailabilityCalendar
+                    spaceId={Number(createBookingForm.facilitySpaceId)}
+                    spaceName={createBookingSelectedSpace?.name}
+                    timeZone={createBookingSelectedSpace?.timezone}
+                    loadAvailability={async (id, from, to) => {
+                      const rows = await fetchFacilityAvailabilityServer(id, from, to);
+                      return rows as SfFacilityAvailabilityInterval[];
+                    }}
+                    privacyMode={false}
+                    onSelectDay={(ymd) => {
+                      setCreateBookingForm((f) => {
+                        const startH = f.startAt.includes('T') ? f.startAt.slice(11, 16) : '09:00';
+                        let endH = f.endAt.includes('T') ? f.endAt.slice(11, 16) : '10:00';
+                        const nextStart = `${ymd}T${startH}`;
+                        let nextEnd = `${ymd}T${endH}`;
+                        if (nextEnd <= nextStart) {
+                          const [hh, mm] = startH.split(':').map((n) => Number(n) || 0);
+                          const bumped = new Date(2000, 0, 1, hh + 1, mm);
+                          endH = `${String(bumped.getHours()).padStart(2, '0')}:${String(bumped.getMinutes()).padStart(2, '0')}`;
+                          nextEnd = `${ymd}T${endH}`;
+                        }
+                        return { ...f, startAt: nextStart, endAt: nextEnd };
+                      });
+                    }}
+                    onApplyRange={(startIso, endIso) => {
+                      setCreateBookingForm((f) => ({
+                        ...f,
+                        startAt: isoToDatetimeLocalValue(startIso),
+                        endAt: isoToDatetimeLocalValue(endIso),
+                      }));
+                    }}
+                    onIntervalsChange={setCreateBookingAvailability}
+                    suggestionDurationHours={1}
+                    bufferHours={1}
+                  />
+                ) : null}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="admin-cb-start" className="block text-sm font-medium text-gray-700 mb-1">
+                      Start *
+                    </label>
+                    <input
+                      id="admin-cb-start"
+                      type="datetime-local"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.startAt}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, startAt: e.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-cb-end" className="block text-sm font-medium text-gray-700 mb-1">
+                      End *
+                    </label>
+                    <input
+                      id="admin-cb-end"
+                      type="datetime-local"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.endAt}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, endAt: e.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="admin-cb-name" className="block text-sm font-medium text-gray-700 mb-1">
+                      Customer name *
+                    </label>
+                    <input
+                      id="admin-cb-name"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.requesterName}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, requesterName: e.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-cb-email" className="block text-sm font-medium text-gray-700 mb-1">
+                      Customer email *
+                    </label>
+                    <input
+                      id="admin-cb-email"
+                      type="email"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.requesterEmail}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, requesterEmail: e.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="admin-cb-phone" className="block text-sm font-medium text-gray-700 mb-1">
+                      Phone
+                    </label>
+                    <input
+                      id="admin-cb-phone"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.requesterPhone}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, requesterPhone: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-cb-org" className="block text-sm font-medium text-gray-700 mb-1">
+                      Organization
+                    </label>
+                    <input
+                      id="admin-cb-org"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.organizationName}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({ ...p, organizationName: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="admin-cb-purpose" className="block text-sm font-medium text-gray-700 mb-1">
+                    Purpose
+                  </label>
+                  <textarea
+                    id="admin-cb-purpose"
+                    className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                    rows={2}
+                    value={createBookingForm.purpose}
+                    onChange={(e) =>
+                      setCreateBookingForm((p) => ({ ...p, purpose: e.target.value }))
+                    }
+                  />
+                </div>
+                {createBookingManualAllowed && createBookingMethods.length > 0 ? (
+                  <div>
+                    <label htmlFor="admin-cb-method" className="block text-sm font-medium text-gray-700 mb-1">
+                      Deposit payment method (optional)
+                    </label>
+                    <select
+                      id="admin-cb-method"
+                      className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                      value={createBookingForm.manualPaymentMethodType}
+                      onChange={(e) =>
+                        setCreateBookingForm((p) => ({
+                          ...p,
+                          manualPaymentMethodType: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">None — create booking only</option>
+                      {createBookingMethods.map((m) => (
+                        <option key={m.paymentMethodType} value={m.paymentMethodType}>
+                          {m.paymentMethodType === 'ZELLE_MANUAL'
+                            ? 'Zelle'
+                            : m.paymentMethodType === 'VENMO_MANUAL'
+                              ? 'Venmo'
+                              : m.paymentMethodType === 'CASH_APP_MANUAL'
+                                ? 'Cash App'
+                                : m.paymentMethodType === 'CASH'
+                                  ? 'Cash'
+                                  : m.paymentMethodType === 'CHECK'
+                                    ? 'Check'
+                                    : m.paymentMethodType === 'OTHER_MANUAL'
+                                      ? 'Other'
+                                      : m.paymentMethodType}
+                          {m.paymentHandle ? ` — ${m.paymentHandle}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-gray-200">
+                  <FacilityActionButton
+                    type="submit"
+                    color="emerald"
+                    title="Create booking"
+                    iconPath={ICONS.plus}
+                    disabled={createBookingSubmitting}
+                  >
+                    {createBookingSubmitting ? 'Creating…' : 'Create booking'}
+                  </FacilityActionButton>
+                  <FacilityActionButton
+                    color="rose"
+                    title="Cancel"
+                    iconPath={ICONS.cancel}
+                    disabled={createBookingSubmitting}
+                    onClick={closeCreateBooking}
+                  >
+                    Cancel
+                  </FacilityActionButton>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

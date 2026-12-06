@@ -530,24 +530,39 @@ export default function AdminTenantWorkspacePicker({
       )}
 
       {(tenants.length >= 2 || canQueryAllTenants) && (
-        <div ref={searchBoxRef} className="relative max-w-xl mx-auto mb-6">
-          <div className="mb-3 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 text-center shadow-sm">
-            <p className="text-sm sm:text-base font-bold text-indigo-900 leading-snug">
-              Type to search by organization name, Tenant ID, or domain
-            </p>
-            <p className="mt-1 text-xs sm:text-sm font-semibold text-indigo-800 leading-snug">
-              The same lookup as Tenant Settings
-            </p>
+        <div ref={searchBoxRef} className="relative w-full max-w-3xl mx-auto mb-8">
+          <div className="mb-3 flex flex-col items-center gap-2 text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border-2 border-indigo-500 bg-indigo-600 px-4 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wide text-white shadow-md">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              Find a site
+            </span>
+            <div className="w-full rounded-xl border-2 border-indigo-400 bg-gradient-to-r from-indigo-100 via-indigo-50 to-violet-100 px-5 py-3 shadow-md">
+              <p className="text-base sm:text-lg font-bold text-indigo-950 leading-snug">
+                Search organizations by name, Tenant ID, or domain
+              </p>
+              <p className="mt-1 text-sm font-semibold text-indigo-800 leading-snug">
+                Same lookup as Tenant Settings — type a few letters to filter the cards below
+              </p>
+            </div>
           </div>
-          <div className="relative">
+          <div
+            className={`relative rounded-2xl border-4 p-2 sm:p-3 shadow-lg ring-4 transition-all duration-300 ${
+              query.trim()
+                ? 'border-indigo-500 bg-indigo-100 ring-indigo-200'
+                : 'border-indigo-400 bg-indigo-50 ring-indigo-100 hover:border-indigo-500 hover:ring-indigo-200'
+            }`}
+          >
+            <div className="relative">
             <svg
-              className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-6 w-6 -translate-y-1/2 text-indigo-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               id="admin-workspace-tenant-search"
@@ -574,8 +589,10 @@ export default function AdminTenantWorkspacePicker({
               aria-expanded={searchOpen}
               aria-controls="admin-workspace-tenant-listbox"
               aria-autocomplete="list"
-              className={`box-border block w-full h-12 border rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 text-base ${
-                query.trim() ? 'border-blue-500 bg-blue-50' : 'border-gray-400 bg-white'
+              className={`box-border block w-full h-14 border-2 rounded-xl focus:ring-4 focus:ring-indigo-300 focus:border-indigo-600 pl-12 pr-12 text-base sm:text-lg font-medium shadow-inner ${
+                query.trim()
+                  ? 'border-indigo-500 bg-white text-indigo-950'
+                  : 'border-indigo-300 bg-white text-gray-900'
               }`}
               autoComplete="off"
               spellCheck={false}
@@ -587,13 +604,14 @@ export default function AdminTenantWorkspacePicker({
                   setQuery('');
                   setSearchOpen(false);
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 text-gray-400 hover:text-gray-700"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-indigo-100 hover:bg-indigo-200 px-2 py-1 text-indigo-700 font-bold"
                 title="Clear search"
                 aria-label="Clear search"
               >
                 ×
               </button>
             ) : null}
+            </div>
             {searchOpen && query.trim() && (
               <div
                 id="admin-workspace-tenant-listbox"
