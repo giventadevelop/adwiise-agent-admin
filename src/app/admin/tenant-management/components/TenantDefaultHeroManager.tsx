@@ -543,7 +543,7 @@ void persistSlides(slidesRef.current).catch((err: Error) => {
               )}
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {slides.map((slide, index) => (
               <div
                 key={slide.id}
@@ -551,75 +551,139 @@ void persistSlides(slidesRef.current).catch((err: Error) => {
                 onDragStart={(e) => handleSlideDragStart(e, slide.id)}
                 onDragOver={(e) => handleSlideDragOver(e, slide.id)}
                 onDragEnd={handleSlideDragEnd}
-                className={`relative rounded-lg border overflow-hidden bg-gray-100 ${
+                className={`bg-white rounded-xl shadow-md overflow-hidden flex flex-col border-2 transition-shadow ${
                   dragSlideId === slide.id
-                    ? 'border-teal-500 ring-2 ring-teal-300'
+                    ? 'border-teal-500 ring-2 ring-teal-300 shadow-lg'
                     : slide.active
                       ? 'border-green-200'
-                      : 'border-orange-300'
+                      : 'border-orange-200'
                 }`}
               >
-                <div className="relative h-24 w-full">
+                {/* Image only — no control buttons overlaid */}
+                <div className="relative w-full aspect-[5/2] bg-gray-900">
                   <img
                     src={slide.url}
                     alt={`Hero slide ${index + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
-                  <span className="absolute top-1 left-1 bg-black/60 text-white text-xs font-semibold px-2 py-0.5 rounded">
-                    {index + 1}
+                  <span className="absolute top-2 left-2 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded-lg pointer-events-none">
+                    #{index + 1}
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleToggleActive(slide.id);
-                    }}
-                    className={`absolute bottom-1 left-1 text-xs font-semibold px-2 py-0.5 rounded transition-colors ${
-                      slide.active
-                        ? 'bg-green-600 text-white hover:bg-green-700'
-                        : 'bg-orange-500 text-white hover:bg-orange-600'
-                    }`}
-                    title={slide.active ? 'Mark inactive for homepage' : 'Mark active for homepage'}
-                    aria-label={slide.active ? 'Mark slide inactive for homepage' : 'Mark slide active for homepage'}
-                  >
-                    {slide.active ? 'Active' : 'Inactive'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleRemoveSlide(slide.id);
-                    }}
-                    className="absolute top-1 right-1 flex-shrink-0 w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                    title={`Remove slide ${index + 1}`}
-                    aria-label={`Remove slide ${index + 1}`}
-                  >
-                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
-                  </button>
                 </div>
-                {slide.fileName && (
-                  <p className="text-xs text-gray-500 truncate px-2 py-1" title={slide.fileName}>
-                    {slide.fileName}
+
+                {/* Controls below image — admin card actions */}
+                <div className="p-3 sm:p-4 flex flex-col gap-3 flex-1">
+                  <p
+                    className="text-sm font-medium text-gray-800 truncate"
+                    title={slide.fileName || `Slide ${index + 1}`}
+                  >
+                    {slide.fileName || `Slide ${index + 1}`}
                   </p>
-                )}
-                <div
-                  className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing text-gray-400"
-                  title="Drag to reorder"
-                  aria-hidden
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 6h2v2H8V6zm0 5h2v2H8v-2zm0 5h2v2H8v-2zm5-10h2v2h-2V6zm0 5h2v2h-2v-2zm0 5h2v2h-2v-2z" />
-                  </svg>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-auto">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleActive(slide.id);
+                      }}
+                      className={`flex-1 min-w-[7.5rem] h-12 px-3 rounded-xl flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 ${
+                        slide.active
+                          ? 'bg-green-100 hover:bg-green-200'
+                          : 'bg-orange-100 hover:bg-orange-200'
+                      }`}
+                      title={slide.active ? 'Mark inactive for homepage' : 'Mark active for homepage'}
+                      aria-label={
+                        slide.active
+                          ? 'Mark slide inactive for homepage'
+                          : 'Mark slide active for homepage'
+                      }
+                    >
+                      <div
+                        className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${
+                          slide.active ? 'bg-green-200' : 'bg-orange-200'
+                        }`}
+                      >
+                        {slide.active ? (
+                          <svg
+                            className="w-6 h-6 text-green-600"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                        ) : (
+                          <svg
+                            className="w-6 h-6 text-orange-600"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                            />
+                          </svg>
+                        )}
+                      </div>
+                      <span
+                        className={`font-semibold text-sm ${
+                          slide.active ? 'text-green-700' : 'text-orange-700'
+                        }`}
+                      >
+                        {slide.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="flex-shrink-0 w-12 h-12 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center transition-all duration-300 hover:scale-110 cursor-grab active:cursor-grabbing"
+                        title="Drag to reorder"
+                        aria-label={`Drag to reorder slide ${index + 1}`}
+                        onMouseDown={(e) => e.stopPropagation()}
+                      >
+                        <svg className="w-7 h-7 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M8 6h2v2H8V6zm0 5h2v2H8v-2zm0 5h2v2H8v-2zm5-10h2v2h-2V6zm0 5h2v2h-2v-2zm0 5h2v2h-2v-2z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleRemoveSlide(slide.id);
+                        }}
+                        className="flex-shrink-0 w-12 h-12 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                        title={`Remove slide ${index + 1}`}
+                        aria-label={`Remove slide ${index + 1}`}
+                      >
+                        <svg
+                          className="w-7 h-7 text-red-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}

@@ -156,7 +156,7 @@ export const OPERATOR_GUIDE_CHUNKS: AdminHelpChunk[] = [
     title: 'Facility Rentals console: tabs, export, manual payments, and no Calendly',
     body: [
       'Facility Rentals is the native hall rental console at /admin/facilities (Admin Home tile Facility Rentals).',
-      'Tabs: Booking inbox, Spaces (Payment flow Manual only + Configure methods), Rate plans, Blackouts, Calendar.',
+      'Tabs: Booking inbox (Create booking on behalf of customer), Spaces (Payment flow Manual only + Configure Payment Methods + Email header image), Rate plans, Blackouts, Calendar.',
       'Export Excel at /admin/facilities/export (custom range max 365 days). Facility manual payments inbox at /admin/facility-manual-payments (Mark Received). Friendly status label Deposit received maps to CONFIRMED.',
       'Public requesters use /facilities or hub /t/<tenantId>/facilities. No payment picker on the form; Manual only spaces get View payment instructions after submit.',
       'Status path: REQUESTED → Approve (DEPOSIT_PENDING if deposit > 0, else CONFIRMED) or Deny. Manual deposits: Mark Received in facility MP inbox. Stripe FACILITY_DEPOSIT is reserved for later.',

@@ -1854,38 +1854,52 @@
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The Export facility bookings page lets you download your facility rental bookings to an Excel file for a chosen period and space. You reach it from Facility Rentals using the export option, and the page has a \"Back to Facility Rentals\" link to return. On the page you choose a \"Period\", optionally narrow by \"Space (optional)\" and \"Status (optional)\", then click \"Download Excel\". There is also an \"Open booking inbox\" link if you need to review or process requests first. While the page is opening you may briefly see \"Loading export form…\".",
+          "body": "The page titled \"Export facility bookings\" lets you download facility bookings (halls and rooms) to an Excel file for a period you choose and, optionally, one space. You reach it from Facility Rentals; the page has a \"Back to Facility Rentals\" button and an \"Open booking inbox\" button. The main controls are \"Period\", \"Space (optional)\", \"Status (optional)\" and the \"Download Excel\" button. While the form is opening you may briefly see \"Loading export form…\".",
           "keywords": [
             "export",
             "excel",
             "download",
             "facility bookings",
-            "report",
             "spreadsheet",
-            "hall rentals",
-            "export page"
+            "report",
+            "halls",
+            "rooms",
+            "overview"
           ]
         },
         {
           "slug": "choose-period",
-          "heading": "Choose the period to export",
-          "body": "Use the \"Period\" setting to pick how the date range is built. The choices are \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\" and \"Custom range\". 1) Open the \"Period\" choices. 2) Select the one you want. 3) Fill in the extra fields that appear for that choice, such as the month and year, or \"FY start year\" for the financial year. A financial year export is labeled like FY2025-2026, running April through March.",
+          "heading": "Choose the period",
+          "body": "Use the \"Period\" menu to pick how the date range is set. The options are \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\" and \"Custom range\". 1) Open \"Period\". 2) Pick an option. 3) Fill in any extra fields that appear for that option, such as the month or year. The export covers the period you set.",
           "keywords": [
             "period",
             "month",
-            "year",
             "calendar year",
             "financial year",
             "fiscal year",
+            "date range",
+            "apr mar",
+            "choose dates"
+          ]
+        },
+        {
+          "slug": "financial-year",
+          "heading": "Export a financial year",
+          "body": "Choose \"Financial year (Apr–Mar)\" in \"Period\" to export April through March. Use \"FY start year\" to enter the year in which the financial year starts. For example, a start year of 2024 gives the label FY2024-2025.",
+          "keywords": [
+            "financial year",
             "fy",
-            "april march",
-            "date range"
+            "fiscal",
+            "april",
+            "march",
+            "start year",
+            "fy start year"
           ]
         },
         {
           "slug": "custom-range",
           "heading": "Export a custom date range",
-          "body": "Choose \"Custom range\" under \"Period\" to set your own dates. 1) Select \"Custom range\". 2) Enter a \"From date\". 3) Enter a \"To date\". 4) Click \"Download Excel\". You must fill in both dates, and the end date must be after the start date. A custom range can be at most 365 days.",
+          "body": "Choose \"Custom range\" in \"Period\", then fill in \"From date\" and \"To date\". The range can be at most 365 days. If something is wrong you may see \"Choose both From and To dates for a custom range.\", \"End date must be after start date.\" or \"Invalid export date range.\". Fix the dates and try again.",
           "keywords": [
             "custom range",
             "from date",
@@ -1893,14 +1907,14 @@
             "start date",
             "end date",
             "365 days",
-            "date picker",
-            "between dates"
+            "invalid date range",
+            "error"
           ]
         },
         {
           "slug": "filter-space-status",
           "heading": "Filter by space and status",
-          "body": "Both filters are optional. Under \"Space (optional)\", leave \"All spaces\" to include every space, or pick one space to export only its bookings. Under \"Status (optional)\", leave \"All statuses\" to include everything, or pick a status to limit the export. Status choices include friendly labels such as \"Deposit pending\", \"Deposit received\" and \"Payment received / Completed\". \"Deposit received\" matches bookings that are confirmed, and \"Payment received / Completed\" matches completed bookings.",
+          "body": "\"Space (optional)\" defaults to \"All spaces\"; pick one space to export only its bookings. \"Status (optional)\" defaults to \"All statuses\"; pick a status to narrow the export. The status choices include \"Deposit pending\", \"Deposit received\" and \"Payment received / Completed\". Leave both on the default to export everything in the period.",
           "keywords": [
             "filter",
             "space",
@@ -1910,53 +1924,34 @@
             "deposit pending",
             "deposit received",
             "completed",
-            "confirmed",
-            "hall",
-            "room"
+            "payment received"
           ]
         },
         {
           "slug": "download",
           "heading": "Download the Excel file",
-          "body": "When your period and filters are set, click \"Download Excel\". The file is created for the period, space and status you chose. If you see a message such as \"Invalid export date range.\", \"End date must be after start date.\" or \"Choose both From and To dates for a custom range.\", correct the dates and try again.",
+          "body": "1) Set the \"Period\" and any dates. 2) Optionally choose a space and a status. 3) Click \"Download Excel\". The file is created for the range and filters you selected. Nothing is changed in your bookings by exporting.",
           "keywords": [
             "download excel",
+            "export",
             "save file",
-            "get spreadsheet",
-            "export button",
             "xlsx",
-            "error",
-            "invalid date range"
+            "get spreadsheet",
+            "run export"
           ]
         },
         {
-          "slug": "errors-limits",
-          "heading": "Rules and error messages",
-          "body": "The export period for a custom range can be at most 365 days. For a custom range both \"From date\" and \"To date\" are required, and the end date must be after the start date. The messages you may see are \"Invalid export date range.\", \"End date must be after start date.\" and \"Choose both From and To dates for a custom range.\". Space and status filters are optional and default to \"All spaces\" and \"All statuses\".",
+          "slug": "navigation-limits",
+          "heading": "Related buttons and rules",
+          "body": "Click \"Open booking inbox\" to review or act on bookings, for example to approve requests or see statuses before exporting. Click \"Back to Facility Rentals\" to return to the main console. Key rules: a custom range needs both dates, the end must be after the start, and the range cannot exceed 365 days.",
           "keywords": [
-            "limit",
-            "365 days",
-            "maximum",
-            "required",
-            "error",
-            "invalid",
-            "end date",
-            "rules"
-          ]
-        },
-        {
-          "slug": "related-pages",
-          "heading": "Going back or reviewing requests",
-          "body": "Click \"Back to Facility Rentals\" to return to the main Facility Rentals page with its tabs. Click \"Open booking inbox\" to review requests before exporting, for example to approve or deny a request so the status in your export is current. Deposits for manual payments are marked received in the facility manual payments inbox, which changes the booking status you will see in the export.",
-          "keywords": [
-            "back",
             "booking inbox",
-            "facility rentals",
-            "approve",
-            "deny",
-            "manual payments",
-            "mark received",
-            "navigate"
+            "back",
+            "limits",
+            "rules",
+            "365 days",
+            "required fields",
+            "facility rentals"
           ]
         }
       ]
@@ -1979,79 +1974,90 @@
         "src/app/admin/facilities/help/FACILITIES_RENTALS_OPERATOR.help.md",
         "src/app/admin/facilities/page.tsx"
       ],
-      "sourceHash": "fbee10aeb0bc3d59",
+      "sourceHash": "d0b226c41f48445f",
       "sections": [
         {
           "slug": "overview",
-          "heading": "What Facility Rentals is and where things are",
-          "body": "Facility Rentals (Admin Home, cyan \"Facility Rentals\" tile) is where you manage rentable spaces, rate plans, blackouts, and booking requests for a tenant (website). The flow is: request, you approve or deny, deposit, then confirmed. The page has five tabs: \"Booking inbox\", \"Spaces\", \"Rate plans\", \"Blackouts\" and \"Calendar\", plus a \"Refresh\" button. Each tab has a short \"how to use\" guide at the top. Related screens are \"Export Excel\" (booking downloads) and \"Facility manual payments\" (offline deposits). Set up Spaces first, then Rate plans, then Blackouts, then share the public booking link.",
+          "heading": "Facility Rentals overview",
+          "body": "Facility Rentals is where you manage rentable spaces (halls, classrooms, gyms), their prices, closed dates, and booking requests. The flow is: a request comes in, you approve or deny it, a deposit is paid if one is owed, and the booking is confirmed. Open it from Admin Home by choosing the Facility Rentals tile. The console has these tabs: \"Booking inbox\", \"Bookings list\", \"Calendar\", \"Spaces\", \"Rate plans\" and \"Blackouts\". There is also a \"Refresh\" button. Each tab has a \"What to do on this tab\" guide. Related pages are the Export Excel page and the Facility manual payments inbox.",
           "keywords": [
             "facility",
-            "hall",
             "rental",
-            "booking",
-            "space",
+            "hall",
             "room",
+            "booking",
             "overview",
+            "spaces",
             "tabs",
             "classroom",
             "gym"
           ]
         },
         {
-          "slug": "public-link",
-          "heading": "Share the public booking link",
-          "body": "Visitors book at the tenant website's \"/facilities\" page, or, if the tenant has no website of its own, at the hub page \"/t/<tenant ID>/facilities\". To copy the hub link, pick one tenant (not all tenants) in the admin bar. A \"Public booking link\" box then appears above the tabs with \"Copy link\" and \"Open\". The box only shows when the tenant has at least one space that is active and public and its public website is not suspended. Requests from the public form arrive in the \"Booking inbox\" as REQUESTED. Only active and public spaces appear on the public page.",
+          "slug": "first-setup",
+          "heading": "Setting up for the first time",
+          "body": "Do the setup in this order. 1) On the \"Spaces\" tab, add each rentable room. 2) If you use manual deposits, click \"Configure Payment Methods\" for the space. 3) On the \"Rate plans\" tab, add at least one plan per space. Without a plan, requesters cannot get a priced quote. 4) On the \"Blackouts\" tab, block holidays or maintenance. 5) Share the public booking link, then work through the \"Booking inbox\".",
           "keywords": [
-            "public link",
-            "booking link",
-            "share",
-            "copy link",
-            "hub",
-            "website",
-            "facilities page",
-            "visitors",
-            "book"
+            "setup",
+            "first time",
+            "get started",
+            "order",
+            "begin",
+            "configure",
+            "new space"
           ]
         },
         {
-          "slug": "spaces",
-          "heading": "Add, edit, or delete a space",
-          "body": "1) Open the \"Spaces\" tab. 2) Fill in \"Name\" (required), \"Address / location\", \"Capacity\", \"Timezone\" and \"Description\". 3) Choose a \"Payment flow\" and click \"Save space\". The timezone drives the public availability calendar, and the address and description show on the public booking form and in confirmation emails. New spaces default to active and public, and the slug is generated from the name. In the spaces list you can view details, edit (the button becomes \"Update space\"; use \"Cancel edit\" to back out), or delete a space after confirming. Delete only when the room should no longer be rented. You can search the list by all fields, name, slug, or description, and clear the search with the clear buttons.",
+          "slug": "manage-spaces",
+          "heading": "Add or edit a space",
+          "body": "Open the \"Spaces\" tab. 1) Fill in \"Name\" (required, for example Parish Hall). Optionally fill in \"Address / location\", \"Contact phone\", \"Contact email\", \"Capacity\", \"Timezone\" and \"Description\". 2) Pick a \"Payment flow\": Off, Manual only, Stripe only or Hybrid. Stripe modes are reserved for later. 3) Click \"Save space\". The timezone drives the public availability calendar. New spaces are active and public by default, and only active, public spaces appear on the public rental page. The list below shows every space. Use its view, edit and delete (\"Delete space\") actions, and confirm before deleting. While editing, the button reads \"Update space\" and \"Cancel edit\" backs out. The search box above the list can search all fields or just name, slug or description, and \"Clear search\" resets it.",
           "keywords": [
             "add space",
-            "new room",
+            "create space",
             "edit space",
             "delete space",
-            "remove",
+            "remove room",
             "capacity",
             "timezone",
-            "description",
             "address",
             "save space"
           ]
         },
         {
-          "slug": "payment-flow",
-          "heading": "Payment flow and Configure methods",
-          "body": "\"Payment flow\" has four options: \"Off (no deposit collection UI)\", \"Manual only (Zelle / Venmo / cash / check)\", \"Stripe only (card deposit intent)\" and \"Hybrid (manual + Stripe)\". Stripe modes are reserved for later, so use Off or Manual only for now. When Manual only or Hybrid is chosen, \"Configure methods\" appears on the space. Open it, enable the methods you accept (Zelle, Venmo, Cash App, cash, check, other), add payee name, handle, instructions and display order, then save. Requesters see only enabled methods on the payment instructions page after they send a request, not on the booking form itself. If that page says it is not available yet, the feature is not yet deployed on your system.",
+          "slug": "header-image",
+          "heading": "Upload an email header image for a space",
+          "body": "Each space can have an \"Email header image\". It is shown at the top of facility booking and manual-payment emails for that space. If it is empty, the tenant email header is used. You must save the space first, then edit it to upload. 1) On the \"Spaces\" tab, click edit on the space. 2) Click \"Click to upload header image (PNG, JPG, GIF, WEBP · max 5MB)\". 3) Wait for the \"Header image uploaded\" message. To remove it, click \"Remove header image\"; you will see \"Header image removed\".",
           "keywords": [
-            "payment flow",
-            "manual payment",
+            "header image",
+            "banner",
+            "picture",
+            "email image",
+            "upload image",
+            "logo",
+            "remove image",
+            "photo"
+          ]
+        },
+        {
+          "slug": "payment-methods",
+          "heading": "Set up manual deposit payment methods",
+          "body": "Set \"Payment flow\" to \"Manual only (Zelle / Venmo / cash / check)\" or \"Hybrid (manual + Stripe)\" and save the space. A \"Configure Payment Methods\" button then appears on that space. Click it to open the payment methods page for the space. Enable the types you accept, such as Zelle, Venmo, Cash App, cash, check or other, and enter payee, handle and instructions, then Save. Requesters see only the enabled methods on the payment page after they request a booking. If the page says the feature is not available yet, it has not been turned on for your system. \"Off\" blocks deposit collection.",
+          "keywords": [
+            "payment methods",
             "zelle",
             "venmo",
             "cash app",
             "check",
-            "configure methods",
             "deposit",
-            "stripe",
-            "payee"
+            "manual payment",
+            "payee",
+            "instructions"
           ]
         },
         {
           "slug": "rate-plans",
-          "heading": "Create or manage rate plans",
-          "body": "Each space needs at least one rate plan, otherwise requesters cannot get a priced quote. 1) Open the \"Rate plans\" tab (create a space first if the list is empty). 2) Under \"Space\" pick the space, then choose \"Rate type\": Hourly, Half day, Full day or Custom. 3) Enter \"Amount\", an optional \"Deposit amount\" and an optional \"Label\" such as Weekend hourly. 4) Click \"Save rate plan\". Currency defaults to USD. The public form uses the selected plan for the quote and deposit. In the list you can view, edit (\"Update rate plan\") or delete a plan, and search by label or rate type, with filters for space and type.",
+          "heading": "Add a rate plan",
+          "body": "Open the \"Rate plans\" tab. If you see \"Create a space on the Spaces tab first\", add a space first. 1) Choose the \"Space\". 2) Choose the \"Rate type\": Hourly, Half day, Full day or Custom. 3) Enter the \"Amount\" and, if wanted, a \"Deposit amount\" and a \"Label\" (for example Weekend hourly). 4) Click \"Save rate plan\". Currency defaults to USD. The list below shows every plan with view, edit and delete actions. You can filter it by space and rate type, and search by label.",
           "keywords": [
             "rate plan",
             "price",
@@ -2060,21 +2066,20 @@
             "half day",
             "full day",
             "deposit amount",
-            "quote",
-            "fee",
-            "cost"
+            "cost",
+            "fee"
           ]
         },
         {
           "slug": "blackouts",
-          "heading": "Block dates with blackouts",
-          "body": "Use blackouts for holidays or maintenance. 1) Open the \"Blackouts\" tab. 2) Check the \"Availability calendar\" by picking a space to see closed and booked days. 3) Choose one space or \"All spaces\", set \"Start\" and \"End\", and optionally a \"Reason\" (for example Holiday or HVAC maintenance). 4) Click \"Save blackout\". Requests that overlap a blackout or a conflicting booking are rejected, and the public form shows a clear message. The list below lets you view, edit (\"Update blackout\") or delete blackouts, and search by reason.",
+          "heading": "Block dates with a blackout",
+          "body": "Use the \"Blackouts\" tab to block holidays or maintenance. 1) Pick one space or \"All spaces\". 2) Set the \"Start\" and \"End\". 3) Optionally type a \"Reason\" such as Holiday or HVAC maintenance. 4) Click \"Save blackout\". Requests that overlap a blackout or a conflicting booking are rejected. The availability calendar on this tab shows closed and booked days when you pick a space. The list below can be searched by reason and has view, edit and delete actions.",
           "keywords": [
             "blackout",
             "block dates",
+            "closed",
             "holiday",
             "maintenance",
-            "closed",
             "unavailable",
             "reason",
             "all spaces"
@@ -2082,8 +2087,8 @@
         },
         {
           "slug": "booking-inbox",
-          "heading": "Review and approve booking requests",
-          "body": "The \"Booking inbox\" lists requests newest first. Each card shows requester, email, organization, space, start and end, quote and deposit, purpose and status. For a REQUESTED booking, click \"Approve\" or \"Deny\". Approving with a deposit above 0 sets it to deposit pending; approving with no deposit confirms it right away; denying marks it denied. Search by name, email, organization, purpose or status, and filter by status. After approving, share the status with the requester. Process new requests daily and follow up on stale deposit pending ones.",
+          "heading": "Review requests in the Booking inbox",
+          "body": "The \"Booking inbox\" lists requests with requester, email, organization, space, start and end, quote, deposit, purpose and status. For a REQUESTED row, click \"Approve\" or \"Deny\". Approving with a deposit above 0 sets the booking to deposit pending. Approving with no deposit confirms it right away. Denying sets it to denied. Use \"View on calendar\" on a row to see that space's calendar. Search by name, email, organization, purpose or status. Clear new requests daily and follow up on bookings still waiting for a deposit.",
           "keywords": [
             "approve",
             "deny",
@@ -2091,70 +2096,96 @@
             "booking request",
             "inbox",
             "requested",
-            "status",
             "review",
-            "search"
+            "deposit pending",
+            "confirm"
           ]
         },
         {
-          "slug": "deposits",
-          "heading": "Mark a deposit received and change status",
-          "body": "For manual-only spaces, the requester pays offline after approval. When the money arrives, click \"Mark deposit received\" on the booking (or use \"Mark Received\" in the \"Facility manual payments\" inbox, which should confirm the linked booking when available). The booking then shows as \"Deposit received\". To move a booking by hand, use \"Edit booking status\". It can set a booking to \"Deposit pending\", \"Deposit received\" or \"Payment received / Completed\", or cancel it. Use this for deposits received outside Stripe.",
+          "slug": "create-booking",
+          "heading": "Create a booking for a customer",
+          "body": "Use this for phone or walk-in requests. 1) Click the \"Create booking\" button above the inbox. 2) Choose the \"Space *\" and \"Rate plan *\". 3) Set \"Start *\" and \"End *\", using the availability calendar. 4) Enter \"Customer name *\" and \"Customer email *\", plus optional \"Phone\", \"Organization\" and \"Purpose\". 5) Optionally choose a \"Deposit payment method (optional)\", or leave it at \"None — create booking only\". 6) Save. The booking starts as REQUESTED like a public one, and a \"Booking created\" message appears. If you pick a deposit method, the requester is emailed payment instructions.",
           "keywords": [
-            "deposit received",
-            "mark received",
-            "manual payment",
+            "create booking",
+            "walk-in",
+            "phone booking",
+            "on behalf",
+            "new booking",
+            "customer",
+            "manual booking"
+          ]
+        },
+        {
+          "slug": "bookings-list",
+          "heading": "Use the Bookings list",
+          "body": "The \"Bookings list\" tab is a ledger of all bookings. Switch between \"Future bookings\" (soonest first) and \"Past bookings\" (most recent first), based on start time. You can search by name, email, organization, purpose or status. You can open details, approve or deny REQUESTED rows, and use \"View on calendar\". The \"Booking inbox\" is better for the daily queue of new requests.",
+          "keywords": [
+            "bookings list",
+            "future bookings",
+            "past bookings",
+            "history",
+            "upcoming",
+            "search bookings",
+            "ledger"
+          ]
+        },
+        {
+          "slug": "change-status",
+          "heading": "Update a booking status and mark a deposit received",
+          "body": "When a deposit was paid outside Stripe, click \"Mark deposit received\" on the booking, or open \"Edit booking status\" to move it manually. Status labels are Requested, Approved, Denied, Deposit pending, Deposit received, Payment received / Completed and Cancelled. You can also mark a booking completed or cancelled this way. Deposits paid offline can also be marked Received in the Facility manual payments inbox (the \"Manual payments\" link). That confirms the linked booking when the feature is available. A \"Status updated\" message appears after saving.",
+          "keywords": [
             "status",
-            "edit status",
+            "mark received",
+            "deposit received",
             "cancel booking",
             "completed",
-            "offline payment"
+            "edit status",
+            "paid",
+            "confirm deposit"
           ]
         },
         {
           "slug": "calendar",
           "heading": "Use the Calendar tab",
-          "body": "1) Open the \"Calendar\" tab, or click \"View on calendar\" on a booking row to jump there with that space selected. 2) Pick a space from the dropdown (\"Select a space…\"). 3) Read the month grid: closed (blackout) days are highlighted and other days stay open even if some hours are booked. 4) Click a day to see Closed, Booked and Available intervals in the space's timezone. Click a booking to see its details. Check the calendar before approving requests or adding blackouts.",
+          "body": "The \"Calendar\" tab shows a month grid for one space. Choose a space under \"Space\" (\"Select a space…\"). Closed (blackout) days are highlighted. Other days stay open even if some hours are booked. Click a day to see Closed, Booked and Available times in the space timezone. Click a booking to see its details, including requester, status, quote and deposit. Check it before approving requests or adding blackouts. \"View on calendar\" in the inbox opens this tab with that space chosen.",
           "keywords": [
             "calendar",
             "availability",
-            "month",
+            "month view",
             "booked",
-            "available",
-            "closed",
-            "view on calendar",
-            "schedule"
+            "schedule",
+            "conflicts",
+            "view on calendar"
           ]
         },
         {
-          "slug": "export",
+          "slug": "export-excel",
           "heading": "Export bookings to Excel",
-          "body": "Click \"Export Excel\" to open the export page, or right-click to open it in a new tab. You can export a month, calendar year, FY Apr–Mar, or a custom start and end date, with a maximum span of 365 days. Optional filters are space and status. On the \"Calendar\" tab, use \"Export this calendar\": choose a space, set \"Start date\" and \"End date\", optionally a \"Status (optional)\", then download for that space or click \"Open export page\". If you see \"Choose a space first.\" or \"Choose both start and end dates.\", fill in the missing field.",
+          "body": "Use \"Export Excel\" in the inbox to open the export page. Right-click it to open in a new tab. You can export a month, a calendar year, a fiscal year (Apr–Mar) or a custom start–end range. A custom range can be at most 365 days. Space and status filters are optional. On the \"Calendar\" tab, the \"Export this calendar\" section downloads bookings for the selected space. 1) Pick a space. 2) Set \"Start date\" and \"End date\". 3) Optionally choose a \"Status (optional)\". 4) Download. Or click \"Open export page\" for the full page. You will see \"Choose a space first.\" or \"Choose both start and end dates.\" if something is missing.",
           "keywords": [
             "export",
             "excel",
             "download",
             "report",
             "spreadsheet",
-            "bookings",
-            "date range",
-            "year"
+            "365 days",
+            "fiscal year",
+            "bookings report"
           ]
         },
         {
-          "slug": "limits",
-          "heading": "Rules and limits",
-          "body": "Name is the only required field for a space. Only active and public spaces appear on the public rental page. Custom export ranges cannot exceed 365 days. Overlapping blackouts or bookings are rejected. Saves apply when you click \"Save space\", \"Save rate plan\" or \"Save blackout\", and you'll see a confirmation message such as \"Space updated\" or \"Blackout saved\". Approve, Deny and Mark deposit received act on the booking immediately. Use \"Refresh\" to reload the lists.",
+          "slug": "public-link",
+          "heading": "Share the public booking link",
+          "body": "Only active, public spaces appear to the public. Tenants with their own website use its facilities page. Tenants without one can use the hub booking link. To copy it, pick one tenant (not all tenants) in the admin bar. A \"Public booking link\" box appears above the tabs with \"Copy link\" and \"Open\". Until a space is active and public, you see \"Public booking link not available yet\". The link appears by itself after you add one. Public requests land in the \"Booking inbox\" as REQUESTED. Making every space private or inactive takes the link down.",
           "keywords": [
-            "limits",
-            "rules",
-            "required",
-            "365 days",
-            "active",
-            "public",
-            "save",
-            "refresh",
-            "overlap"
+            "public link",
+            "share",
+            "copy link",
+            "hub",
+            "website",
+            "booking page",
+            "tenant",
+            "visitors"
           ]
         }
       ]
@@ -2175,57 +2206,55 @@
         "src/app/admin/facilities/spaces/[id]/manual-payment-methods/page.tsx",
         "src/components/admin/AdminRecordTenantLabel.tsx"
       ],
-      "sourceHash": "b53290ffd4467191",
+      "sourceHash": "47e5108989fa7b18",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The \"Facility manual payment methods\" page lets you choose which manual payment methods one facility space accepts for deposits, and tell requesters where to send the money. You reach it for a specific space under Facility Rentals. The page lists these methods: \"Zelle\", \"Venmo\", \"Cash App\", \"Cash\", \"Check\" and \"Other\". Each method has its own details, a \"Not accepted\" state, and move up and move down arrows. At the bottom is the \"Save payment methods\" button, and \"Back to Spaces\" takes you back to the spaces list.",
+          "body": "Use this page to choose which manual payment methods one facility space accepts for deposits and to tell requesters where to send the money. The page is titled \"Facility manual payment methods\" and is opened for a specific space. It lists these methods: Zelle, Venmo, Cash App, Cash, Check and Other. Each method can be turned on or off, and a method that is off shows \"Not accepted\". The \"Back to Spaces\" button takes you back to the list of spaces.",
           "keywords": [
             "manual payment",
-            "deposit",
             "payment methods",
+            "deposit",
             "space",
-            "facility",
-            "rental",
-            "where to pay",
-            "overview"
-          ]
-        },
-        {
-          "slug": "turn-on-method",
-          "heading": "Choose which methods a space accepts",
-          "body": "Each method can be accepted or marked \"Not accepted\". 1) Open the space's payment methods page. 2) Find the method you want, such as \"Zelle\" or \"Check\". 3) Turn it on so the space accepts it. 4) Leave the others as \"Not accepted\". 5) Click \"Save payment methods\". Requesters see only the accepted methods.",
-          "keywords": [
-            "accept",
-            "turn on",
-            "enable",
-            "disable",
-            "not accepted",
-            "choose method",
             "zelle",
             "venmo",
-            "cash"
+            "cash app",
+            "check",
+            "facility"
           ]
         },
         {
-          "slug": "instructions",
-          "heading": "Write instructions for the requester",
-          "body": "An optional \"Instructions for the requester\" field lets you add general guidance for paying the deposit. The page also shows a \"Payment flow mode\" setting next to the introduction text. Fill in the instructions, then click \"Save payment methods\" to keep them.",
+          "slug": "turn-on-methods",
+          "heading": "Choose which methods a space accepts",
+          "body": "Turn on only the methods this space accepts for deposits. Methods that are left off show \"Not accepted\" and are not offered to requesters. 1) Open the space's manual payment methods page. 2) Turn on each method you want to accept. 3) Fill in its details (see the other sections). 4) Select \"Save payment methods\".",
           "keywords": [
-            "instructions",
-            "requester",
-            "guidance",
-            "payment flow mode",
-            "note",
-            "optional",
-            "message"
+            "enable",
+            "turn on",
+            "accept",
+            "disable",
+            "turn off",
+            "not accepted",
+            "choose method",
+            "deposit"
           ]
         },
         {
-          "slug": "digital-details",
-          "heading": "Enter details for Zelle, Venmo and Cash App",
-          "body": "For \"Zelle\", fill in \"Zelle recipient name\" (for example Parish Hall Rentals) and \"Zelle email or phone\". For \"Venmo\", fill in \"Venmo account name\" and \"Venmo username\". For \"Cash App\", fill in \"Cash App account name\". Each method also has an instructions field, with examples such as asking the requester to put their name and booking dates in the memo, or to choose \"Friends & Family\". Click \"Save payment methods\" when done.",
+          "slug": "payment-flow-mode",
+          "heading": "Payment flow mode",
+          "body": "The page shows a \"Payment flow mode\" setting next to the introduction text. It controls how the payment process works for this space's deposits. Review it before saving, together with the methods you accept.",
+          "keywords": [
+            "payment flow",
+            "flow mode",
+            "mode",
+            "deposit process",
+            "setting"
+          ]
+        },
+        {
+          "slug": "online-methods",
+          "heading": "Fill in Zelle, Venmo and Cash App details",
+          "body": "For Zelle, enter the \"Zelle recipient name\" and the \"Zelle email or phone\" (for example, a note such as \"Put your name and booking dates in the memo.\"). For Venmo, enter the \"Venmo account name\" and \"Venmo username\"; the example instruction is to choose \"Friends & Family\" and add your name in the note. For Cash App, enter the \"Cash App account name\" and an instruction such as \"Add your name in the note.\" Each method also has \"Instructions for the requester\", marked \"(optional)\", where you explain what the requester should do.",
           "keywords": [
             "zelle",
             "venmo",
@@ -2234,14 +2263,14 @@
             "username",
             "email",
             "phone",
-            "account name",
+            "instructions",
             "memo"
           ]
         },
         {
           "slug": "cash-check-other",
-          "heading": "Enter details for Cash, Check and Other",
-          "body": "For \"Cash\", you can enter a contact such as \"Office manager\", \"Where to pay\" (for example Parish office desk), and instructions like bringing the exact deposit amount and asking for a receipt. For \"Check\", fill in \"Make check payable to\" (the organization name), \"Mail or hand in check to\", and instructions such as writing the space name and booking dates on the memo line. For \"Other\", fill in \"Organizer name\", \"Payment details\" and \"Account, link, or contact\", and explain how to pay the deposit. Save when finished.",
+          "heading": "Fill in Cash, Check and Other details",
+          "body": "For Cash, enter a contact name (for example \"Office manager\") and \"Where to pay\" (for example \"Parish office desk\"), plus optional instructions such as bringing the exact deposit amount. For Check, enter \"Make check payable to\" (for example an organization name) and \"Mail or hand in check to\", plus instructions such as writing the space name and booking dates on the memo line. For Other, enter an \"Organizer name\" and \"Payment details\" (an account, link or contact), and explain how to pay the deposit in the instructions.",
           "keywords": [
             "cash",
             "check",
@@ -2249,15 +2278,15 @@
             "other",
             "payable to",
             "mail",
+            "where to pay",
             "payment details",
-            "office manager",
-            "where to pay"
+            "organizer"
           ]
         },
         {
-          "slug": "reorder",
+          "slug": "reorder-methods",
           "heading": "Change the order of methods",
-          "body": "Use the \"Move up\" and \"Move down\" arrows beside a method to change where it appears in the list. Click \"Save payment methods\" afterward so the new order is kept.",
+          "body": "Use the \"Move up\" and \"Move down\" buttons on a method to change where it appears in the list. Save afterward with \"Save payment methods\" so the order is kept.",
           "keywords": [
             "reorder",
             "order",
@@ -2265,21 +2294,34 @@
             "move down",
             "sort",
             "arrange",
-            "position"
+            "priority"
           ]
         },
         {
-          "slug": "saving",
-          "heading": "Save and check the result",
-          "body": "Your changes are kept only when you click \"Save payment methods\". If at least one method is accepted, you see \"Saved. Requesters see only the accepted methods with these payment details.\" If none is accepted, you see \"Saved. No method is accepted for this space yet.\" If saving fails, you see \"Failed to save.\" and can try again. If the page cannot open the settings, you see \"Failed to load manual payment methods.\"",
+          "slug": "save",
+          "heading": "Save your changes",
+          "body": "Select \"Save payment methods\" to store your choices. If at least one method is on, you see \"Saved. Requesters see only the accepted methods with these payment details.\" If none are on, you see \"Saved. No method is accepted for this space yet.\" If saving fails, \"Failed to save.\" appears; check your entries and try again. Changes are not stored until you save.",
           "keywords": [
             "save",
             "saved",
-            "failed",
+            "failed to save",
+            "store",
+            "update",
             "error",
-            "load",
-            "confirmation",
-            "no method accepted"
+            "confirm"
+          ]
+        },
+        {
+          "slug": "troubleshooting",
+          "heading": "If the page does not load",
+          "body": "If you see \"Failed to load manual payment methods.\", the saved settings for this space could not be loaded. Try reloading the page, or go back with \"Back to Spaces\" and open the space again.",
+          "keywords": [
+            "failed to load",
+            "error",
+            "not loading",
+            "reload",
+            "problem",
+            "blank"
           ]
         }
       ]
@@ -2303,12 +2345,12 @@
         "src/app/admin/facility-manual-payments/help/FACILITY_MANUAL_PAYMENTS_INBOX.help.md",
         "src/app/admin/facility-manual-payments/page.tsx"
       ],
-      "sourceHash": "27d8daeae1dbb611",
+      "sourceHash": "e83ce5ad4abfae30",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "\"Facility manual payments\" lists offline deposit requests (for example Zelle, Venmo, cash or check) for facility bookings. It belongs to Facility Rentals and is not the event Manual Payments screen. The list page has filters at the top (\"Space\", \"Status\", \"Search\"), a list of requests with row actions, and \"Previous\" and \"Next\" buttons for paging. Opening a request takes you to its detail page. Use the indigo \"Back to Facility Rentals\" button to return to Facility Rentals.",
+          "body": "The \"Facility manual payments\" page lists offline deposit requests (for example Zelle, Venmo, cash or check) tied to facility spaces and bookings. It belongs to Facility Rentals and is not the event Manual Payments screen. At the top you have filters for \"Space\", \"Status\" and \"Search\", a \"Permalink to current filters\" link, and the indigo \"Back to Facility Rentals\" button. Each row in the list has actions to open it, mark it received, void it, or cancel it. Opening a row takes you to a detail page for that one payment.",
           "keywords": [
             "facility manual payments",
             "offline deposit",
@@ -2316,130 +2358,132 @@
             "venmo",
             "cash",
             "check",
-            "facility rentals",
             "inbox",
+            "facility rentals",
             "overview"
           ]
         },
         {
-          "slug": "setup",
-          "heading": "Setting up so requests appear",
-          "body": "Requests only come from spaces set up for manual payment. 1) On Facility Rentals, open the \"Spaces\" tab and set \"Payment flow\" to \"Manual only\", then Save. 2) Open \"Configure methods\" for that space, enable the methods you accept, and fill in the payee, handle and instructions, then Save. 3) Public requesters submit a booking and then use \"View payment instructions\" (there is no payment picker in the booking form). Their deposit request then shows up in this list.",
+          "slug": "setup-first",
+          "heading": "Set up a space so requests appear here",
+          "body": "Requests only come in once the space is set up for manual payments. 1) In Facility Rentals, open \"Spaces\" and set \"Payment flow\" to \"Manual only\", then Save. 2) Open \"Configure methods\" for that space, enable the methods you accept, and fill in the payee, handle and instructions, then Save. 3) Public requesters then submit a booking and use \"View payment instructions\" to see how to pay; there is no payment picker inside the booking form. Their deposit requests then show up in this list.",
           "keywords": [
             "setup",
             "manual only",
             "payment flow",
             "configure methods",
+            "payment instructions",
             "payee",
-            "instructions",
+            "handle",
             "space",
-            "view payment instructions",
-            "enable"
+            "enable methods"
           ]
         },
         {
           "slug": "filter-search",
-          "heading": "Filtering and searching requests",
-          "body": "Use \"Space\" (default \"All spaces\") to show one space. Use \"Status\" to choose \"All\", \"Requested\", \"Received\", \"Voided\" or \"Cancelled\". Use \"Search\" and type a name, email or handle (placeholder \"Name, email, handle…\"). If nothing matches you will see \"No facility manual payment requests match these filters.\" Use \"Previous\" and \"Next\" to move between pages of results.",
+          "heading": "Filter and search the list",
+          "body": "Use the \"Space\" drop-down to pick one space (\"All spaces\" shows everything). Use the \"Status\" drop-down to choose \"All\", \"Requested\", \"Received\", \"Voided\" or \"Cancelled\". In the \"Search\" box type a name, email or handle (the box shows \"Name, email, handle…\"). If nothing matches, you will see \"No facility manual payment requests match these filters.\" Use \"Previous\" and \"Next\" to move between pages of results.",
           "keywords": [
             "filter",
             "search",
+            "find",
             "status",
             "space",
-            "find",
-            "name",
-            "email",
-            "handle",
             "requested",
             "received",
-            "page"
+            "voided",
+            "cancelled",
+            "next page",
+            "email",
+            "name"
           ]
         },
         {
-          "slug": "share-filter",
-          "heading": "Sharing a link to your filters",
-          "body": "The \"Permalink to current filters\" link keeps your current Space, Status and Search choices in its address. Right-click it and choose to open in a new tab to get a deep link to that exact filtered view. You can bookmark or share that link.",
+          "slug": "share-filters",
+          "heading": "Share or bookmark a filtered view",
+          "body": "The \"Permalink to current filters\" link is a deep link to the filters you have selected. 1) Set the Space, Status and Search as you want. 2) Right-click \"Permalink to current filters\" and choose to open it in a new tab. 3) Bookmark or share that address to return to the same filtered list.",
           "keywords": [
             "permalink",
             "link",
-            "deep link",
             "bookmark",
             "share",
-            "new tab",
-            "filters"
+            "deep link",
+            "save filters",
+            "new tab"
           ]
         },
         {
           "slug": "mark-received",
-          "heading": "Marking a payment as received",
-          "body": "When you have actually received the deposit, use \"Mark received\" in the request's row, or on its detail page. Marking Received confirms the linked booking when possible. Only do this once the money has arrived, because it affects the booking.",
+          "heading": "Mark a payment as received",
+          "body": "When the deposit has actually arrived, use \"Mark received\" on the row, or on the detail page. Marking a payment received confirms the linked booking when possible (typically a booking waiting for its deposit becomes confirmed). Check the booking afterwards to make sure it updated. On the detail page, the \"Received at\" field shows when it was recorded.",
           "keywords": [
             "mark received",
-            "received",
             "confirm booking",
-            "deposit",
+            "deposit received",
             "paid",
-            "confirm payment"
+            "confirm payment",
+            "deposit pending",
+            "confirmed"
           ]
         },
         {
           "slug": "void-cancel",
-          "heading": "Voiding or cancelling a request",
-          "body": "Use \"Void\" in a list row, or on the detail page, to void a request; it is recorded as \"Voided by admin\". The detail page also has a \"Cancel\" button to cancel the request. Voided and cancelled requests can then be found with the \"Status\" filter.",
+          "heading": "Void or cancel a request",
+          "body": "Use \"Void\" on a list row or on the detail page to void a payment request; it is recorded as \"Voided by admin\". The detail page also has a \"Cancel\" button to cancel the request. Voided and cancelled requests can be found again by setting \"Status\" to \"Voided\" or \"Cancelled\".",
           "keywords": [
             "void",
             "cancel",
             "remove",
             "reject",
-            "voided by admin",
-            "cancelled",
-            "undo"
+            "undo",
+            "invalid payment",
+            "voided by admin"
           ]
         },
         {
-          "slug": "detail",
-          "heading": "Viewing request details",
-          "body": "Click \"Open\" on a row to see the detail page. It shows ID, Status, Amount, Method, Space ID, Booking ID, Requester, Email, Phone, Handle, Instructions, Buyer notes, Received at, Created and Updated; empty values show a dash. From there you can use \"Mark received\", \"Void\" or \"Cancel\", and \"Open booking inbox\" to go to the booking. Use \"Back to facility payments\" to return to the list.",
+          "slug": "detail-page",
+          "heading": "Review a payment's detail page",
+          "body": "Click \"Open\" on a row to see the detail page. It shows ID, Status, Amount, Method, Space ID, Booking ID, Requester, Email, Phone, Handle, Instructions, Buyer notes, Received at, Created and Updated. The buttons \"Mark received\", \"Void\" and \"Cancel\" are available there, plus \"Open booking inbox\" to look at the related booking. Use \"Back to facility payments\" to return to the list. If you see \"Payment not found, or the API is not available yet.\", the payment could not be loaded.",
           "keywords": [
             "detail",
             "open",
-            "booking id",
             "requester",
             "amount",
             "method",
+            "booking id",
             "buyer notes",
             "booking inbox",
-            "received at"
+            "phone",
+            "email"
           ]
         },
         {
-          "slug": "not-available",
-          "heading": "If the list is empty or says not available",
-          "body": "While loading you will see \"Loading…\". If an amber message says facility manual payments are not available yet, the backend service for this feature has not been set up, so the list stays empty until it is deployed. Refresh the page after that is done. On the detail page, \"Payment not found, or the API is not available yet.\" means the request could not be loaded.",
+          "slug": "list-empty-unavailable",
+          "heading": "If the list is empty or says it is not available",
+          "body": "While loading you will see \"Loading…\". If an amber message says facility manual payments are not available yet, the payments service has not been turned on for your system, and the list stays empty until it is: \"The list stays empty until the facility manual-payments API is deployed on the backend.\" Ask your technical contact to enable it, then refresh the page. If instead you see \"No facility manual payment requests match these filters.\", change or clear your filters.",
           "keywords": [
+            "empty",
             "not available",
-            "empty list",
             "amber message",
-            "error",
+            "no results",
             "loading",
-            "not found",
-            "backend",
+            "404",
+            "missing payments",
             "refresh"
           ]
         },
         {
-          "slug": "related",
-          "heading": "Related pages and rules",
-          "body": "Space payment methods are edited from the space's \"Configure methods\" on Facility Rentals. Bookings can be exported to Excel from the Facility Rentals export page, which accepts a maximum range of 365 days; a custom range needs both \"From\" and \"To\" dates, and the end date must be after the start date. Status values are Requested, Received, Voided and Cancelled.",
+          "slug": "related-tools",
+          "heading": "Related Facility Rentals tools",
+          "body": "Use \"Back to Facility Rentals\" to return to the main Facility Rentals area. Payment methods for each space are managed from \"Configure methods\" on that space. Bookings can be exported to Excel from the Facility Rentals export page, which allows a date range of at most 365 days.",
           "keywords": [
+            "facility rentals",
             "export",
             "excel",
-            "365 days",
-            "date range",
-            "methods",
-            "rules",
-            "limits",
-            "status values"
+            "bookings",
+            "payment methods",
+            "back",
+            "date range"
           ]
         }
       ]
@@ -8054,142 +8098,156 @@
         "src/app/admin/satellite-domains/page.tsx",
         "src/components/admin/SatelliteDomainsGuidance.tsx"
       ],
-      "sourceHash": "05d46c8c92306bdb",
+      "sourceHash": "e573c35feb84cc1d",
       "platformOnly": true,
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The \"Satellite Domains\" page (Admin → Satellite Domains) manages the extra public domains that sign in through this hub. A satellite domain is a tenant's custom public website address that runs the same app as the primary hub domain and is linked to a Tenant ID, so the site loads the right settings, events and branding. The page lists your records in a table with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\". Above the list are a search box and the \"Add Domain\" button, and below it are \"Previous\" and \"Next\" paging buttons. Each row has an edit icon (\"Edit Satellite Domain\") and a delete icon (\"Delete Satellite Domain\"). This page is for the platform super admin only. A help icon (\"Satellite domains setup guideline\") opens the setup guidelines.",
+          "body": "The Satellite Domains page (Admin → Satellite Domains) lets you manage the extra public domains that sign in through this hub. A satellite domain is a tenant's custom public website address that runs the same app as the primary hub domain and is linked to a Tenant ID (the website, not the organization). The page is for platform super admins only. At the top is a search box and the \"Add Domain\" button, followed by a list with the columns \"Key\", \"Display Name\", \"Hostname\", \"Tenant ID\" and \"Status\". Each row has an edit action (\"Edit Satellite Domain\") and a delete action (\"Delete Satellite Domain\"). A setup guideline box with a help icon explains the login workflow.",
           "keywords": [
             "satellite domains",
             "custom domain",
             "hostname",
             "tenant",
-            "website address",
             "overview",
-            "super admin",
-            "sign in"
+            "multi-tenant",
+            "login",
+            "website address"
           ]
         },
         {
           "slug": "setup-order",
-          "heading": "Recommended setup order",
-          "body": "Login and sign-up on a custom URL need a satellite domain record. If the hostname is not registered here, sign-in on that URL will not work correctly. Recommended order: 1) Create the company organization (CRM). 2) Go to Onboarding → Add Request and enter the Tenant ID, hostname, branding and portfolio. 3) Approve the onboarding. 4) Register the domain here under Satellite Domains (Satellite Key, Domain URL with scheme, Hostname, Tenant ID, Enabled). 5) Configure DNS. 6) Configure the Clerk satellite domain on the primary. The Tenant ID must match Tenant Settings and the organization, and the primary domain must stay deployed for satellite sign-in to work.",
+          "heading": "Recommended setup order for a new custom website",
+          "body": "Login and sign-up on a custom URL only work if its hostname is registered here. Recommended order: 1) create the company organization (CRM) and note its tenant details 2) under Onboarding → Add Request, enter the Tenant ID, hostname, branding and portfolio 3) approve the onboarding 4) register the domain under Satellite Domains with Satellite Key, Domain URL (with scheme), Hostname, Tenant ID and Enabled 5) configure DNS 6) configure the Clerk satellite domain on the primary. The Tenant ID must match the one in Tenant Settings and on the organization. The primary domain must stay deployed for satellite authentication.",
           "keywords": [
             "setup",
             "order",
+            "onboarding",
             "dns",
             "clerk",
-            "onboarding",
-            "add request",
+            "new tenant",
             "register domain",
-            "login",
-            "sign up"
+            "workflow",
+            "sign in not working"
           ]
         },
         {
           "slug": "add-domain",
           "heading": "Add a satellite domain",
-          "body": "1) Click \"Add Domain\" (or the \"Add Satellite Domain\" icon). 2) Under \"Core Configuration\", fill in \"Satellite Key *\" (for example mosc-temp), \"Display Name *\", \"Domain URL *\" and \"Hostname *\" (for example www.mosc-temp.com). 3) Enter the \"Tenant ID\" of the website and set \"Enabled\". 4) Optionally complete Branding, Theme Colors, Contact Information, social links and Auth Page Display. 5) Click \"Create Domain\". You see \"Satellite domain created successfully\". Click \"Cancel\" to close without saving. If a required field is empty you see \"Satellite Key is required\", \"Domain URL is required\", \"Hostname is required\" or \"Display Name is required\".",
+          "body": "1) Click \"Add Domain\" (the button's tooltip is \"Add Satellite Domain\"). 2) Fill in the form, starting with \"Core Configuration\". 3) Click \"Create Domain\". On success you see \"Satellite domain created successfully\". Click \"Cancel\" to close the form without saving. The other sections (Branding, Theme Colors, Contact Information, social links, Auth Page Display) are described in their own help topics.",
           "keywords": [
             "add",
             "create",
             "new domain",
+            "register",
+            "satellite domain",
+            "new satellite"
+          ]
+        },
+        {
+          "slug": "core-fields",
+          "heading": "Core Configuration fields and required rules",
+          "body": "\"Core Configuration\" has \"Satellite Key *\" (for example mosc-temp), \"Display Name *\" (for example MOSC Temp), \"Domain URL *\" (for example www.mosc-temp.com; include the scheme as in the setup order), \"Hostname *\", \"Tenant ID\" and \"Enabled\". Satellite Key, Domain URL, Hostname and Display Name are required; if one is empty you see \"Satellite Key is required\", \"Domain URL is required\", \"Hostname is required\" or \"Display Name is required\". Use the same Tenant ID that appears in Tenant Settings and for the organization, so the site loads the correct settings, events and branding. The hostname is how the app tells a satellite from the primary domain.",
+          "keywords": [
             "satellite key",
+            "display name",
             "domain url",
             "hostname",
             "tenant id",
-            "register"
+            "enabled",
+            "required fields",
+            "scheme",
+            "https"
           ]
         },
         {
           "slug": "branding",
-          "heading": "Branding and theme colors",
-          "body": "In the \"Branding\" section you can set \"Organization Name\", \"Full Name\", \"Tagline\" and the \"Logo\". Choose \"Logo Type\" as \"Text\" or \"Image\"; for an image, enter the \"Logo URL\". Set \"Logo Primary Color\" and \"Logo Secondary Color\". Under \"Theme Colors\" set \"Primary Color\", \"Hover Color\" and \"Active Color\". Color fields show examples such as #9333ea.",
+          "heading": "Branding and logo",
+          "body": "Under \"Branding\" you can set \"Organization Name\", \"Full Name\", \"Tagline\", \"Logo Type\" (\"Text\" or \"Image\"), \"Logo URL\", \"Logo Primary Color\" and \"Logo Secondary Color\". When a Tenant ID is filled in, a panel called \"Tenant settings logo (same Tenant ID)\" shows the logo from Admin → Tenant Management → settings → Customization. 1) Click \"Copy\" to copy that URL (you see \"Logo URL copied\"), or click \"Use for satellite\" to fill the Logo URL field. 2) You see \"Logo URL applied — save to persist\", so click \"Create Domain\" or \"Update Domain\" to keep it. If tenant settings have no logo, upload one under Tenant Management → Customization and come back.",
           "keywords": [
-            "branding",
             "logo",
-            "colors",
-            "theme",
-            "tagline",
-            "primary color",
-            "hover",
-            "image",
-            "text logo"
-          ]
-        },
-        {
-          "slug": "logo-from-tenant",
-          "heading": "Use the logo from tenant settings",
-          "body": "When a Tenant ID is filled in, a panel \"Tenant settings logo (same Tenant ID)\" shows the logo saved in Admin → Tenant Management → settings → Customization. 1) Click \"Copy\" to copy the logo URL to your clipboard (you see \"Logo URL copied\"), or click \"Use for satellite\" to fill the \"Logo URL\" field. 2) After applying it you see \"Logo URL applied — save to persist\", so click \"Create Domain\" or \"Update Domain\" to keep it. If the tenant has no logo yet, upload one under Tenant Management → Customization and come back.",
-          "keywords": [
+            "branding",
             "logo url",
-            "copy logo",
-            "tenant settings",
-            "use for satellite",
-            "customization",
+            "tagline",
             "image",
-            "apply logo"
+            "picture",
+            "tenant settings logo",
+            "colors",
+            "use for satellite"
           ]
         },
         {
-          "slug": "contact-social-auth",
-          "heading": "Contact, social links and sign-in page display",
-          "body": "\"Contact Information\" holds \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social links section (\"Facebook\", \"Twitter / X\", \"LinkedIn\", \"YouTube\") is optional; skip it if you do not need social icons, and add or edit them anytime. Under \"Auth Page Display\", the options \"Show on Auth Header\" and \"Show on Auth Footer\" control where the branding appears on the sign-in pages of the satellite.",
+          "slug": "theme-contact-auth",
+          "heading": "Theme colors, contact details, social links and auth display",
+          "body": "\"Theme Colors\" has \"Primary Color\", \"Hover Color\" and \"Active Color\" (for example #9333ea). \"Contact Information\" has \"Address\", \"Phone\", \"Toll Free\" and \"Email\". The social section is marked optional: \"Facebook\", \"Twitter / X\", \"LinkedIn\" and \"YouTube\"; skip it if you don't need social icons, and you can add or edit them anytime. Under \"Auth Page Display\", the checkboxes \"Show on Auth Header\" and \"Show on Auth Footer\" control what appears on the sign-in pages for this satellite.",
           "keywords": [
+            "theme",
+            "colors",
             "contact",
-            "address",
             "phone",
             "email",
+            "address",
             "social",
             "facebook",
             "youtube",
             "auth header",
-            "auth footer",
-            "sign in page"
+            "auth footer"
           ]
         },
         {
-          "slug": "search-browse",
+          "slug": "search-and-paging",
           "heading": "Search and browse the list",
-          "body": "Type in the search box (\"Search by name, key, hostname, or tenant...\") to narrow the list; use the clear button (\"Clear domain search\") to reset it. Click sortable column headings such as \"Key\", \"Display Name\" or \"Tenant ID\" to sort. Use \"Previous\" and \"Next\" to move between pages; the footer shows \"Showing\" the count of satellite domains. If nothing matches you see \"No satellite domains found\". If the list cannot load you see \"Failed to load satellite domains\".",
+          "body": "Type in the search box (\"Search by name, key, hostname, or tenant...\") to filter the list. Click the clear button (\"Clear domain search\") to reset it. If nothing matches you see \"No satellite domains found\". Use \"Previous\" and \"Next\" to move between pages; the page shows \"Showing\" and the count of satellite domains. Some column headings (Key, Display Name, Tenant ID) are sortable. While loading you see \"Loading satellite domains...\"; if it fails you see \"Failed to load satellite domains\".",
           "keywords": [
             "search",
             "find",
             "filter",
-            "sort",
             "pagination",
             "next page",
             "previous page",
+            "sort",
             "list"
           ]
         },
         {
-          "slug": "edit-enable",
-          "heading": "Edit a domain or turn it on or off",
-          "body": "1) Click the edit icon (\"Edit Satellite Domain\") on the row. 2) Change the fields you need. 3) Click \"Update Domain\"; you see \"Satellite domain updated successfully\". To switch a domain on or off quickly, click its badge in the \"Status\" column (the hint says \"Click to disable\" or \"Click to enable\").",
+          "slug": "edit-domain",
+          "heading": "Edit a satellite domain",
+          "body": "1) Find the domain in the list. 2) Click \"Edit Satellite Domain\" on its row. 3) Change the fields you need. 4) Click \"Update Domain\". You see \"Satellite domain updated successfully\". Click \"Cancel\" to leave without saving. If you change the Tenant ID or hostname, make sure they still match Tenant Settings and the DNS and Clerk setup.",
           "keywords": [
             "edit",
             "update",
             "change",
+            "modify",
+            "hostname",
+            "tenant id",
+            "save"
+          ]
+        },
+        {
+          "slug": "enable-disable",
+          "heading": "Turn a domain on or off",
+          "body": "The \"Status\" column shows whether a domain is enabled. Click the status on a row to switch it; the tooltip says \"Click to disable\" when it is on and \"Click to enable\" when it is off. You can also set \"Enabled\" in the form when adding or editing a domain.",
+          "keywords": [
             "enable",
             "disable",
             "status",
             "turn off",
-            "turn on"
+            "turn on",
+            "active",
+            "toggle"
           ]
         },
         {
           "slug": "delete-domain",
           "heading": "Delete a satellite domain",
-          "body": "1) Click the delete icon (\"Delete Satellite Domain\") on the row. 2) Confirm by clicking \"Delete\" in the confirmation box. You see \"Satellite domain deleted successfully\". Once the hostname is no longer registered, sign-in on that custom URL will not work correctly, so delete only when the domain is no longer used.",
+          "body": "1) Click \"Delete Satellite Domain\" on the row. 2) In the confirmation, click \"Delete\". You see \"Satellite domain deleted successfully\". Once a hostname is no longer registered, sign-in on that custom URL will not work correctly, so remove a domain only when the site is retired.",
           "keywords": [
             "delete",
             "remove",
             "satellite domain",
-            "confirm",
-            "unregister"
+            "unregister",
+            "confirm"
           ]
         }
       ]

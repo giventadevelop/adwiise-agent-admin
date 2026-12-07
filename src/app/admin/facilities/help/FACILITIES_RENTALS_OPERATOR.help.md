@@ -18,7 +18,8 @@ Related screens:
 - **Calendar** tab on the console (space availability + bookings).
 - **Export Excel** at `/admin/facilities/export` (custom range max **365 days**). Booking inbox has an **Export Excel** link (right-click → open in new tab).
 - **Facility manual payments** inbox at `/admin/facility-manual-payments` (Mark Received confirms the linked booking when the API is live).
-- Space **payment flow** + **Configure methods** at `/admin/facilities/spaces/[id]/manual-payment-methods`.
+- Space **payment flow** + **Configure Payment Methods** at `/admin/facilities/spaces/[id]/manual-payment-methods`.
+- Space **Email header image** (optional branding for facility emails and the public/hub booking page hero).
 
 Backend API/schema contract (not day-to-day UI copy): `help/FACILITY_MANUAL_PAYMENTS_BACKEND.md`. Until those routes are deployed, the MP inbox and methods pages may show “not available yet” (HTTP 404).
 
@@ -41,11 +42,11 @@ Backend API/schema contract (not day-to-day UI copy): `help/FACILITY_MANUAL_PAYM
 
 ## First-time setup order
 
-1. **Spaces** — name (required), capacity, description; set **Payment flow** (`OFF` or **Manual only**; Stripe modes reserved for later). New spaces default **active** and **public**.
-2. If Manual only (or Hybrid): **Configure methods** → enable Zelle / Venmo / Cash App / cash / check / other with payee + handle + instructions → Save.
+1. **Spaces** — name (required), capacity, description, optional **address**, optional **Email header image**; set **Payment flow** (`OFF` or **Manual only**; Stripe modes reserved for later). New spaces default **active** and **public**.
+2. If Manual only (or Hybrid): **Configure Payment Methods** → enable Zelle / Venmo / Cash App / cash / check / other with payee + handle + instructions → Save.
 3. **Rate plans** — Hourly / Half day / Full day / Custom, amount, deposit, optional label → Save.
 4. **Blackouts** — block holidays/maintenance.
-5. Share the public booking link, then process **Booking inbox**. Use **Calendar** and **Export Excel** as needed.
+5. Share the public booking link, then process **Booking inbox** (or use **Create booking** for walk-in / phone requests). Use **Calendar** and **Export Excel** as needed.
 
 ## Where the public books
 
@@ -67,6 +68,8 @@ There are two public booking pages. Both use the same shared booking form (`@adw
 ## Booking inbox
 
 Lists requests newest first: requester, email, organization, space, start/end, quote, deposit, purpose, status.
+
+**Create booking** (emerald button above the inbox): opens a form to create a `REQUESTED` booking **on behalf of a customer** (phone / walk-in / staff-assisted). Choose an **active** space (public or private), rate plan, customer name/email, optional phone/org/purpose, start/end (with availability calendar), and optional deposit **manual payment method** when the space is Manual only / Hybrid. Quotes are calculated on the server (same rules as the public form). If a manual method is selected, a facility manual-payment request is created and the service emails the requester payment instructions (do not expect a separate “resend” from the admin UI). After save, the new row appears in the inbox like any public request.
 
 Friendly status labels in edit/calendar modals (stored enum unchanged):
 
@@ -98,15 +101,17 @@ Inbox also links to **Export Excel** and **Manual payments**.
 
 ## Spaces tab
 
-- Form: Name (required), Capacity, Description, **Payment flow** (`OFF` / `MANUAL_ONLY`; Stripe options reserved) → **Save space** (slug from name).
-- When payment flow is Manual only (or Hybrid), use **Configure methods**.
-- List rows show View / Edit / Delete; Configure methods appears when manual is on.
-- Only **active + public** spaces appear on `/facilities`.
+- Form: Name (required), Capacity, Description, Address, **Payment flow** (`OFF` / `MANUAL_ONLY`; Stripe options reserved), optional **Email header image** → **Save space** (slug from name).
+- **Email header image:** upload or paste a URL on the space. Used as the branding banner on facility transactional emails (with the tenant footer when configured) and as the hero image on the public/hub booking page and confirmation view (falls back to the first gallery image if unset).
+- When payment flow is Manual only (or Hybrid), use **Configure Payment Methods**.
+- List rows show View / Edit / Delete; **Configure Payment Methods** appears when manual is on.
+- Only **active + public** spaces appear on `/facilities`. Private active spaces can still be chosen in admin **Create booking**.
 
 ## Manual payment methods (per space)
 
 Path: `/admin/facilities/spaces/[id]/manual-payment-methods`
 
+- Button label in the console: **Configure Payment Methods**.
 - Mirror of event manual methods: enable types, payee name, handle, instructions, display order → Save.
 - Requesters see only enabled methods on the public manual-checkout page after a booking request (not as a picker on the booking form itself).
 - If the methods API returns 404, the page explains the backend is not deployed yet (see `FACILITY_MANUAL_PAYMENTS_BACKEND.md`).
@@ -147,11 +152,12 @@ Path: `/admin/facilities/export`
 
 ## Public booking + payment instructions
 
-1. Visitor opens `/facilities` or hub `/t/<tenantId>/facilities` (no login).
+1. Visitor opens `/facilities` or hub `/t/<tenantId>/facilities` (no login). The page shows the space **Email header image** (or gallery fallback) as a banner when set, and highlights the space address.
 2. Select a public active space; enter details → submit → creates `REQUESTED`.
-3. There is **no** manual-payment option on the booking form itself.
-4. After success, if the space is **Manual only** (or Hybrid / `manualPaymentEnabled`), a **View payment instructions** link appears → `/facilities/manual-checkout?spaceId=…&bookingId=…` (hub: `/t/<tenantId>/facilities/manual-checkout?…`).
+3. There is **no** manual-payment option on the booking form itself (except when the hub form collects a method for Manual only / Hybrid spaces at submit time, which creates the facility MP request immediately).
+4. After success, the confirmation view keeps the space header banner. If payment instructions are still needed, **View payment instructions** → `/facilities/manual-checkout?spaceId=…&bookingId=…` (hub: `/t/<tenantId>/facilities/manual-checkout?…`).
 5. Admin reviews in Booking inbox; offline deposits appear in the facility MP inbox when the API is live.
+6. **Emails on hub submit with a manual method:** expect **two** different messages — (1) staff CONTACT “REQUESTED” booking notice, (2) requester facility deposit / MP confirmation from the service. The Next.js app does **not** resend the MP email after create.
 
 ## Daily / weekly ops
 

@@ -37,7 +37,7 @@ const HUB_GUIDE_ROWS: Array<{
     key: 'facility-rentals',
     title: 'Facility Rentals',
     body:
-      'Rentable halls and rooms: spaces, rate plans, blackouts, Calendar, booking inbox, Export Excel (max 365 days), and facility manual payments. Set Payment flow to Manual only and Configure methods for Zelle/Venmo offline deposits. Public requesters use /facilities or hub /t/<tenantId>/facilities; payment instructions appear after submit, not on the booking form. Not School Facilities brochure; not Calendly; not event Manual Payments.',
+      'Rentable halls and rooms: spaces, rate plans, blackouts, Calendar, booking inbox (including Create booking on behalf of a customer), Export Excel (max 365 days), and facility manual payments. Set Payment flow to Manual only and Configure Payment Methods for Zelle/Venmo offline deposits. Optional Email header image brands facility emails and the public booking page. Public requesters use /facilities or hub /t/<tenantId>/facilities; payment instructions appear after submit, not on the booking form. Not School Facilities brochure; not Calendly; not event Manual Payments.',
     keywords: [
       'facility',
       'facilities',

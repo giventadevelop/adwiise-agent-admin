@@ -5,7 +5,10 @@
 
 export const TENANT_ID_SUFFIX_MIN_DIGITS = 1;
 export const TENANT_ID_FIRST_SEQUENCE = 1;
-export const TENANT_ID_PREFIX_MAX_LENGTH = 30;
+/** Whole tenant ID (prefix + "_" + sequence) stays within 80 characters. */
+export const TENANT_ID_MAX_LENGTH = 80;
+/** Leaves room for "_" plus up to a 4-digit sequence. */
+export const TENANT_ID_PREFIX_MAX_LENGTH = TENANT_ID_MAX_LENGTH - 5;
 
 const TENANT_ID_SUFFIX_PATTERN = /_(\d+)$/;
 const TENANT_ID_PREFIX_CHAR_PATTERN = /^[a-z0-9_]+$/;

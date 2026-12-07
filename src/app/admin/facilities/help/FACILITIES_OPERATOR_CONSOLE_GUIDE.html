@@ -193,8 +193,8 @@
     <h2 class="section-header parameters">3. First-time setup order</h2>
     <ol>
       <li>Sign in as an organization <strong>ADMIN</strong> on the hub admin (<code class="code-highlight">/admin</code>).</li>
-      <li>Open <strong>Facility Rentals</strong> → tab <strong>Spaces</strong>. Add each rentable room (name, capacity, description). Set <strong>Payment flow</strong> to Off or Manual only (Stripe modes reserved). New spaces default to active and public.</li>
-      <li>If Manual only: <strong>Configure methods</strong> on the space (Zelle / Venmo / etc.) → Save.</li>
+      <li>Open <strong>Facility Rentals</strong> → tab <strong>Spaces</strong>. Add each rentable room (name, capacity, description, address, optional Email header image). Set <strong>Payment flow</strong> to Off or Manual only (Stripe modes reserved). New spaces default to active and public.</li>
+      <li>If Manual only: <strong>Configure Payment Methods</strong> on the space (Zelle / Venmo / etc.) → Save.</li>
       <li>Open <strong>Rate plans</strong>. For each space, add at least one plan (Hourly / Half day / Full day / Custom), amount, and optional deposit.</li>
       <li>Open <strong>Blackouts</strong>. Block holidays or maintenance (one space or all spaces).</li>
       <li>Share the public URL <code class="code-highlight">/facilities</code> or hub <code class="code-highlight">/t/&lt;tenantId&gt;/facilities</code> with requesters.</li>
@@ -213,6 +213,7 @@
     <h3>4.1 Booking inbox (default tab)</h3>
     <ul>
       <li>Lists rental requests newest first: requester, email, organization, space id, start/end, quote, deposit, purpose, status badge.</li>
+      <li><strong>Create booking</strong>: create a <code class="code-highlight">REQUESTED</code> row on behalf of a customer (active space, rate plan, contact, schedule, optional manual deposit method). Same server-side quoting as the public form.</li>
       <li>For <code class="code-highlight">REQUESTED</code>: click <strong>Approve</strong> or <strong>Deny</strong>.</li>
       <li><strong>Approve</strong> with deposit &gt; 0 → <code class="code-highlight">DEPOSIT_PENDING</code>. Manual-only: offline pay → Mark Received in facility MP inbox. Stripe deposit is reserved for later.</li>
       <li><strong>Approve</strong> with deposit = 0 → status becomes <code class="code-highlight">CONFIRMED</code> immediately.</li>
@@ -223,9 +224,10 @@
 
     <h3>4.2 Spaces</h3>
     <ul>
-      <li><strong>Add space</strong>: Name (required), Capacity, Description, Payment flow → <strong>Save space</strong>. Slug is generated from the name.</li>
-      <li>When Manual only: <strong>Configure methods</strong> → <code class="code-highlight">/admin/facilities/spaces/[id]/manual-payment-methods</code>.</li>
-      <li>Only active + public spaces appear on <code class="code-highlight">/facilities</code>.</li>
+      <li><strong>Add space</strong>: Name (required), Capacity, Description, Address, Payment flow, optional <strong>Email header image</strong> → <strong>Save space</strong>. Slug is generated from the name.</li>
+      <li><strong>Email header image</strong> brands facility emails and the public/hub booking page hero (falls back to the first gallery image).</li>
+      <li>When Manual only: <strong>Configure Payment Methods</strong> → <code class="code-highlight">/admin/facilities/spaces/[id]/manual-payment-methods</code>.</li>
+      <li>Only active + public spaces appear on <code class="code-highlight">/facilities</code>. Private active spaces can still be used in admin <strong>Create booking</strong>.</li>
     </ul>
 
     <h3>4.3 Rate plans</h3>

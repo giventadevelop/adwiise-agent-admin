@@ -202,9 +202,9 @@ export const HOW_TO_CHUNKS: AdminHelpChunk[] = [
     title: 'How to operate Facility Rentals (halls and rooms)',
     body: [
       'Open Admin Home → Facility Rentals (/admin/facilities). Tabs: Booking inbox, Spaces, Rate plans, Blackouts, Calendar.',
-      'First-time setup: Spaces (set Payment flow to Manual only when offline deposits are needed) → Configure methods → Rate plans → Blackouts → share /facilities or hub /t/<tenantId>/facilities → process the inbox.',
-      'Spaces: name, capacity, description, Payment flow (OFF or Manual only; Stripe reserved). New spaces are active and public. Use Configure methods for Zelle, Venmo, cash, or check payee details.',
-      'Booking inbox: Approve or Deny REQUESTED. Approve with deposit > 0 → DEPOSIT_PENDING (manual: Mark Received in /admin/facility-manual-payments; Stripe FACILITY_DEPOSIT later). Zero deposit → CONFIRMED. Friendly labels: Deposit received → CONFIRMED; Payment received / Completed → COMPLETED.',
+      'First-time setup: Spaces (set Payment flow to Manual only when offline deposits are needed) → Configure Payment Methods → Rate plans → Blackouts → share /facilities or hub /t/<tenantId>/facilities → process the inbox.',
+      'Spaces: name, capacity, description, address, optional Email header image, Payment flow (OFF or Manual only; Stripe reserved). New spaces are active and public. Use Configure Payment Methods for Zelle, Venmo, cash, or check payee details.',
+      'Booking inbox: Create booking (on behalf of a customer) or Approve/Deny REQUESTED. Approve with deposit > 0 → DEPOSIT_PENDING (manual: Mark Received in /admin/facility-manual-payments; Stripe FACILITY_DEPOSIT later). Zero deposit → CONFIRMED. Friendly labels: Deposit received → CONFIRMED; Payment received / Completed → COMPLETED.',
       'Export Excel at /admin/facilities/export (month, year, FY Apr–Mar, or custom start–end; max 365 days). Calendar tab can link/download for the selected space’s range.',
       'Public booking form has no payment picker. After submit, Manual only spaces show View payment instructions → /facilities/manual-checkout (or hub …/manual-checkout).',
       'Do not integrate Calendly. Do not use School site Facilities brochure, profile appointments, or event Manual Payments (/admin/manual-payments) as the hall deposit inbox.',

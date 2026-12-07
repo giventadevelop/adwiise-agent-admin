@@ -487,7 +487,7 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
       summary:
         'Per-space manual payment methods (Zelle, Venmo, cash, check). Configure after setting Payment flow to Manual only on the Spaces tab.',
       commonTasks: [
-        'Configure methods for a space',
+        'Configure Payment Methods for a space',
         'Enable Zelle or Venmo for hall deposits',
       ],
       relatedRoutes: [
@@ -533,7 +533,9 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
         'Spaces, rate plans, blackouts, Calendar, booking inbox, Export Excel, and facility manual payments. Public requests at /facilities or hub /t/<tenantId>/facilities. Not Calendly; not School Facilities brochure.',
       commonTasks: [
         'Add a rentable space',
-        'Set Payment flow to Manual only and Configure methods',
+        'Set Payment flow to Manual only and Configure Payment Methods',
+        'Create booking on behalf of a customer',
+        'Upload Email header image for a space',
         'Add a rate plan and deposit',
         'Block dates with a blackout',
         'Approve or deny a booking request',
