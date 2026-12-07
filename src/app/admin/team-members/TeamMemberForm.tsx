@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TeamGroupDTO } from '@/types/teamGroup';
@@ -392,7 +393,7 @@ export default function TeamMemberForm({
       }
 
       if (imageFile) {
-        const url = await uploadSquadMemberProfileImage(result.id, imageFile);
+        const url = await uploadSquadMemberProfileImage(result.id, await stageFileIfLarge(imageFile));
         if (url && !url.startsWith('upload-successful')) {
           result = (await updateTeamMember(result.id, { profileImageUrl: url }, tenantId)) ?? result;
         }

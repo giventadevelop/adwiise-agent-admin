@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { uploadSponsorImageServer } from '@/app/admin/event-sponsors/ApiServerActions';
 import SuccessDialog from '@/components/SuccessDialog';
@@ -198,7 +199,7 @@ export default function SponsorImageUploadArea({
         sponsorId,
         0,
         imageType,
-        selectedFile,
+        await stageFileIfLarge(selectedFile),
       );
 
       setUploadProgress(100);

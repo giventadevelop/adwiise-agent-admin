@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
 import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl, getAppUrl } from '@/lib/env';
@@ -377,14 +378,14 @@ export async function fetchPromotionEmailSentLogsServer(params?: {
 export async function uploadPromotionalEmailHeaderImageClient(
   eventId: number,
   promotionId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string
 ): Promise<{ url: string; mediaId: number }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
   formData.append('eventId', eventId.toString());
   formData.append('promotionId', promotionId.toString());
 
@@ -422,14 +423,14 @@ export async function uploadPromotionalEmailHeaderImageClient(
 export async function uploadPromotionalEmailFooterImageClient(
   eventId: number,
   promotionId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string
 ): Promise<{ url: string; mediaId: number }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
   formData.append('eventId', eventId.toString());
   formData.append('promotionId', promotionId.toString());
 

@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { uploadEventMediaDirect, findOversizeFilesMessage } from '@/lib/media/directMediaUpload';
 import Image from 'next/image';
 import type { GalleryAlbumDTO, EventMediaDTO } from '@/types';
 import { createAlbumYoutubeMediaServer, removeMediaFromAlbumServer } from '../../ApiServerActions';
@@ -359,63 +360,35 @@ export default function AlbumMediaClientPage({
       return;
     }
 
+    const oversizeMessage = findOversizeFilesMessage(Array.from(files));
+    if (oversizeMessage) {
+      setMessage(oversizeMessage);
+      return;
+    }
+
     setUploading(true);
     setMessage(null);
 
     try {
-      const formData = new FormData();
-
-      // Append each file
-      Array.from(files).forEach(file => {
-        formData.append('files', file);
-      });
-
       // Get tenant ID from environment variable (available on client)
       const tenantId = process.env.NEXT_PUBLIC_TENANT_ID;
       if (!tenantId) {
         throw new Error('NEXT_PUBLIC_TENANT_ID is not set in environment variables');
       }
 
-      // Append album-specific parameters
-      formData.append('albumId', String(albumId));
-      formData.append('eventId', ''); // Empty string to indicate no event association
-      formData.append('isPublic', String(isPublic));
-      formData.append('tenantId', tenantId);
-
-      // Append title and description for each file (backend expects arrays)
-      Array.from(files).forEach(() => {
-        formData.append('titles', title);
-        formData.append('descriptions', description || '');
+      // Upload straight to S3 (presigned URLs): the hub's server routes reject bodies over ~6 MB (HTTP 413).
+      const result = await uploadEventMediaDirect<EventMediaDTO>({
+        files: Array.from(files),
+        title,
+        description,
+        fields: {
+          tenantId,
+          eventId: null, // album media has no event association
+          upLoadedById: userProfileId ?? null,
+          isPublic,
+          startDisplayingFromDate: startDisplayingFromDate || null,
+        },
       });
-
-      if (userProfileId) {
-        formData.append('upLoadedById', String(userProfileId));
-      }
-
-      if (altText) {
-        formData.append('altText', altText);
-      }
-
-      if (displayOrder !== undefined) {
-        formData.append('displayOrder', String(displayOrder));
-      }
-
-      formData.append('startDisplayingFromDate', startDisplayingFromDate);
-
-      // Use the proxy endpoint directly from client (same-origin)
-      const url = `/api/proxy/event-medias/upload-multiple`;
-
-      const res = await fetch(url, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.text();
-        throw new Error(err);
-      }
-
-      const result = await res.json();
       console.log('Upload successful, result:', result);
 
       // Extract media from the upload response

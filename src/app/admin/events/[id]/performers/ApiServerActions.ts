@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
@@ -264,13 +265,13 @@ export async function fetchAvailablePerformersServer(eventId: number, page = 0, 
 export async function uploadEventPerformerPosterServer(
   eventId: number,
   performerId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string,
   tenantId?: string
 ): Promise<EventMediaDTO> {
   const formData = new FormData();
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const params = new URLSearchParams();
   params.append('eventId', String(eventId));

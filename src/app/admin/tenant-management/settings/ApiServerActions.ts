@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, getCurrentAdminAccess, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { isTenantIdAllowed } from '@/lib/adminTenantAccess';
 
@@ -710,13 +711,13 @@ function tenantUploadQuery(tenantIdForUpload?: string) {
 }
 
 export async function uploadEmailFooterHtmlClient(
-  file: File,
+  file: UploadFileInput,
   tenantIdForUpload?: string
 ): Promise<{ url: string }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const url = `${baseUrl}/api/proxy/tenant-settings/upload/email-footer-html${tenantUploadQuery(tenantIdForUpload)}`;
 
@@ -742,13 +743,13 @@ export async function uploadEmailFooterHtmlClient(
  * Note: This must be called from client components, not server actions
  */
 export async function uploadTenantLogoClient(
-  file: File,
+  file: UploadFileInput,
   tenantIdForUpload?: string
 ): Promise<{ url: string }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const url = `${baseUrl}/api/proxy/tenant-settings/upload/tenant-logo${tenantUploadQuery(tenantIdForUpload)}`;
 
@@ -774,13 +775,13 @@ export async function uploadTenantLogoClient(
  * Note: This must be called from client components, not server actions
  */
 export async function uploadEmailHeaderImageClient(
-  file: File,
+  file: UploadFileInput,
   tenantIdForUpload?: string
 ): Promise<{ url: string }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const url = `${baseUrl}/api/proxy/tenant-settings/upload/email-header-image${tenantUploadQuery(tenantIdForUpload)}`;
 
@@ -806,13 +807,13 @@ export async function uploadEmailHeaderImageClient(
  * Stores under tenants/{tenantId}/hero-defaults/ on the backend.
  */
 export async function uploadDefaultHeroImageClient(
-  file: File,
+  file: UploadFileInput,
   tenantIdForUpload?: string
 ): Promise<{ url: string }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const url = `${baseUrl}/api/proxy/tenant-settings/upload/default-hero-image${tenantUploadQuery(tenantIdForUpload)}`;
 

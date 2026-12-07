@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
@@ -208,7 +209,7 @@ export default function NewsletterEmailTemplateEditClient({
       const result = await uploadNewsletterEmailHeaderImageClient(
         formData.eventId,
         templateId,
-        file,
+        await stageFileIfLarge(file),
         'Promotional Email Header Image',
         'Promotional email header image'
       );
@@ -281,7 +282,7 @@ export default function NewsletterEmailTemplateEditClient({
       const result = await uploadNewsletterEmailFooterImageClient(
         formData.eventId,
         templateId,
-        file,
+        await stageFileIfLarge(file),
         'Promotional Email Footer Image',
         'Promotional email footer image'
       );

@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
@@ -210,12 +211,12 @@ export async function updateProfileImage(
  */
 export async function uploadTeamMemberProfileImage(
   memberId: number,
-  file: File,
+  file: UploadFileInput,
   userProfileId?: number
 ): Promise<string | null> {
   try {
     const formData = new FormData();
-    formData.append('file', file); // Changed from 'files' to 'file' per new API schema
+    appendUploadFile(formData, 'file', file); // Changed from 'files' to 'file' per new API schema
 
     const params = new URLSearchParams();
     params.append('eventId', '0'); // Use 0 for team member profile images (not event-specific)

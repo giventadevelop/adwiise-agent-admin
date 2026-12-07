@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useCallback } from 'react';
 import { FaUpload, FaSpinner, FaImage, FaTimes } from 'react-icons/fa';
 import { uploadDirectorImageServer } from '@/app/admin/event-program-directors/ApiServerActions';
@@ -87,7 +88,7 @@ export default function DirectorImageUploadArea({
     try {
       await uploadDirectorImageServer(
         directorId,
-        selectedFile
+        await stageFileIfLarge(selectedFile)
       );
 
       setUploadProgress(100);
