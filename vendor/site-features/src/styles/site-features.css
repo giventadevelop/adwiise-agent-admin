@@ -1906,3 +1906,6 @@
   border-top: 1px solid #e2e8f0;
   background: #f8fafc;
 }
+/* Space contact phone / email in the request summary. */
+.sf-fr-summary-link { color: var(--sf-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.sf-fr-summary-link:hover { color: var(--sf-accent-hover); }

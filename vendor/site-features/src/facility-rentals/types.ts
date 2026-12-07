@@ -24,6 +24,10 @@ export interface SfFacilitySpace {
   description?: string | null;
   capacity?: number | null;
   addressText?: string | null;
+  /** Public contact for questions about this space (facility_space.contact_phone). */
+  contactPhone?: string | null;
+  /** Public contact email for this space (facility_space.contact_email). */
+  contactEmail?: string | null;
   /** JSON array of image URLs. */
   imageUrlsJson?: string | null;
   /** Optional branding image used in emails and public/hub facility page heroes. */
