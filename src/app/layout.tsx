@@ -23,7 +23,7 @@ import { fetchAccessRoles } from "@/app/admin/access-catalogs/ApiServerActions";
 import { pickAllUserProfiles, pickFirstUserProfile } from "@/lib/pickFirstUserProfile";
 import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from "@/lib/clerkProfileIdentity";
 import { fetchAdminAccessForClerkUser } from "@/app/admin/adminAccessServer";
-import { BRAND_NAME, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
+import { BRAND_APP_URL, BRAND_LOGO_PATH, BRAND_NAME, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
 import type { Metadata } from "next";
 import SuspendedSitePage from "@/components/suspension/SuspendedSitePage";
 import { getTenantSuspension } from "@/lib/tenantSuspension/server";
@@ -32,9 +32,23 @@ import { isExemptFromWebsiteSuspension } from "@/lib/tenantSuspension/types";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || BRAND_APP_URL),
   title: { default: BRAND_NAME, template: `%s | ${BRAND_NAME}` },
   description: BRAND_TAGLINE,
   applicationName: BRAND_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: BRAND_NAME,
+    title: BRAND_NAME,
+    description: BRAND_TAGLINE,
+    images: [{ url: BRAND_LOGO_PATH, alt: `${BRAND_NAME} logo` }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: BRAND_NAME,
+    description: BRAND_TAGLINE,
+    images: [BRAND_LOGO_PATH],
+  },
 };
 
 // CRITICAL: Mark layout as dynamic to prevent Next.js 15+ from detecting headers() access during static analysis
