@@ -1214,7 +1214,7 @@ export default function TenantSettingsForm({
                     <ToggleSwitch
                       name="facilityRentalsEnabled"
                       label="Facility Rentals"
-                      description="Shows the public Facility Rentals booking page (/facilities and its menu link on the site, and /t/<tenant ID>/facilities on the hub). The tenant also needs at least one active public space."
+                      description="Shows the Facility Rentals page and its menu link on this tenant's own website (/facilities). The hub booking link /t/<tenant ID>/facilities does not need this switch: it is on for every tenant with at least one active public space."
                       checked={watchedValues.facilityRentalsEnabled ?? false}
                       onChange={(checked) => setValue('facilityRentalsEnabled', checked)}
                     />

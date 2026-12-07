@@ -1,7 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
 import { publicSpaces } from '@adwiise/site-features/facility-rentals';
-import { readSiteFeatureFlags } from '@adwiise/site-features/site-flags';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl } from '@/lib/env';
 import { getTenantSuspension } from '@/lib/tenantSuspension/server';
@@ -15,11 +14,13 @@ import { hubFacilityRentalsBackend } from './facilityRentalsBackend';
  * before every booking is created):
  *   1. The path value looks like a tenant ID (letters, digits, _ and -).
  *   2. The tenant exists: it has a tenant_settings row.
- *   3. A platform super admin turned on tenant_settings.facility_rentals_enabled (Tenant Settings >
- *      General > Site feature switches). Only while the backend does not return that field yet,
- *      the old env allowlist HUB_FACILITY_RENTALS_TENANT_IDS (comma-separated, optional) applies instead.
- *   4. Its public website is not suspended (tenant or organization suspension).
- *   5. It has at least one facility space that is public AND active.
+ *   3. Its public website is not suspended (tenant or organization suspension).
+ *   4. It has at least one facility space that is public AND active.
+ *
+ * The hub link is on by default for every tenant that has a public, active space (Gain, 2026-12-07):
+ * it does NOT depend on tenant_settings.facility_rentals_enabled, which only switches the
+ * satellite website's own /facilities page and menu link. Make every space private or inactive to
+ * take a tenant's hub link down.
  *
  * Any failure means "not available" (the page answers 404). Nothing here ever falls back to the
  * hub's own NEXT_PUBLIC_TENANT_ID. Results are not cached across requests (identity data policy);
@@ -30,8 +31,6 @@ const TENANT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
 
 export type HubFacilityTenantFailure =
   | 'invalid'
-  | 'not-allowlisted'
-  | 'disabled'
   | 'unknown'
   | 'suspended'
   | 'no-public-spaces'
@@ -40,13 +39,6 @@ export type HubFacilityTenantFailure =
 export type HubFacilityTenantCheck =
   | { ok: true; tenantId: string; organizationName: string | null }
   | { ok: false; tenantId: string; reason: HubFacilityTenantFailure };
-
-function envAllowlist(): Set<string> | null {
-  const raw = process.env.HUB_FACILITY_RENTALS_TENANT_IDS?.trim();
-  if (!raw) return null;
-  const ids = raw.split(',').map((s) => s.trim()).filter(Boolean);
-  return ids.length ? new Set(ids) : null;
-}
 
 async function loadTenantSettingsRow(tenantId: string): Promise<TenantSettingsDTO | null> {
   const params = new URLSearchParams({ 'tenantId.equals': tenantId, size: '1' });
@@ -68,15 +60,6 @@ async function runCheck(rawTenantId: string | null | undefined): Promise<HubFaci
   try {
     const row = await loadTenantSettingsRow(tenantId);
     if (!row) return { ok: false, tenantId, reason: 'unknown' };
-
-    const flags = readSiteFeatureFlags(row, { facilityRentalsEnabled: true, guestCheckoutEnabled: true });
-    if (typeof row.facilityRentalsEnabled === 'boolean') {
-      if (!flags.facilityRentalsEnabled) return { ok: false, tenantId, reason: 'disabled' };
-    } else {
-      // Rollout fallback: backend without the column yet.
-      const allow = envAllowlist();
-      if (allow && !allow.has(tenantId)) return { ok: false, tenantId, reason: 'not-allowlisted' };
-    }
 
     const suspension = await getTenantSuspension(tenantId);
     if (suspension.website) return { ok: false, tenantId, reason: 'suspended' };
