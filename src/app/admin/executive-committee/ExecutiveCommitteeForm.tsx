@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { FaUpload, FaTimes, FaSpinner, FaTrash } from 'react-icons/fa';
@@ -138,7 +139,7 @@ export default function ExecutiveCommitteeForm({
 
     try {
       // Use the actual upload API for team member profile images
-      const imageUrl = await uploadTeamMemberProfileImage(memberId, imageFile);
+      const imageUrl = await uploadTeamMemberProfileImage(memberId, await stageFileIfLarge(imageFile));
       return imageUrl;
     } catch (error) {
       console.error('Image upload failed:', error);

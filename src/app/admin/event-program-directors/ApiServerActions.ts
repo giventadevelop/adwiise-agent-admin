@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl, getAppUrl } from '@/lib/env';
@@ -204,14 +205,14 @@ export async function fetchDirectorMediaServer(
  */
 export async function uploadDirectorImageServer(
   directorId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string,
   tenantId?: string
 ): Promise<EventMediaDTO> {
   try {
     const formData = new FormData();
-    formData.append('file', file);
+    appendUploadFile(formData, 'file', file);
 
     const params = new URLSearchParams();
     params.append('eventId', '0'); // No event association

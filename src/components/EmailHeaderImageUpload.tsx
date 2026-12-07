@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useState, useRef, useEffect } from 'react';
 import { FaUpload, FaImage, FaTimes, FaSpinner, FaCheck, FaEnvelope } from 'react-icons/fa';
 import ErrorDialog from './ErrorDialog';
@@ -82,7 +83,7 @@ export default function EmailHeaderImageUpload({
 
       const response = await fetch(apiUrl, {
         method: 'POST',
-        body: formData,
+        body: await stageLargeFilesInFormData(formData),
       });
 
       console.log('📧 EmailHeaderImageUpload: Response status:', response.status);

@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import React, { useState, useEffect, useRef } from 'react';
 import { FaPlus, FaSearch, FaEdit, FaTrash, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { useAuth } from '@clerk/nextjs';
@@ -220,7 +221,7 @@ export default function EventSponsorsPage() {
       let uploadFailed = false;
       for (const item of pendingUploads) {
         try {
-          await uploadSponsorImageServer(createdId!, 0, item.type, item.file, tenantId);
+          await uploadSponsorImageServer(createdId!, 0, item.type, await stageFileIfLarge(item.file, tenantId), tenantId);
           uploadedCount += 1;
         } catch (uploadErr) {
           console.error(`[CreateSponsor] ${item.type} upload failed:`, uploadErr);

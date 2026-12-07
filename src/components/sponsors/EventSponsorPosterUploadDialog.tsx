@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef } from 'react';
 import { FaImage } from 'react-icons/fa';
 import { uploadEventSponsorPosterServer } from '@/app/admin/event-sponsors/ApiServerActions';
@@ -104,7 +105,7 @@ export default function EventSponsorPosterUploadDialog({
         eventId,
         sponsorId,
         eventSponsorsJoinId,
-        selectedFile,
+        await stageFileIfLarge(selectedFile),
         title || undefined,
         description || undefined
       );

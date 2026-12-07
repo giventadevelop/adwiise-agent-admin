@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import type { TenantSettingsDTO, TenantSettingsFormDTO, TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
@@ -394,7 +395,7 @@ export default function TenantSettingsForm({
     setFooterHtmlUploadMessage('Uploading email footer HTML file...');
 
     try {
-      const result = await uploadEmailFooterHtmlClient(file, tenantIdForUpload);
+      const result = await uploadEmailFooterHtmlClient(await stageFileIfLarge(file, tenantIdForUpload), tenantIdForUpload);
 
       setValue('emailFooterHtmlUrl', result.url);
 
@@ -435,7 +436,7 @@ export default function TenantSettingsForm({
     setHeaderImageUploadMessage('Uploading email header image...');
 
     try {
-      const result = await uploadEmailHeaderImageClient(file, tenantIdForUpload);
+      const result = await uploadEmailHeaderImageClient(await stageFileIfLarge(file, tenantIdForUpload), tenantIdForUpload);
 
       setValue('emailHeaderImageUrl', result.url);
 
@@ -474,7 +475,7 @@ export default function TenantSettingsForm({
     setLogoUploadMessage('Uploading logo image...');
 
     try {
-      const result = await uploadTenantLogoClient(file, tenantIdForUpload);
+      const result = await uploadTenantLogoClient(await stageFileIfLarge(file, tenantIdForUpload), tenantIdForUpload);
 
       setValue('logoImageUrl', result.url);
 

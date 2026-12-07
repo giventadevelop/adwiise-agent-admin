@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useCallback } from 'react';
 import { FaUpload, FaSpinner, FaImage, FaTimes } from 'react-icons/fa';
 import { uploadPerformerImageServer } from '@/app/admin/event-featured-performers/ApiServerActions';
@@ -91,7 +92,7 @@ export default function PerformerImageUploadArea({
     try {
       await uploadPerformerImageServer(
         performerId,
-        selectedFile,
+        await stageFileIfLarge(selectedFile),
         imageType
       );
 

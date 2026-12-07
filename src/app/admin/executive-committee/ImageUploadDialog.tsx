@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useEffect } from 'react';
 import { FaImage } from 'react-icons/fa';
 import { useAuth } from '@clerk/nextjs';
@@ -126,7 +127,7 @@ export default function ImageUploadDialog({
       // 🎯 This function now relies ONLY on HTTP status codes for success/failure
       const imageUrl = await uploadTeamMemberProfileImage(
         member.id,
-        selectedFile,
+        await stageFileIfLarge(selectedFile),
         userProfileId || undefined
       );
 

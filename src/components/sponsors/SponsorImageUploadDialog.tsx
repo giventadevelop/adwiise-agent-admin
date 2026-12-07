@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useEffect } from 'react';
 import type { EventSponsorsDTO } from '@/types';
 import { uploadSponsorImageServer } from '@/app/admin/event-sponsors/ApiServerActions';
@@ -101,7 +102,7 @@ export default function SponsorImageUploadDialog({
         sponsor.id,
         eventIdToUse,
         imageType,
-        selectedFile
+        await stageFileIfLarge(selectedFile)
       );
 
       // Simulate completion progress

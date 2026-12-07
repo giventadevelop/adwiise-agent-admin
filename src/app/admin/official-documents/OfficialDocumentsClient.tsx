@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
@@ -479,7 +480,7 @@ export default function OfficialDocumentsClient({
         {
           method: 'POST',
           headers: { 'X-Tenant-ID': scopeTenant },
-          body: form,
+          body: await stageLargeFilesInFormData(form, adminTenantId),
         }
       );
       if (!res.ok) {
@@ -550,7 +551,7 @@ export default function OfficialDocumentsClient({
       const res = await fetch('/api/proxy/event-medias/upload/bulk-tenant-official', {
         method: 'POST',
         headers: { 'X-Tenant-ID': tenantId },
-        body: form,
+        body: await stageLargeFilesInFormData(form, adminTenantId),
       });
 
       if (!res.ok) {
@@ -627,7 +628,7 @@ export default function OfficialDocumentsClient({
         headers: {
           'X-Tenant-ID': tenantId,
         },
-        body: form,
+        body: await stageLargeFilesInFormData(form, adminTenantId),
       });
 
       if (!res.ok) {

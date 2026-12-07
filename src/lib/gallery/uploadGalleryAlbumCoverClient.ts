@@ -1,3 +1,4 @@
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 /**
  * Client-side upload for gallery album cover images (multipart → Next.js proxy).
  * Backend persists gallery_album.cover_image_url on success.
@@ -31,7 +32,7 @@ export async function uploadGalleryAlbumCoverFile(
 
   const response = await fetch(
     `/api/proxy/event-medias/upload/gallery-album-cover-image?${params.toString()}`,
-    { method: 'POST', body: formData },
+    { method: 'POST', body: await stageLargeFilesInFormData(formData, tenantId) },
   );
 
   if (!response.ok) {

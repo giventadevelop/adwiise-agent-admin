@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useRef, useState } from 'react';
 import { onboardingInputClass, REGISTRAR_NOTES_OWNERSHIP, REGISTRAR_NOTES_PROMPT } from '@/lib/onboarding/onboardingShared';
 import { ownershipOptionsWithCurrent, useDomainOwnershipOptions } from '@/lib/onboarding/useDomainOwnershipOptions';
@@ -172,7 +173,7 @@ export default function OnboardingRequestFields({
     setUploadingLogo(true);
     setLogoUploadError(null);
     try {
-      const result = await uploadTenantLogoClient(file, tenantId);
+      const result = await uploadTenantLogoClient(await stageFileIfLarge(file, tenantId), tenantId);
       if (!result.url) {
         throw new Error('Upload succeeded but no logo URL was returned');
       }

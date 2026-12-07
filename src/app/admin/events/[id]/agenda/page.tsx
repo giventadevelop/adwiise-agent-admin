@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
@@ -76,7 +77,7 @@ async function uploadAgendaItemImageClient(params: {
 
   const res = await fetch('/api/proxy/event-medias/upload-multiple', {
     method: 'POST',
-    body,
+    body: await stageLargeFilesInFormData(body),
   });
 
   if (!res.ok) {

@@ -6,6 +6,11 @@
 // then the backend creates the media rows (POST /direct-upload/complete). Only small JSON
 // requests pass through the web app.
 
+import { STAGED_FIELD_PREFIX, type StagedFileRef } from './stagedUploadField';
+
+/** Files above this size skip the web app and go straight to S3 (Amplify's cap is ~6 MB). */
+export const STAGE_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
 export const DIRECT_UPLOAD_MAX_VIDEO_BYTES = 400 * 1024 * 1024;
 export const DIRECT_UPLOAD_MAX_OTHER_BYTES = 200 * 1024 * 1024;
 
@@ -114,6 +119,72 @@ function putToS3(
       );
     xhr.send(file);
   });
+}
+
+function resolveTenantId(tenantId?: string | null): string {
+  const t = (tenantId || process.env.NEXT_PUBLIC_TENANT_ID || '').trim();
+  if (!t) throw new Error('Tenant ID is missing, so the file cannot be uploaded.');
+  return t;
+}
+
+/** Upload one file to a S3 staging key and return a reference the backend accepts in place of the file. */
+export async function stageFileToS3(
+  file: File | Blob,
+  tenantId?: string | null,
+  onProgress?: (loadedBytes: number) => void,
+): Promise<StagedFileRef> {
+  const tid = resolveTenantId(tenantId);
+  const fileName = (file as File).name || 'upload';
+  const contentType = file.type || 'application/octet-stream';
+  const max = directUploadMaxBytes(contentType);
+  if (file.size > max) {
+    throw new Error(`${fileName} (${formatFileSize(file.size)}) is larger than the ${formatFileSize(max)} limit.`);
+  }
+  const presignRes = await fetch(`${PROXY_BASE}/presign`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tid },
+    body: JSON.stringify({ tenantId: tid, fileName, contentType, fileSize: file.size }),
+  });
+  if (!presignRes.ok) {
+    throw new Error(await readErrorMessage(presignRes, `Could not start the upload of ${fileName}`));
+  }
+  const target = (await presignRes.json()) as { uploadUrl: string; stagingKey: string; contentType: string };
+  await putToS3(target.uploadUrl, file as File, target.contentType, onProgress ?? (() => {}));
+  return { __stagedUpload: true, key: target.stagingKey, fileName, contentType: target.contentType, size: file.size };
+}
+
+/** Large files go to S3 first; small ones are returned unchanged. */
+export async function stageFileIfLarge<T extends File | Blob>(
+  file: T,
+  tenantId?: string | null,
+): Promise<T | StagedFileRef> {
+  if (!file || file.size <= STAGE_THRESHOLD_BYTES) return file;
+  return stageFileToS3(file, tenantId);
+}
+
+/**
+ * Replace large File entries of a multipart form with `__staged__.<name>` references, after
+ * uploading them to S3. Use right before sending the form through the web app.
+ */
+export async function stageLargeFilesInFormData(formData: FormData, tenantId?: string | null): Promise<FormData> {
+  const entries = Array.from(formData.entries());
+  const hasLarge = entries.some(([, v]) => typeof v !== 'string' && v.size > STAGE_THRESHOLD_BYTES);
+  if (!hasLarge) return formData;
+  const formTenant = formData.get('tenantId');
+  const tid = tenantId || (typeof formTenant === 'string' ? formTenant : null);
+  const out = new FormData();
+  for (const [name, value] of entries) {
+    if (typeof value !== 'string' && value.size > STAGE_THRESHOLD_BYTES) {
+      const ref = await stageFileToS3(value, tid);
+      out.append(
+        `${STAGED_FIELD_PREFIX}${name}`,
+        JSON.stringify({ key: ref.key, fileName: ref.fileName, contentType: ref.contentType }),
+      );
+    } else {
+      out.append(name, value);
+    }
+  }
+  return out;
 }
 
 /**

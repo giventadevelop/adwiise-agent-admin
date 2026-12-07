@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import SaveStatusDialog, { type SaveStatus } from '@/components/SaveStatusDialog';
@@ -188,7 +189,7 @@ export default function TenantDefaultHeroManager({
         setUploadProgress(`Uploading ${i + 1} of ${files.length}...`);
         setUploadDialogMessage(`Uploading ${i + 1} of ${files.length}: ${file.name}`);
 
-        const result = await uploadDefaultHeroImageClient(file, tenantIdForUpload);
+        const result = await uploadDefaultHeroImageClient(await stageFileIfLarge(file, tenantIdForUpload), tenantIdForUpload);
         if (!result.url) {
           throw new Error(`${file.name}: Upload succeeded but no URL was returned.`);
         }
