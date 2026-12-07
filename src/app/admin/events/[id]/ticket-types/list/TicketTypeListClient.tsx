@@ -85,7 +85,7 @@ function TicketTypeDetailsTooltip({ ticketType, anchorRect, onClose }: { ticketT
           </div>
           <div className="flex justify-between">
             <span className="text-gray-600">Price:</span>
-            <span className="font-medium">${ticketType.price.toFixed(2)}</span>
+            <span className="font-medium">{Number(ticketType.price) === 0 ? 'Free' : `$${Number(ticketType.price).toFixed(2)}`}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-600">Available:</span>
@@ -410,8 +410,8 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
         break;
 
       case 'price':
-        if (Number(formData.price) <= 0) {
-          newErrors.price = 'Price must be greater than zero.';
+        if (!Number.isFinite(Number(formData.price)) || Number(formData.price) < 0) {
+          newErrors.price = 'Price cannot be negative. Enter 0.00 for a free ticket.';
         } else {
           delete newErrors.price;
         }
@@ -454,7 +454,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
     if (!formData.name?.trim()) newErrors.name = 'Name is required.';
     if (!formData.code?.trim()) newErrors.code = 'Code is required.';
     if (!formData.description?.trim()) newErrors.description = 'Description is required.';
-    if (Number(formData.price) <= 0) newErrors.price = 'Price must be greater than zero.';
+    if (!Number.isFinite(Number(formData.price)) || Number(formData.price) < 0) newErrors.price = 'Price cannot be negative. Enter 0.00 for a free ticket.';
 
     // Available Quantity: Required and must be greater than zero
     const availableQty = Number(formData.availableQuantity);
@@ -794,7 +794,11 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                   {ticketType.name}
                 </td>
                 <td className="px-4 sm:px-6 py-4 truncate">
-                  ${ticketType.price.toFixed(2)}
+                  {Number(ticketType.price) === 0 ? (
+                    <span className="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Free</span>
+                  ) : (
+                    `$${Number(ticketType.price).toFixed(2)}`
+                  )}
                 </td>
                 <td className="px-4 sm:px-6 py-4 truncate">
                   ${(ticketType.serviceFee || 0).toFixed(2)}
@@ -1134,7 +1138,11 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                 placeholder="0.00"
                 required
               />
-              {validationErrors.price && <p className="text-red-500 text-xs mt-1">{validationErrors.price}</p>}
+              {validationErrors.price ? (
+                <p className="text-red-500 text-xs mt-1">{validationErrors.price}</p>
+              ) : (
+                <p className="text-gray-500 text-xs mt-1">Enter 0.00 to make this a free ticket (for example, kids under 6).</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700">Available Quantity <span className="text-red-500">*</span></label>
