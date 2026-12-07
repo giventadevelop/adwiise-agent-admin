@@ -8,28 +8,83 @@ import { getHubFacilityBookingLinkAction } from '@/lib/site-features/facilityRen
  * Copyable hub-hosted public booking link ({app origin}/t/{tenantId}/facilities) for the tenant
  * selected in the admin bar. Shown only for a concrete tenant that passes the same gate as the
  * public page (exists, website not suspended, at least one public + active space).
+ * Before the tenant has a public + active space, an info notice says the link appears once one is
+ * created (re-checked every 15 seconds and when the window regains focus).
  */
 export default function HubPublicBookingLink() {
   const tenantId = useAdminTenantId();
   const [url, setUrl] = useState<string | null>(null);
+  const [needsSpace, setNeedsSpace] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setUrl(null);
+    setNeedsSpace(false);
     setCopied(false);
     if (!tenantId || tenantId === '__all__') return;
-    getHubFacilityBookingLinkAction(tenantId)
-      .then((res) => {
-        if (!cancelled) setUrl(res.url);
-      })
-      .catch(() => {
-        if (!cancelled) setUrl(null);
-      });
+    const load = () =>
+      getHubFacilityBookingLinkAction(tenantId)
+        .then((res) => {
+          if (cancelled) return;
+          setUrl(res.url);
+          setNeedsSpace(!res.url && res.reason === 'no-public-spaces');
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setUrl(null);
+            setNeedsSpace(false);
+          }
+        });
+    void load();
     return () => {
       cancelled = true;
     };
   }, [tenantId]);
+
+  // While waiting for the first space, re-check so the link appears without a page reload.
+  useEffect(() => {
+    if (!needsSpace || !tenantId) return;
+    let cancelled = false;
+    const recheck = () => {
+      getHubFacilityBookingLinkAction(tenantId)
+        .then((res) => {
+          if (cancelled || !res.url) return;
+          setUrl(res.url);
+          setNeedsSpace(false);
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(recheck, 15000);
+    window.addEventListener('focus', recheck);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', recheck);
+    };
+  }, [needsSpace, tenantId]);
+
+  if (!url && needsSpace) {
+    return (
+      <div role="status" className="mb-8 flex gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="mt-0.5 h-5 w-5 flex-none text-sky-600">
+          <path
+            fillRule="evenodd"
+            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+            clipRule="evenodd"
+          />
+        </svg>
+        <div>
+          <div className="text-sm font-semibold text-sky-900">Public booking link not available yet</div>
+          <p className="mt-1 text-sm text-sky-800">
+            A public booking link for this tenant will be available here once at least one space is created. Add a
+            space in the <span className="font-semibold">Spaces</span> tab and keep it active and public (new spaces
+            are both by default). The link then appears here, ready to copy.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!url) return null;
 
