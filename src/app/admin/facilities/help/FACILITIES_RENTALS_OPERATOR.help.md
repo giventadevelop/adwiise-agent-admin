@@ -60,9 +60,8 @@ There are two public booking pages. Both use the same shared booking form (`@adw
 
 - Public, no sign-in. Shows only that tenant's **active + public** spaces and **active** rate plans; every backend call sends `X-Tenant-ID: <tenantId>` from the URL, never the hub's own tenant.
 - **Copy it:** open `/admin/facilities`, pick one tenant in the admin bar (not "all tenants"). A **Public booking link** box appears above the tabs with **Copy link** and **Open**.
-- **How a tenant is switched on (opt-in):** there is no settings flag yet. The link works when the tenant exists (has tenant settings), its public website is **not suspended**, and it has **at least one space that is active and public**. Make every space private or inactive to switch the link off. The box only shows when these hold.
-- Optional platform allowlist: if the hub environment variable `HUB_FACILITY_RENTALS_TENANT_IDS` (comma-separated) is set, only those tenants get the hub link.
-- Any other tenant ID (unknown, suspended, no public spaces, not allowlisted) answers **404 Not found**; it never books against another tenant.
+- **On by default:** every tenant ID gets its hub link as soon as it has **at least one space that is active and public** (new spaces are both by default), as long as the tenant exists (has tenant settings) and its public website is **not suspended**. No switch is needed: the super admin **Facility Rentals** switch in Tenant Settings only controls the tenant's own website `/facilities` page and menu link. Make every space private or inactive to take the hub link down. The box only shows when these hold.
+- Any other tenant ID (unknown, suspended, no public spaces) answers **404 Not found**; it never books against another tenant.
 - Staff still manage everything here at `/admin/facilities?tenant=<tenantId>`. The admin console is never public.
 
 ## Booking inbox

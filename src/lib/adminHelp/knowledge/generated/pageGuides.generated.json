@@ -1849,55 +1849,43 @@
         "src/app/admin/facilities/export/FacilityExportClient.tsx",
         "src/app/admin/facilities/export/page.tsx"
       ],
-      "sourceHash": "1c6fce556a14215a",
+      "sourceHash": "f08bb374b7b77812",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "The Export Excel page lets you download facility bookings (hall and room rentals) as an Excel file for a period you choose. The page is titled \"Export facility bookings\" and is reached from Facility Rentals. Use the \"Back to Facility Rentals\" link to return to the main console, or \"Open booking inbox\" to go to the booking inbox. On the form you choose a \"Period\", optionally a space and a status, and then click \"Download Excel\". While the page is getting ready you may briefly see \"Loading export form…\".",
+          "body": "The Export facility bookings page lets you download your facility rental bookings to an Excel file for a chosen period and space. You reach it from Facility Rentals using the export option, and the page has a \"Back to Facility Rentals\" link to return. On the page you choose a \"Period\", optionally narrow by \"Space (optional)\" and \"Status (optional)\", then click \"Download Excel\". There is also an \"Open booking inbox\" link if you need to review or process requests first. While the page is opening you may briefly see \"Loading export form…\".",
           "keywords": [
             "export",
             "excel",
             "download",
             "facility bookings",
-            "hall rentals",
             "report",
             "spreadsheet",
-            "facility rentals"
+            "hall rentals",
+            "export page"
           ]
         },
         {
           "slug": "choose-period",
-          "heading": "Choose a period",
-          "body": "Use the \"Period\" selector to pick the time range to export. The options are \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\", and \"Custom range\". 1) Open \"Period\". 2) Pick one option. 3) Fill in the extra fields that appear for that option, such as the month or year. Any custom range can be at most 365 days.",
+          "heading": "Choose the period to export",
+          "body": "Use the \"Period\" setting to pick how the date range is built. The choices are \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\" and \"Custom range\". 1) Open the \"Period\" choices. 2) Select the one you want. 3) Fill in the extra fields that appear for that choice, such as the month and year, or \"FY start year\" for the financial year. A financial year export is labeled like FY2025-2026, running April through March.",
           "keywords": [
             "period",
             "month",
+            "year",
             "calendar year",
             "financial year",
             "fiscal year",
-            "date range",
-            "year"
-          ]
-        },
-        {
-          "slug": "financial-year",
-          "heading": "Export a financial year",
-          "body": "Choose \"Financial year (Apr–Mar)\" to export a year that runs from April to March. 1) Set \"Period\" to \"Financial year (Apr–Mar)\". 2) Enter the \"FY start year\", which is the year the April start falls in. 3) Click \"Download Excel\". The export is labeled with the start year and the following year, for example FY2025-2026.",
-          "keywords": [
-            "financial year",
             "fy",
-            "fiscal",
-            "april",
-            "march",
-            "fy start year",
-            "annual report"
+            "april march",
+            "date range"
           ]
         },
         {
           "slug": "custom-range",
           "heading": "Export a custom date range",
-          "body": "Choose \"Custom range\" when you need exact start and end dates. 1) Set \"Period\" to \"Custom range\". 2) Fill in both \"From date\" and \"To date\". 3) Click \"Download Excel\". The end date must be after the start date, and the range cannot be longer than 365 days. If a date is missing or wrong you will see a message such as \"Choose both From and To dates for a custom range.\", \"End date must be after start date.\", or \"Invalid export date range.\"",
+          "body": "Choose \"Custom range\" under \"Period\" to set your own dates. 1) Select \"Custom range\". 2) Enter a \"From date\". 3) Enter a \"To date\". 4) Click \"Download Excel\". You must fill in both dates, and the end date must be after the start date. A custom range can be at most 365 days.",
           "keywords": [
             "custom range",
             "from date",
@@ -1905,52 +1893,70 @@
             "start date",
             "end date",
             "365 days",
-            "date error",
-            "invalid range"
+            "date picker",
+            "between dates"
           ]
         },
         {
           "slug": "filter-space-status",
           "heading": "Filter by space and status",
-          "body": "Both filters are optional. \"Space (optional)\" defaults to \"All spaces\"; pick a single space to export only its bookings. \"Status (optional)\" defaults to \"All statuses\"; pick a status to limit the export. The status choices include \"Deposit pending\", \"Deposit received\", and \"Payment received / Completed\". \"Deposit received\" matches bookings that are confirmed, and \"Payment received / Completed\" matches completed bookings.",
+          "body": "Both filters are optional. Under \"Space (optional)\", leave \"All spaces\" to include every space, or pick one space to export only its bookings. Under \"Status (optional)\", leave \"All statuses\" to include everything, or pick a status to limit the export. Status choices include friendly labels such as \"Deposit pending\", \"Deposit received\" and \"Payment received / Completed\". \"Deposit received\" matches bookings that are confirmed, and \"Payment received / Completed\" matches completed bookings.",
           "keywords": [
             "filter",
             "space",
             "status",
+            "all spaces",
+            "all statuses",
             "deposit pending",
             "deposit received",
             "completed",
-            "all spaces",
-            "all statuses",
-            "room",
-            "hall"
+            "confirmed",
+            "hall",
+            "room"
           ]
         },
         {
           "slug": "download",
           "heading": "Download the Excel file",
-          "body": "When your period and filters are set, click \"Download Excel\" to get the file. 1) Choose a \"Period\" and fill in its fields. 2) Optionally set \"Space (optional)\" and \"Status (optional)\". 3) Click \"Download Excel\". If the form shows a date message, fix the dates and try again. To see the bookings themselves instead of a file, click \"Open booking inbox\".",
+          "body": "When your period and filters are set, click \"Download Excel\". The file is created for the period, space and status you chose. If you see a message such as \"Invalid export date range.\", \"End date must be after start date.\" or \"Choose both From and To dates for a custom range.\", correct the dates and try again.",
           "keywords": [
             "download excel",
-            "get file",
-            "save spreadsheet",
-            "export bookings",
+            "save file",
+            "get spreadsheet",
+            "export button",
             "xlsx",
-            "booking inbox"
+            "error",
+            "invalid date range"
           ]
         },
         {
-          "slug": "limits-rules",
-          "heading": "Limits and rules",
-          "body": "A custom range can be at most 365 days. \"From date\" and \"To date\" are both required for \"Custom range\", and the end date must come after the start date. \"Space (optional)\" and \"Status (optional)\" can be left on \"All spaces\" and \"All statuses\". Nothing on this page is saved; it only creates a download. You can also use the Calendar tab in Facility Rentals to link to or download the range for the selected space.",
+          "slug": "errors-limits",
+          "heading": "Rules and error messages",
+          "body": "The export period for a custom range can be at most 365 days. For a custom range both \"From date\" and \"To date\" are required, and the end date must be after the start date. The messages you may see are \"Invalid export date range.\", \"End date must be after start date.\" and \"Choose both From and To dates for a custom range.\". Space and status filters are optional and default to \"All spaces\" and \"All statuses\".",
           "keywords": [
-            "limits",
-            "rules",
+            "limit",
             "365 days",
-            "required fields",
-            "max range",
-            "calendar tab",
-            "validation"
+            "maximum",
+            "required",
+            "error",
+            "invalid",
+            "end date",
+            "rules"
+          ]
+        },
+        {
+          "slug": "related-pages",
+          "heading": "Going back or reviewing requests",
+          "body": "Click \"Back to Facility Rentals\" to return to the main Facility Rentals page with its tabs. Click \"Open booking inbox\" to review requests before exporting, for example to approve or deny a request so the status in your export is current. Deposits for manual payments are marked received in the facility manual payments inbox, which changes the booking status you will see in the export.",
+          "keywords": [
+            "back",
+            "booking inbox",
+            "facility rentals",
+            "approve",
+            "deny",
+            "manual payments",
+            "mark received",
+            "navigate"
           ]
         }
       ]
