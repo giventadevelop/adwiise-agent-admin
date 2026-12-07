@@ -716,6 +716,22 @@ export default function FacilityRentalsForm({
                       <span className="sf-fr-summary-location-text">{space.addressText.trim()}</span>
                     </p>
                   ) : null}
+                  {space.contactPhone?.trim() ? (
+                    <p className="sf-fr-summary-row sf-fr-summary-row--phone" data-sf-part="space-contact-phone">
+                      <span className="sf-fr-summary-kicker">Contact phone</span>
+                      <a className="sf-fr-summary-link" href={`tel:${space.contactPhone.trim().replace(/[^\d+]/g, '')}`}>
+                        {space.contactPhone.trim()}
+                      </a>
+                    </p>
+                  ) : null}
+                  {space.contactEmail?.trim() ? (
+                    <p className="sf-fr-summary-row sf-fr-summary-row--email" data-sf-part="space-contact-email">
+                      <span className="sf-fr-summary-kicker">Contact email</span>
+                      <a className="sf-fr-summary-link" href={`mailto:${space.contactEmail.trim()}`}>
+                        {space.contactEmail.trim()}
+                      </a>
+                    </p>
+                  ) : null}
                 </div>
                 {fieldError('facilitySpaceId')}
 
