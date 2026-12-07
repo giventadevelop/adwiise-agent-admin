@@ -190,14 +190,87 @@ export async function searchUsersForTypeaheadServer(
   return mergeUsersById(...results).slice(0, TYPEAHEAD_LIMIT);
 }
 
+function listRowsOf(data: unknown): Record<string, unknown>[] {
+  if (Array.isArray(data)) return data as Record<string, unknown>[];
+  if (data && typeof data === 'object' && Array.isArray((data as { content?: unknown }).content)) {
+    return (data as { content: Record<string, unknown>[] }).content;
+  }
+  return [];
+}
+
+/**
+ * Every website tenant ID (one tenant_settings row each), for the super-admin Tenant ID field in Edit User.
+ * Returns an empty list for anyone who is not a platform super admin.
+ */
+export async function fetchTenantIdOptionsServer(): Promise<string[]> {
+  const access = await getCurrentAdminAccess();
+  if (!access.isPlatformSuperAdmin) return [];
+  try {
+    const res = await fetchWithJwtRetry(
+      `${getBackendApiUrl()}/api/tenant-settings?page=0&size=1000&sort=tenantId,asc`,
+      { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, omitEnvTenantId: true },
+    );
+    if (!res.ok) return [];
+    const ids = listRowsOf(await res.json())
+      .map((row) => String(row.tenantId ?? '').trim())
+      .filter(Boolean);
+    return Array.from(new Set(ids)).sort();
+  } catch (error) {
+    console.error('[fetchTenantIdOptionsServer] Failed:', error);
+    return [];
+  }
+}
+
+async function tenantSettingsExist(tenantId: string): Promise<boolean> {
+  const res = await fetchWithJwtRetry(
+    `${getBackendApiUrl()}/api/tenant-settings?tenantId.equals=${encodeURIComponent(tenantId)}&size=1`,
+    { cache: 'no-store', headers: { 'X-Tenant-ID': tenantId } },
+  );
+  if (!res.ok) return false;
+  return listRowsOf(await res.json()).some((row) => String(row.tenantId ?? '') === tenantId);
+}
+
+async function otherProfileInTenant(
+  profileId: number,
+  clerkUserId: string | undefined,
+  tenantId: string,
+): Promise<boolean> {
+  if (!clerkUserId) return false;
+  const params = new URLSearchParams();
+  params.set('userId.equals', clerkUserId);
+  params.set('tenantId.equals', tenantId);
+  params.set('size', '5');
+  const res = await fetchWithJwtRetry(`${getBackendApiUrl()}/api/user-profiles?${params.toString()}`, {
+    cache: 'no-store',
+    headers: { 'X-Tenant-ID': tenantId },
+  });
+  if (!res.ok) return false;
+  return listRowsOf(await res.json()).some((row) => Number(row.id) !== profileId);
+}
+
+/**
+ * Update one user profile. Returns the saved profile, or `{ error }` with a message the page can show
+ * (thrown errors are hidden by Next.js in production, so validation failures are returned instead).
+ *
+ * The profile keeps its own tenant ID. Only a platform SUPER_ADMIN may move it to another tenant, by sending
+ * a different `tenantId`; the target tenant must exist and must not already hold a profile for the same user.
+ */
 export async function patchUserProfileServer(userId: number, payload: Partial<UserProfileDTO>, tenantId?: string) {
+  try {
+    return await patchUserProfileInner(userId, payload, tenantId);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Failed to update user profile' };
+  }
+}
+
+async function patchUserProfileInner(userId: number, payload: Partial<UserProfileDTO>, tenantId?: string) {
   const url = `${getBackendApiUrl()}/api/user-profiles/${userId}`;
-  const tid = await resolveAdminMutationTenantId(tenantId);
   const access = await getCurrentAdminAccess();
 
   // Load current roles so non-super admins cannot elevate to or alter SUPER_ADMIN.
   let existingRoles: string[] = [];
   let existingTenantId: string | undefined;
+  let existingClerkUserId: string | undefined;
   let loadedExisting = false;
   try {
     const existingRes = await fetchWithJwtRetry(url, {
@@ -209,6 +282,7 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
       const existing = (await existingRes.json()) as UserProfileDTO;
       existingRoles = rolesOfProfile(existing);
       existingTenantId = existing?.tenantId;
+      existingClerkUserId = existing?.userId;
       loadedExisting = true;
     }
   } catch (error) {
@@ -232,17 +306,39 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
       : existingRoles;
   await assertSuperAdminRoleChangeAllowed(nextRoles, existingRoles);
 
+  // Keep the profile's own tenant. Before, the admin bar's tenant was written onto every saved row,
+  // which silently moved users when a super admin edited someone from another tenant.
+  const requestedTenantId = typeof payload.tenantId === 'string' ? payload.tenantId.trim() : '';
+  const movesTenant = loadedExisting && requestedTenantId !== '' && requestedTenantId !== (existingTenantId ?? '');
+  if (movesTenant) {
+    if (!access.isPlatformSuperAdmin) {
+      throw new Error('Only a Super Admin can move a user to another tenant.');
+    }
+    if (!(await tenantSettingsExist(requestedTenantId))) {
+      throw new Error(`Tenant ID "${requestedTenantId}" does not exist (no tenant settings row).`);
+    }
+    if (await otherProfileInTenant(userId, existingClerkUserId, requestedTenantId)) {
+      throw new Error(
+        `This user already has a profile in tenant "${requestedTenantId}". Edit or delete that profile instead.`,
+      );
+    }
+  }
+  const targetTenantId = movesTenant
+    ? requestedTenantId
+    : existingTenantId || (await resolveAdminMutationTenantId(tenantId));
+
   const finalPayload = {
     ...payload,
     id: userId,
-    ...(tid != null ? { tenantId: tid } : {}),
+    tenantId: targetTenantId,
   };
 
   const res = await fetchWithJwtRetry(url, {
     method: 'PATCH',
-    headers: await headersForAdminTenantScope(tenantId, {
+    headers: {
       'Content-Type': 'application/merge-patch+json',
-    }),
+      ...(existingTenantId || targetTenantId ? { 'X-Tenant-ID': existingTenantId || targetTenantId } : {}),
+    },
     body: JSON.stringify(finalPayload),
     cache: 'no-store',
   });
@@ -250,7 +346,14 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   if (!res.ok) {
     const errorBody = await res.text();
     console.error(`Failed to update user profile ${userId}:`, errorBody);
-    throw new Error('Failed to update user profile');
+    let detail = '';
+    try {
+      const parsed = JSON.parse(errorBody) as { detail?: string; title?: string; message?: string };
+      detail = parsed.detail || parsed.title || '';
+    } catch {
+      // not JSON
+    }
+    throw new Error(detail ? `Failed to update user profile: ${detail}` : 'Failed to update user profile');
   }
   return res.json();
 }

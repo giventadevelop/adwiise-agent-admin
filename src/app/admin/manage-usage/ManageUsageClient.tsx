@@ -8,7 +8,13 @@ import * as XLSX from 'xlsx';
 import { useAdminAccess, useAdminTenantId } from '../AdminTenantContext';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
-import { fetchUsersServer, patchUserProfileServer, bulkUploadUsersServer, deleteUserProfileServer } from './ApiServerActions';
+import {
+  fetchUsersServer,
+  patchUserProfileServer,
+  bulkUploadUsersServer,
+  deleteUserProfileServer,
+  fetchTenantIdOptionsServer,
+} from './ApiServerActions';
 import { fetchAssignableAccessRoles } from '@/app/admin/access-catalogs/ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
 import { rolesOfProfile } from '@/lib/utils';
@@ -125,7 +131,7 @@ function UserDetailsTooltip({ user, anchorRect, onClose }: { user: UserProfileDT
   );
 }
 
-function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPlatformSuperAdmin }: {
+function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPlatformSuperAdmin, tenantIdOptions, errorMessage }: {
   user: UserProfileDTO | null,
   open: boolean,
   onClose: () => void,
@@ -133,6 +139,8 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
   loading?: boolean,
   roleOptions: { code: string; label: string }[],
   isPlatformSuperAdmin: boolean,
+  tenantIdOptions: string[],
+  errorMessage?: string | null,
 }) {
   const [form, setForm] = useState<Partial<UserProfileDTO>>(user ? { ...user, userRoles: rolesOfProfile(user) } : {});
   useEffect(() => {
@@ -187,6 +195,40 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
             }}
             className="space-y-4"
           >
+          {/* Tenant ID: only a platform super admin may move a profile to another tenant. */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+            <label htmlFor="edit-user-tenant-id" className="block text-sm font-medium text-gray-700 mb-1">
+              Tenant ID{' '}
+              <span className="font-normal text-gray-500">(keralacenter_org_9, kcnj_parsippany_8)</span>
+            </label>
+            {isPlatformSuperAdmin ? (
+              <>
+                <input
+                  id="edit-user-tenant-id"
+                  type="text"
+                  list="edit-user-tenant-id-options"
+                  autoComplete="off"
+                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base font-mono bg-white"
+                  value={form.tenantId || ''}
+                  onChange={e => setForm(f => ({ ...f, tenantId: e.target.value.trim() }))}
+                />
+                <datalist id="edit-user-tenant-id-options">
+                  {tenantIdOptions.map((id) => (
+                    <option key={id} value={id} />
+                  ))}
+                </datalist>
+                <p className="mt-1.5 text-xs text-gray-600 leading-snug">
+                  Changing this moves the profile and its roles to that tenant ID. The tenant must exist, and the user must not
+                  already have a profile there.
+                  {user.tenantId && form.tenantId && form.tenantId !== user.tenantId ? (
+                    <> Currently <span className="font-mono font-semibold">{user.tenantId}</span>.</>
+                  ) : null}
+                </p>
+              </>
+            ) : (
+              <p id="edit-user-tenant-id" className="mt-1 font-mono text-base text-gray-900">{user.tenantId || 'N/A'}</p>
+            )}
+          </div>
           {/* Editable fields */}
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -412,6 +454,11 @@ function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPl
           </form>
         </div>
         <div className="flex-shrink-0 px-6 py-4 border-t border-gray-200 bg-gray-50">
+          {errorMessage ? (
+            <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+              {errorMessage}
+            </p>
+          ) : null}
           {/* Form Action Buttons - Design System Pattern */}
           <div className="flex flex-row gap-2 sm:gap-3 mt-4">
             {/* Save Button - Green */}
@@ -466,6 +513,7 @@ type PendingUserAction =
   | { kind: 'edit'; user: UserProfileDTO; updated: Partial<UserProfileDTO> };
 
 const EDIT_FIELD_LABELS: Partial<Record<keyof UserProfileDTO, string>> = {
+  tenantId: 'Tenant ID',
   firstName: 'First Name',
   lastName: 'Last Name',
   email: 'Email',
@@ -641,6 +689,112 @@ const renderStatusBadge = (status: string | null | undefined) => {
   }
 };
 
+const MU_TH =
+  'px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300 last:border-r-0 whitespace-nowrap';
+const MU_TD = 'px-3 sm:px-4 py-2.5 text-sm text-gray-900 border-r border-gray-200 last:border-r-0 align-middle whitespace-nowrap';
+const MU_ACTION_BTN =
+  'flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100';
+
+/** Read-only details of one profile, with every role it holds (user_role plus user_profile_access_role rows). */
+function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const roles = rolesOfProfile(user);
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
+  const entries = Object.entries(user).filter(([key]) => key !== 'userRoles');
+  return ReactDOM.createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="view-user-title"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-lg shadow-xl w-[96vw] max-w-5xl max-h-[95vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-200">
+          <div>
+            <h2 id="view-user-title" className="text-2xl sm:text-3xl font-bold text-gray-900">{name}</h2>
+            <p className="text-sm text-gray-600">
+              Profile #{user.id} · Tenant ID <span className="font-mono">{user.tenantId || 'N/A'}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            className="w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+            onClick={onClose}
+            aria-label="Close"
+            title="Close"
+          >
+            <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+          <section>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Roles ({roles.length})</h3>
+            {roles.length === 0 ? (
+              <p className="text-sm italic text-gray-500">No roles.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-gray-200">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Primary</th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenant ID</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {roles.map((role) => (
+                      <tr key={role}>
+                        <td className="px-3 py-2">{renderRoleBadge(role)}</td>
+                        <td className="px-3 py-2">{role === user.userRole ? 'Yes (user_role)' : 'No'}</td>
+                        <td className="px-3 py-2 font-mono text-xs">{user.tenantId || 'N/A'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="mt-1.5 text-xs text-gray-500">
+              From user_profile.user_role and the user_profile_access_role rows of this profile. Change them with Edit.
+            </p>
+          </section>
+          <section>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">All fields</h3>
+            <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
+              {entries.map(([key, value]) => (
+                <div key={key} className="flex gap-3 border-b border-gray-100 py-1.5 text-sm sm:text-base">
+                  <dt className="w-48 flex-shrink-0 font-medium text-gray-600 break-words">{key}</dt>
+                  <dd className="min-w-0 break-all text-gray-900">
+                    {value === null || value === undefined || value === '' ? (
+                      <span className="italic text-gray-400">(empty)</span>
+                    ) : typeof value === 'object' ? (
+                      JSON.stringify(value)
+                    ) : (
+                      String(value)
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export default function ManageUsageClient({ adminProfile }: { adminProfile: UserProfileDTO | null }) {
   const tenantId = useAdminTenantId();
   const { isPlatformSuperAdmin, canQueryAllTenants } = useAdminAccess();
@@ -681,6 +835,16 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const tooltipTimer = useRef<NodeJS.Timeout | null>(null);
   const [editUser, setEditUser] = useState<UserProfileDTO | null>(null);
   const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [viewUser, setViewUser] = useState<UserProfileDTO | null>(null);
+  const [tenantIdOptions, setTenantIdOptions] = useState<string[]>([]);
+  useEffect(() => {
+    if (!isPlatformSuperAdmin) {
+      setTenantIdOptions([]);
+      return;
+    }
+    fetchTenantIdOptionsServer().then(setTenantIdOptions).catch(() => setTenantIdOptions([]));
+  }, [isPlatformSuperAdmin]);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -862,15 +1026,18 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
       }
     }
     setEditLoading(true);
+    setEditError(null);
     try {
       const res = await patchUserProfileServer(editUser.id, { ...editUser, ...updated }, editUser.tenantId || tenantId);
       if (res && !res.error) {
-        setUsers(users => users.map(u => u.id === editUser.id ? { ...u, ...updated } : u));
         setEditUser(null);
+        // Reload from the server so the row shows what was saved (a moved user may leave this tenant's list).
+        await fetchUsers();
+      } else {
+        setEditError(res?.error || 'Failed to update user');
       }
     } catch (err: any) {
-      setBulkMessage(err?.message || 'Failed to update user');
-      setTimeout(() => setBulkMessage(null), 4000);
+      setEditError(err?.message || 'Failed to update user');
     } finally {
       setEditLoading(false);
     }
@@ -997,7 +1164,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const totalPages = Math.ceil(totalUsers / pageSize) || 1;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <div className="w-full max-w-none mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
       <AdminNavigation
         contextLine={
           listingAllTenants
@@ -1213,17 +1380,12 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
               background: #E0E7FF !important;
             }
 
-            /* Flexbox spacer for right-side centering */
-            .table-scroll-container::after {
-              content: '';
-              display: block;
-              width: 100vw; /* Full viewport width of scrollable space */
-              height: 1px;
-              flex-shrink: 0;
-            }
-
-            .table-scroll-container {
-              display: flex !important;
+            /* Actions stay visible on the left while the table scrolls sideways. */
+            .manage-usage-sticky-actions {
+              position: sticky;
+              left: 0;
+              z-index: 2;
+              box-shadow: 2px 0 0 #D1D5DB;
             }
           `
         }} />
@@ -1241,23 +1403,21 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
               overflowY: 'visible',
               WebkitOverflowScrolling: 'touch',
               maxWidth: '100%',
-              display: 'flex',
               position: 'relative',
               width: '100%',
               minHeight: '1px',
               scrollbarGutter: 'stable',
               background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
               borderRadius: '8px',
-              padding: '20px'
+              padding: '8px'
             }}
           >
             {/* Table with semi-transparent white background */}
             <table
               className="divide-y divide-gray-300 dark:divide-gray-600 border border-gray-300 dark:border-gray-600"
               style={{
-                width: 'max-content',
-                minWidth: 'fit-content', /* Responsive: fits content naturally */
-                flexShrink: 0,
+                width: '100%',
+                minWidth: 'max-content',
                 background: 'rgba(255, 255, 255, 0.95)', /* Semi-transparent white */
                 borderRadius: '8px',
                 overflow: 'hidden'
@@ -1265,132 +1425,151 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             >
               <thead className="bg-gray-50">
                 <tr>
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Name</th>
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Contact</th>
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Environment</th>
+                  <th scope="col" className={`${MU_TH} manage-usage-sticky-actions bg-gray-50`}>Actions</th>
+                  <th scope="col" className={MU_TH}>Name / Email</th>
+                  <th scope="col" className={MU_TH}>Phone</th>
                   {listingAllTenants && (
-                    <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Tenant ID</th>
+                    <th scope="col" className={MU_TH}>Tenant ID</th>
                   )}
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Role</th>
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Status</th>
-                  <th scope="col" className="px-8 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300">Joined</th>
-                  <th scope="col" className="px-8 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-300">Actions</th>
+                  <th scope="col" className={MU_TH}>Roles</th>
+                  <th scope="col" className={MU_TH}>Status</th>
+                  <th scope="col" className={MU_TH}>Environment</th>
+                  <th scope="col" className={MU_TH}>Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-300">
               {loading && Array.from({ length: pageSize }).map((_, i) => (
                 <tr key={`skel-${i}`} className={`${i % 2 === 0 ? 'bg-white' : 'bg-blue-50'} border-b border-gray-300`}>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div></td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-full animate-pulse"></div></td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-24 animate-pulse"></div></td>
-                  {listingAllTenants && (
-                    <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
-                  )}
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200"><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
-                  <td className="px-8 py-4 whitespace-nowrap text-right">
-                    <div className="flex justify-end items-center gap-2">
-                      <div className="h-8 w-8 bg-gray-200 rounded-full animate-pulse"></div>
-                      <div className="h-8 w-8 bg-gray-200 rounded-full animate-pulse"></div>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!loading && users.map((user, index) => (
-                <tr key={user.id} className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors border-b border-gray-300`}>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200" onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10">
-                        <img className="h-10 w-10 rounded-full object-cover" src={user.profileImageUrl || `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=random`} alt={`${user.firstName} ${user.lastName}`} />
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-xs font-medium text-gray-900">{user.firstName} {user.lastName}</div>
-                        <div className="text-xs text-gray-500">{user.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200" onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>
-                    <div className="text-xs text-gray-900">{user.phone}</div>
-                  </td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderEnvironmentBadge(user.clerkEnvironment)}</td>
-                  {listingAllTenants && (
-                    <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-700 border-r border-gray-200">{user.tenantId || 'N/A'}</td>
-                  )}
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">
-                    <div className="flex flex-wrap gap-1">
-                      {(rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole]).map((r, i) => (
-                        <span key={`${r}-${i}`}>{renderRoleBadge(r)}</span>
+                  <td className={`${MU_TD} manage-usage-sticky-actions ${i % 2 === 0 ? 'bg-white' : 'bg-blue-50'}`}>
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: 5 }).map((__, j) => (
+                        <div key={j} className="h-10 w-10 bg-gray-200 rounded-lg animate-pulse"></div>
                       ))}
                     </div>
                   </td>
-                  <td className="px-8 py-4 whitespace-nowrap border-r border-gray-200">{renderStatusBadge(user.userStatus)}</td>
-                  <td className="px-8 py-4 whitespace-nowrap text-xs text-gray-500 border-r border-gray-200">
-                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
-                  </td>
-                  <td className="px-8 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex items-center justify-end gap-2">
+                  <td className={MU_TD}><div className="h-4 bg-gray-200 rounded w-48 animate-pulse"></div></td>
+                  <td className={MU_TD}><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
+                  {listingAllTenants && (
+                    <td className={MU_TD}><div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div></td>
+                  )}
+                  <td className={MU_TD}><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
+                  <td className={MU_TD}><div className="h-6 bg-gray-200 rounded-full w-20 animate-pulse"></div></td>
+                  <td className={MU_TD}><div className="h-6 bg-gray-200 rounded-full w-16 animate-pulse"></div></td>
+                  <td className={MU_TD}><div className="h-4 bg-gray-200 rounded w-20 animate-pulse"></div></td>
+                </tr>
+              ))}
+              {!loading && users.map((user, index) => {
+                const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-blue-50';
+                const userRolesList = rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole];
+                return (
+                <tr key={user.id} className={`group ${rowBg} hover:bg-yellow-100 transition-colors border-b border-gray-300`}>
+                  <td className={`${MU_TD} manage-usage-sticky-actions ${rowBg} group-hover:bg-yellow-100 transition-colors`}>
+                    <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => setEditUser(user)}
-                        disabled={editLoading && editUser?.id === user.id}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50"
-                        aria-label="Edit User"
-                        title="Edit User"
+                        type="button"
+                        onClick={() => setViewUser(user)}
+                        className={`${MU_ACTION_BTN} bg-green-100 hover:bg-green-200`}
+                        aria-label="View user and roles"
+                        title="View user and roles"
                       >
-                        <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditError(null);
+                          setEditUser(user);
+                        }}
+                        disabled={editLoading && editUser?.id === user.id}
+                        className={`${MU_ACTION_BTN} bg-blue-100 hover:bg-blue-200`}
+                        aria-label="Edit user"
+                        title="Edit user"
+                      >
+                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                       </button>
-
                       <button
+                        type="button"
                         onClick={() => setPendingAction({ kind: 'approve', user })}
                         disabled={approvingId === user.id || user.userStatus === 'ACTIVE' || user.userStatus === 'APPROVED'}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label="Approve User"
-                        title="Approve User"
+                        className={`${MU_ACTION_BTN} bg-emerald-100 hover:bg-emerald-200`}
+                        aria-label="Approve user"
+                        title="Approve user"
                       >
                         {approvingId === user.id ? (
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div>
+                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-emerald-600"></div>
                         ) : (
-                          <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
                         )}
                       </button>
                       <button
+                        type="button"
                         onClick={() => setPendingAction({ kind: 'reject', user })}
                         disabled={rejectingId === user.id || user.userStatus === 'REJECTED'}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label="Reject User"
-                        title="Reject User"
+                        className={`${MU_ACTION_BTN} bg-orange-100 hover:bg-orange-200`}
+                        aria-label="Reject user"
+                        title="Reject user"
                       >
                         {rejectingId === user.id ? (
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-red-600"></div>
+                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-orange-600"></div>
                         ) : (
-                          <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                           </svg>
                         )}
                       </button>
                       <button
+                        type="button"
                         onClick={() => setPendingAction({ kind: 'delete', user })}
                         disabled={deletingId === user.id || (!isPlatformSuperAdmin && isSuperAdminRole(user.userRole))}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label="Delete User"
-                        title="Delete User"
+                        className={`${MU_ACTION_BTN} bg-red-100 hover:bg-red-200`}
+                        aria-label="Delete user"
+                        title="Delete user"
                       >
                         {deletingId === user.id ? (
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-600"></div>
+                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600"></div>
                         ) : (
-                          <svg className="w-9 h-9 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
                         )}
                       </button>
                     </div>
                   </td>
+                  <td className={MU_TD} onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>
+                    <div className="flex items-center gap-3">
+                      <img className="h-9 w-9 flex-shrink-0 rounded-full object-cover" src={user.profileImageUrl || `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=random`} alt={`${user.firstName} ${user.lastName}`} />
+                      <div className="min-w-0">
+                        <div className="font-medium text-gray-900">{user.firstName} {user.lastName}</div>
+                        <div className="text-xs text-gray-500">{user.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className={`${MU_TD} text-xs`}>{user.phone || <span className="text-gray-400">—</span>}</td>
+                  {listingAllTenants && (
+                    <td className={`${MU_TD} font-mono text-xs text-gray-700`}>{user.tenantId || 'N/A'}</td>
+                  )}
+                  <td className={MU_TD}>
+                    <div className="flex flex-wrap gap-1 max-w-[18rem]">
+                      {userRolesList.map((r, i) => (
+                        <span key={`${r}-${i}`}>{renderRoleBadge(r)}</span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className={MU_TD}>{renderStatusBadge(user.userStatus)}</td>
+                  <td className={MU_TD}>{renderEnvironmentBadge(user.clerkEnvironment)}</td>
+                  <td className={`${MU_TD} text-xs text-gray-500`}>
+                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           </div>
@@ -1486,13 +1665,20 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         <EditUserModal
           user={editUser}
           open={!!editUser}
-          onClose={() => setEditUser(null)}
+          onClose={() => {
+            setEditUser(null);
+            setEditError(null);
+          }}
           onSave={(updated) => setPendingAction({ kind: 'edit', user: editUser, updated })}
           loading={editLoading}
           roleOptions={roleOptions}
           isPlatformSuperAdmin={isPlatformSuperAdmin}
+          tenantIdOptions={tenantIdOptions}
+          errorMessage={editError}
         />
       )}
+
+      {viewUser && <ViewUserModal user={viewUser} onClose={() => setViewUser(null)} />}
 
       {pendingAction && (
         <ConfirmUserActionDialog
