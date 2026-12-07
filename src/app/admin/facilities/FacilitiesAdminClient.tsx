@@ -1003,6 +1003,8 @@ export default function FacilitiesAdminClient() {
     timezone: DEFAULT_FACILITY_TIMEZONE,
     paymentFlowMode: 'OFF' as FacilityPaymentFlowMode,
     emailHeaderImageUrl: '',
+    contactPhone: '',
+    contactEmail: '',
   });
   const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
   const [uploadingSpaceHeader, setUploadingSpaceHeader] = useState(false);
@@ -1241,6 +1243,8 @@ export default function FacilitiesAdminClient() {
       timezone: normalizeFacilityTimezone(s.timezone),
       paymentFlowMode: (s.paymentFlowMode as FacilityPaymentFlowMode) || 'OFF',
       emailHeaderImageUrl: s.emailHeaderImageUrl || '',
+      contactPhone: s.contactPhone || '',
+      contactEmail: s.contactEmail || '',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1255,6 +1259,8 @@ export default function FacilitiesAdminClient() {
       timezone: DEFAULT_FACILITY_TIMEZONE,
       paymentFlowMode: 'OFF',
       emailHeaderImageUrl: '',
+      contactPhone: '',
+      contactEmail: '',
     });
     if (spaceHeaderFileInputRef.current) spaceHeaderFileInputRef.current.value = '';
   }
@@ -1444,6 +1450,8 @@ export default function FacilitiesAdminClient() {
         slug: editingSpace?.slug || slugify(spaceForm.name),
         description: spaceForm.description || null,
         addressText: spaceForm.addressText.trim() || null,
+        contactPhone: spaceForm.contactPhone.trim() || null,
+        contactEmail: spaceForm.contactEmail.trim() || null,
         capacity: spaceForm.capacity ? Number(spaceForm.capacity) : null,
         timezone: normalizeFacilityTimezone(spaceForm.timezone),
         paymentFlowMode,
@@ -1586,6 +1594,8 @@ export default function FacilitiesAdminClient() {
         { label: 'Manual payment enabled', value: formatDetailValue(s.manualPaymentEnabled) },
         { label: 'Description', value: formatDetailValue(s.description) },
         { label: 'Address', value: formatDetailValue(s.addressText) },
+        { label: 'Contact phone', value: formatDetailValue(s.contactPhone) },
+        { label: 'Contact email', value: formatDetailValue(s.contactEmail) },
         { label: 'Active', value: formatDetailValue(s.isActive) },
         { label: 'Public', value: formatDetailValue(s.isPublic) },
         { label: 'Sort order', value: formatDetailValue(s.sortOrder) },
@@ -1636,6 +1646,8 @@ export default function FacilitiesAdminClient() {
         slug: editingSpace.slug,
         description: spaceForm.description || null,
         addressText: spaceForm.addressText.trim() || null,
+        contactPhone: spaceForm.contactPhone.trim() || null,
+        contactEmail: spaceForm.contactEmail.trim() || null,
         capacity: spaceForm.capacity ? Number(spaceForm.capacity) : null,
         timezone: normalizeFacilityTimezone(spaceForm.timezone),
         paymentFlowMode,
@@ -1870,6 +1882,30 @@ export default function FacilitiesAdminClient() {
               <p className="mt-1 text-xs text-gray-500">
                 Shown on the public booking form and in booking / payment confirmation emails.
               </p>
+            </div>
+            <div>
+              <FieldLabel htmlFor="space-contact-phone" label="Contact phone" samples="(973) 555-0123" />
+              <input
+                id="space-contact-phone"
+                type="tel"
+                maxLength={50}
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. (973) 555-0123"
+                value={spaceForm.contactPhone}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, contactPhone: e.target.value }))}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="space-contact-email" label="Contact email" samples="facilities@example.org" />
+              <input
+                id="space-contact-email"
+                type="email"
+                maxLength={255}
+                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                placeholder="e.g. facilities@example.org"
+                value={spaceForm.contactEmail}
+                onChange={(e) => setSpaceForm((p) => ({ ...p, contactEmail: e.target.value }))}
+              />
             </div>
             <div>
               <FieldLabel htmlFor="space-capacity" label="Capacity" samples="50, 100, 200" />

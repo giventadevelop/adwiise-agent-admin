@@ -44,6 +44,10 @@ export interface FacilitySpaceDTO {
   manualPaymentEnabled?: boolean | null;
   /** Optional space-specific header image for facility booking / manual-payment emails. */
   emailHeaderImageUrl?: string | null;
+  /** Optional contact phone for questions about this space. */
+  contactPhone?: string | null;
+  /** Optional contact email for questions about this space. */
+  contactEmail?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
