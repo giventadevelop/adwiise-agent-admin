@@ -1,5 +1,6 @@
 'use client';
 
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef } from 'react';
 import { FaImage } from 'react-icons/fa';
 import { uploadEventPerformerPosterServer } from '@/app/admin/events/[id]/performers/ApiServerActions';
@@ -101,7 +102,7 @@ export default function EventPerformerPosterUploadDialog({
       const media = await uploadEventPerformerPosterServer(
         eventId,
         performerId,
-        selectedFile,
+        await stageFileIfLarge(selectedFile),
         title || undefined,
         description || undefined
       );

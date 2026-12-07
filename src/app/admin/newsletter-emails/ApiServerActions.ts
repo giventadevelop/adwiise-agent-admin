@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
 import { getApiBaseUrl, getAppUrl } from '@/lib/env';
@@ -311,14 +312,14 @@ export async function sendBulkNewsletterEmailToSubscribedMembersServer(
 export async function uploadNewsletterEmailHeaderImageClient(
   eventId: number,
   newsletterId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string
 ): Promise<{ url: string; mediaId: number }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
   formData.append('eventId', eventId.toString());
   formData.append('newsletterId', newsletterId.toString());
 
@@ -356,14 +357,14 @@ export async function uploadNewsletterEmailHeaderImageClient(
 export async function uploadNewsletterEmailFooterImageClient(
   eventId: number,
   newsletterId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string
 ): Promise<{ url: string; mediaId: number }> {
   const baseUrl = getAppUrl();
   const formData = new FormData();
 
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
   formData.append('eventId', eventId.toString());
   formData.append('newsletterId', newsletterId.toString());
 

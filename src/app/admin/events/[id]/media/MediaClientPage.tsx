@@ -1,5 +1,5 @@
 "use client";
-import { getAppUrl } from '@/lib/env';
+import { uploadEventMediaDirect, findOversizeFilesMessage } from '@/lib/media/directMediaUpload';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
@@ -247,88 +247,44 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
       return;
     }
 
+    const oversizeMessage = findOversizeFilesMessage(Array.from(files));
+    if (oversizeMessage) {
+      setMessage(oversizeMessage);
+      return;
+    }
+
     setUploading(true);
     setProgress(0);
     setMessage(null);
     try {
-      // Create FormData directly in the component to avoid any Server Action issues
-      const formData = new FormData();
-
-      // Append each file with the 'files' parameter (plural as expected by backend)
-      Array.from(files).forEach(file => {
-        formData.append('files', file);
-      });
-
       const tenantId = eventTenantId;
       if (!tenantId) {
         throw new Error('This event has no tenant ID, so the files cannot be uploaded.');
       }
 
-      // Get app URL from environment variable (available on client)
-      const appUrl = getAppUrl();
-
-      // Append other parameters as form data
-      formData.append('eventId', eventId);
-      formData.append('eventFlyer', String(eventFlyer));
-      formData.append('isAgendaFlyer', String(isAgendaFlyer));
-      formData.append('isEventManagementOfficialDocument', String(isEventManagementOfficialDocument));
-      formData.append('isHeroImage', String(isHeroImage));
-      formData.append('isActiveHeroImage', String(isActiveHeroImage));
-      formData.append('isFeaturedEventImage', String(isFeaturedEventImage));
-      formData.append('isLiveEventImage', String(isLiveEventImage));
-      formData.append('isHomePageHeroImage', String(isHomePageHeroImage));
-      formData.append('isPublic', String(isPublic));
-      formData.append('isTeamMemberProfileImage', 'false');
-      formData.append('tenantId', tenantId);
-
-      // Append title and description for each file (backend expects arrays)
-      Array.from(files).forEach(() => {
-        formData.append('titles', title);
-        formData.append('descriptions', description || '');
+      // Upload straight to S3 (presigned URLs): the hub's server routes reject bodies over ~6 MB (HTTP 413).
+      await uploadEventMediaDirect({
+        files: Array.from(files),
+        title,
+        description,
+        fields: {
+          tenantId,
+          eventId,
+          upLoadedById: userProfileId ?? null,
+          eventFlyer,
+          isAgendaFlyer,
+          isEventManagementOfficialDocument,
+          isHeroImage,
+          isActiveHeroImage,
+          isFeaturedEventImage,
+          isLiveEventImage,
+          isHomePageHeroImage,
+          isPublic,
+          isTeamMemberProfileImage: false,
+          startDisplayingFromDate: startDisplayingFromDate || null,
+        },
+        onProgress: (p) => setProgress(p.overallPercent),
       });
-
-      if (userProfileId) {
-        formData.append('upLoadedById', String(userProfileId));
-      }
-
-      if (altText) {
-        formData.append('altText', altText);
-      }
-
-      if (displayOrder !== undefined) {
-        formData.append('displayOrder', String(displayOrder));
-      }
-
-      if (startDisplayingFromDate) {
-        formData.append('startDisplayingFromDate', startDisplayingFromDate);
-      }
-
-      // Home page hero display duration (convert minutes + seconds to total seconds)
-      if (isHomePageHeroImage) {
-        const minutes = typeof heroDisplayDurationMinutes === 'number' ? heroDisplayDurationMinutes : 0;
-        const seconds = typeof heroDisplayDurationSeconds === 'number' ? heroDisplayDurationSeconds : 0;
-        const totalSeconds = minutes * 60 + seconds;
-        // Only append if value is provided and valid (1-600 seconds)
-        if (totalSeconds > 0 && totalSeconds <= 600) {
-          formData.append('homePageHeroDisplayDurationSeconds', String(totalSeconds));
-        }
-      }
-
-      // Use the proxy endpoint directly from client
-      const url = `${appUrl}/api/proxy/event-medias/upload-multiple`;
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'X-Tenant-ID': tenantId },
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.text();
-        throw new Error(err);
-      }
-
-      const result = await res.json();
 
       // Show success dialog
       setShowSuccessDialog(true);
@@ -1331,7 +1287,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                 </svg>
               )}
             </div>
-            <span className="font-semibold text-blue-700">{uploading ? 'Uploading...' : 'Upload Images'}</span>
+            <span className="font-semibold text-blue-700">{uploading ? `Uploading... ${progress}%` : 'Upload Images'}</span>
           </button>
           {message && (
             <div className={`mt-4 text-2xl font-extrabold italic drop-shadow-sm tracking-wide ${message.includes('successful') ? 'text-green-600' : 'text-blue-700'}`}

@@ -1,4 +1,5 @@
 'use server';
+import { appendUploadFile, isStagedFileRef, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { appendAdminTenantFilter, resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 
 import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
@@ -323,17 +324,21 @@ export async function uploadSponsorImageServer(
   sponsorId: number,
   eventId: number,
   imageType: 'logo' | 'hero' | 'banner',
-  file: File,
+  file: UploadFileInput,
   tenantId?: string
 ): Promise<SponsorImageUploadResult> {
   try {
-    const bytes = Buffer.from(await file.arrayBuffer());
     const formData = new FormData();
-    formData.append(
-      'file',
-      new Blob([new Uint8Array(bytes)], { type: file.type || 'application/octet-stream' }),
-      file.name || `sponsor-${imageType}`,
-    );
+    if (isStagedFileRef(file)) {
+      appendUploadFile(formData, 'file', file);
+    } else {
+      const bytes = Buffer.from(await file.arrayBuffer());
+      formData.append(
+        'file',
+        new Blob([new Uint8Array(bytes)], { type: file.type || 'application/octet-stream' }),
+        (file as File).name || `sponsor-${imageType}`,
+      );
+    }
 
     // Convert frontend imageType to backend format: logo -> LOGO_IMAGE, hero -> HERO_IMAGE, banner -> BANNER_IMAGE
     const backendImageType = imageType.toUpperCase() + '_IMAGE';
@@ -434,13 +439,13 @@ export async function uploadEventSponsorPosterServer(
   eventId: number,
   sponsorId: number,
   eventSponsorsJoinId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string,
   tenantId?: string
 ): Promise<EventMediaDTO> {
   const formData = new FormData();
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const params = new URLSearchParams();
   params.append('eventId', String(eventId));
@@ -511,14 +516,14 @@ export async function uploadEventSponsorPosterServer(
  */
 export async function uploadSponsorMediaServer(
   sponsorId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string,
   priorityRanking?: number,
   tenantId?: string
 ): Promise<EventMediaDTO> {
   const formData = new FormData();
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const params = new URLSearchParams();
   params.append('sponsorId', String(sponsorId));
@@ -554,14 +559,14 @@ export async function uploadSponsorMediaServer(
 export async function uploadEventSponsorMediaServer(
   eventId: number,
   sponsorId: number,
-  file: File,
+  file: UploadFileInput,
   title?: string,
   description?: string,
   priorityRanking?: number,
   tenantId?: string
 ): Promise<EventMediaDTO> {
   const formData = new FormData();
-  formData.append('file', file);
+  appendUploadFile(formData, 'file', file);
 
   const params = new URLSearchParams();
   params.append('eventId', String(eventId));

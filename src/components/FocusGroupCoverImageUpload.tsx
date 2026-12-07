@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useState, useRef, useEffect } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import ErrorDialog from '@/components/ErrorDialog';
@@ -113,7 +114,7 @@ export default function FocusGroupCoverImageUpload({
 
       const response = await fetch(apiUrl, {
         method: 'POST',
-        body: formData,
+        body: await stageLargeFilesInFormData(formData),
       });
 
       console.log('📸 FocusGroupCoverImageUpload: Response status:', response.status);

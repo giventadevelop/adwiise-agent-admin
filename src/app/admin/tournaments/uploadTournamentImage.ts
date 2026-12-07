@@ -1,3 +1,4 @@
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 export type TournamentImageKind = 'hero' | 'fixtures' | 'chief-guest';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -18,7 +19,7 @@ export async function uploadTournamentImage(
   const params = new URLSearchParams({ tenantId, kind });
   const response = await fetch(`/api/proxy/tenant-tournaments/upload/image?${params.toString()}`, {
     method: 'POST',
-    body: formData,
+    body: await stageLargeFilesInFormData(formData, tenantId),
   });
   if (!response.ok) {
     const errorBody = await response.text();

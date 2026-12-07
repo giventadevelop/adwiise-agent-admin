@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useState, useRef, useEffect } from 'react';
 import { FaUpload, FaImage, FaTimes, FaSpinner, FaCheck } from 'react-icons/fa';
 
@@ -88,7 +89,7 @@ export default function ImageUpload({
 
       const response = await fetch(apiUrl, {
         method: 'POST',
-        body: formData,
+        body: await stageLargeFilesInFormData(formData),
       });
 
       console.log('🖼️ ImageUpload: Response status:', response.status);

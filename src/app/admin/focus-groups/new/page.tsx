@@ -1,5 +1,6 @@
 'use client';
 
+import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { flushSync } from 'react-dom';
@@ -171,7 +172,7 @@ export default function NewFocusGroupPage() {
 
     const response = await fetch(apiUrl, {
       method: 'POST',
-      body: uploadForm,
+      body: await stageLargeFilesInFormData(uploadForm, tenantId),
     });
 
     if (!response.ok) {

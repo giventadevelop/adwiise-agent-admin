@@ -1,5 +1,6 @@
 'use server';
 
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { getAdminProxyBaseUrl } from '@/lib/adminProxyBaseUrl';
 import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
 
@@ -10,11 +11,11 @@ import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
  */
 export async function uploadSquadMemberProfileImage(
   memberId: number,
-  file: File
+  file: UploadFileInput
 ): Promise<string | null> {
   try {
     const formData = new FormData();
-    formData.append('file', file);
+    appendUploadFile(formData, 'file', file);
 
     const params = new URLSearchParams();
     params.append('eventId', '0');
