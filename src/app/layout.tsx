@@ -23,7 +23,7 @@ import { fetchAccessRoles } from "@/app/admin/access-catalogs/ApiServerActions";
 import { pickAllUserProfiles, pickFirstUserProfile } from "@/lib/pickFirstUserProfile";
 import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from "@/lib/clerkProfileIdentity";
 import { fetchAdminAccessForClerkUser } from "@/app/admin/adminAccessServer";
-import { BRAND_APP_URL, BRAND_LOGO_PATH, BRAND_NAME, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
+import { BRAND_APP_URL, BRAND_NAME, BRAND_OG_IMAGES, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
 import type { Metadata } from "next";
 import SuspendedSitePage from "@/components/suspension/SuspendedSitePage";
 import { getTenantSuspension } from "@/lib/tenantSuspension/server";
@@ -41,20 +41,13 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: BRAND_NAME,
     description: BRAND_TAGLINE,
-    images: [
-      {
-        url: BRAND_LOGO_PATH,
-        width: 2138,
-        height: 606,
-        alt: `${BRAND_NAME} logo`,
-      },
-    ],
+    images: [...BRAND_OG_IMAGES],
   },
   twitter: {
     card: 'summary_large_image',
     title: BRAND_NAME,
     description: BRAND_TAGLINE,
-    images: [BRAND_LOGO_PATH],
+    images: BRAND_OG_IMAGES.map((img) => img.url),
   },
 };
 
