@@ -57,9 +57,9 @@ import type {
   FacilitySpaceDTO,
 } from '@/types/facility';
 
-type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings' | 'calendar';
+type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings' | 'bookings-list' | 'calendar';
 
-const VALID_TABS: Tab[] = ['bookings', 'calendar', 'spaces', 'rates', 'blackouts'];
+const VALID_TABS: Tab[] = ['bookings', 'bookings-list', 'calendar', 'spaces', 'rates', 'blackouts'];
 
 const BOOKING_STATUS_OPTIONS: FacilityBookingStatus[] = [
   'REQUESTED',
@@ -244,6 +244,7 @@ const ACTION_COLOR: Record<
 /** Distinct tab colors — never gray */
 const TAB_COLOR: Record<Tab, ActionColor> = {
   bookings: 'violet',
+  'bookings-list': 'rose',
   calendar: 'teal',
   spaces: 'sky',
   rates: 'emerald',
@@ -293,10 +294,15 @@ function IconSvg({
     'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
   ],
   plus: 'M12 4v16m8-8H4',
+  /** Clipboard / list — Bookings list tab */
+  list: [
+    'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
+  ],
 } as const;
 
 const TAB_ICON_PATH: Record<Tab, string | readonly string[]> = {
   bookings: ICONS.inbox,
+  'bookings-list': ICONS.list,
   calendar: ICONS.calendar,
   spaces: ICONS.building,
   rates: ICONS.currency,
@@ -375,6 +381,22 @@ const TAB_GUIDES: TabGuide[] = [
       'Deny → DENIED. Public visitors book only at /facilities.',
       'Use View on calendar to open the Calendar tab for that space’s booked vs available hours.',
       'Use Export Excel (opens /admin/facilities/export) to download bookings for a period — right-click to open in a new tab.',
+    ],
+  },
+  {
+    id: 'bookings-list',
+    label: 'Bookings list',
+    summary:
+      'Schedule ledger of all bookings. Toggle Future vs Past (by start time). Search, open details, approve or deny REQUESTED rows, and jump to the calendar.',
+    footer:
+      'Use Booking inbox for day-to-day REQUESTED queues sorted by created time. Use this list to review upcoming and historical rentals by start date.',
+    helpTitle: 'Bookings list — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Bookings list.',
+      'Future bookings shows startAt ≥ now (soonest first). Past bookings shows startAt < now (most recent past first).',
+      'Search by name, email, organization, purpose, or status — same filters as the inbox.',
+      'Approve or Deny REQUESTED rows here the same way as in the inbox.',
+      'Use View on calendar to open that space’s month grid.',
     ],
   },
   {
@@ -933,16 +955,19 @@ export default function FacilitiesAdminClient() {
   const [rates, setRates] = useState<FacilityRatePlanDTO[]>([]);
   const [blackouts, setBlackouts] = useState<FacilityBlackoutDTO[]>([]);
   const [bookings, setBookings] = useState<FacilityBookingDTO[]>([]);
+  const [bookingsList, setBookingsList] = useState<FacilityBookingDTO[]>([]);
 
   const [spacesPage, setSpacesPage] = useState(0);
   const [ratesPage, setRatesPage] = useState(0);
   const [blackoutsPage, setBlackoutsPage] = useState(0);
   const [bookingsPage, setBookingsPage] = useState(0);
+  const [bookingsListPage, setBookingsListPage] = useState(0);
 
   const [spacesTotal, setSpacesTotal] = useState(0);
   const [ratesTotal, setRatesTotal] = useState(0);
   const [blackoutsTotal, setBlackoutsTotal] = useState(0);
   const [bookingsTotal, setBookingsTotal] = useState(0);
+  const [bookingsListTotal, setBookingsListTotal] = useState(0);
 
   const [spacesDraft, setSpacesDraft] = useState<SpacesSearch>(EMPTY_SPACES_SEARCH);
   const [spacesSearch, setSpacesSearch] = useState<SpacesSearch>(EMPTY_SPACES_SEARCH);
@@ -952,6 +977,11 @@ export default function FacilitiesAdminClient() {
   const [blackoutsSearch, setBlackoutsSearch] = useState<BlackoutsSearch>(EMPTY_BLACKOUTS_SEARCH);
   const [bookingsDraft, setBookingsDraft] = useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
   const [bookingsSearch, setBookingsSearch] = useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
+  const [bookingsListDraft, setBookingsListDraft] = useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
+  const [bookingsListSearch, setBookingsListSearch] =
+    useState<BookingsSearch>(EMPTY_BOOKINGS_SEARCH);
+  /** false = Future (default), true = Past — manage-events style */
+  const [showPastBookings, setShowPastBookings] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1142,6 +1172,43 @@ export default function FacilitiesAdminClient() {
     setBookingsTotal(result.totalCount);
   }, [bookingsPage, bookingsSearch]);
 
+  const loadBookingsList = useCallback(async () => {
+    const nowIso = new Date().toISOString();
+    const fieldFilters: Record<string, string> = {};
+    if (showPastBookings) {
+      fieldFilters['startAt.lessThan'] = nowIso;
+    } else {
+      fieldFilters['startAt.greaterThanOrEqual'] = nowIso;
+    }
+    if (bookingsListSearch.requesterName.trim()) {
+      fieldFilters['requesterName.contains'] = bookingsListSearch.requesterName.trim();
+    }
+    if (bookingsListSearch.requesterEmail.trim()) {
+      fieldFilters['requesterEmail.contains'] = bookingsListSearch.requesterEmail.trim();
+    }
+    if (bookingsListSearch.organizationName.trim()) {
+      fieldFilters['organizationName.contains'] = bookingsListSearch.organizationName.trim();
+    }
+    if (bookingsListSearch.purpose.trim()) {
+      fieldFilters['purpose.contains'] = bookingsListSearch.purpose.trim();
+    }
+    if (bookingsListSearch.status.trim()) {
+      fieldFilters['status.equals'] = bookingsListSearch.status.trim();
+    }
+    const result = await fetchFacilityListWithSearchServer<FacilityBookingDTO>(
+      'facility-bookings',
+      bookingsListPage,
+      PAGE_SIZE,
+      showPastBookings ? 'startAt,desc' : 'startAt,asc',
+      {
+        allFieldsQuery: bookingsListSearch.q,
+        fieldFilters,
+      }
+    );
+    setBookingsList(result.rows);
+    setBookingsListTotal(result.totalCount);
+  }, [bookingsListPage, bookingsListSearch, showPastBookings]);
+
   const reloadActiveTab = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -1151,13 +1218,14 @@ export default function FacilitiesAdminClient() {
       else if (tab === 'rates') await loadRates();
       else if (tab === 'blackouts') await loadBlackouts();
       else if (tab === 'bookings') await loadBookings();
+      else if (tab === 'bookings-list') await loadBookingsList();
       // calendar tab only needs space options (availability loads inside the panel)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, [tab, loadSpaceOptions, loadSpaces, loadRates, loadBlackouts, loadBookings]);
+  }, [tab, loadSpaceOptions, loadSpaces, loadRates, loadBlackouts, loadBookings, loadBookingsList]);
 
   useEffect(() => {
     void reloadActiveTab();
@@ -2910,6 +2978,394 @@ export default function FacilitiesAdminClient() {
         </div>
       )}
 
+      {tab === 'bookings-list' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-emerald-900">
+              Create a booking on behalf of a customer when they cannot submit the public form
+              themselves. The request starts as <strong>REQUESTED</strong> like a public booking.
+            </p>
+            <FacilityActionButton
+              color="emerald"
+              title="Create booking"
+              iconPath={ICONS.plus}
+              onClick={() => void openCreateBooking()}
+            >
+              Create booking
+            </FacilityActionButton>
+          </div>
+
+          <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-teal-900">
+              Need the full month view with booked vs available hours? Open the{' '}
+              <strong>Calendar</strong> tab (or use <strong>View on calendar</strong> on a booking
+              row).
+            </p>
+            <FacilityActionButton
+              color="teal"
+              title="Open Calendar tab"
+              iconPath={ICONS.calendar}
+              href={buildFacilitiesHref('calendar')}
+            >
+              Open calendar
+            </FacilityActionButton>
+          </div>
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-amber-900">
+              Download bookings to Excel for a month, year, FY Apr–Mar, or custom dates (max 365
+              days). Right-click <strong>Export Excel</strong> to open the export page in a new tab.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <FacilityActionButton
+                color="amber"
+                title="Export Excel"
+                iconPath={ICONS.save}
+                href={exportPageHref}
+              >
+                Export Excel
+              </FacilityActionButton>
+              <FacilityActionButton
+                color="teal"
+                title="Facility manual payments"
+                iconPath={ICONS.currency}
+                href="/admin/facility-manual-payments"
+              >
+                Manual payments
+              </FacilityActionButton>
+            </div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6">
+            <form
+              className="flex flex-col sm:flex-row flex-wrap gap-4 items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setBookingsListPage(0);
+                setBookingsListSearch({ ...bookingsListDraft });
+              }}
+            >
+              <SearchTextField
+                id="bookings-list-q"
+                label="All fields"
+                samples="Jane Doe, jane@email.com, REQUESTED"
+                value={bookingsListDraft.q}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, q: v }))}
+                onClear={() => setBookingsListDraft((p) => ({ ...p, q: '' }))}
+                placeholder="Search name, email, org, purpose, status…"
+                clearLabel="Clear all-fields search"
+              />
+              <SearchTextField
+                id="bookings-list-name"
+                label="Requester name"
+                samples="Jane Doe, John Smith"
+                value={bookingsListDraft.requesterName}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, requesterName: v }))}
+                onClear={() => setBookingsListDraft((p) => ({ ...p, requesterName: '' }))}
+                placeholder="Search by name"
+                clearLabel="Clear name search"
+              />
+              <SearchTextField
+                id="bookings-list-email"
+                label="Email"
+                samples="jane@example.com, contact@org.org"
+                value={bookingsListDraft.requesterEmail}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, requesterEmail: v }))}
+                onClear={() => setBookingsListDraft((p) => ({ ...p, requesterEmail: '' }))}
+                placeholder="Search by email"
+                clearLabel="Clear email search"
+              />
+              <SearchTextField
+                id="bookings-list-org"
+                label="Organization"
+                samples="St. Mary Youth Group, Rotary Club"
+                value={bookingsListDraft.organizationName}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, organizationName: v }))}
+                onClear={() => setBookingsListDraft((p) => ({ ...p, organizationName: '' }))}
+                placeholder="Search by organization"
+                clearLabel="Clear organization search"
+              />
+              <SearchTextField
+                id="bookings-list-purpose"
+                label="Purpose"
+                samples="Wedding reception, Birthday party, Meeting"
+                value={bookingsListDraft.purpose}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, purpose: v }))}
+                onClear={() => setBookingsListDraft((p) => ({ ...p, purpose: '' }))}
+                placeholder="Search by purpose"
+                clearLabel="Clear purpose search"
+              />
+              <SearchSelectField
+                id="bookings-list-status"
+                label="Status"
+                samples="REQUESTED, CONFIRMED, DENIED"
+                value={bookingsListDraft.status}
+                onChange={(v) => setBookingsListDraft((p) => ({ ...p, status: v }))}
+              >
+                <option value="">Any status</option>
+                {BOOKING_STATUS_OPTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    {BOOKING_STATUS_LABELS[s]}
+                  </option>
+                ))}
+              </SearchSelectField>
+              <div className="flex flex-wrap gap-3">
+                {searchActions}
+                <FacilityActionButton
+                  color="fuchsia"
+                  title="Clear search"
+                  iconPath={ICONS.clear}
+                  onClick={() => {
+                    setBookingsListDraft(EMPTY_BOOKINGS_SEARCH);
+                    setBookingsListSearch(EMPTY_BOOKINGS_SEARCH);
+                    setBookingsListPage(0);
+                  }}
+                >
+                  Clear
+                </FacilityActionButton>
+              </div>
+            </form>
+          </div>
+
+          {/* Future / Past toggle — same pattern as manage-events */}
+          <div className="flex justify-center items-center gap-4 mt-2">
+            <span
+              className={`text-lg font-semibold transition-colors duration-300 ${
+                !showPastBookings ? 'text-purple-600' : 'text-purple-300'
+              }`}
+            >
+              Future bookings
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setShowPastBookings((prev) => !prev);
+                setBookingsListPage(0);
+              }}
+              className={`relative inline-flex h-10 w-16 items-center rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 hover:scale-105 ${
+                showPastBookings
+                  ? 'bg-blue-500 focus:ring-blue-500'
+                  : 'bg-purple-500 focus:ring-purple-500'
+              }`}
+              title={showPastBookings ? 'Show Future bookings' : 'Show Past bookings'}
+              aria-label={showPastBookings ? 'Show Future bookings' : 'Show Past bookings'}
+            >
+              <span
+                className={`inline-flex items-center justify-center h-8 w-8 transform rounded-full bg-white transition-transform duration-300 shadow-md ${
+                  showPastBookings ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              >
+                {showPastBookings ? (
+                  <svg
+                    className="w-5 h-5 text-blue-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-5 h-5 text-purple-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                )}
+              </span>
+            </button>
+            <span
+              className={`text-lg font-semibold transition-colors duration-300 ${
+                showPastBookings ? 'text-blue-600' : 'text-blue-300'
+              }`}
+            >
+              Past bookings
+            </span>
+          </div>
+
+          <h3 className="font-semibold text-gray-800 mb-3">
+            {showPastBookings ? 'Past bookings' : 'Future bookings'}
+          </h3>
+          {bookingsList.length > 0 && (
+            <AdminListTable
+              headers={[
+                'Requester',
+                'Organization',
+                'Space',
+                'Schedule',
+                'Quote / Deposit',
+                'Status',
+                'Actions',
+              ]}
+            >
+              {bookingsList.map((b, index) => (
+                <tr
+                  key={b.id}
+                  className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-100 transition-colors`}
+                >
+                  <td className={tdClass}>
+                    <div className="font-semibold">{b.requesterName}</div>
+                    <div className="text-xs text-gray-500">{b.requesterEmail}</div>
+                    {b.purpose ? (
+                      <div className="text-xs text-gray-600 mt-1 line-clamp-2">
+                        Purpose: {b.purpose}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className={tdClass}>{b.organizationName || '—'}</td>
+                  <td className={`${tdClass} font-semibold`}>{spaceLabel(b.facilitySpaceId)}</td>
+                  <td className={tdClass}>
+                    <div>{new Date(b.startAt).toLocaleString()}</div>
+                    <div className="text-xs text-gray-500">
+                      → {new Date(b.endAt).toLocaleString()}
+                    </div>
+                  </td>
+                  <td className={tdClass}>
+                    {formatMoney(Number(b.quotedAmount), b.currency || 'USD')}
+                    <div className="text-xs text-gray-500">
+                      Deposit {formatMoney(Number(b.depositAmount), b.currency || 'USD')}
+                    </div>
+                  </td>
+                  <td className={tdClass}>
+                    <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-cyan-50 text-cyan-800">
+                      {b.status}
+                    </span>
+                  </td>
+                  <td className={`${tdClass} min-w-[16rem]`}>
+                    <div className="flex flex-col gap-2">
+                      {b.status === 'REQUESTED' && (
+                        <div className="flex flex-wrap gap-3">
+                          <FacilityActionButton
+                            color="green"
+                            title="Approve booking"
+                            iconPath={ICONS.check}
+                            onClick={async () => {
+                              if (!b.id) return;
+                              try {
+                                await approveFacilityBookingServer(b.id);
+                                showSuccess(
+                                  'Booking approved',
+                                  `Booking #${b.id} was approved successfully.`
+                                );
+                                await reloadActiveTab();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            Approve
+                          </FacilityActionButton>
+                          <FacilityActionButton
+                            color="orange"
+                            title="Deny booking"
+                            iconPath={ICONS.x}
+                            onClick={async () => {
+                              if (!b.id) return;
+                              try {
+                                await denyFacilityBookingServer(b.id);
+                                showSuccess('Booking denied', `Booking #${b.id} was denied.`);
+                                await reloadActiveTab();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            Deny
+                          </FacilityActionButton>
+                        </div>
+                      )}
+                      {b.status === 'DEPOSIT_PENDING' &&
+                        (() => {
+                          const space = spaces.find((s) => Number(s.id) === Number(b.facilitySpaceId));
+                          const mode = space?.paymentFlowMode || 'OFF';
+                          const manualLike =
+                            mode === 'MANUAL_ONLY' ||
+                            mode === 'HYBRID' ||
+                            !!space?.manualPaymentEnabled ||
+                            !space;
+                          return manualLike ? (
+                            <FacilityActionButton
+                              color="emerald"
+                              title="Mark deposit received"
+                              iconPath={ICONS.check}
+                              onClick={async () => {
+                                if (!b.id) return;
+                                try {
+                                  const result = await markFacilityDepositReceivedServer(b.id);
+                                  showSuccess(
+                                    'Deposit marked received',
+                                    result.paymentsUpdated > 0
+                                      ? `Updated ${result.paymentsUpdated} manual payment(s); booking #${b.id} confirmed.`
+                                      : `Booking #${b.id} confirmed (no open manual payment rows).`
+                                  );
+                                  await reloadActiveTab();
+                                } catch (err) {
+                                  setError(err instanceof Error ? err.message : String(err));
+                                }
+                              }}
+                            >
+                              Mark deposit received
+                            </FacilityActionButton>
+                          ) : null;
+                        })()}
+                      <FacilityActionButton
+                        color="teal"
+                        title="View on calendar"
+                        iconPath={ICONS.calendar}
+                        href={buildFacilitiesHref('calendar', b.facilitySpaceId)}
+                        onClick={() => {
+                          if (b.facilitySpaceId != null) {
+                            setCalendarSpaceId(Number(b.facilitySpaceId));
+                          }
+                        }}
+                      >
+                        View on calendar
+                      </FacilityActionButton>
+                      <AdminTableActionButtons
+                        size="large"
+                        onView={() => openBookingDetails(b)}
+                        onEdit={() => openBookingDetails(b)}
+                        onDelete={() =>
+                          b.id && requestDelete('facility-bookings', b.id, 'booking')
+                        }
+                        viewTitle="View booking details"
+                        editTitle="Edit booking status"
+                        deleteTitle="Delete booking"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </AdminListTable>
+          )}
+          <FacilitiesPaginationFooter
+            page={bookingsListPage}
+            pageSize={PAGE_SIZE}
+            totalCount={bookingsListTotal}
+            loading={loading}
+            itemLabel={showPastBookings ? 'past bookings' : 'future bookings'}
+            onPrev={() => setBookingsListPage((p) => Math.max(0, p - 1))}
+            onNext={() =>
+              setBookingsListPage((p) =>
+                Math.min(Math.max(0, Math.ceil(bookingsListTotal / PAGE_SIZE) - 1), p + 1)
+              )
+            }
+          />
+        </div>
+      )}
+
       <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-1">
           What to finish on {activeGuide.label}
@@ -2929,6 +3385,9 @@ export default function FacilitiesAdminClient() {
                   status: detailView.booking.status,
                   onSaved: (updated) => {
                     setBookings((prev) =>
+                      prev.map((row) => (row.id === updated.id ? updated : row))
+                    );
+                    setBookingsList((prev) =>
                       prev.map((row) => (row.id === updated.id ? updated : row))
                     );
                     setDetailView({
