@@ -76,7 +76,7 @@ function TicketTypeDetailsTooltip({ ticketType, anchorRect, onClose }: { ticketT
           </div>
           <div className="flex justify-between">
             <span className="text-gray-600">Price:</span>
-            <span className="font-medium">${ticketType.price.toFixed(2)}</span>
+            <span className="font-medium">{Number(ticketType.price) === 0 ? 'Free' : `$${Number(ticketType.price).toFixed(2)}`}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-600">Available:</span>
@@ -243,7 +243,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
     if (!formData.name?.trim()) newErrors.name = 'Name is required.';
     if (!formData.code?.trim()) newErrors.code = 'Code is required.';
     if (!formData.description?.trim()) newErrors.description = 'Description is required.';
-    if (Number(formData.price) <= 0) newErrors.price = 'Price must be greater than zero.';
+    if (!Number.isFinite(Number(formData.price)) || Number(formData.price) < 0) newErrors.price = 'Price cannot be negative. Enter 0.00 for a free ticket.';
     if (Number(formData.availableQuantity) <= 0) newErrors.availableQuantity = 'Available quantity must be greater than zero.';
 
     // Check for duplicate name
@@ -411,7 +411,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                   {ticketType.name}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
-                  ${ticketType.price.toFixed(2)}
+                  {Number(ticketType.price) === 0 ? 'Free' : `$${Number(ticketType.price).toFixed(2)}`}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap cursor-pointer" onMouseEnter={(e) => handleMouseEnter(ticketType, e)} onMouseLeave={handleMouseLeave}>
                   ${(ticketType.serviceFee || 0).toFixed(2)}
