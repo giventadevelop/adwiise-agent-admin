@@ -41,7 +41,14 @@ export const metadata: Metadata = {
     siteName: BRAND_NAME,
     title: BRAND_NAME,
     description: BRAND_TAGLINE,
-    images: [{ url: BRAND_LOGO_PATH, alt: `${BRAND_NAME} logo` }],
+    images: [
+      {
+        url: BRAND_LOGO_PATH,
+        width: 2138,
+        height: 606,
+        alt: `${BRAND_NAME} logo`,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',

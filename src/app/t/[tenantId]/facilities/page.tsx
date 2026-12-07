@@ -5,6 +5,7 @@ import {
   type SfFacilityBookingRequest,
   type SfFacilityBookingResult,
 } from '@adwiise/site-features/facility-rentals';
+import { BRAND_LOGO_PATH, BRAND_NAME } from '@/lib/brand';
 import {
   createHubFacilityRentalsAdapter,
   hubFacilityRentalsOptions,
@@ -25,14 +26,67 @@ export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ tenantId: string }> };
 
+/** Brand logo dimensions (new-logo transparent PNG) — helps WhatsApp/Facebook scrapers. */
+const OG_IMAGE = {
+  url: BRAND_LOGO_PATH,
+  width: 2138,
+  height: 606,
+  alt: `${BRAND_NAME} logo`,
+} as const;
+
+/**
+ * Keep metadata fast for link previews (WhatsApp/iMessage/Facebook).
+ * Do NOT await the full hub tenant gate here — that does JWT + settings + suspension +
+ * public spaces and can exceed crawler timeouts on a cold Amplify hit. Homepage OG works
+ * immediately because root metadata is static; this page must emit og:image the same way.
+ * Org name is best-effort with a short timeout; the page itself still validates the tenant.
+ */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { tenantId } = await params;
-  const check = await checkHubFacilityTenant(tenantId);
-  const name = check.ok ? check.organizationName : null;
+  const description = 'Browse halls and spaces and send a booking request.';
+  const path = `/t/${encodeURIComponent(tenantId)}/facilities`;
+
+  let title = 'Facility Rentals';
+  let robots: Metadata['robots'];
+
+  try {
+    const raced = await Promise.race([
+      checkHubFacilityTenant(tenantId).then((check) => ({ timedOut: false as const, check })),
+      new Promise<{ timedOut: true }>((resolve) => {
+        setTimeout(() => resolve({ timedOut: true }), 300);
+      }),
+    ]);
+    if (!raced.timedOut) {
+      if (raced.check.ok) {
+        if (raced.check.organizationName) {
+          title = `Facility Rentals | ${raced.check.organizationName}`;
+        }
+      } else {
+        robots = { index: false, follow: false };
+      }
+    }
+  } catch {
+    // Metadata must still return og:image even if tenant lookup fails.
+  }
+
   return {
-    title: name ? `Facility Rentals | ${name}` : 'Facility Rentals',
-    description: 'Browse halls and spaces and send a booking request.',
-    robots: check.ok ? undefined : { index: false, follow: false },
+    title,
+    description,
+    robots,
+    openGraph: {
+      type: 'website',
+      siteName: BRAND_NAME,
+      title,
+      description,
+      url: path,
+      images: [OG_IMAGE],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [BRAND_LOGO_PATH],
+    },
   };
 }
 
