@@ -218,7 +218,10 @@ export async function fetchEventsFilteredServer(params: {
   id?: string,
   caption?: string,
   startDate?: string,
+  /** Past / finished: endDate.lessThanOrEqual */
   endDate?: string,
+  /** Future / ongoing: endDate.greaterThanOrEqual (not finished yet) */
+  endDateGte?: string,
   admissionType?: string,
   sort?: string,
   pageNum?: number,
@@ -238,6 +241,7 @@ export async function fetchEventsFilteredServer(params: {
   if (params.caption) queryParams.append('caption.contains', params.caption);
   if (params.startDate) queryParams.append('startDate.greaterThanOrEqual', params.startDate);
   if (params.endDate) queryParams.append('endDate.lessThanOrEqual', params.endDate);
+  if (params.endDateGte) queryParams.append('endDate.greaterThanOrEqual', params.endDateGte);
   if (params.admissionType) queryParams.append('admissionType.equals', params.admissionType);
 
   const url = `${getBackendApiUrl()}/api/event-details?${queryParams.toString()}`;

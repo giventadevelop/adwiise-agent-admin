@@ -652,7 +652,20 @@ export default function EventMediaListPage() {
     setEditLoading(true);
     try {
       const result = await editMediaServer(editMedia.id, updated);
-      setMedia(prev => prev.map(m => m.id === editMedia.id ? { ...m, ...result } : m));
+      const clearHome = Boolean(result?.isHomePageHeroImage ?? updated.isHomePageHeroImage);
+      const clearHero = Boolean(result?.isHeroImage ?? updated.isHeroImage);
+      setMedia(prev =>
+        prev.map((m) => {
+          if (m.id === editMedia.id) return { ...m, ...result };
+          const next = { ...m };
+          if (clearHome) next.isHomePageHeroImage = false;
+          if (clearHero) {
+            next.isHeroImage = false;
+            next.isActiveHeroImage = false;
+          }
+          return next;
+        })
+      );
       handleCloseModal();
     } catch (error: any) {
       console.error('Failed to save media:', error);

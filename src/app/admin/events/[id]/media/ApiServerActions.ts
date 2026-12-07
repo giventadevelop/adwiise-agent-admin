@@ -268,6 +268,80 @@ export async function deleteMediaServer(mediaId: number | string, tenantId?: str
   return true;
 }
 
+/**
+ * When media M is set as Home Page Hero and/or Hero, clear those same flags on
+ * other media for the same event so public pickers (first matching row) stay correct.
+ */
+export async function clearSiblingHeroFlagsServer(options: {
+  eventId: number | string;
+  keepMediaId: number | string;
+  clearHomePageHero?: boolean;
+  clearHero?: boolean;
+  tenantId?: string;
+}): Promise<void> {
+  const { eventId, keepMediaId, clearHomePageHero, clearHero, tenantId } = options;
+  if (!clearHomePageHero && !clearHero) return;
+
+  const keepId = Number(keepMediaId);
+  const params = new URLSearchParams({
+    'eventId.equals': String(eventId),
+    size: '200',
+    sort: 'id,asc',
+  });
+  await appendAdminTenantFilter(params, tenantId);
+
+  const listUrl = `${API_BASE_URL}/api/event-medias?${params.toString()}`;
+  const listRes = await fetchWithJwtRetry(listUrl, { cache: 'no-store' });
+  if (!listRes.ok) {
+    console.warn('[clearSiblingHeroFlagsServer] Failed to list sibling media:', listRes.status);
+    return;
+  }
+
+  const data = await listRes.json();
+  const siblings: EventMediaDTO[] = Array.isArray(data) ? data : [];
+
+  for (const sibling of siblings) {
+    if (sibling.id == null || Number(sibling.id) === keepId) continue;
+
+    const patch: Partial<EventMediaDTO> & { id: number; updatedAt: string } = {
+      id: Number(sibling.id),
+      updatedAt: new Date().toISOString(),
+    };
+    let needsPatch = false;
+
+    if (clearHomePageHero && sibling.isHomePageHeroImage) {
+      patch.isHomePageHeroImage = false;
+      needsPatch = true;
+    }
+    if (clearHero && (sibling.isHeroImage || sibling.isActiveHeroImage)) {
+      if (sibling.isHeroImage) patch.isHeroImage = false;
+      if (sibling.isActiveHeroImage) patch.isActiveHeroImage = false;
+      needsPatch = true;
+    }
+
+    if (!needsPatch) continue;
+
+    const patchPayload = withTenantId({
+      ...patch,
+      eventMediaType: sibling.eventMediaType || 'gallery',
+      storageType: sibling.storageType || 's3',
+      createdAt: sibling.createdAt || new Date().toISOString(),
+    });
+
+    const patchRes = await fetchWithJwtRetry(`${API_BASE_URL}/api/event-medias/${sibling.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/merge-patch+json' },
+      body: JSON.stringify(patchPayload),
+    });
+    if (!patchRes.ok) {
+      console.warn(
+        `[clearSiblingHeroFlagsServer] Failed to clear flags on media ${sibling.id}:`,
+        await patchRes.text()
+      );
+    }
+  }
+}
+
 export async function editMediaServer(mediaId: number | string, payload: Partial<EventMediaDTO>) {
   try {
     console.log('Starting direct-to-backend editMediaServer with payload:', payload);
@@ -303,6 +377,21 @@ export async function editMediaServer(mediaId: number | string, payload: Partial
 
     const result = await response.json();
     console.log('Media update successful:', result);
+
+    // Exclusive Home Page Hero / Hero: only one media per event should hold these flags
+    const eventId = result?.eventId ?? payload.eventId;
+    const clearHomePageHero = Boolean(result?.isHomePageHeroImage);
+    const clearHero = Boolean(result?.isHeroImage);
+    if (eventId != null && (clearHomePageHero || clearHero)) {
+      await clearSiblingHeroFlagsServer({
+        eventId,
+        keepMediaId: mediaId,
+        clearHomePageHero,
+        clearHero,
+        tenantId: typeof payload.tenantId === 'string' ? payload.tenantId : undefined,
+      });
+    }
+
     return result;
   } catch (error) {
     console.error('Error in editMediaServer:', error);

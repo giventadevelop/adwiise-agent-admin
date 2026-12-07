@@ -6,7 +6,7 @@ import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import React, { useRef, useState, useEffect } from "react";
 import { EventMediaDTO, EventDetailsDTO } from "@/types";
 import { FaEdit, FaTrashAlt, FaUpload, FaFolderOpen, FaSpinner, FaBan, FaTimes, FaCheckCircle, FaPhotoVideo } from 'react-icons/fa';
-import { deleteMediaServer, editMediaServer } from './ApiServerActions';
+import { clearSiblingHeroFlagsServer, deleteMediaServer, editMediaServer } from './ApiServerActions';
 import { createPortal } from "react-dom";
 import Link from 'next/link';
 import { ConfirmModal } from '@/components/ui/Modal';
@@ -263,7 +263,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
       }
 
       // Upload straight to S3 (presigned URLs): the hub's server routes reject bodies over ~6 MB (HTTP 413).
-      await uploadEventMediaDirect({
+      const uploaded = await uploadEventMediaDirect<EventMediaDTO>({
         files: Array.from(files),
         title,
         description,
@@ -285,6 +285,20 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
         },
         onProgress: (p) => setProgress(p.overallPercent),
       });
+
+      // Exclusive Home Page Hero / Hero flags — clear siblings so public pickers select this media
+      if ((isHomePageHeroImage || isHeroImage) && uploaded.length > 0) {
+        const keepId = uploaded[uploaded.length - 1]?.id;
+        if (keepId != null) {
+          await clearSiblingHeroFlagsServer({
+            eventId,
+            keepMediaId: keepId,
+            clearHomePageHero: isHomePageHeroImage,
+            clearHero: isHeroImage,
+            tenantId,
+          });
+        }
+      }
 
       // Show success dialog
       setShowSuccessDialog(true);
@@ -393,12 +407,19 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
     setEditLoading(true);
     try {
       await editMediaServer(editMedia.id, updated);
-      setMediaList((prev) =>
-        prev.map((m) => (m.id === editMedia.id ? { ...m, ...updated } : m))
-      );
-      setOfficialDocsList((prev) =>
-        prev.map((m) => (m.id === editMedia.id ? { ...m, ...updated } : m))
-      );
+      const applyExclusiveFlags = (list: EventMediaDTO[]) =>
+        list.map((m) => {
+          if (m.id === editMedia.id) return { ...m, ...updated };
+          const next = { ...m };
+          if (updated.isHomePageHeroImage) next.isHomePageHeroImage = false;
+          if (updated.isHeroImage) {
+            next.isHeroImage = false;
+            next.isActiveHeroImage = false;
+          }
+          return next;
+        });
+      setMediaList(applyExclusiveFlags);
+      setOfficialDocsList(applyExclusiveFlags);
       setEditMedia(null); // Close modal on success
       setMessage('Media updated successfully.');
     } catch (err: any) {
@@ -442,6 +463,8 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
       featuredVideoUrl: media.featuredVideoUrl || '',
       startDisplayingFromDate: media.startDisplayingFromDate || '',
       homePageHeroDisplayDurationSeconds: media.homePageHeroDisplayDurationSeconds || undefined,
+      eventId: media.eventId,
+      tenantId: media.tenantId,
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -466,6 +489,8 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
         featuredVideoUrl: media.featuredVideoUrl || '',
         startDisplayingFromDate: media.startDisplayingFromDate || '',
         homePageHeroDisplayDurationSeconds: media.homePageHeroDisplayDurationSeconds || undefined,
+        eventId: media.eventId,
+        tenantId: media.tenantId,
         // Include required fields for backend validation
         eventMediaType: media.eventMediaType || 'gallery',
         storageType: media.storageType || 's3',

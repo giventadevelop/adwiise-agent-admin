@@ -81,12 +81,13 @@ export default function ManageEventsPage() {
 
       // Re-check future vs past counts on first load and whenever the tenant filter changes
       if (checkCounts && pageNum === 0 && !lookupByEventId && !searchTitle && !searchCaption && !searchStartDate && !searchEndDate) {
+        // Future/ongoing = endDate still today or later; Past = endDate on or before today
         const futureParams = {
           admissionType: searchAdmissionType,
           sort: 'startDate,asc',
           pageNum: 0,
           pageSize: 1,
-          startDate: today,
+          endDateGte: today,
           tenantId,
         };
         const pastParams = {
@@ -128,12 +129,13 @@ export default function ManageEventsPage() {
         tenantId,
       };
 
-      // Event ID lookup should find the event regardless of Future/Past
+      // Event ID lookup should find the event regardless of Future/Past.
+      // Future uses endDate >= today (includes ongoing); Past uses endDate <= today.
       if (!lookupByEventId) {
         if (loadingPastEvents) {
           filterParams.endDate = today;
         } else {
-          filterParams.startDate = today;
+          filterParams.endDateGte = today;
         }
       }
 
@@ -605,6 +607,9 @@ export default function ManageEventsPage() {
               Past Events
             </span>
           </div>
+          <p className="text-center text-xs text-gray-500 mt-2">
+            Future includes ongoing events (end date today or later). Events without an end date are omitted — set end date on the event, or look up by Event ID.
+          </p>
         </div>
       </div>
 
