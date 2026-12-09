@@ -1,6 +1,7 @@
 "use server";
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getTenantId, getApiBaseUrl, getAppUrl } from '@/lib/env';
+import { clerkEnvironmentField } from '@/lib/clerkEnvironment';
 import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from '@/lib/clerkProfileIdentity';
 import { pickAllUserProfiles } from '@/lib/pickFirstUserProfile';
 
@@ -35,8 +36,8 @@ export async function bootstrapUserProfile({
       'bootstrap-by-user'
     );
 
-    // CRITICAL: If profile exists with correct userId + tenantId, return immediately
-    // Do NOT update anything - preserve all existing fields
+    // CRITICAL: If profile exists with correct userId + tenantId, do NOT overwrite names/email.
+    // Only backfill clerkEnvironment when it was never set (common Amplify env gap).
     if (res.ok) {
       const existingProfile = await res.json();
       console.log('[bootstrapUserProfile] ✅ Profile exists with correct userId, preserving all existing fields:', {
@@ -45,8 +46,24 @@ export async function bootstrapUserProfile({
         firstName: existingProfile?.firstName || '(empty)',
         lastName: existingProfile?.lastName || '(empty)',
         email: existingProfile?.email || '(empty)',
+        clerkEnvironment: existingProfile?.clerkEnvironment || '(null)',
       });
-      return; // Profile exists - do NOT update
+      if (existingProfile?.id && !existingProfile.clerkEnvironment) {
+        const envField = clerkEnvironmentField();
+        if (envField.clerkEnvironment) {
+          await fetchWithJwtRetry(`${API_BASE_URL}/api/user-profiles/${existingProfile.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/merge-patch+json' },
+            body: JSON.stringify({
+              id: existingProfile.id,
+              clerkEnvironment: envField.clerkEnvironment,
+              updatedAt: new Date().toISOString(),
+            }),
+          });
+          console.log('[bootstrapUserProfile] Backfilled clerkEnvironment:', envField.clerkEnvironment);
+        }
+      }
+      return;
     }
 
     // Some backends return 5xx from /by-user/:id while the criteria list endpoint works (same as root layout / proxy).
@@ -127,6 +144,7 @@ export async function bootstrapUserProfile({
               clerkUserId: userId, // Also update clerkUserId
               tenantId: tenantId, // Include tenantId
               updatedAt: now,
+              ...(!userProfile.clerkEnvironment ? clerkEnvironmentField() : {}),
             };
 
             // CRITICAL: ONLY update firstName/lastName/email if they are missing/empty in existing profile

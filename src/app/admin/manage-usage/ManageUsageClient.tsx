@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import type { UserProfileDTO } from '@/types';
 import Link from 'next/link';
 import ReactDOM from 'react-dom';
@@ -13,15 +13,11 @@ import {
   patchUserProfileServer,
   bulkUploadUsersServer,
   deleteUserProfileServer,
-  fetchTenantIdOptionsServer,
 } from './ApiServerActions';
 import { fetchAssignableAccessRoles } from '@/app/admin/access-catalogs/ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
 import { rolesOfProfile } from '@/lib/utils';
 import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidance';
-
-// Import UserDetailsTooltip and EditUserModal from the same file or extract if needed
-// ... (copy UserDetailsTooltip and EditUserModal here or import them)
 
 const FALLBACK_ACCESS_ROLES = [
   { code: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -44,13 +40,6 @@ function rolesAssignableByCaller(
 ) {
   if (isPlatformSuperAdmin) return options;
   return options.filter((option) => !isSuperAdminRole(option.code));
-}
-
-function withCurrentRole(options: { code: string; label: string }[], current?: string | null) {
-  if (current && !options.some((option) => option.code === current)) {
-    return [{ code: current, label: current }, ...options];
-  }
-  return options;
 }
 
 const SEARCH_FIELDS = [
@@ -131,433 +120,12 @@ function UserDetailsTooltip({ user, anchorRect, onClose }: { user: UserProfileDT
   );
 }
 
-function EditUserModal({ user, open, onClose, onSave, loading, roleOptions, isPlatformSuperAdmin, tenantIdOptions, errorMessage }: {
-  user: UserProfileDTO | null,
-  open: boolean,
-  onClose: () => void,
-  onSave: (updated: Partial<UserProfileDTO>) => void,
-  loading?: boolean,
-  roleOptions: { code: string; label: string }[],
-  isPlatformSuperAdmin: boolean,
-  tenantIdOptions: string[],
-  errorMessage?: string | null,
-}) {
-  const [form, setForm] = useState<Partial<UserProfileDTO>>(user ? { ...user, userRoles: rolesOfProfile(user) } : {});
-  useEffect(() => {
-    setForm(user ? { ...user, userRoles: rolesOfProfile(user) } : {});
-  }, [user]);
-  if (!open || !user) return null;
-  const currentRoles = rolesOfProfile(user);
-  const roleLocked =
-    !isPlatformSuperAdmin && currentRoles.some(isSuperAdminRole);
-  // Keep showing roles the user already has (for example a locked SUPER_ADMIN), but only offer the rest for new assignment.
-  const selectableRoles = currentRoles.reduce(
-    (options, role) => withCurrentRole(options, role),
-    rolesAssignableByCaller(roleOptions, isPlatformSuperAdmin),
-  );
-  const selectedRoles = form.userRoles ?? [];
-  const toggleRole = (code: string) => {
-    setForm((f) => {
-      const current = f.userRoles ?? [];
-      const picked = current.includes(code) ? current.filter((r) => r !== code) : [...current, code];
-      // Keep the list in catalog order. The first one (strongest, e.g. ADMIN before MEMBER) becomes the
-      // primary user_role, so tenant sites that only read user_role still see an admin as an admin.
-      const ordered = selectableRoles.map((o) => o.code).filter((c) => picked.includes(c));
-      const primary = ordered[0];
-      return { ...f, userRoles: ordered, userRole: primary };
-    });
-  };
-  return ReactDOM.createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 p-4 overflow-y-auto">
-      <div className="bg-white rounded-lg shadow-md w-full max-w-lg relative my-auto max-h-[90vh] flex flex-col">
-        <div className="flex-shrink-0 px-6 pt-6 pb-4 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Edit User</h2>
-            <button 
-              className="w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110" 
-              onClick={onClose} 
-              aria-label="Close modal"
-              title="Close"
-            >
-              <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          <form
-            id="edit-user-form"
-            onSubmit={e => {
-              e.preventDefault();
-              if (!form.userRoles || form.userRoles.length === 0) return;
-              onSave(form);
-            }}
-            className="space-y-4"
-          >
-          {/* Tenant ID: only a platform super admin may move a profile to another tenant. */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
-            <label htmlFor="edit-user-tenant-id" className="block text-sm font-medium text-gray-700 mb-1">
-              Tenant ID{' '}
-              <span className="font-normal text-gray-500">(keralacenter_org_9, kcnj_parsippany_8)</span>
-            </label>
-            {isPlatformSuperAdmin ? (
-              <>
-                <input
-                  id="edit-user-tenant-id"
-                  type="text"
-                  list="edit-user-tenant-id-options"
-                  autoComplete="off"
-                  className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base font-mono bg-white"
-                  value={form.tenantId || ''}
-                  onChange={e => setForm(f => ({ ...f, tenantId: e.target.value.trim() }))}
-                />
-                <datalist id="edit-user-tenant-id-options">
-                  {tenantIdOptions.map((id) => (
-                    <option key={id} value={id} />
-                  ))}
-                </datalist>
-                <p className="mt-1.5 text-xs text-gray-600 leading-snug">
-                  Changing this moves the profile and its roles to that tenant ID. The tenant must exist, and the user must not
-                  already have a profile there.
-                  {user.tenantId && form.tenantId && form.tenantId !== user.tenantId ? (
-                    <> Currently <span className="font-mono font-semibold">{user.tenantId}</span>.</>
-                  ) : null}
-                </p>
-              </>
-            ) : (
-              <p id="edit-user-tenant-id" className="mt-1 font-mono text-base text-gray-900">{user.tenantId || 'N/A'}</p>
-            )}
-          </div>
-          {/* Editable fields */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.firstName || ''} 
-                onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.lastName || ''} 
-                onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input 
-                type="email" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.email || ''} 
-                onChange={e => setForm(f => ({ ...f, email: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.phone || ''} 
-                onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 1</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.addressLine1 || ''} 
-                onChange={e => setForm(f => ({ ...f, addressLine1: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Address Line 2</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.addressLine2 || ''} 
-                onChange={e => setForm(f => ({ ...f, addressLine2: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.city || ''} 
-                onChange={e => setForm(f => ({ ...f, city: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.state || ''} 
-                onChange={e => setForm(f => ({ ...f, state: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Zip Code</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.zipCode || ''} 
-                onChange={e => setForm(f => ({ ...f, zipCode: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.country || ''} 
-                onChange={e => setForm(f => ({ ...f, country: e.target.value }))} 
-              />
-            </div>
-          </div>
-          {/* India related details section title */}
-          <div className="pt-2 pb-1">
-            <h3 className="text-lg font-semibold text-gray-900 border-b border-gray-200 mb-2">India related details</h3>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Family Name</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.familyName || ''} 
-                onChange={e => setForm(f => ({ ...f, familyName: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">City/Town</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.cityTown || ''} 
-                onChange={e => setForm(f => ({ ...f, cityTown: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">District</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.district || ''} 
-                onChange={e => setForm(f => ({ ...f, district: e.target.value }))} 
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Educational Institution</label>
-              <input 
-                type="text" 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.educationalInstitution || ''} 
-                onChange={e => setForm(f => ({ ...f, educationalInstitution: e.target.value }))} 
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Profile Image URL</label>
-            <input 
-              type="text" 
-              className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-              value={form.profileImageUrl || ''} 
-              onChange={e => setForm(f => ({ ...f, profileImageUrl: e.target.value }))} 
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-            <textarea 
-              className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-              rows={3}
-              value={form.notes || ''} 
-              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} 
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <span className="block text-sm font-medium text-gray-700 mb-1">Roles</span>
-              <div
-                role="group"
-                aria-label="Roles"
-                className={`mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-400 bg-white px-3 py-2 space-y-1 ${roleLocked ? 'bg-gray-100' : ''}`}
-              >
-                {selectableRoles.map((option) => (
-                  <label key={option.code} className="flex items-center gap-2 py-1 text-sm text-gray-800">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-gray-400"
-                      checked={selectedRoles.includes(option.code)}
-                      disabled={roleLocked}
-                      onChange={() => toggleRole(option.code)}
-                    />
-                    <span>{option.label}</span>
-                    {form.userRole === option.code && selectedRoles.length > 1 ? (
-                      <span className="ml-auto text-xs font-semibold text-blue-700">primary</span>
-                    ) : null}
-                  </label>
-                ))}
-              </div>
-              {selectedRoles.length === 0 ? (
-                <p className="mt-1.5 text-xs font-semibold text-red-600">Pick at least one role.</p>
-              ) : null}
-              <p className="mt-1.5 text-xs text-gray-500 leading-snug">
-                A user can hold several roles, for example Gas Station Admin and Retail Owner.{' '}
-                {roleLocked ? (
-                  <>Only a Super Admin can change a SUPER_ADMIN user.</>
-                ) : !isPlatformSuperAdmin ? (
-                  <>Only a Super Admin can promote someone to <strong>SUPER_ADMIN</strong>.</>
-                ) : (
-                  <>
-                    For gas station tenants, use <strong>GAS_STATION_ADMIN</strong> (all locations) or{' '}
-                    <strong>GAS_STATION_MANAGER</strong> (assigned locations via Gas Station → Location access).
-                  </>
-                )}
-              </p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-              <select 
-                className="mt-1 block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 px-4 py-3 text-base" 
-                value={form.userStatus || ''} 
-                onChange={e => setForm(f => ({ ...f, userStatus: e.target.value }))}
-              >
-                <option value="">Select Status</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="INACTIVE">INACTIVE</option>
-                <option value="PENDING_APPROVAL">PENDING APPROVAL</option>
-                <option value="SUSPENDED">SUSPENDED</option>
-                <option value="BANNED">BANNED</option>
-                <option value="REJECTED">REJECTED</option>
-                <option value="APPROVED">APPROVED</option>
-              </select>
-            </div>
-          </div>
-          </form>
-        </div>
-        <div className="flex-shrink-0 px-6 py-4 border-t border-gray-200 bg-gray-50">
-          {errorMessage ? (
-            <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-              {errorMessage}
-            </p>
-          ) : null}
-          {/* Form Action Buttons - Design System Pattern */}
-          <div className="flex flex-row gap-2 sm:gap-3 mt-4">
-            {/* Save Button - Green */}
-            <button 
-              type="submit" 
-              form="edit-user-form"
-              disabled={loading}
-              className="flex-1 sm:flex-1 flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-0 sm:gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-              title={loading ? 'Saving...' : 'Save Changes'}
-              aria-label={loading ? 'Saving...' : 'Save Changes'}
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
-                {loading ? (
-                  <svg className="animate-spin w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                ) : (
-                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </div>
-              <span className="font-semibold text-green-700 hidden sm:inline">{loading ? 'Saving...' : 'Save'}</span>
-            </button>
-
-            {/* Cancel Button - Red */}
-            <button 
-              type="button" 
-              onClick={onClose}
-              className="flex-1 sm:flex-1 flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-0 sm:gap-3 transition-all duration-300 hover:scale-105"
-              title="Cancel"
-              aria-label="Cancel"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <span className="font-semibold text-red-700 hidden sm:inline">Cancel</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-type PendingUserAction =
-  | { kind: 'approve' | 'reject' | 'delete'; user: UserProfileDTO }
-  | { kind: 'edit'; user: UserProfileDTO; updated: Partial<UserProfileDTO> };
-
-const EDIT_FIELD_LABELS: Partial<Record<keyof UserProfileDTO, string>> = {
-  tenantId: 'Tenant ID',
-  firstName: 'First Name',
-  lastName: 'Last Name',
-  email: 'Email',
-  phone: 'Phone',
-  addressLine1: 'Address Line 1',
-  addressLine2: 'Address Line 2',
-  city: 'City',
-  state: 'State',
-  zipCode: 'Zip Code',
-  country: 'Country',
-  familyName: 'Family Name',
-  cityTown: 'City/Town',
-  district: 'District',
-  educationalInstitution: 'Educational Institution',
-  profileImageUrl: 'Profile Image URL',
-  notes: 'Notes',
-  userRole: 'Primary role',
-  userStatus: 'Status',
-};
-
-function changedEditFields(user: UserProfileDTO, updated: Partial<UserProfileDTO>) {
-  const changes = (Object.keys(EDIT_FIELD_LABELS) as (keyof UserProfileDTO)[])
-    .filter((key) => key in updated && String(updated[key] ?? '') !== String(user[key] ?? ''))
-    .map((key) => ({
-      label: EDIT_FIELD_LABELS[key] as string,
-      from: String(user[key] ?? '') || '(empty)',
-      to: String(updated[key] ?? '') || '(empty)',
-    }));
-  if (updated.userRoles) {
-    const before = rolesOfProfile(user);
-    const after = updated.userRoles;
-    const same = before.length === after.length && before.every((role) => after.includes(role));
-    if (!same) {
-      changes.push({ label: 'Roles', from: before.join(', ') || '(none)', to: after.join(', ') || '(none)' });
-    }
-  }
-  return changes;
-}
+type PendingUserAction = { kind: 'approve' | 'reject' | 'delete'; user: UserProfileDTO };
 
 const CONFIRM_STYLES = {
   approve: { title: 'Approve this user?', button: 'Approve', tone: 'bg-green-100 hover:bg-green-200 text-green-800' },
   reject: { title: 'Reject this user?', button: 'Reject', tone: 'bg-red-100 hover:bg-red-200 text-red-800' },
   delete: { title: 'Delete this user permanently?', button: 'Delete permanently', tone: 'bg-red-600 hover:bg-red-700 text-white' },
-  edit: { title: 'Save these changes?', button: 'Save changes', tone: 'bg-green-100 hover:bg-green-200 text-green-800' },
 } as const;
 
 function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
@@ -569,7 +137,6 @@ function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
   const style = CONFIRM_STYLES[action.kind];
   const { user } = action;
   const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
-  const changes = action.kind === 'edit' ? changedEditFields(user, action.updated) : [];
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-user-action-title">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
@@ -594,20 +161,6 @@ function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
             their status to INACTIVE or BANNED instead.
           </p>
         )}
-        {action.kind === 'edit' && (
-          changes.length === 0 ? (
-            <p className="text-sm text-gray-700">Nothing has changed.</p>
-          ) : (
-            <ul className="text-sm text-gray-700 space-y-1 max-h-60 overflow-y-auto">
-              {changes.map((change) => (
-                <li key={change.label}>
-                  <span className="font-semibold">{change.label}:</span>{' '}
-                  <span className="line-through text-gray-500">{change.from}</span> → <span className="font-medium">{change.to}</span>
-                </li>
-              ))}
-            </ul>
-          )
-        )}
         <div className="flex gap-3 mt-6">
           <button
             type="button"
@@ -620,7 +173,7 @@ function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={onConfirm}
-            disabled={busy || (action.kind === 'edit' && changes.length === 0)}
+            disabled={busy}
             className={`flex-1 h-12 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${style.tone}`}
           >
             {busy ? 'Working…' : style.button}
@@ -695,6 +248,145 @@ const MU_TD = 'px-3 sm:px-4 py-2.5 text-sm text-gray-900 border-r border-gray-20
 const MU_ACTION_BTN =
   'flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100';
 
+const VIEW_FIELD_LABELS: Record<string, string> = {
+  id: 'Profile ID',
+  tenantId: 'Tenant ID',
+  userId: 'Clerk user ID',
+  firstName: 'First name',
+  lastName: 'Last name',
+  email: 'Email',
+  phone: 'Phone',
+  addressLine1: 'Address line 1',
+  addressLine2: 'Address line 2',
+  city: 'City',
+  state: 'State',
+  zipCode: 'ZIP code',
+  country: 'Country',
+  notes: 'Notes',
+  familyName: 'Family name',
+  cityTown: 'City / town',
+  district: 'District',
+  educationalInstitution: 'Educational institution',
+  profileImageUrl: 'Profile image URL',
+  isEmailSubscribed: 'Email subscribed',
+  emailSubscriptionToken: 'Email subscription token',
+  isEmailSubscriptionTokenUsed: 'Subscription token used',
+  userStatus: 'Status',
+  userRole: 'Primary role',
+  clerkEnvironment: 'Clerk environment',
+  reviewedByAdminAt: 'Reviewed at',
+  reviewedByAdminId: 'Reviewed by admin ID',
+  createdAt: 'Created at',
+  updatedAt: 'Updated at',
+};
+
+const VIEW_FIELD_SECTIONS: { title: string; keys: (keyof UserProfileDTO)[] }[] = [
+  { title: 'Account', keys: ['userId', 'clerkEnvironment', 'userRole', 'userStatus'] },
+  {
+    title: 'Contact',
+    keys: ['email', 'phone', 'addressLine1', 'addressLine2', 'city', 'state', 'zipCode', 'country', 'notes'],
+  },
+  {
+    title: 'India-related',
+    keys: ['familyName', 'cityTown', 'district', 'educationalInstitution'],
+  },
+  {
+    title: 'Preferences',
+    keys: ['isEmailSubscribed', 'emailSubscriptionToken', 'isEmailSubscriptionTokenUsed', 'profileImageUrl'],
+  },
+  { title: 'Audit', keys: ['reviewedByAdminId', 'reviewedByAdminAt', 'createdAt', 'updatedAt'] },
+];
+
+const VIEW_KNOWN_KEYS = new Set<string>([
+  'userRoles',
+  'id',
+  'tenantId',
+  'firstName',
+  'lastName',
+  ...VIEW_FIELD_SECTIONS.flatMap((s) => s.keys as string[]),
+]);
+
+function labelForField(key: string): string {
+  if (VIEW_FIELD_LABELS[key]) return VIEW_FIELD_LABELS[key];
+  return key
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, (c) => c.toUpperCase())
+    .trim();
+}
+
+function formatFieldValue(key: string, value: unknown): ReactNode {
+  if (value === null || value === undefined || value === '') {
+    return <span className="italic text-gray-400">(empty)</span>;
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+  if (
+    typeof value === 'string' &&
+    (key.endsWith('At') || key === 'createdAt' || key === 'updatedAt') &&
+    /^\d{4}-\d{2}-\d{2}/.test(value)
+  ) {
+    try {
+      return new Date(value).toLocaleString();
+    } catch {
+      return value;
+    }
+  }
+  if (key === 'clerkEnvironment') {
+    return renderEnvironmentBadge(String(value));
+  }
+  if (key === 'userStatus') {
+    return renderStatusBadge(String(value));
+  }
+  if (key === 'userRole') {
+    return renderRoleBadge(String(value));
+  }
+  if (typeof value === 'object') {
+    return <span className="font-mono text-xs break-all">{JSON.stringify(value)}</span>;
+  }
+  return <span className="break-all">{String(value)}</span>;
+}
+
+function userInitials(user: UserProfileDTO): string {
+  const first = (user.firstName || '').trim().charAt(0);
+  const last = (user.lastName || '').trim().charAt(0);
+  if (first || last) return `${first}${last}`.toUpperCase();
+  const email = (user.email || '').trim().charAt(0);
+  return (email || 'U').toUpperCase();
+}
+
+function truncateId(value: string | undefined | null, max = 18): string {
+  if (!value) return 'N/A';
+  if (value.length <= max) return value;
+  return `${value.slice(0, max - 1)}…`;
+}
+
+function ViewFieldRow({ fieldKey, value }: { fieldKey: string; value: unknown }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:gap-4 border-b border-gray-100 last:border-b-0 py-3 text-sm">
+      <dt className="w-full sm:w-48 flex-shrink-0 font-medium text-gray-600">{labelForField(fieldKey)}</dt>
+      <dd className="min-w-0 text-gray-900 mt-0.5 sm:mt-0">{formatFieldValue(fieldKey, value)}</dd>
+    </div>
+  );
+}
+
+function ViewFieldSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-gray-200 bg-slate-50/80 overflow-hidden">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700 px-4 py-2.5 border-b border-gray-200 bg-white/70">
+        {title}
+      </h3>
+      <div className="px-4">{children}</div>
+    </section>
+  );
+}
+
 /** Read-only details of one profile, with every role it holds (user_role plus user_profile_access_role rows). */
 function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () => void }) {
   useEffect(() => {
@@ -704,31 +396,55 @@ function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () =>
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
   const roles = rolesOfProfile(user);
-  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
-  const entries = Object.entries(user).filter(([key]) => key !== 'userRoles');
+  const name =
+    `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
+  const otherEntries = Object.entries(user).filter(([key]) => !VIEW_KNOWN_KEYS.has(key));
+  const clerkId = user.userId || '';
+
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="view-user-title"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-lg shadow-xl w-[96vw] max-w-5xl max-h-[95vh] flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-200">
-          <div>
-            <h2 id="view-user-title" className="text-2xl sm:text-3xl font-bold text-gray-900">{name}</h2>
-            <p className="text-sm text-gray-600">
-              Profile #{user.id} · Tenant ID <span className="font-mono">{user.tenantId || 'N/A'}</span>
-            </p>
+        {/* Sticky header */}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 pb-4 border-b border-gray-200 bg-white rounded-t-2xl">
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-100 text-blue-700 font-semibold text-lg flex items-center justify-center"
+              aria-hidden="true"
+            >
+              {userInitials(user)}
+            </div>
+            <div className="min-w-0">
+              <h2 id="view-user-title" className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
+                {name}
+              </h2>
+              {user.email ? (
+                <p className="text-sm text-gray-600 truncate">{user.email}</p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {renderStatusBadge(user.userStatus)}
+                {renderRoleBadge(user.userRole)}
+                {renderEnvironmentBadge(user.clerkEnvironment)}
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                Profile #{user.id} · Tenant{' '}
+                <span className="font-mono">{user.tenantId || 'N/A'}</span>
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            className="w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+            className="flex-shrink-0 cursor-pointer w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2"
             onClick={onClose}
             aria-label="Close"
             title="Close"
@@ -738,56 +454,140 @@ function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () =>
             </svg>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          <section>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Roles ({roles.length})</h3>
-            {roles.length === 0 ? (
-              <p className="text-sm italic text-gray-500">No roles.</p>
-            ) : (
-              <div className="overflow-x-auto rounded-lg border border-gray-200">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Primary</th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenant ID</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {roles.map((role) => (
-                      <tr key={role}>
-                        <td className="px-3 py-2">{renderRoleBadge(role)}</td>
-                        <td className="px-3 py-2">{role === user.userRole ? 'Yes (user_role)' : 'No'}</td>
-                        <td className="px-3 py-2 font-mono text-xs">{user.tenantId || 'N/A'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
+          {/* Summary chips */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-blue-700">Profile ID</div>
+              <div className="mt-1 font-mono text-sm font-semibold text-blue-900">{user.id}</div>
+            </div>
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Tenant</div>
+              <div className="mt-1 font-mono text-sm font-semibold text-indigo-900 break-all">
+                {user.tenantId || 'N/A'}
               </div>
-            )}
-            <p className="mt-1.5 text-xs text-gray-500">
-              From user_profile.user_role and the user_profile_access_role rows of this profile. Change them with Edit.
-            </p>
-          </section>
-          <section>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">All fields</h3>
-            <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-              {entries.map(([key, value]) => (
-                <div key={key} className="flex gap-3 border-b border-gray-100 py-1.5 text-sm sm:text-base">
-                  <dt className="w-48 flex-shrink-0 font-medium text-gray-600 break-words">{key}</dt>
-                  <dd className="min-w-0 break-all text-gray-900">
-                    {value === null || value === undefined || value === '' ? (
-                      <span className="italic text-gray-400">(empty)</span>
-                    ) : typeof value === 'object' ? (
-                      JSON.stringify(value)
-                    ) : (
-                      String(value)
-                    )}
-                  </dd>
+            </div>
+            <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3" title={clerkId || undefined}>
+              <div className="text-xs font-semibold uppercase tracking-wide text-teal-700">Clerk user ID</div>
+              <div className="mt-1 font-mono text-sm font-semibold text-teal-900 break-all">
+                {truncateId(clerkId, 24)}
+              </div>
+            </div>
+          </div>
+
+          {/* Roles */}
+          <ViewFieldSection title={`Roles (${roles.length})`}>
+            <div className="py-3">
+              {roles.length === 0 ? (
+                <p className="text-sm italic text-gray-500">No roles assigned.</p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                        <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Primary</th>
+                        <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Tenant ID</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {roles.map((role) => (
+                        <tr key={role} className="hover:bg-gray-50 transition-colors duration-150">
+                          <td className="px-3 py-2.5">{renderRoleBadge(role)}</td>
+                          <td className="px-3 py-2.5 text-gray-800">
+                            {role === user.userRole ? 'Yes (primary)' : 'No'}
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-gray-700">
+                            {user.tenantId || 'N/A'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              ))}
-            </dl>
-          </section>
+              )}
+              <p className="mt-2 text-xs text-gray-500">
+                Roles come from this profile&apos;s primary role and access-role rows. Use Edit to change them.
+              </p>
+            </div>
+          </ViewFieldSection>
+
+          {/* Grouped fields */}
+          {VIEW_FIELD_SECTIONS.map((section) => (
+            <ViewFieldSection key={section.title} title={section.title}>
+              <dl>
+                {section.keys.map((key) => (
+                  <ViewFieldRow
+                    key={String(key)}
+                    fieldKey={String(key)}
+                    value={(user as unknown as Record<string, unknown>)[key as string]}
+                  />
+                ))}
+              </dl>
+            </ViewFieldSection>
+          ))}
+
+          {/* Future / unknown DTO fields */}
+          {otherEntries.length > 0 ? (
+            <details className="rounded-xl border border-gray-200 bg-slate-50/80 overflow-hidden group">
+              <summary className="cursor-pointer list-none px-4 py-2.5 border-b border-gray-200 bg-white/70 text-sm font-semibold uppercase tracking-wide text-gray-700 flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                <span>Other fields ({otherEntries.length})</span>
+                <svg
+                  className="w-4 h-4 text-gray-500 transition-transform duration-200 group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <dl className="px-4">
+                {otherEntries.map(([key, value]) => (
+                  <ViewFieldRow key={key} fieldKey={key} value={value} />
+                ))}
+              </dl>
+            </details>
+          ) : null}
+        </div>
+
+        {/* Sticky footer */}
+        <div className="sticky bottom-0 z-10 flex flex-col sm:flex-row gap-3 px-5 sm:px-6 py-4 border-t border-gray-200 bg-white rounded-b-2xl">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 cursor-pointer flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2"
+            title="Close"
+            aria-label="Close"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <span className="font-semibold text-blue-700">Close</span>
+          </button>
+          <Link
+            href={`/admin/manage-usage/${user.id}/edit`}
+            onClick={onClose}
+            className="flex-1 cursor-pointer flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 focus-visible:ring-offset-2"
+            title="Edit user"
+            aria-label="Edit user"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                />
+              </svg>
+            </div>
+            <span className="font-semibold text-green-700">Edit user</span>
+          </Link>
         </div>
       </div>
     </div>,
@@ -833,18 +633,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const [popoverAnchor, setPopoverAnchor] = useState<DOMRect | null>(null);
   const [popoverUser, setPopoverUser] = useState<UserProfileDTO | null>(null);
   const tooltipTimer = useRef<NodeJS.Timeout | null>(null);
-  const [editUser, setEditUser] = useState<UserProfileDTO | null>(null);
-  const [editLoading, setEditLoading] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
   const [viewUser, setViewUser] = useState<UserProfileDTO | null>(null);
-  const [tenantIdOptions, setTenantIdOptions] = useState<string[]>([]);
-  useEffect(() => {
-    if (!isPlatformSuperAdmin) {
-      setTenantIdOptions([]);
-      return;
-    }
-    fetchTenantIdOptionsServer().then(setTenantIdOptions).catch(() => setTenantIdOptions([]));
-  }, [isPlatformSuperAdmin]);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1009,40 +798,6 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
     }
   }
 
-  async function handleEditSave(updated: Partial<UserProfileDTO>) {
-    if (!editUser?.id) return;
-    const nextRoles = rolesOfProfile({ userRole: updated.userRole ?? editUser.userRole, userRoles: updated.userRoles });
-    const currentRoles = rolesOfProfile(editUser);
-    if (!isPlatformSuperAdmin) {
-      if (nextRoles.some(isSuperAdminRole) && !currentRoles.some(isSuperAdminRole)) {
-        setBulkMessage('Only a Super Admin can promote a user to SUPER_ADMIN.');
-        setTimeout(() => setBulkMessage(null), 4000);
-        return;
-      }
-      if (currentRoles.some(isSuperAdminRole)) {
-        setBulkMessage('Only a Super Admin can change a SUPER_ADMIN user.');
-        setTimeout(() => setBulkMessage(null), 4000);
-        return;
-      }
-    }
-    setEditLoading(true);
-    setEditError(null);
-    try {
-      const res = await patchUserProfileServer(editUser.id, { ...editUser, ...updated }, editUser.tenantId || tenantId);
-      if (res && !res.error) {
-        setEditUser(null);
-        // Reload from the server so the row shows what was saved (a moved user may leave this tenant's list).
-        await fetchUsers();
-      } else {
-        setEditError(res?.error || 'Failed to update user');
-      }
-    } catch (err: any) {
-      setEditError(err?.message || 'Failed to update user');
-    } finally {
-      setEditLoading(false);
-    }
-  }
-
   async function handleDelete(user: UserProfileDTO) {
     if (!user.id) {
       setBulkMessage('Selected user record missing id.');
@@ -1071,7 +826,6 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
     if (action.kind === 'approve') await handleApprove(action.user);
     else if (action.kind === 'reject') await handleReject(action.user);
     else if (action.kind === 'delete') await handleDelete(action.user);
-    else if ('updated' in action) await handleEditSave(action.updated);
     setPendingAction(null);
   }
 
@@ -1079,8 +833,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
     pendingAction != null &&
     (approvingId === pendingAction.user.id ||
       rejectingId === pendingAction.user.id ||
-      deletingId === pendingAction.user.id ||
-      (pendingAction.kind === 'edit' && editLoading));
+      deletingId === pendingAction.user.id);
 
   async function handleBulkUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -1164,7 +917,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const totalPages = Math.ceil(totalUsers / pageSize) || 1;
 
   return (
-    <div className="w-full max-w-none mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <div className="w-full max-w-none mx-auto px-[clamp(0.75rem,1.5vw,1.25rem)] py-4 sm:py-8" style={{ paddingTop: '120px' }}>
       <AdminNavigation
         contextLine={
           listingAllTenants
@@ -1477,13 +1230,8 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditError(null);
-                          setEditUser(user);
-                        }}
-                        disabled={editLoading && editUser?.id === user.id}
+                      <Link
+                        href={`/admin/manage-usage/${user.id}/edit`}
                         className={`${MU_ACTION_BTN} bg-blue-100 hover:bg-blue-200`}
                         aria-label="Edit user"
                         title="Edit user"
@@ -1491,7 +1239,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                         <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setPendingAction({ kind: 'approve', user })}
@@ -1659,23 +1407,6 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             onClose={() => setPopoverUser(null)}
           />
         </div>
-      )}
-
-      {editUser && (
-        <EditUserModal
-          user={editUser}
-          open={!!editUser}
-          onClose={() => {
-            setEditUser(null);
-            setEditError(null);
-          }}
-          onSave={(updated) => setPendingAction({ kind: 'edit', user: editUser, updated })}
-          loading={editLoading}
-          roleOptions={roleOptions}
-          isPlatformSuperAdmin={isPlatformSuperAdmin}
-          tenantIdOptions={tenantIdOptions}
-          errorMessage={editError}
-        />
       )}
 
       {viewUser && <ViewUserModal user={viewUser} onClose={() => setViewUser(null)} />}

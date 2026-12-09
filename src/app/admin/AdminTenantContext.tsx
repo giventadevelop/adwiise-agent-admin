@@ -82,7 +82,10 @@ function hasInlineTenantFilter(pathname: string | null): boolean {
     pathname.includes('/official-documents') ||
     pathname.includes('/official-document-categories') ||
     // Own organization combobox — avoid a second typeahead + server-action refresh loop
-    pathname.includes('/onboarding-requests')
+    pathname.includes('/onboarding-requests') ||
+    // Facility rentals: tenant comes from Admin Home workspace — no second typeahead
+    pathname.includes('/facilities') ||
+    pathname.includes('/facility-manual-payments')
   );
 }
 
@@ -234,22 +237,31 @@ export function AdminTenantLayoutClient({
       <div style={{ paddingTop: '110px' }}>
         {showTopTenantBar && (
           <div className="flex items-center gap-3 px-4 py-2 bg-blue-50 border-b border-blue-200 text-sm">
-            <span className="font-medium text-blue-800 whitespace-nowrap">
-              {canQueryAllTenants
-                ? 'Tenant ID (optional – leave empty for all):'
-                : 'Tenant ID (your organizations only):'}
-            </span>
-            <AdminTenantFilterField
-              variant="compact"
-              inputId="admin-tenant-id"
-              className="flex-1 min-w-0 max-w-md"
-            />
-            <a
-              href="/admin"
-              className="whitespace-nowrap font-semibold text-indigo-700 hover:text-indigo-900 underline"
-            >
-              Change workspace
-            </a>
+            {isPlatformSuperAdmin ? (
+              <>
+                <span className="font-medium text-blue-800 whitespace-nowrap">
+                  {canQueryAllTenants
+                    ? 'Tenant ID (optional – leave empty for all):'
+                    : 'Tenant ID (your organizations only):'}
+                </span>
+                <AdminTenantFilterField
+                  variant="compact"
+                  inputId="admin-tenant-id"
+                  className="flex-1 min-w-0 max-w-md"
+                />
+                <a
+                  href="/admin"
+                  className="whitespace-nowrap font-semibold text-indigo-700 hover:text-indigo-900 underline"
+                >
+                  Change workspace
+                </a>
+              </>
+            ) : (
+              <span className="font-medium text-blue-800">
+                Tenant ID:{' '}
+                <span className="font-mono font-semibold">{tenantId || defaultTenantId || '—'}</span>
+              </span>
+            )}
           </div>
         )}
         {/* Global full-width tenant / organization banner (every /admin page) */}

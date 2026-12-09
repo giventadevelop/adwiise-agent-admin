@@ -8,6 +8,7 @@ import { useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions'
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { uploadTenantLogoClient } from '@/app/admin/tenant-management/settings/ApiServerActions';
 import OnboardingOrganizationNameCombobox from './OnboardingOrganizationNameCombobox';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
 export { onboardingInputClass };
 
@@ -165,8 +166,8 @@ export default function OnboardingRequestFields({
       setLogoUploadError('Please select an image file');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setLogoUploadError('File size must be less than 10MB');
+    if (file.size > IMAGE_MAX_BYTES) {
+      setLogoUploadError(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
 
@@ -422,7 +423,7 @@ export default function OnboardingRequestFields({
                         ? 'Click to upload or drag and drop tenant logo'
                         : 'Generate a Tenant ID (name prefix) first to enable upload'}
                 </p>
-                <p className="text-xs text-purple-600/80 mt-1">PNG, JPG, GIF, WebP — max 10MB</p>
+                <p className="text-xs text-purple-600/80 mt-1">PNG, JPG, GIF, WebP — max {IMAGE_MAX_LABEL}</p>
               </div>
             </div>
           )}

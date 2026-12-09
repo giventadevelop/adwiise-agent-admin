@@ -1,25 +1,33 @@
-import CompetitionSubpageLayout from '@/components/competitions/CompetitionSubpageLayout';
-import PublishedWinnersView from '@/components/competitions/PublishedWinnersView';
-import { fetchPublishedResultsServer, fetchPublicCompetitionSettingsServer } from '../ApiServerActions';
+import {
+  CompetitionSubpageLayout,
+  PublishedWinnersView,
+} from '@adwiise/site-features/event-competitions';
+import { competitionsAdapter } from '@/lib/site-features/competitionsAdapter';
+import '@adwiise/site-features/styles.css';
 
 export default async function CompetitionWinnersPage(props: {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const params = typeof props.params.then === 'function' ? await props.params : props.params;
+  const params = await props.params;
   const eventId = params.id;
-  const [results, settings] = await Promise.all([
-    fetchPublishedResultsServer(eventId),
-    fetchPublicCompetitionSettingsServer(eventId),
+  const [results, settings, eventTitle] = await Promise.all([
+    competitionsAdapter.loadPublishedResults(eventId),
+    competitionsAdapter.loadSettings(eventId),
+    competitionsAdapter.loadEventTitle?.(eventId) ?? Promise.resolve('Event'),
   ]);
 
   return (
     <CompetitionSubpageLayout
       eventId={eventId}
-      title="Winners"
+      title="Official results"
       active="winners"
       registrationOpen={settings?.registrationOpen ?? false}
     >
-      <PublishedWinnersView results={results} championEnabled={settings?.championEnabled} />
+      <PublishedWinnersView
+        results={results}
+        championEnabled={settings?.championEnabled}
+        eventTitle={eventTitle}
+      />
     </CompetitionSubpageLayout>
   );
 }

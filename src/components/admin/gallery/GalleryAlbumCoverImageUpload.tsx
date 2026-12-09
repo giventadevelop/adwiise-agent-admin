@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ErrorDialog from '@/components/ErrorDialog';
 import { uploadGalleryAlbumCoverFile } from '@/lib/gallery/uploadGalleryAlbumCoverClient';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 
 interface GalleryAlbumCoverImageUploadProps {
   albumId: number;
@@ -27,7 +28,7 @@ function formatErrorMessage(error: string, details: string, statusCode: number):
     return 'You do not have permission to upload images. Please contact an administrator.';
   }
   if (statusCode === 413) {
-    return 'File size is too large. Please upload an image smaller than 10MB.';
+    return `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
   }
   if (statusCode === 415) {
     return 'Unsupported file type. Please upload a JPEG, PNG, or GIF image.';
@@ -38,7 +39,7 @@ function formatErrorMessage(error: string, details: string, statusCode: number):
 
   const lowerError = error.toLowerCase();
   if (lowerError.includes('file size') || lowerError.includes('too large')) {
-    return 'File size is too large. Please upload an image smaller than 10MB.';
+    return `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
   }
   if (lowerError.includes('file type') || lowerError.includes('unsupported') || lowerError.includes('invalid format')) {
     return 'Unsupported file type. Please upload a JPEG, PNG, or GIF image.';
@@ -99,8 +100,8 @@ export default function GalleryAlbumCoverImageUpload({
       return;
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      const errorMessage = 'File size is too large. Please upload an image smaller than 10MB.';
+    if (file.size > IMAGE_MAX_BYTES) {
+      const errorMessage = `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
       showUploadError('File Too Large', errorMessage);
       return;
     }
@@ -244,7 +245,7 @@ export default function GalleryAlbumCoverImageUpload({
                     <span className="font-semibold">Click to upload</span> or drag and drop
                   </p>
                   <p className="text-xs text-teal-700">This area is a placeholder until you upload a cover.</p>
-                  <p className="text-xs text-teal-700">PNG, JPG, GIF up to 10MB</p>
+                  <p className="text-xs text-teal-700">PNG, JPG, GIF up to {IMAGE_MAX_LABEL}</p>
                 </>
               )}
             </div>

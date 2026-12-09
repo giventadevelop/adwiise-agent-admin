@@ -1,0 +1,660 @@
+/**
+ * Hub Facility Rentals — colorful Pro Max theme (no purple plaques / no MOSC earth).
+ * Admin-style button chips + multi-accent surfaces. Scoped to `.hub-facility-rentals`.
+ */
+
+.hub-facility-rentals {
+  --sf-text: #1e293b;
+  --sf-muted: #64748b;
+  --sf-heading: #0f172a;
+  --sf-surface: #ffffff;
+  --sf-surface-2: #f8fafc;
+  --sf-row-bg: #ffffff;
+  --sf-border: rgba(148, 163, 184, 0.45);
+  --sf-input-bg: #ffffff;
+  /* Primary CTA follows admin green action pattern */
+  --sf-accent: #16a34a;
+  --sf-accent-hover: #15803d;
+  --sf-on-accent: #ffffff;
+  --sf-accent-2: #2563eb;
+  --sf-tint: #eff6ff;
+  --sf-danger: #e11d48;
+  --sf-danger-tint: #fff1f2;
+  --sf-warning: #d97706;
+  --sf-warning-tint: #fffbeb;
+  --sf-success: #16a34a;
+  --sf-success-tint: #f0fdf4;
+  --sf-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.22);
+  --sf-radius-card: 14px;
+
+  --sf-fr-page-tint: #f8fafc;
+  --sf-fr-tile-bg: linear-gradient(160deg, #ffffff 0%, #eff6ff 55%, #ecfdf5 100%);
+  --sf-fr-tile-bg-selected: linear-gradient(160deg, #dcfce7 0%, #bbf7d0 100%);
+  --sf-fr-tile-border: rgba(59, 130, 246, 0.4);
+  --sf-fr-tile-border-selected: #16a34a;
+  --sf-fr-tile-bevel-hi: rgba(255, 255, 255, 0.95);
+  --sf-fr-tile-bevel-lo: rgba(15, 23, 42, 0.08);
+  --sf-fr-tile-edge: rgba(37, 99, 235, 0.22);
+  --sf-fr-tile-shadow: 0 4px 0 rgba(147, 197, 253, 0.45), 0 14px 26px -12px rgba(37, 99, 235, 0.28);
+  --sf-fr-tile-shadow-selected: 0 3px 0 #15803d, 0 16px 30px -10px rgba(22, 163, 74, 0.4);
+  --sf-fr-form-bg: #ffffff;
+  --sf-fr-form-border: #93c5fd;
+  --sf-fr-group-bg: #f8fafc;
+  --sf-fr-group-border: #bfdbfe;
+  --sf-fr-group-accent: #2563eb;
+  --sf-fr-field-bg: #ffffff;
+  --sf-fr-field-border: #93c5fd;
+  --sf-fr-cal-bg: #ecfdf5;
+  --sf-fr-cal-border: #6ee7b7;
+  --sf-fr-cal-open-bg: #ecfdf5;
+  --sf-fr-cal-open-border: #22c55e;
+  --sf-fr-cal-closed-bg: #fff1f2;
+  --sf-fr-cal-closed-border: #fb7185;
+  --sf-fr-cal-booked-bg: #eff6ff;
+  --sf-fr-cal-booked-border: #3b82f6;
+  --sf-fr-cal-available-bg: #ecfdf5;
+  --sf-fr-cal-available-border: #16a34a;
+}
+
+/*
+ * Clear the fixed site header (h-[4.5rem] ≈ 72px) so the banner is not covered.
+ * Matches homepage .hero-container clearance.
+ */
+.hub-facility-rentals {
+  padding-top: 5.5rem;
+}
+@media (min-width: 768px) {
+  .hub-facility-rentals {
+    padding-top: 6rem;
+  }
+}
+
+/*
+ * Full-bleed campus banner at 9:2 (ideal upload 2700×600).
+ * object-fit:cover keeps edge-to-edge width; crops top/bottom evenly if needed.
+ */
+.hub-facility-rentals .sf-fr-brand-hero {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  line-height: 0;
+  aspect-ratio: 9 / 2;
+}
+.hub-facility-rentals .sf-fr-brand-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+/* Hero */
+.hub-facility-rentals .sf-fr-hero {
+  margin-bottom: 0;
+  padding-bottom: 2rem;
+}
+
+.hub-facility-rentals .sf-fr-hero .sf-title,
+.hub-facility-rentals .sf-fr-hero h1 {
+  color: var(--sf-heading);
+}
+
+.hub-facility-rentals .sf-fr-hero .sf-muted {
+  color: #2563eb;
+}
+
+/* ── Directory grid ───────────────────────────────────────────────────── */
+.hub-facility-rentals .sf-fr-spaces {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(239, 246, 255, 0.92) 50%, rgba(240, 253, 244, 0.88) 100%);
+  border: 2px solid var(--sf-fr-tile-border);
+  border-radius: var(--sf-radius-card, 0.9rem);
+  box-shadow:
+    inset 0 1px 0 var(--sf-fr-tile-bevel-hi),
+    inset 0 -2px 6px var(--sf-fr-tile-bevel-lo),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 rgba(147, 197, 253, 0.35),
+    0 14px 26px -12px rgba(37, 99, 235, 0.22);
+}
+
+.hub-facility-rentals .sf-fr-space-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow: visible;
+  flex-wrap: unset;
+  scroll-snap-type: none;
+  padding: 0.35rem 0.15rem 0.75rem;
+}
+
+.hub-facility-rentals .sf-fr-space-dial-item {
+  width: 100%;
+  max-width: none;
+  flex: unset;
+  padding: 0;
+  scroll-snap-align: unset;
+}
+
+@media (min-width: 640px) {
+  .hub-facility-rentals .sf-fr-space-dial {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hub-facility-rentals .sf-fr-space-dial {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Cards — admin-style colorful buttons, not purple plaques */
+.hub-facility-rentals .sf-fr-space--tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--sf-fr-tile-bg);
+  border: 2px solid #93c5fd;
+  border-radius: 0.9rem;
+  box-shadow: var(--sf-fr-tile-shadow);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.hub-facility-rentals .sf-fr-space--tile:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: #2563eb;
+  background: linear-gradient(160deg, #ffffff 0%, #dbeafe 50%, #dcfce7 100%);
+}
+
+.hub-facility-rentals .sf-fr-space--tile:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.hub-facility-rentals .sf-fr-space--tile.is-selected {
+  border-color: var(--sf-fr-tile-border-selected);
+  background: var(--sf-fr-tile-bg-selected);
+  box-shadow: var(--sf-fr-tile-shadow-selected);
+}
+
+/* Card header: w-full + h-auto + contain → no L/R letterbox.
+   object-view-box inset top 25% → band is 25% shorter while keeping full width
+   and the bottom of the image (containment-friendly sizing of the visible region). */
+.hub-facility-rentals .sf-fr-space-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: bottom center;
+  /* Prefer bottom: drop the top quarter so height falls ~25% with no side gaps */
+  object-view-box: inset(25% 0 0 0);
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid #bfdbfe;
+  background: transparent;
+  box-shadow: none;
+  flex: none;
+}
+
+/* Override vendor site-features mobile square thumb (4.25rem) for hub cards */
+@media (max-width: 520px) {
+  .hub-facility-rentals .sf-fr-space-img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    object-position: bottom center;
+    object-view-box: inset(25% 0 0 0);
+  }
+}
+
+.hub-facility-rentals .sf-fr-space-body {
+  padding: 0 0.95rem 1rem;
+  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Name chip — admin blue action style */
+.hub-facility-rentals .sf-fr-space-name {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: #dbeafe;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 2px 6px rgba(37, 99, 235, 0.18);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.hub-facility-rentals .sf-fr-space--tile:hover .sf-fr-space-name {
+  background: #bfdbfe;
+}
+
+.hub-facility-rentals .sf-fr-space--tile.is-selected .sf-fr-space-name {
+  background: #bbf7d0;
+  color: #15803d;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 2px 6px rgba(22, 163, 74, 0.2);
+}
+
+/* Meta — two stacked colorful lines (capacity + address) */
+.hub-facility-rentals .sf-fr-space-meta,
+.hub-facility-rentals .sf-fr-space-meta.sf-muted,
+.hub-facility-rentals .sf-fr-space--tile .sf-fr-space-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.1rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: 1;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  line-height: 1.35;
+}
+
+.hub-facility-rentals .sf-fr-space-meta-line {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hub-facility-rentals .sf-fr-space-meta-line--capacity {
+  color: #0f766e;
+  background: #ccfbf1;
+  border: 1px solid #5eead4;
+  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.12);
+}
+
+/* Address chip — navy "location pin" badge (matches campus banner navy).
+   Solid surface + white text = AA contrast; Lucide map-pin via CSS mask (no emoji). */
+.hub-facility-rentals .sf-fr-space-meta-line--address {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+  border: 1px solid #1e40af;
+  border-radius: 0.6rem;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 14px -8px rgba(30, 58, 138, 0.6);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.hub-facility-rentals .sf-fr-space-meta-line--address::before,
+.hub-facility-rentals .sf-fr-summary-row--location .sf-fr-summary-kicker::before {
+  content: '';
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.05rem;
+  background-color: #fcd34d;
+  -webkit-mask: var(--hub-fr-pin-icon) center / contain no-repeat;
+  mask: var(--hub-fr-pin-icon) center / contain no-repeat;
+}
+
+.hub-facility-rentals {
+  --hub-fr-pin-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E");
+}
+
+.hub-facility-rentals .sf-fr-space--tile .sf-price,
+.hub-facility-rentals .sf-fr-space--tile .sf-small.sf-price {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.15rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.55rem;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  font-weight: 700;
+}
+
+/* ── Request summary (form div[1]) — multi-color chips, no purple plaque ── */
+.hub-facility-rentals .sf-fr-summary-card--request {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.05rem 1.1rem 1.15rem;
+  background:
+    linear-gradient(145deg, #ffffff 0%, #eff6ff 42%, #ecfdf5 78%, #fff7ed 100%);
+  border: 2px solid #93c5fd;
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 12px 28px -16px rgba(37, 99, 235, 0.35);
+}
+
+.hub-facility-rentals .sf-fr-summary-card--request .sf-section-heading {
+  margin: 0 0 0.15rem;
+  color: #1e3a8a;
+  font-size: 1.35rem;
+}
+
+.hub-facility-rentals .sf-fr-summary-card--request .sf-fr-summary-row {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  background: #ffffff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+/* Space row — admin blue */
+.hub-facility-rentals .sf-fr-summary-card--request .sf-fr-summary-row:not([class*='--']) {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.hub-facility-rentals .sf-fr-summary-card--request .sf-fr-summary-row:not([class*='--']) .sf-fr-summary-kicker {
+  color: #1d4ed8;
+}
+
+.hub-facility-rentals .sf-fr-summary-card--request .sf-fr-summary-row:not([class*='--']) .sf-strong {
+  color: #1e3a8a;
+  font-size: 1.05rem;
+}
+
+/* Location — navy card with amber pin (replaces the orange gradient plaque).
+   High-contrast white address on navy; clear "where" anchor above phone/email. */
+.hub-facility-rentals .sf-fr-summary-row--location {
+  margin-top: 0 !important;
+  padding: 0.85rem 1rem !important;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 55%, #2563eb 100%) !important;
+  border: 1px solid #1e3a8a !important;
+  border-left: 4px solid #fbbf24 !important;
+  border-radius: 0.85rem !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 10px 22px -12px rgba(30, 58, 138, 0.65) !important;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--location .sf-fr-summary-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #fde68a !important;
+  letter-spacing: 0.08em;
+  text-shadow: none !important;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--location .sf-fr-summary-kicker::before {
+  margin-top: 0;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--location .sf-fr-summary-location-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-shadow: none !important;
+}
+
+/* Phone — teal */
+.hub-facility-rentals .sf-fr-summary-row--phone {
+  background: #f0fdfa !important;
+  border-color: #5eead4 !important;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--phone .sf-fr-summary-kicker {
+  color: #0f766e;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--phone .sf-fr-summary-link {
+  color: #0d9488;
+  font-weight: 700;
+}
+
+/* Email — indigo */
+.hub-facility-rentals .sf-fr-summary-row--email {
+  background: #eef2ff !important;
+  border-color: #a5b4fc !important;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--email .sf-fr-summary-kicker {
+  color: #4338ca;
+}
+
+.hub-facility-rentals .sf-fr-summary-row--email .sf-fr-summary-link {
+  color: #4f46e5;
+  font-weight: 700;
+}
+
+/* ── Calendar month nav ellipse — beveled amber, centered ──────────────── */
+.hub-facility-rentals .sf-fr-cal-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  min-height: 2.75rem;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 48%, #fbbf24 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 999px;
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.85) inset,
+    0 -3px 6px rgba(180, 83, 9, 0.22) inset,
+    2px 2px 0 rgba(255, 255, 255, 0.45) inset,
+    -1px -1px 0 rgba(146, 64, 14, 0.2) inset,
+    0 8px 16px -10px rgba(217, 119, 6, 0.55),
+    0 2px 4px rgba(15, 23, 42, 0.08);
+}
+
+.hub-facility-rentals .sf-fr-cal-head.sf-fr-summary-card {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hub-facility-rentals .sf-fr-cal-nav .sf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 4px rgba(180, 83, 9, 0.15);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.hub-facility-rentals .sf-fr-cal-nav .sf-button:hover {
+  background: #ffedd5;
+  transform: scale(1.06);
+}
+
+.hub-facility-rentals .sf-fr-cal-nav .sf-fr-cal-select {
+  text-align: center;
+  text-align-last: center;
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.hub-facility-rentals .sf-fr-cal-nav .sf-fr-cal-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Field groups keep multi-color accents */
+.hub-facility-rentals .sf-fr-field-group--schedule {
+  --sf-fr-group-accent: #0d9488;
+  --sf-fr-group-border: #5eead4;
+  --sf-fr-group-wash: linear-gradient(160deg, #f0fdfa 0%, #ecfef8 55%, #ccfbf1 100%);
+}
+
+.hub-facility-rentals .sf-fr-field-group--contact {
+  --sf-fr-group-accent: #2563eb;
+  --sf-fr-group-border: #93c5fd;
+  --sf-fr-group-wash: linear-gradient(160deg, #eff6ff 0%, #f8fbff 55%, #dbeafe 100%);
+}
+
+.hub-facility-rentals .sf-fr-field-group--details {
+  /* Amber — matches shared site-features (no pink/purple plaques) */
+  --sf-fr-group-accent: #ea580c;
+  --sf-fr-group-border: #fdba74;
+  --sf-fr-group-wash: linear-gradient(160deg, #fff7ed 0%, #ffedd5 55%, #fed7aa 100%);
+}
+
+.hub-facility-rentals .sf-fr-field-group--payment {
+  --sf-fr-group-accent: #0f766e;
+  --sf-fr-group-border: #5eead4;
+  --sf-fr-group-wash: linear-gradient(160deg, #ecfdf5 0%, #f0fdfa 55%, #a7f3d0 100%);
+}
+
+.hub-facility-rentals .sf-fr-field-group {
+  border-width: 2px;
+  box-shadow:
+    inset 0 1px 0 var(--sf-fr-tile-bevel-hi),
+    inset 0 -2px 5px var(--sf-fr-tile-bevel-lo),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45),
+    0 3px 0 color-mix(in srgb, var(--sf-fr-group-accent) 18%, transparent),
+    0 8px 18px -12px rgba(15, 23, 42, 0.2);
+}
+
+.hub-facility-rentals .sf-fr-form,
+.hub-facility-rentals .sf-fr-pick-space,
+.hub-facility-rentals .sf-fr-success {
+  background: linear-gradient(165deg, #ffffff 0%, #eff6ff 55%, #f0fdfa 100%);
+  border: 2px solid var(--sf-fr-form-border);
+  box-shadow:
+    inset 0 1px 0 var(--sf-fr-tile-bevel-hi),
+    inset 0 -2px 6px var(--sf-fr-tile-bevel-lo),
+    0 4px 0 rgba(147, 197, 253, 0.3),
+    0 12px 28px -16px rgba(37, 99, 235, 0.2);
+}
+
+/* Submit — admin green full-width action */
+.hub-facility-rentals .sf-submit-button,
+.hub-facility-rentals .sf-fr-form .sf-actions .sf-submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.75rem;
+  border: none;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.7) inset, 0 4px 12px rgba(22, 163, 74, 0.2);
+  transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hub-facility-rentals .sf-submit-button:hover:not(:disabled),
+.hub-facility-rentals .sf-fr-form .sf-actions .sf-submit-button:hover:not(:disabled) {
+  background: #bbf7d0;
+  transform: scale(1.02);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 18px rgba(22, 163, 74, 0.28);
+}
+
+.hub-facility-rentals .sf-submit-button .sf-submit-icon {
+  background: #86efac;
+  color: #15803d;
+}
+
+/* Confirm facts — keep rainbow accents (no purple plaque) */
+.hub-facility-rentals .sf-fr-confirm-fact--space {
+  --sf-fr-fact-accent: #2563eb;
+  --sf-fr-fact-bg: #eff6ff;
+  --sf-fr-fact-border: #93c5fd;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--location {
+  --sf-fr-fact-accent: #ea580c;
+  --sf-fr-fact-bg: #fff7ed;
+  --sf-fr-fact-border: #fdba74;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--when {
+  --sf-fr-fact-accent: #0891b2;
+  --sf-fr-fact-bg: #ecfeff;
+  --sf-fr-fact-border: #67e8f9;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--rate {
+  --sf-fr-fact-accent: #d97706;
+  --sf-fr-fact-bg: #fffbeb;
+  --sf-fr-fact-border: #fcd34d;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--name {
+  --sf-fr-fact-accent: #4f46e5;
+  --sf-fr-fact-bg: #eef2ff;
+  --sf-fr-fact-border: #a5b4fc;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--email {
+  --sf-fr-fact-accent: #db2777;
+  --sf-fr-fact-bg: #fdf2f8;
+  --sf-fr-fact-border: #f9a8d4;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--phone {
+  --sf-fr-fact-accent: #0d9488;
+  --sf-fr-fact-bg: #f0fdfa;
+  --sf-fr-fact-border: #5eead4;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--org {
+  --sf-fr-fact-accent: #6366f1;
+  --sf-fr-fact-bg: #eef2ff;
+  --sf-fr-fact-border: #c7d2fe;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--purpose {
+  --sf-fr-fact-accent: #7c3aed;
+  --sf-fr-fact-bg: #faf5ff;
+  --sf-fr-fact-border: #e9d5ff;
+}
+.hub-facility-rentals .sf-fr-confirm-fact--payment {
+  --sf-fr-fact-accent: #16a34a;
+  --sf-fr-fact-bg: #f0fdf4;
+  --sf-fr-fact-border: #86efac;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-facility-rentals .sf-fr-space--tile,
+  .hub-facility-rentals .sf-fr-space--tile:hover,
+  .hub-facility-rentals .sf-submit-button:hover:not(:disabled),
+  .hub-facility-rentals .sf-fr-cal-nav .sf-button:hover {
+    transition: none;
+    transform: none;
+  }
+}

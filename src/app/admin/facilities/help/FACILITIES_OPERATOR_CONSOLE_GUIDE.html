@@ -96,8 +96,8 @@
       <tbody>
         <tr>
           <td><strong>Facility Rentals</strong> (this guide)</td>
-          <td>Admin Home → <code class="code-highlight">Facility Rentals</code> → <code class="code-highlight">/admin/facilities</code></td>
-          <td>Rentable spaces, rates, blackouts, calendar, booking inbox, export Excel, manual deposits</td>
+          <td>Admin Home (select workspace tenant) → <code class="code-highlight">Facility Rentals</code> → <code class="code-highlight">/admin/facilities</code></td>
+          <td>Rentable spaces, rates, blackouts, calendar, booking inbox, export Excel, manual deposits. No Tenant ID typeahead on this page — use Admin Home workspace.</td>
         </tr>
         <tr>
           <td>Facility manual payments</td>
@@ -224,8 +224,9 @@
 
     <h3>4.2 Spaces</h3>
     <ul>
-      <li><strong>Add space</strong>: Name (required), Capacity, Description, Address, Payment flow, optional <strong>Email header image</strong> → <strong>Save space</strong>. Slug is generated from the name.</li>
-      <li><strong>Email header image</strong> brands facility emails and the public/hub booking page hero (falls back to the first gallery image).</li>
+      <li><strong>Add space</strong>: Name (required), Capacity, Description, Address, Payment flow, optional <strong>Email header / cover image</strong> → <strong>Save space</strong>. Slug is generated from the name.</li>
+      <li><strong>Email header / cover image</strong>: save the space first, then Edit and upload (recommended 2700×600). Brands facility emails, public/hub <strong>directory card thumbnails</strong>, and the booking page hero (falls back to the first gallery image). Facility page banner is a separate tenant setting.</li>
+      <li>Hub cards (<code class="code-highlight">/t/&lt;tenantId&gt;/facilities</code>) show the cover full-width with contained sizing (no left/right letterbox bars); capacity and address are on separate lines.</li>
       <li>When Manual only: <strong>Configure Payment Methods</strong> → <code class="code-highlight">/admin/facilities/spaces/[id]/manual-payment-methods</code>.</li>
       <li>Only active + public spaces appear on <code class="code-highlight">/facilities</code>. Private active spaces can still be used in admin <strong>Create booking</strong>.</li>
     </ul>

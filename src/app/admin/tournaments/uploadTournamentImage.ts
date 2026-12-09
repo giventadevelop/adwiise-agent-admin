@@ -1,7 +1,8 @@
 import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
+import { IMAGE_MAX_BYTES, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 export type TournamentImageKind = 'hero' | 'fixtures' | 'chief-guest';
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = IMAGE_MAX_BYTES;
 
 export async function uploadTournamentImage(
   file: File,
@@ -12,7 +13,7 @@ export async function uploadTournamentImage(
     throw new Error('Please select an image file');
   }
   if (file.size > MAX_BYTES) {
-    throw new Error('File size must be less than 10MB');
+    throw new Error(IMAGE_TOO_LARGE_MESSAGE);
   }
   const formData = new FormData();
   formData.append('file', file);

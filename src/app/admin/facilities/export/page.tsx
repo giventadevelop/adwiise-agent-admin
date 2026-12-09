@@ -6,14 +6,24 @@ import FacilityExportClient from './FacilityExportClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function FacilityExportPage() {
+export default async function FacilityExportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tenant?: string }> | { tenant?: string };
+}) {
+  const resolved = typeof (searchParams as Promise<{ tenant?: string }>).then === 'function'
+    ? await (searchParams as Promise<{ tenant?: string }>)
+    : (searchParams as { tenant?: string });
+  const tenantId = resolved.tenant?.trim() || undefined;
   let spaces: FacilitySpaceDTO[] = [];
   try {
     const result = await fetchFacilityListServer<FacilitySpaceDTO>(
       'facility-spaces',
       0,
       200,
-      'sortOrder,asc'
+      'sortOrder,asc',
+      undefined,
+      tenantId
     );
     spaces = result.rows;
   } catch (err) {

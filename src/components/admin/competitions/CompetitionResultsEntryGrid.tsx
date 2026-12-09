@@ -15,6 +15,9 @@ import {
 } from '@/app/admin/events/[id]/competitions/ApiServerActions';
 import { getDefaultPointsForPlacement, PLACEMENT_LABELS } from '@/lib/competitionEligibility';
 import WinnerPhotoUpload from './WinnerPhotoUpload';
+import CompetitionPaginationFooter, {
+  COMPETITION_LIST_PAGE_SIZE,
+} from '@/components/admin/competitions/CompetitionPaginationFooter';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -44,12 +47,14 @@ export default function CompetitionResultsEntryGrid({
 }: Props) {
   const [results, setResults] = useState(initialResults);
   const [filterCompId, setFilterCompId] = useState<number | ''>('');
+  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(fetchError);
   const [showPublishSuccess, setShowPublishSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [manualName, setManualName] = useState('');
   const [manualCompId, setManualCompId] = useState<number | ''>(competitions[0]?.id ?? '');
   const [manualPlacement, setManualPlacement] = useState(1);
+  const pageSize = COMPETITION_LIST_PAGE_SIZE;
 
   const pointsSettings = {
     pointsFirst: settings?.pointsFirst ?? 10,
@@ -79,6 +84,11 @@ export default function CompetitionResultsEntryGrid({
     if (filterCompId === '') return results;
     return results.filter((r) => r.competition?.id === filterCompId);
   }, [results, filterCompId]);
+
+  const pagedResults = useMemo(
+    () => filteredResults.slice(page * pageSize, (page + 1) * pageSize),
+    [filteredResults, page, pageSize]
+  );
 
   const usedPlacements = (compId: number | undefined) =>
     results
@@ -387,7 +397,10 @@ export default function CompetitionResultsEntryGrid({
           <select
             className="mt-1 border border-gray-400 rounded-xl px-4 py-2 block min-w-[200px]"
             value={filterCompId === '' ? '' : String(filterCompId)}
-            onChange={(e) => setFilterCompId(e.target.value ? parseInt(e.target.value, 10) : '')}
+            onChange={(e) => {
+              setFilterCompId(e.target.value ? parseInt(e.target.value, 10) : '');
+              setPage(0);
+            }}
           >
             <option value="">All competitions</option>
             {competitions.map((c) => (
@@ -484,7 +497,7 @@ export default function CompetitionResultsEntryGrid({
       </div>
 
       <div className="space-y-4">
-        {filteredResults.map((result, idx) => {
+        {pagedResults.map((result, idx) => {
           const compId = result.competition?.id;
           const comp = competitions.find((c) => c.id === compId);
           const maxPlacements = Math.max(comp?.maxPlacements ?? settings?.defaultMaxPlacements ?? 3, 5);
@@ -733,6 +746,16 @@ export default function CompetitionResultsEntryGrid({
             </div>
           );
         })}
+        <CompetitionPaginationFooter
+          page={page}
+          pageSize={pageSize}
+          totalCount={filteredResults.length}
+          itemLabel="results"
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+          loading={isPending}
+          emptyHint="No results for this filter"
+        />
       </div>
 
       <AlertDialog open={showPublishSuccess} onOpenChange={setShowPublishSuccess}>

@@ -88,10 +88,8 @@ export default clerkMiddleware(async (auth, req) => {
   const isDiagnostic = pathname.startsWith('/api/diagnostic');
   const userAgent = req.headers.get('user-agent') || 'unknown';
 
-  // Competition register / my-registrations require sign-in (public /events otherwise)
-  const needsCompetitionAuth = /^\/events\/[^/]+\/competitions\/(register|my-registrations)(\/|$)/.test(
-    pathname
-  );
+  // Register still requires Clerk; my-registrations uses an in-page soft auth gate.
+  const needsCompetitionAuth = /^\/events\/[^/]+\/competitions\/register(\/|$)/.test(pathname);
   if (needsCompetitionAuth) {
     await auth.protect();
   }

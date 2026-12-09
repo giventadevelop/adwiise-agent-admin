@@ -171,6 +171,11 @@ export interface FacilityRentalsOptions {
   intro?: string;
   /** Hide the package's heading block when the site already shows a hero (default false). */
   hideHero?: boolean;
+  /**
+   * Campus / facility page banner from tenant_settings.facilityRentalsHeroImageUrl
+   * (admin Facilities → Spaces upload). Preferred over per-space branding for the top hero.
+   */
+  facilityRentalsHeroImageUrl?: string | null;
   /** Currency shown when a rate plan has none (default USD). */
   currency?: string;
   /**

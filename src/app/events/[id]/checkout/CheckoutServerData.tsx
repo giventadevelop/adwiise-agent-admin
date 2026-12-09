@@ -1,6 +1,7 @@
 import { cache } from 'react';
+import { notFound } from 'next/navigation';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
-import { getTenantId, getAppUrl } from '@/lib/env';
+import { getTenantId, getAppUrl, getApiBaseUrl } from '@/lib/env';
 import { getTenantHeroFallbackUrl } from '@/lib/hero/getTenantHeroFallback';
 
 /**
@@ -20,6 +21,8 @@ interface EventData {
   timezone?: string;
   location?: string;
   venueName?: string;
+  tenantId?: string;
+  isActive?: boolean;
 }
 
 interface TicketType {
@@ -66,7 +69,7 @@ export interface CheckoutData {
  * NOTE: To force refresh, restart the dev server or clear Next.js cache
  */
 export const getCheckoutData = cache(async (eventId: string): Promise<CheckoutData> => {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const API_BASE_URL = getApiBaseUrl();
 
   if (!API_BASE_URL) {
     throw new Error('API_BASE_URL not configured');
@@ -77,13 +80,13 @@ export const getCheckoutData = cache(async (eventId: string): Promise<CheckoutDa
   try {
     console.log('[CheckoutServerData] Fetching event data server-side for eventId:', eventId);
 
-    // Fetch event details - using fetchWithJwtRetry per cursor rules
+    // Tenant-scoped event load. Missing / wrong-tenant / inactive → notFound (public checkout gate).
     let eventRes;
     try {
       eventRes = await fetchWithJwtRetry(
-        `${API_BASE_URL}/api/event-details/${eventId}`,
+        `${API_BASE_URL}/api/event-details/${eventId}?tenantId.equals=${encodeURIComponent(tenantId)}`,
         {
-          cache: 'no-store', // Don't cache at fetch level, Next.js cache() handles it
+          cache: 'no-store',
         }
       );
     } catch (fetchError) {
@@ -91,11 +94,29 @@ export const getCheckoutData = cache(async (eventId: string): Promise<CheckoutDa
       throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
     }
 
-    if (!eventRes.ok) {
+    if (eventRes.status >= 500) {
       throw new Error(`Failed to fetch event: ${eventRes.status}`);
     }
 
+    if (!eventRes.ok) {
+      console.warn('[CheckoutServerData] Event not found for checkout:', { eventId, tenantId, status: eventRes.status });
+      notFound();
+    }
+
     const event: EventData = await eventRes.json();
+
+    if (
+      (event.tenantId != null && event.tenantId !== '' && event.tenantId !== tenantId) ||
+      event.isActive === false
+    ) {
+      console.warn('[CheckoutServerData] Event not valid for checkout (wrong tenant/inactive):', {
+        eventId,
+        tenantId,
+        foundTenantId: event.tenantId,
+        isActive: event.isActive,
+      });
+      notFound();
+    }
 
     // Fetch ticket types (only active ones)
     // Use JHipster criteria syntax: field.operation=value

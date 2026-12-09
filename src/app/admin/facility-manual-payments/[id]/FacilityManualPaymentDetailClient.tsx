@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import { updateFacilityManualPaymentStatusServer } from '../../facilities/ApiServerActions';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import type { FacilityManualPaymentRequestDTO } from '@/types/facility';
 
 function money(amount: number | null | undefined): string {
@@ -22,9 +23,13 @@ export default function FacilityManualPaymentDetailClient({
 }: {
   initial: FacilityManualPaymentRequestDTO;
 }) {
+  const adminTenantId = useAdminTenantId();
   const [row, setRow] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const backHref = adminTenantId
+    ? `/admin/facility-manual-payments?tenant=${encodeURIComponent(adminTenantId)}`
+    : '/admin/facility-manual-payments';
 
   async function mark(status: 'RECEIVED' | 'VOIDED' | 'CANCELLED') {
     if (row.id == null) return;
@@ -34,6 +39,7 @@ export default function FacilityManualPaymentDetailClient({
       const updated = await updateFacilityManualPaymentStatusServer(row.id, status, {
         bookingId: row.facilityBookingId,
         voidReason: status === 'VOIDED' ? 'Voided by admin' : undefined,
+        tenantId: adminTenantId,
       });
       setRow(updated);
     } catch (err) {
@@ -63,7 +69,7 @@ export default function FacilityManualPaymentDetailClient({
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <AdminBackButton href="/admin/facility-manual-payments" label="Back to facility payments" />
+      <AdminBackButton href={backHref} label="Back to facility payments" />
       <h1 className="text-2xl font-bold text-gray-900">Payment #{row.id}</h1>
       {error ? (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>

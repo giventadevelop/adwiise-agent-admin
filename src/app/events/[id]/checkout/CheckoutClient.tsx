@@ -794,7 +794,7 @@ export default function CheckoutClient({ initialData, eventId }: CheckoutClientP
 
       {/* Cancelled Payment Message */}
       {showCancelledMessage && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="w-full max-w-[var(--sf-max-width)] mx-auto px-[var(--sf-page-inline)] py-4">
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
             <div className="flex items-start">
               <div className="flex-shrink-0">
@@ -829,7 +829,7 @@ export default function CheckoutClient({ initialData, eventId }: CheckoutClientP
         </div>
       )}
 
-      <div className="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex-grow w-full max-w-[var(--sf-max-width)] mx-auto px-[var(--sf-page-inline)] py-8">
         {/* Event Details Card */}
         <div className="bg-teal-50 rounded-xl shadow-lg p-6 md:p-8 mb-8">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">

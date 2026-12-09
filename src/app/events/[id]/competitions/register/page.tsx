@@ -1,16 +1,10 @@
 import Link from 'next/link';
 import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
-import CompetitionSubpageLayout from '@/components/competitions/CompetitionSubpageLayout';
-import RegistrationWizard from '@/components/competitions/RegistrationWizard';
-import {
-  fetchMyParticipantsServer,
-  fetchPublicCompetitionByIdServer,
-  fetchPublicCompetitionDaysServer,
-  fetchPublicCompetitionsServer,
-  fetchPublicCompetitionSettingsServer,
-  getAuthenticatedClerkUserId,
-} from '../ApiServerActions';
+import { CompetitionSubpageLayout } from '@adwiise/site-features/event-competitions';
+import { competitionsAdapter } from '@/lib/site-features/competitionsAdapter';
+import RegisterWizardClient from './RegisterWizardClient';
+import '@adwiise/site-features/styles.css';
 
 export default async function CompetitionRegisterPage(props: {
   params: Promise<{ id: string }>;
@@ -24,7 +18,7 @@ export default async function CompetitionRegisterPage(props: {
     : undefined;
   const initialStep = searchParams.step;
 
-  const clerkUserId = await getAuthenticatedClerkUserId();
+  const clerkUserId = (await competitionsAdapter.getClerkUserId?.()) ?? null;
   const registerPath = preselectedCompetitionId
     ? `/events/${eventId}/competitions/register?competitionId=${preselectedCompetitionId}`
     : `/events/${eventId}/competitions/register`;
@@ -34,13 +28,19 @@ export default async function CompetitionRegisterPage(props: {
 
   const user = await currentUser();
   const userEmail = user?.emailAddresses?.[0]?.emailAddress;
+  const actions = competitionsAdapter.registerActions;
+  if (!actions) {
+    throw new Error('Competition register actions are not configured.');
+  }
 
   const [settings, competitions, days, participants, preselectedCompetition] = await Promise.all([
-    fetchPublicCompetitionSettingsServer(eventId),
-    fetchPublicCompetitionsServer(eventId),
-    fetchPublicCompetitionDaysServer(eventId),
-    fetchMyParticipantsServer(clerkUserId),
-    preselectedCompetitionId ? fetchPublicCompetitionByIdServer(preselectedCompetitionId) : Promise.resolve(null),
+    competitionsAdapter.loadSettings(eventId),
+    competitionsAdapter.loadCompetitions(eventId),
+    competitionsAdapter.loadDays(eventId),
+    competitionsAdapter.loadMyParticipants?.(clerkUserId) ?? Promise.resolve([]),
+    preselectedCompetitionId
+      ? competitionsAdapter.loadCompetitionById?.(preselectedCompetitionId) ?? Promise.resolve(null)
+      : Promise.resolve(null),
   ]);
 
   if (!settings) {
@@ -64,10 +64,11 @@ export default async function CompetitionRegisterPage(props: {
     >
       {preselectedCompetition && (
         <p className="text-muted-foreground mb-8">
-          Registering for: <span className="font-semibold text-foreground">{preselectedCompetition.name}</span>
+          Registering for:{' '}
+          <span className="font-semibold text-foreground">{preselectedCompetition.name}</span>
         </p>
       )}
-      <RegistrationWizard
+      <RegisterWizardClient
         eventId={eventId}
         settings={settings}
         competitions={competitions}
@@ -81,6 +82,7 @@ export default async function CompetitionRegisterPage(props: {
             : undefined
         }
         initialStep={initialStep}
+        actions={actions}
       />
     </CompetitionSubpageLayout>
   );

@@ -9,9 +9,11 @@ import { mapFacilityBookingApiError } from '@adwiise/site-features/facility-rent
 import { stampCreateTimestamps } from '@/lib/api/createTimestamps';
 import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import { facilityManualPaymentApiError } from '@/lib/facilityManualPaymentApiError';
+import { appendUploadFile, type UploadFileInput } from '@/lib/media/stagedUploadField';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getApiBaseUrl, getTenantId } from '@/lib/env';
 import type {
+  FacilityAmenityCatalogDTO,
   FacilityAvailabilityIntervalDTO,
   FacilityBlackoutDTO,
   FacilityBookingDTO,
@@ -22,6 +24,35 @@ import type {
   FacilitySpaceDTO,
   ManualPaymentMethodType,
 } from '@/types/facility';
+import type { EventMediaDTO, GalleryAlbumDTO } from '@/types';
+
+/** Prefer human-readable Problem Detail title/detail over raw JSON for upload failures. */
+function messageFromApiErrorBody(body: string, fallback: string): string {
+  const text = (body || '').trim();
+  if (!text) return fallback;
+  try {
+    const json = JSON.parse(text) as {
+      title?: string;
+      detail?: string;
+      message?: string;
+    };
+    const title = typeof json.title === 'string' ? json.title.trim() : '';
+    const detail = typeof json.detail === 'string' ? json.detail.trim() : '';
+    // Prefer detail when it carries the real reason; skip generic "Bad Request" titles.
+    if (detail && detail !== 'null' && !detail.startsWith('400 BAD_REQUEST')) {
+      return detail;
+    }
+    if (title && title.toLowerCase() !== 'bad request') {
+      return title;
+    }
+    if (typeof json.message === 'string' && json.message.trim() && !json.message.startsWith('error.')) {
+      return json.message.trim();
+    }
+  } catch {
+    // not JSON — return body as-is
+  }
+  return text.length > 500 ? `${text.slice(0, 500)}…` : text;
+}
 
 const RESOURCES = new Set([
   'facility-spaces',
@@ -74,7 +105,9 @@ export async function fetchFacilityListServer<T>(
   page = 0,
   pageSize = 50,
   sort = 'id,desc',
-  extra?: Record<string, string>
+  extra?: Record<string, string>,
+  /** Admin bar / `?tenant=` — required so lists match the selected tenant, not only the session cookie. */
+  tenantId?: string | null
 ): Promise<{ rows: T[]; totalCount: number }> {
   const path = assertResource(resource);
   const params = new URLSearchParams({
@@ -87,10 +120,13 @@ export async function fetchFacilityListServer<T>(
       if (value) params.set(key, value);
     }
   }
-  await appendAdminTenantFilter(params);
+  const scopedTenant =
+    tenantId && tenantId !== '__all__' ? tenantId : undefined;
+  await appendAdminTenantFilter(params, scopedTenant);
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/${path}?${params.toString()}`, {
     method: 'GET',
     cache: 'no-store',
+    headers: await headersForAdminTenantScope(scopedTenant),
   });
   if (!res.ok) {
     throw new Error(`Failed to load ${path}: ${res.status}`);
@@ -113,6 +149,7 @@ export async function fetchFacilityListWithSearchServer<T extends { id?: number 
   options?: {
     allFieldsQuery?: string;
     fieldFilters?: Record<string, string>;
+    tenantId?: string | null;
   }
 ): Promise<{ rows: T[]; totalCount: number }> {
   const path = assertResource(resource);
@@ -126,19 +163,27 @@ export async function fetchFacilityListWithSearchServer<T extends { id?: number 
 
   const allQ = options?.allFieldsQuery?.trim() || '';
   const allKeys = ALL_FIELDS_BY_RESOURCE[path] || [];
+  const tenantId = options?.tenantId;
 
   if (!allQ || allKeys.length === 0) {
-    return fetchFacilityListServer<T>(path, page, pageSize, sort, fieldFilters);
+    return fetchFacilityListServer<T>(path, page, pageSize, sort, fieldFilters, tenantId);
   }
 
   const variants = searchQueryVariants(allQ);
   const settled = await Promise.allSettled(
     variants.flatMap((variant) =>
       allKeys.map(async (field) => {
-        const { rows } = await fetchFacilityListServer<T>(path, 0, ALL_FIELDS_FETCH_SIZE, sort, {
-          ...fieldFilters,
-          [field]: variant,
-        });
+        const { rows } = await fetchFacilityListServer<T>(
+          path,
+          0,
+          ALL_FIELDS_FETCH_SIZE,
+          sort,
+          {
+            ...fieldFilters,
+            [field]: variant,
+          },
+          tenantId
+        );
         return rows;
       })
     )
@@ -156,20 +201,102 @@ export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promis
   return saveRecord('facility-spaces', payload);
 }
 
+/** Active amenity catalog (global + optional tenant overrides). */
+export async function fetchFacilityAmenityCatalogServer(
+  tenantId?: string | null
+): Promise<FacilityAmenityCatalogDTO[]> {
+  const qs = new URLSearchParams();
+  const tid = tenantId?.trim();
+  if (tid && tid !== '__all__') qs.set('tenantId', tid);
+  const url = `${getApiBaseUrl()}/api/facility-amenity-catalogs${qs.toString() ? `?${qs}` : ''}`;
+  const res = await fetchWithJwtRetry(url, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    console.error('[facilities] amenity catalog fetch failed', res.status);
+    return [];
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? (data as FacilityAmenityCatalogDTO[]) : [];
+}
+
+/** Tenant gallery albums for space album picker. */
+export async function fetchFacilityGalleryAlbumsServer(
+  tenantId?: string | null
+): Promise<GalleryAlbumDTO[]> {
+  const params = new URLSearchParams({
+    page: '0',
+    size: '200',
+    sort: 'title,asc',
+  });
+  const tid = tenantId?.trim();
+  if (tid && tid !== '__all__') {
+    params.set('tenantId.equals', tid);
+  }
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/gallery-albums?${params.toString()}`, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    console.error('[facilities] gallery albums fetch failed', res.status);
+    return [];
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? (data as GalleryAlbumDTO[]) : [];
+}
+
+/** Public album media for facility space gallery strip. */
+export async function fetchFacilityAlbumMediaServer(
+  albumId: number,
+  tenantId?: string | null
+): Promise<EventMediaDTO[]> {
+  if (!Number.isFinite(albumId) || albumId <= 0) return [];
+  const params = new URLSearchParams({
+    'albumId.equals': String(albumId),
+    'isPublic.equals': 'true',
+    sort: 'displayOrder,asc',
+    size: '50',
+  });
+  const tid = tenantId?.trim();
+  if (tid && tid !== '__all__') {
+    params.set('tenantId.equals', tid);
+  }
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/event-medias?${params.toString()}`, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(tid && tid !== '__all__' ? tid : undefined),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    console.error('[facilities] album media fetch failed', albumId, res.status);
+    return [];
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? (data as EventMediaDTO[]) : [];
+}
+
 /**
  * Upload email/hero header image for a facility space (multipart → backend S3).
+ * Accepts a File or staged S3 ref (from stageFileIfLarge) so large images skip the Next body cap.
  */
 export async function uploadFacilitySpaceEmailHeaderImageServer(
   spaceId: number,
-  formData: FormData
+  file: UploadFileInput,
+  explicitTenantId?: string | null
 ): Promise<FacilitySpaceDTO> {
   if (!Number.isFinite(spaceId) || spaceId <= 0) {
     throw new Error('Valid facility space id is required to upload an email header image');
   }
-  const scopeHeaders = await headersForAdminTenantScope();
-  const headers: Record<string, string> = { ...scopeHeaders };
+  const tenantId = await resolveAdminMutationTenantId(explicitTenantId);
+  const scopeHeaders = await headersForAdminTenantScope(explicitTenantId);
+  const headers: Record<string, string> = { ...scopeHeaders, 'X-Tenant-ID': tenantId };
   delete headers['Content-Type'];
   delete headers['content-type'];
+
+  const formData = new FormData();
+  appendUploadFile(formData, 'file', file);
 
   const res = await fetchWithJwtRetry(
     `${getApiBaseUrl()}/api/facility-spaces/${spaceId}/upload/email-header-image`,
@@ -177,21 +304,184 @@ export async function uploadFacilitySpaceEmailHeaderImageServer(
       method: 'POST',
       body: formData,
       headers,
-      timeout: 60000,
+      // Match campus banner — large staged copies can exceed 60s
+      timeout: 180000,
     }
   );
   if (!res.ok) {
-    throw new Error((await res.text()) || `Failed to upload email header image: ${res.status}`);
+    throw new Error(
+      messageFromApiErrorBody(await res.text(), `Failed to upload email header image: ${res.status}`)
+    );
   }
   return (await res.json()) as FacilitySpaceDTO;
 }
 
+/**
+ * Clear space email/cover header image.
+ * Backend MapStruct partialUpdate IGNORES null fields — must send empty string.
+ */
+export async function clearFacilitySpaceEmailHeaderImageServer(
+  spaceId: number,
+  tenantId?: string | null
+): Promise<FacilitySpaceDTO> {
+  if (!Number.isFinite(spaceId) || spaceId <= 0) {
+    throw new Error('Valid facility space id is required to clear the email header image');
+  }
+  const resolvedTenantId = await resolveAdminMutationTenantId(tenantId);
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-spaces/${spaceId}`, {
+    method: 'PATCH',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/merge-patch+json',
+      'X-Tenant-ID': resolvedTenantId,
+    },
+    body: JSON.stringify({
+      id: spaceId,
+      tenantId: resolvedTenantId,
+      emailHeaderImageUrl: '',
+      updatedAt: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to clear email header image: ${res.status}`);
+  }
+  return (await res.json()) as FacilitySpaceDTO;
+}
+
+/** Shared campus/facility-rentals hero on tenant_settings (public page banner). */
+export async function fetchFacilityRentalsHeroServer(
+  explicitTenantId?: string | null
+): Promise<{
+  settingsId: number | null;
+  url: string | null;
+}> {
+  try {
+    const tenantId = await resolveAdminMutationTenantId(explicitTenantId);
+    const params = new URLSearchParams({ 'tenantId.equals': tenantId, size: '1' });
+    const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/tenant-settings?${params.toString()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId },
+    });
+    if (!res.ok) {
+      throw new Error((await res.text()) || `Failed to load tenant settings: ${res.status}`);
+    }
+    const data = (await res.json()) as unknown;
+    const rows = Array.isArray(data) ? data : [];
+    const row = rows.find(
+      (r: { tenantId?: string }) => r?.tenantId?.trim() === tenantId
+    ) as { id?: number; facilityRentalsHeroImageUrl?: string | null } | undefined;
+    if (!row?.id) return { settingsId: null, url: null };
+    const url = row.facilityRentalsHeroImageUrl?.trim() || null;
+    return { settingsId: Number(row.id), url };
+  } catch (err) {
+    console.warn('[facilities] fetchFacilityRentalsHeroServer:', err);
+    return { settingsId: null, url: null };
+  }
+}
+
+export async function uploadFacilityRentalsHeroImageServer(
+  file: UploadFileInput,
+  explicitTenantId?: string | null
+): Promise<{ settingsId: number | null; url: string }> {
+  const tenantId = await resolveAdminMutationTenantId(explicitTenantId);
+  const scopeHeaders = await headersForAdminTenantScope(explicitTenantId);
+  const headers: Record<string, string> = { ...scopeHeaders, 'X-Tenant-ID': tenantId };
+  delete headers['Content-Type'];
+  delete headers['content-type'];
+
+  const formData = new FormData();
+  appendUploadFile(formData, 'file', file);
+
+  const res = await fetchWithJwtRetry(
+    `${getApiBaseUrl()}/api/tenant-settings/upload/facility-rentals-hero-image?tenantId=${encodeURIComponent(tenantId)}`,
+    {
+      method: 'POST',
+      body: formData,
+      headers,
+      timeout: 180000,
+    }
+  );
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to upload facility rentals hero image: ${res.status}`);
+  }
+  const data = (await res.json()) as {
+    id?: number;
+    facilityRentalsHeroImageUrl?: string | null;
+  };
+  const url = data.facilityRentalsHeroImageUrl?.trim() || '';
+  if (!url) throw new Error('Upload succeeded but no facility rentals hero URL was returned');
+  return { settingsId: data.id != null ? Number(data.id) : null, url };
+}
+
+export async function clearFacilityRentalsHeroImageServer(
+  settingsId: number,
+  explicitTenantId?: string | null
+): Promise<void> {
+  if (!Number.isFinite(settingsId) || settingsId <= 0) {
+    throw new Error('Valid tenant settings id is required to clear the facility rentals hero');
+  }
+  const tenantId = await resolveAdminMutationTenantId(explicitTenantId);
+  const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/tenant-settings/${settingsId}`, {
+    method: 'PATCH',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/merge-patch+json',
+      'X-Tenant-ID': tenantId,
+    },
+    body: JSON.stringify({
+      id: settingsId,
+      tenantId,
+      facilityRentalsHeroImageUrl: '',
+      updatedAt: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error((await res.text()) || `Failed to clear facility rentals hero: ${res.status}`);
+  }
+}
+
+/**
+ * Rows tied to one space must carry that space's tenant. Without this, a create with an empty
+ * tenantId fell back to the admin cookie tenant (e.g. keralacenter_org_9 while the page showed
+ * ?tenant=kcnj_parsippany_8), so the blackout/rate never applied to the space and was hidden
+ * from the tenant's own list.
+ */
+async function tenantForSpaceScopedRow(
+  facilitySpaceId: number | null | undefined,
+  requestedTenantId?: string | null
+): Promise<string | undefined> {
+  const requested = requestedTenantId?.trim() || undefined;
+  if (facilitySpaceId == null || !Number.isFinite(Number(facilitySpaceId))) return requested;
+  const space = await fetchFacilitySpaceByIdServer(Number(facilitySpaceId), requested);
+  if (!space) throw new Error('The selected space was not found. Refresh the page and try again.');
+  const spaceTenant = space.tenantId?.trim();
+  if (requested && spaceTenant && requested !== '__all__' && requested !== spaceTenant) {
+    throw new Error('The selected space belongs to a different tenant. Pick a space for this tenant.');
+  }
+  return spaceTenant || requested;
+}
+
+function assertValidRange(startAt?: string | null, endAt?: string | null) {
+  const start = Date.parse(String(startAt || ''));
+  const end = Date.parse(String(endAt || ''));
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    throw new Error('Enter both a start and an end date/time.');
+  }
+  if (end <= start) {
+    throw new Error('The end must be after the start.');
+  }
+}
+
 export async function saveFacilityRatePlanServer(payload: FacilityRatePlanDTO): Promise<FacilityRatePlanDTO> {
-  return saveRecord('facility-rate-plans', payload);
+  const tenantId = await tenantForSpaceScopedRow(payload.facilitySpaceId, payload.tenantId);
+  return saveRecord('facility-rate-plans', { ...payload, tenantId: tenantId ?? '' });
 }
 
 export async function saveFacilityBlackoutServer(payload: FacilityBlackoutDTO): Promise<FacilityBlackoutDTO> {
-  return saveRecord('facility-blackouts', payload);
+  assertValidRange(payload.startAt, payload.endAt);
+  const tenantId = await tenantForSpaceScopedRow(payload.facilitySpaceId, payload.tenantId);
+  return saveRecord('facility-blackouts', { ...payload, tenantId: tenantId ?? '' });
 }
 
 async function saveRecord<T extends { id?: number | null; tenantId?: string }>(
@@ -316,8 +606,8 @@ export async function createFacilityBookingAsAdminServer(
 
   const tenantId = await resolveAdminMutationTenantId(input.tenantId);
   const [spacesResult, ratesResult] = await Promise.all([
-    fetchFacilityListServer<FacilitySpaceDTO>('facility-spaces', 0, 200, 'sortOrder,asc'),
-    fetchFacilityListServer<FacilityRatePlanDTO>('facility-rate-plans', 0, 200, 'id,asc'),
+    fetchFacilityListServer<FacilitySpaceDTO>('facility-spaces', 0, 200, 'sortOrder,asc', undefined, tenantId),
+    fetchFacilityListServer<FacilityRatePlanDTO>('facility-rate-plans', 0, 200, 'id,asc', undefined, tenantId),
   ]);
   const activeSpaces = spacesResult.rows.filter((s) => s.isActive !== false);
   const space = activeSpaces.find((s) => Number(s.id) === Number(input.facilitySpaceId));
@@ -462,11 +752,14 @@ export async function createFacilityDepositIntentServer(id: number): Promise<Fac
 export async function fetchFacilityAvailabilityServer(
   spaceId: number,
   from: string,
-  to: string
+  to: string,
+  /** Admin bar / `?tenant=`. Omit only for non-admin callers. */
+  tenantId?: string | null
 ): Promise<FacilityAvailabilityIntervalDTO[]> {
   if (!Number.isFinite(spaceId) || spaceId <= 0) return [];
   const params = new URLSearchParams({ from, to });
-  const headers = await headersForAdminTenantScope(null, { 'Content-Type': 'application/json' });
+  const scopedTenant = tenantId && tenantId !== '__all__' ? tenantId : undefined;
+  const headers = await headersForAdminTenantScope(scopedTenant, { 'Content-Type': 'application/json' });
   const res = await fetchWithJwtRetry(
     `${getApiBaseUrl()}/api/facility-spaces/${spaceId}/availability?${params.toString()}`,
     { method: 'GET', cache: 'no-store', headers }
@@ -478,10 +771,12 @@ export async function fetchFacilityAvailabilityServer(
 }
 
 export async function fetchFacilityBookingByIdServer(
-  id: number
+  id: number,
+  tenantId?: string | null
 ): Promise<FacilityBookingDTO | null> {
   if (!Number.isFinite(id) || id <= 0) return null;
-  const headers = await headersForAdminTenantScope(null, { 'Content-Type': 'application/json' });
+  const scopedTenant = tenantId && tenantId !== '__all__' ? tenantId : undefined;
+  const headers = await headersForAdminTenantScope(scopedTenant, { 'Content-Type': 'application/json' });
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings/${id}`, {
     method: 'GET',
     cache: 'no-store',
@@ -497,12 +792,13 @@ export async function fetchFacilityBookingByIdServer(
 /** Admin status override (deposit pending → confirmed, cancel, complete, etc.). */
 export async function patchFacilityBookingServer(
   id: number,
-  payload: Partial<FacilityBookingDTO>
+  payload: Partial<FacilityBookingDTO>,
+  tenantId?: string | null
 ): Promise<FacilityBookingDTO> {
   if (!Number.isFinite(id) || id <= 0) {
     throw new Error('Invalid booking id');
   }
-  const headers = await headersForAdminTenantScope(null, {
+  const headers = await headersForAdminTenantScope(tenantId, {
     'Content-Type': 'application/merge-patch+json',
   });
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-bookings/${id}`, {
@@ -530,6 +826,7 @@ export async function exportFacilityBookingsServer(options: {
   toIso: string;
   status?: string;
   spaceId?: number | null;
+  tenantId?: string | null;
 }): Promise<FacilityBookingDTO[]> {
   const { assertExportRangeWithinOneYear } = await import('./exportUtils');
   assertExportRangeWithinOneYear(options.fromIso, options.toIso);
@@ -552,7 +849,8 @@ export async function exportFacilityBookingsServer(options: {
       page,
       EXPORT_PAGE_SIZE,
       'startAt,asc',
-      fieldFilters
+      fieldFilters,
+      options.tenantId
     );
     all.push(...rows);
     if (rows.length < EXPORT_PAGE_SIZE || all.length >= totalCount) break;
@@ -579,9 +877,11 @@ export async function confirmFacilityDepositServer(
 
 /** Load facility space by id (admin). */
 export async function fetchFacilitySpaceByIdServer(
-  spaceId: number
+  spaceId: number,
+  tenantId?: string | null
 ): Promise<FacilitySpaceDTO | null> {
-  const headers = await headersForAdminTenantScope();
+  const scopedTenant = tenantId && tenantId !== '__all__' ? tenantId : undefined;
+  const headers = await headersForAdminTenantScope(scopedTenant);
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-spaces/${spaceId}`, {
     cache: 'no-store',
     headers,
@@ -815,9 +1115,10 @@ function normalizeFacilityManualPaymentDto(raw: Record<string, unknown>): Facili
 }
 
 export async function fetchFacilityManualPaymentByIdServer(
-  id: number
+  id: number,
+  tenantId?: string | null
 ): Promise<FacilityManualPaymentRequestDTO | null> {
-  const headers = await headersForAdminTenantScope();
+  const headers = await headersForAdminTenantScope(tenantId);
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/facility-manual-payments/${id}`, {
     cache: 'no-store',
     headers,
@@ -837,9 +1138,9 @@ export async function fetchFacilityManualPaymentByIdServer(
 export async function updateFacilityManualPaymentStatusServer(
   id: number,
   status: 'REQUESTED' | 'RECEIVED' | 'VOIDED' | 'CANCELLED',
-  extra?: { voidReason?: string; bookingId?: number | null }
+  extra?: { voidReason?: string; bookingId?: number | null; tenantId?: string | null }
 ): Promise<FacilityManualPaymentRequestDTO> {
-  const headers = await headersForAdminTenantScope(null, {
+  const headers = await headersForAdminTenantScope(extra?.tenantId, {
     'Content-Type': 'application/merge-patch+json',
   });
   const payload: Record<string, unknown> = {
@@ -868,7 +1169,7 @@ export async function updateFacilityManualPaymentStatusServer(
     const bookingId = Number(extra?.bookingId || updated.facilityBookingId);
     if (Number.isFinite(bookingId) && bookingId > 0) {
       try {
-        await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' });
+        await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' }, extra?.tenantId);
       } catch (err) {
         console.warn('[facility-mp] Could not confirm linked booking after RECEIVED:', err);
       }
@@ -922,14 +1223,17 @@ export async function createFacilityManualPaymentRequestServer(
  * set RECEIVED (backend confirms booking). Falls back to patching booking CONFIRMED.
  */
 export async function markFacilityDepositReceivedServer(
-  bookingId: number
+  bookingId: number,
+  tenantId?: string | null
 ): Promise<{ bookingConfirmed: boolean; paymentsUpdated: number }> {
   const params = new URLSearchParams();
   params.append('facilityBookingId.equals', String(bookingId));
   params.append('status.equals', 'REQUESTED');
   params.append('size', '20');
+  await appendAdminTenantFilter(params, tenantId);
+  const listHeaders = await headersForAdminTenantScope(tenantId);
   const listUrl = `${getApiBaseUrl()}/api/facility-manual-payments?${params.toString()}`;
-  const listRes = await fetchWithJwtRetry(listUrl, { cache: 'no-store' });
+  const listRes = await fetchWithJwtRetry(listUrl, { cache: 'no-store', headers: listHeaders });
   let paymentsUpdated = 0;
   if (listRes.ok) {
     const data = await listRes.json();
@@ -938,13 +1242,14 @@ export async function markFacilityDepositReceivedServer(
       if (payment?.id != null) {
         await updateFacilityManualPaymentStatusServer(Number(payment.id), 'RECEIVED', {
           bookingId,
+          tenantId,
         });
         paymentsUpdated += 1;
       }
     }
   }
   if (paymentsUpdated === 0) {
-    await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' });
+    await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' }, tenantId);
   }
   return { bookingConfirmed: true, paymentsUpdated };
 }

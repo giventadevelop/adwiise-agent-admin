@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import {
   FacilityAvailabilityCalendar,
   formatFacilityIntervalTime,
@@ -71,6 +72,7 @@ export default function AdminFacilityAvailabilityPanel({
   onSpaceChange?: (spaceId: number | null) => void;
 }) {
   const searchParams = useSearchParams();
+  const adminTenantId = useAdminTenantId();
   const activeSpaces = spaces.filter((s) => s.id != null);
   const [internalSpaceId, setInternalSpaceId] = useState<number | null>(
     activeSpaces.length === 1 ? Number(activeSpaces[0].id) : null,
@@ -91,9 +93,9 @@ export default function AdminFacilityAvailabilityPanel({
   };
 
   const loadAvailability = useCallback(async (id: number, from: string, to: string) => {
-    const rows = await fetchFacilityAvailabilityServer(id, from, to);
+    const rows = await fetchFacilityAvailabilityServer(id, from, to, adminTenantId);
     return rows as SfFacilityAvailabilityInterval[];
-  }, []);
+  }, [adminTenantId]);
 
   const selected = activeSpaces.find((s) => Number(s.id) === spaceId) || null;
 
@@ -122,7 +124,7 @@ export default function AdminFacilityAvailabilityPanel({
     async (slot: FacilityDaySlot): Promise<FacilitySlotDetailRow[] | null> => {
       const tz = selected?.timezone || 'America/New_York';
       if (slot.kind !== 'booked' || slot.refId == null) return null;
-      const booking = await fetchFacilityBookingByIdServer(Number(slot.refId));
+      const booking = await fetchFacilityBookingByIdServer(Number(slot.refId), adminTenantId);
       if (!booking) return null;
       return [
         { label: 'Booking ID', value: String(booking.id ?? slot.refId) },
@@ -145,14 +147,16 @@ export default function AdminFacilityAvailabilityPanel({
         { label: 'Space', value: selected?.name || String(booking.facilitySpaceId) },
       ];
     },
-    [selected?.name, selected?.timezone],
+    [selected?.name, selected?.timezone, adminTenantId],
   );
 
   const onUpdateBookingStatus = useCallback(async (bookingId: number, status: string) => {
-    await patchFacilityBookingServer(bookingId, {
-      status: status as FacilityBookingStatus,
-    });
-  }, []);
+    await patchFacilityBookingServer(
+      bookingId,
+      { status: status as FacilityBookingStatus },
+      adminTenantId
+    );
+  }, [adminTenantId]);
 
   async function handleDownload() {
     if (spaceId == null) {
@@ -175,6 +179,7 @@ export default function AdminFacilityAvailabilityPanel({
         toIso,
         status: exportStatus || undefined,
         spaceId,
+        tenantId: adminTenantId,
       });
       const XLSX = await import('xlsx');
       const sheetData = rows.map((b) => ({
@@ -215,7 +220,7 @@ export default function AdminFacilityAvailabilityPanel({
           <p className="sf-muted sf-small mt-1">
             Month view in the space timezone. Amber = closed (blackout). Green = open. Click a day for
             intervals; click a booked card (eye icon) to open booking details and edit status. Pick a
-            tenant in the admin bar if you manage more than one.
+            tenant on Admin Home if you manage more than one.
           </p>
         </div>
         <div className="sf-fr-field-group sf-fr-field-group--schedule">

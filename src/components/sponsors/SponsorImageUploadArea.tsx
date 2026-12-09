@@ -5,6 +5,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { uploadSponsorImageServer } from '@/app/admin/event-sponsors/ApiServerActions';
 import SuccessDialog from '@/components/SuccessDialog';
 import ErrorDialog from '@/components/ErrorDialog';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
 interface SponsorImageUploadAreaProps {
   /** Required for immediate upload; omit when deferUpload is true (create form). */
@@ -128,8 +129,8 @@ export default function SponsorImageUploadArea({
     if (!file.type.startsWith('image/')) {
       return 'Please select an image file (JPEG, PNG, GIF, etc.)';
     }
-    if (file.size > 10 * 1024 * 1024) {
-      return 'File size must be less than 10MB';
+    if (file.size > IMAGE_MAX_BYTES) {
+      return IMAGE_TOO_LARGE_MESSAGE;
     }
     return null;
   };
@@ -404,7 +405,7 @@ export default function SponsorImageUploadArea({
                   <span className="font-semibold">Click to upload</span> or drag and drop
                 </p>
                 <p className={`text-xs ${style.hintText}`}>{style.placeholder}</p>
-                <p className={`text-xs ${style.hintText}`}>PNG, JPG, GIF up to 10MB</p>
+                <p className={`text-xs ${style.hintText}`}>PNG, JPG, GIF up to {IMAGE_MAX_LABEL}</p>
               </>
             )}
           </div>

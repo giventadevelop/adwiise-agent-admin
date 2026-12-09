@@ -13,11 +13,30 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
         'Change role to ADMIN after they registered on the satellite',
         'Approve a pending member',
       ],
-      relatedRoutes: ['/admin/manage-usage'],
+      relatedRoutes: ['/admin/manage-usage', '/admin/user-profile-access-roles'],
       suggestedChips: [
         'How do I promote someone to ADMIN?',
         'Why must they register on the satellite first?',
         'What roles can I assign?',
+      ],
+    },
+  },
+  {
+    prefix: '/admin/user-profile-access-roles',
+    info: {
+      featureKey: 'profile-role-mappings',
+      label: 'Profile Role Mappings',
+      summary: 'List user_profile_access_role rows with profile and Clerk fields. Super Admin only.',
+      commonTasks: [
+        'Filter by tenant or role code',
+        'Find mappings with null Clerk environment',
+        'Open Manage Users edit from a mapping row',
+      ],
+      relatedRoutes: ['/admin/user-profile-access-roles', '/admin/manage-usage'],
+      suggestedChips: [
+        'What is user_profile_access_role?',
+        'How do I see all ADMIN mappings?',
+        'Where do I change a user role?',
       ],
     },
   },

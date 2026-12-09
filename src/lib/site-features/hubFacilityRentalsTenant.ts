@@ -37,7 +37,12 @@ export type HubFacilityTenantFailure =
   | 'lookup-failed';
 
 export type HubFacilityTenantCheck =
-  | { ok: true; tenantId: string; organizationName: string | null }
+  | {
+      ok: true;
+      tenantId: string;
+      organizationName: string | null;
+      facilityRentalsHeroImageUrl: string | null;
+    }
   | { ok: false; tenantId: string; reason: HubFacilityTenantFailure };
 
 async function loadTenantSettingsRow(tenantId: string): Promise<TenantSettingsDTO | null> {
@@ -68,7 +73,8 @@ async function runCheck(rawTenantId: string | null | undefined): Promise<HubFaci
     if (spaces.length === 0) return { ok: false, tenantId, reason: 'no-public-spaces' };
 
     const organizationName = row.tenantOrganization?.organizationName?.trim() || null;
-    return { ok: true, tenantId, organizationName };
+    const facilityRentalsHeroImageUrl = row.facilityRentalsHeroImageUrl?.trim() || null;
+    return { ok: true, tenantId, organizationName, facilityRentalsHeroImageUrl };
   } catch (error) {
     console.error('[hubFacilityRentals] tenant check failed', tenantId, error);
     return { ok: false, tenantId, reason: 'lookup-failed' };

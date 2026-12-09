@@ -4,6 +4,7 @@ import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useState, useRef, useEffect } from 'react';
 import { FaUpload, FaImage, FaTimes, FaSpinner, FaCheck, FaEnvelope } from 'react-icons/fa';
 import ErrorDialog from './ErrorDialog';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 
 interface EmailHeaderImageUploadProps {
   eventId: number;
@@ -57,9 +58,9 @@ export default function EmailHeaderImageUpload({
       return;
     }
 
-    // Validate file size (10MB limit)
-    if (file.size > 10 * 1024 * 1024) {
-      const errorMessage = 'File size is too large. Please upload an image smaller than 10MB.';
+    // Validate file size (canonical image max, see uploadLimits.ts)
+    if (file.size > IMAGE_MAX_BYTES) {
+      const errorMessage = `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
       setErrorDialog({
         isOpen: true,
         title: 'File Too Large',
@@ -189,7 +190,7 @@ export default function EmailHeaderImageUpload({
       return 'You do not have permission to upload images. Please contact an administrator.';
     }
     if (statusCode === 413) {
-      return 'File size is too large. Please upload an image smaller than 10MB.';
+      return `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
     }
     if (statusCode === 415) {
       return 'Unsupported file type. Please upload a JPEG, PNG, or GIF image.';
@@ -201,7 +202,7 @@ export default function EmailHeaderImageUpload({
     // Try to extract user-friendly messages from error strings
     const lowerError = error.toLowerCase();
     if (lowerError.includes('file size') || lowerError.includes('too large')) {
-      return 'File size is too large. Please upload an image smaller than 10MB.';
+      return `File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`;
     }
     if (lowerError.includes('file type') || lowerError.includes('unsupported') || lowerError.includes('invalid format')) {
       return 'Unsupported file type. Please upload a JPEG, PNG, or GIF image.';
@@ -319,7 +320,7 @@ export default function EmailHeaderImageUpload({
             <p className="text-sm font-medium mb-1">Upload Email Header Image</p>
             <p className="text-xs text-gray-400 mb-2">This image will be used in ticket confirmation emails</p>
             <p className="text-xs text-gray-400">Click to upload or drag and drop</p>
-            <p className="text-xs text-gray-400 mt-1">(JPEG, PNG, GIF - Max 10MB)</p>
+            <p className="text-xs text-gray-400 mt-1">(JPEG, PNG, GIF - Max {IMAGE_MAX_LABEL})</p>
           </div>
         )}
       </div>

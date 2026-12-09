@@ -11,7 +11,9 @@ Native Adwiise hall / classroom / gym rental (Keyhall-class flow):
 
 **request → admin approve/deny → deposit (manual offline or Stripe later) → confirmed**
 
-Use Admin Home → **Facility Rentals** (cyan tile) → `/admin/facilities`.
+Use Admin Home → pick the **workspace tenant** → **Facility Rentals** (cyan tile) → `/admin/facilities`.
+
+**Tenant scope:** Facility Rentals does **not** show the blue top Tenant ID typeahead. The console uses the tenant selected on **Admin Home** (workspace / `?tenant=`). Change tenant only from Admin Home, then reopen Facility Rentals. The amber tenant banner still shows the active workspace. Uploads (facility banner, space cover) require a concrete tenant — not “all tenants”.
 
 Related screens:
 
@@ -60,7 +62,7 @@ There are two public booking pages. Both use the same shared booking form (`@adw
 **Hub-hosted link (b):**
 
 - Public, no sign-in. Shows only that tenant's **active + public** spaces and **active** rate plans; every backend call sends `X-Tenant-ID: <tenantId>` from the URL, never the hub's own tenant.
-- **Copy it:** open `/admin/facilities`, pick one tenant in the admin bar (not "all tenants"). A **Public booking link** box appears above the tabs with **Copy link** and **Open**.
+- **Copy it:** on Admin Home pick one tenant (not "all tenants"), then open `/admin/facilities`. A **Public booking link** box appears above the tabs with **Copy link** and **Open**.
 - **On by default:** every tenant ID gets its hub link as soon as it has **at least one space that is active and public** (new spaces are both by default), as long as the tenant exists (has tenant settings) and its public website is **not suspended**. No switch is needed: the super admin **Facility Rentals** switch in Tenant Settings only controls the tenant's own website `/facilities` page and menu link. Make every space private or inactive to take the hub link down. The box only shows when these hold. Until the tenant has an active public space, a blue **Public booking link not available yet** notice sits in its place and says the link will be available once at least one space is created; the link replaces it automatically (no reload needed) after you add one.
 - Any other tenant ID (unknown, suspended, no public spaces) answers **404 Not found**; it never books against another tenant.
 - Staff still manage everything here at `/admin/facilities?tenant=<tenantId>`. The admin console is never public.
@@ -101,11 +103,23 @@ Inbox also links to **Export Excel** and **Manual payments**.
 
 ## Spaces tab
 
-- Form: Name (required), Capacity, Description, Address, **Payment flow** (`OFF` / `MANUAL_ONLY`; Stripe options reserved), optional **Email header image** → **Save space** (slug from name).
-- **Email header image:** upload or paste a URL on the space. Used as the branding banner on facility transactional emails (with the tenant footer when configured) and as the hero image on the public/hub booking page and confirmation view (falls back to the first gallery image if unset).
+- Form: Name (required), Capacity, Description, Address, **Payment flow** (`OFF` / `MANUAL_ONLY`; Stripe options reserved), optional **Email header / cover image** → **Save space** (slug from name).
+- **Email header / cover image (Space email / hero image on the form):**
+  - **Save the space first**, then **Edit** and upload (large files may stage to S3 before the API call; same 240MB image ceiling as other admin uploads).
+  - Used as: (1) branding on facility transactional emails (tenant footer when configured), (2) **directory card thumbnail** on public `/facilities` and hub `/t/<tenantId>/facilities`, (3) page hero when that space is the branding source (falls back to first gallery URL if unset).
+  - Admin preview: after upload or when editing, the form shows a thumbnail (`referrerPolicy=no-referrer`). If the list row omitted the URL, Edit refreshes the space by id so the preview appears.
+  - **Recommended size:** 2700×600 px (9:2 landscape), same idea as the facility page banner.
+  - Facility **page banner** (tenant settings facility-rentals hero) is separate — it is not the per-space cover.
 - When payment flow is Manual only (or Hybrid), use **Configure Payment Methods**.
 - List rows show View / Edit / Delete; **Configure Payment Methods** appears when manual is on.
 - Only **active + public** spaces appear on `/facilities`. Private active spaces can still be chosen in admin **Create booking**.
+
+## Public / hub space cards (images)
+
+- Cards resolve the thumbnail with `spaceBrandingImageUrl` (prefer `emailHeaderImageUrl`, else first gallery image).
+- Hub theme (`hub-facility-theme.css` under `.hub-facility-rentals`): card image is **full width**, **height: auto**, **object-fit: contain**, transparent background — follow [image_containment_prevention_hero_images_cards.mdc](mdc:.cursor/rules/image_containment_prevention_hero_images_cards.mdc) / [image_containment_prevention.mdc](mdc:.cursor/rules/image_containment_prevention.mdc) (no fixed-height `object-cover` letterbox bars on the sides).
+- Hub also uses `object-view-box: inset(25% 0 0 0)` so the visible band is ~25% shorter while staying edge-to-edge and bottom-weighted. Do **not** restore forced `aspect-ratio: 16/9` + contain (that reintroduces left/right padding) or cover-only crops that cut the whole frame.
+- Capacity and address render on separate meta lines under the space name.
 
 ## Manual payment methods (per space)
 

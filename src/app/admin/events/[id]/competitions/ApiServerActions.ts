@@ -80,27 +80,48 @@ async function proxyJson<T>(path: string, init?: RequestInit, tenantId?: string)
   return res.json() as Promise<T>;
 }
 
+const LIST_PAGE_SIZE = 100;
+
+function readTotalCount(res: Response, pageLen: number): number {
+  const raw = res.headers.get('x-total-count') ?? res.headers.get('X-Total-Count');
+  const n = raw != null ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : pageLen;
+}
+
+/** Fetch every page (size=100) so Spring's default size=20 never silently truncates. */
 async function listFromBackend<T>(
   resource: string,
   query: string,
   options: { eventId: string; throwOnError?: boolean }
 ): Promise<T[]> {
   const tenantId = await resolveTenantIdForEvent(options.eventId);
-  const url = `${getApiBase()}/api/${resource}?${query}&tenantId.equals=${encodeURIComponent(tenantId)}`;
-  const res = await fetchWithJwtRetry(url, {
-    cache: 'no-store',
-    headers: tenantHeaders(tenantId),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    console.error(`[competitions-admin] GET ${resource} failed:`, res.status, text);
-    if (options.throwOnError) {
-      throw new Error(`Could not load ${resource} (HTTP ${res.status}).`);
+  const all: T[] = [];
+  let page = 0;
+  let total = Infinity;
+
+  while (all.length < total) {
+    const url = `${getApiBase()}/api/${resource}?${query}&tenantId.equals=${encodeURIComponent(tenantId)}&page=${page}&size=${LIST_PAGE_SIZE}`;
+    const res = await fetchWithJwtRetry(url, {
+      cache: 'no-store',
+      headers: tenantHeaders(tenantId),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      console.error(`[competitions-admin] GET ${resource} failed:`, res.status, text);
+      if (options.throwOnError && page === 0) {
+        throw new Error(`Could not load ${resource} (HTTP ${res.status}).`);
+      }
+      return all;
     }
-    return [];
+    const data = await res.json();
+    const batch = parseApiListResponse<T>(data);
+    if (page === 0) total = readTotalCount(res, batch.length);
+    all.push(...batch);
+    if (batch.length === 0 || batch.length < LIST_PAGE_SIZE) break;
+    page += 1;
   }
-  const data = await res.json();
-  return parseApiListResponse<T>(data);
+
+  return all;
 }
 
 // --- Settings ---

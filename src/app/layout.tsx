@@ -21,6 +21,7 @@ import { fetchFooterContactPropsServer } from "@/app/ApiServerActions";
 import { profileHasAdminRole } from "@/lib/utils";
 import { fetchAccessRoles } from "@/app/admin/access-catalogs/ApiServerActions";
 import { pickAllUserProfiles, pickFirstUserProfile } from "@/lib/pickFirstUserProfile";
+import { clerkEnvironmentField } from "@/lib/clerkEnvironment";
 import { buildClerkProfileInsert, decideClerkProfileIdentity, shouldCreateProfileOnSignIn } from "@/lib/clerkProfileIdentity";
 import { fetchAdminAccessForClerkUser } from "@/app/admin/adminAccessServer";
 import { BRAND_APP_URL, BRAND_NAME, BRAND_OG_IMAGES, BRAND_PRIMARY_HOST, BRAND_TAGLINE } from "@/lib/brand";
@@ -257,6 +258,7 @@ export default async function RootLayout({
                     clerkUserId: userId,
                     tenantId: existingProfile.tenantId,
                     updatedAt: new Date().toISOString(),
+                    ...(!existingProfile.clerkEnvironment ? clerkEnvironmentField() : {}),
                   };
 
                   if (!existingProfile.firstName || existingProfile.firstName.trim() === '') {
@@ -338,8 +340,29 @@ export default async function RootLayout({
             userRole: p?.userRole,
             userStatus: p?.userStatus,
             tenantId: p?.tenantId,
+            clerkEnvironment: p?.clerkEnvironment || '(null)',
             rawProfile: JSON.stringify(p, null, 2)
           });
+          // Backfill clerk_environment when Amplify previously created the row without it
+          if (p?.id && !p.clerkEnvironment) {
+            const envField = clerkEnvironmentField();
+            if (envField.clerkEnvironment) {
+              try {
+                await fetchWithJwtRetry(`${apiBase}/api/user-profiles/${p.id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/merge-patch+json' },
+                  body: JSON.stringify({
+                    id: p.id,
+                    clerkEnvironment: envField.clerkEnvironment,
+                    updatedAt: new Date().toISOString(),
+                  }),
+                });
+                console.log('[Layout] Backfilled clerkEnvironment:', envField.clerkEnvironment);
+              } catch (backfillErr) {
+                console.warn('[Layout] clerkEnvironment backfill failed:', backfillErr);
+              }
+            }
+          }
           isTenantAdmin = profileHasAdminRole(p, grantsAdminRoles);
           console.log('[Layout] ✅ Found existing profile. Admin status:', {
             isTenantAdmin,

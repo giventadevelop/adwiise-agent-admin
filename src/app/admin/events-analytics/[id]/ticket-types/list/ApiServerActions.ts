@@ -137,8 +137,10 @@ export async function updateTicketTypeInventoryServer(
 
     const updatedTicketType: EventTicketTypeDTO = {
       ...ticketType,
-      availableQuantity: (ticketType.availableQuantity ?? 0) - quantitySold,
+      // availableQuantity is the total inventory: keep it. Send no remainingQuantity so the backend
+      // recomputes it as available - sold (a stale or empty remaining makes the type look sold out).
       soldQuantity: (ticketType.soldQuantity ?? 0) + quantitySold,
+      remainingQuantity: undefined,
       updatedAt: new Date().toISOString(),
     };
 

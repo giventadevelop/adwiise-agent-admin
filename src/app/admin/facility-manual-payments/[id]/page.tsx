@@ -6,14 +6,22 @@ export const dynamic = 'force-dynamic';
 
 export default async function FacilityManualPaymentDetailPage({
   params,
+  searchParams,
 }: {
   params: { id: string } | Promise<{ id: string }>;
+  searchParams?: { tenant?: string } | Promise<{ tenant?: string }>;
 }) {
   const { id } = await params;
+  const resolvedSearch = searchParams
+    ? typeof (searchParams as Promise<{ tenant?: string }>).then === 'function'
+      ? await (searchParams as Promise<{ tenant?: string }>)
+      : (searchParams as { tenant?: string })
+    : {};
+  const tenantId = resolvedSearch.tenant?.trim() || null;
   const paymentId = Number(id);
   const payment =
     Number.isFinite(paymentId) && paymentId > 0
-      ? await fetchFacilityManualPaymentByIdServer(paymentId).catch(() => null)
+      ? await fetchFacilityManualPaymentByIdServer(paymentId, tenantId).catch(() => null)
       : null;
 
   return (

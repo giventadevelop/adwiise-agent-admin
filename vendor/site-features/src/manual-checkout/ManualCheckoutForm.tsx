@@ -34,7 +34,11 @@ export interface ManualCheckoutFormProps {
    */
   methodOptions?: SfManualPaymentMethodOption[];
   /** Site server action: creates the manual payment request and returns it with its id. */
-  createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null }>;
+  /**
+   * Creates the request. Return `error` (a message for the buyer) instead of throwing: a server
+   * action that throws reaches the browser in production as a generic error, never the reason.
+   */
+  createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null; error?: string }>;
   options?: ManualCheckoutOptions;
 }
 
@@ -288,11 +292,17 @@ export default function ManualCheckoutForm({
       };
 
       const paymentRequest = await createPaymentRequest(payload);
+      if (paymentRequest?.error) throw new Error(paymentRequest.error);
       if (!paymentRequest?.id) throw new Error('Payment request created but no ID returned');
       router.push(`${basePath}/${eventId}/manual-checkout/success?requestId=${paymentRequest.id}`);
     } catch (err: unknown) {
       console.error('[sf/manual-checkout] Error creating manual payment request:', err);
-      const message = err instanceof Error && err.message ? err.message : 'Failed to create payment request. Please try again.';
+      // A thrown server action arrives as a minified framework error; never show that to a buyer.
+      const raw = err instanceof Error ? err.message : '';
+      const message =
+        raw && !/Minified React error|Server Components render|digest/i.test(raw)
+          ? raw
+          : 'We could not submit your payment request. Please try again, or contact the organizer if it keeps failing.';
       setError(message);
       setIsSubmitting(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });

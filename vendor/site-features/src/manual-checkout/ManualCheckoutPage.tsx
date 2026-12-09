@@ -19,7 +19,11 @@ export interface ManualCheckoutAdapter {
    * `fetchPaymentMethods` (tenant methods, or every method when none are configured).
    */
   loadEventPaymentMethods?: (eventId: string) => Promise<SfManualPaymentMethodOption[]>;
-  createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null }>;
+  /**
+   * Creates the request. Return `error` (a message for the buyer) instead of throwing: a server
+   * action that throws reaches the browser in production as a generic error, never the reason.
+   */
+  createPaymentRequest: (payload: SfManualPaymentRequestInput) => Promise<{ id?: number | null; error?: string }>;
 }
 
 export interface ManualCheckoutPageProps {

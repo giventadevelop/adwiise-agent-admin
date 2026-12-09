@@ -16,6 +16,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import CompetitionPaginationFooter, {
+  COMPETITION_LIST_PAGE_SIZE,
+} from '@/components/admin/competitions/CompetitionPaginationFooter';
 
 interface Props {
   eventId: string;
@@ -27,6 +30,10 @@ export default function EventCompetitionList({ eventId, competitions }: Props) {
   const [isPending, startTransition] = useTransition();
   const [toDelete, setToDelete] = useState<EventCompetitionDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const pageSize = COMPETITION_LIST_PAGE_SIZE;
+  const totalCount = competitions.length;
+  const paged = competitions.slice(page * pageSize, (page + 1) * pageSize);
 
   const handleDelete = () => {
     if (!toDelete?.id) return;
@@ -67,14 +74,14 @@ export default function EventCompetitionList({ eventId, competitions }: Props) {
           </tr>
         </thead>
         <tbody>
-          {competitions.length === 0 ? (
+          {totalCount === 0 ? (
             <tr>
               <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
                 No competitions yet.
               </td>
             </tr>
           ) : (
-            competitions.map((c) => (
+            paged.map((c) => (
               <tr key={c.id} className="border-b border-gray-100">
                 <td className="px-4 py-3 font-medium">{c.name}</td>
                 <td className="px-4 py-3">{c.competitionType}</td>
@@ -124,6 +131,18 @@ export default function EventCompetitionList({ eventId, competitions }: Props) {
           )}
         </tbody>
       </table>
+
+      <div className="px-4 pb-4">
+        <CompetitionPaginationFooter
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          itemLabel="competitions"
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+          emptyHint="No competitions yet"
+        />
+      </div>
 
       <AlertDialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>

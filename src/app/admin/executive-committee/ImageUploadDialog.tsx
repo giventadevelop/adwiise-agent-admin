@@ -8,6 +8,7 @@ import type { ExecutiveCommitteeTeamMemberDTO } from '@/types/executiveCommittee
 import { uploadTeamMemberProfileImage } from './ApiServerActions';
 import SuccessDialog from '@/components/SuccessDialog';
 import ErrorDialog from '@/components/ErrorDialog';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
 interface ImageUploadDialogProps {
   member: ExecutiveCommitteeTeamMemberDTO;
@@ -65,9 +66,9 @@ export default function ImageUploadDialog({
       return;
     }
 
-    // Validate file size (10MB limit)
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage('File size must be less than 10MB');
+    // Validate file size (canonical image max, see uploadLimits.ts)
+    if (file.size > IMAGE_MAX_BYTES) {
+      setErrorMessage(IMAGE_TOO_LARGE_MESSAGE);
       setShowErrorDialog(true);
       return;
     }
@@ -250,7 +251,7 @@ export default function ImageUploadDialog({
                     or drag and drop
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    PNG, JPG, GIF up to 10MB
+                    PNG, JPG, GIF up to {IMAGE_MAX_LABEL}
                   </p>
                 </div>
                 <button

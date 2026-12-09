@@ -7,7 +7,7 @@ alwaysApply: false
 # Site Features — Responsive Page Width (High-Res / Multi-Screen)
 
 ## **Overview**
-Package-owned public flows (manual checkout, registration, facility rentals, focus-group detail, team, etc.) share one page frame in [`vendor/site-features/src/styles/site-features.css`](mdc:vendor/site-features/src/styles/site-features.css). On wide / high-resolution displays (especially Chrome maximized on 1440p+), a too-small `--sf-max-width` left huge empty gutters. Width and side padding are controlled by **shared tokens** so every feature and every satellite stays consistent after sync.
+Package-owned public flows (manual checkout, registration, facility rentals, event competitions, focus-group detail, team, etc.) share one page frame in [`vendor/site-features/src/styles/site-features.css`](mdc:vendor/site-features/src/styles/site-features.css). On wide / high-resolution displays (especially Chrome maximized on 1440p+), a too-small `--sf-max-width` left huge empty gutters. Width and side padding are controlled by **shared tokens** so every feature and every satellite stays consistent after sync.
 
 ## **Problem Solved**
 - **Huge left/right gutters** on high-res screens when the form card stayed ~72–80rem wide
@@ -20,7 +20,7 @@ Defaults live on `:where(:root)` (zero specificity) so a site theme always wins.
 
 | Token | Default | Role |
 | ---- | ---- | ---- |
-| `--sf-max-width` | `72rem` (~1152px) | Max width of `.sf-container`, flyer, fg-detail, team |
+| `--sf-max-width` | `72rem` (~1152px) | Max width of `.sf-container`, flyer, fg-detail, team, competition pages |
 | `--sf-page-inline` | `clamp(1rem, 2.5vw, 2rem)` | Horizontal padding / flyer inset |
 
 ### **Progressive breakpoints (DO keep these)**
@@ -58,19 +58,20 @@ Phone override: under `639px`, set `--sf-page-inline: 0.75rem` and keep padding 
 
 ## **What inherits the fix (package-wide — not one screen)**
 
-Anything using `.sf-container`, `.sf-flyer`, `.sf-fg-detail`, or `.sf-team`:
+Anything using `.sf-container`, `.sf-flyer`, `.sf-fg-detail`, `.sf-team`, or `.sf-competition-page`:
 
 | Feature | Routes / UI |
 | ---- | ---- |
 | Manual checkout | `/events/[id]/manual-checkout`, success |
 | Event registration | `/events/[id]/register`, success |
+| Event competitions | `/events/[id]/competitions/**` hub/catalog/winners/rules/register/my-registrations (package UI + `.sf-competition-page` / `.sf-container`) |
 | Facility rentals | `/facilities` form |
 | Focus groups | `/focus-groups/[slug]` detail |
 | Executive team | `/team` |
 
-**Not covered by these tokens** (still per-satellite layout): full `/events/[id]` event-details shell (hero, ticket CTAs, sponsors block outside package agenda), Stripe ticket checkout, donations, membership, polls, gallery page chrome. Agenda markup may live in the package but the surrounding event page shell is site-owned.
+**Not covered by package UI** (still per-satellite layout): full `/events/[id]` event-details shell (hero, Register/Tickets/Donate stack, sponsors block outside package agenda), Stripe ticket checkout (site-owned; content frame uses `--sf-max-width` / `--sf-page-inline` only — not a package port), donations, membership, polls, gallery page chrome. Agenda markup and **CompetitionCtaPair** (Competitions / View results) may live in the package but the surrounding event page shell is site-owned — embed `CompetitionCtaPair` in a centered band below the title.
 
-**Not limited to one domain** (e.g. Kerala Center / event 95). Once version **0.11.1+** is synced into a satellite’s `vendor/site-features`, all domains using that copy get the same width behavior.
+**Not limited to one domain** (e.g. Kerala Center / event 95). Once version **0.12.0+** is synced into a satellite’s `vendor/site-features`, all domains using that copy get the same width behavior (including competitions).
 
 ## **Hub vs satellites (rollout)**
 

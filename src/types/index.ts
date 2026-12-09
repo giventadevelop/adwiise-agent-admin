@@ -65,6 +65,25 @@ export interface UserProfileDTO {
   updatedAt: string;
 }
 
+/**
+ * One user_profile_access_role row with denormalized profile fields (admin Super-admin listing).
+ */
+export interface UserProfileAccessRoleDTO {
+  id?: number | null;
+  tenantId?: string | null;
+  userProfileId?: number | null;
+  roleCode?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  clerkEnvironment?: string | null;
+  clerkUserId?: string | null;
+  clerkOrgId?: string | null;
+  clerkOrgRole?: string | null;
+}
+
 export interface UserSubscriptionDTO {
   id?: number;
   tenantId?: string;
@@ -756,6 +775,8 @@ export interface TenantSettingsDTO {
   isMembershipSubscriptionEnabled?: boolean;
   emailFooterHtmlUrl?: string;
   emailHeaderImageUrl?: string;
+  /** Shared facility-rentals campus hero (S3 URL); space email/hero falls back to this. */
+  facilityRentalsHeroImageUrl?: string;
   logoImageUrl?: string;
   /** Ordered tenant default hero image URLs (parsed from JSON when returned by API). */
   defaultHeroImageUrls?: string[];

@@ -1,21 +1,20 @@
-import CompetitionSubpageLayout from '@/components/competitions/CompetitionSubpageLayout';
-import CompetitionCatalogBrowse from '@/components/competitions/CompetitionCatalogBrowse';
 import {
-  fetchPublicCompetitionDaysServer,
-  fetchPublicCompetitionsServer,
-  fetchPublicCompetitionSettingsServer,
-} from '../ApiServerActions';
+  CompetitionCatalogBrowse,
+  CompetitionSubpageLayout,
+} from '@adwiise/site-features/event-competitions';
+import { competitionsAdapter } from '@/lib/site-features/competitionsAdapter';
+import '@adwiise/site-features/styles.css';
 
 export default async function CompetitionCatalogPage(props: {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const params = typeof props.params.then === 'function' ? await props.params : props.params;
+  const params = await props.params;
   const eventId = params.id;
 
   const [settings, competitions, days] = await Promise.all([
-    fetchPublicCompetitionSettingsServer(eventId),
-    fetchPublicCompetitionsServer(eventId),
-    fetchPublicCompetitionDaysServer(eventId),
+    competitionsAdapter.loadSettings(eventId),
+    competitionsAdapter.loadCompetitions(eventId),
+    competitionsAdapter.loadDays(eventId),
   ]);
 
   return (

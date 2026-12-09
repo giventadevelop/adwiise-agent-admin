@@ -1,10 +1,7 @@
 import { notFound } from 'next/navigation';
-import CompetitionDetailView from '@/components/competitions/CompetitionDetailView';
-import {
-  fetchPublicCompetitionByIdServer,
-  fetchPublicCompetitionDaysServer,
-  fetchPublicCompetitionSettingsServer,
-} from '../ApiServerActions';
+import { CompetitionDetailView } from '@adwiise/site-features/event-competitions';
+import { competitionsAdapter } from '@/lib/site-features/competitionsAdapter';
+import '@adwiise/site-features/styles.css';
 
 export default async function CompetitionDetailPage(props: {
   params: Promise<{ id: string; compId: string }>;
@@ -20,9 +17,9 @@ export default async function CompetitionDetailPage(props: {
   if (Number.isNaN(compId)) notFound();
 
   const [competition, days, settings] = await Promise.all([
-    fetchPublicCompetitionByIdServer(compId),
-    fetchPublicCompetitionDaysServer(eventId),
-    fetchPublicCompetitionSettingsServer(eventId),
+    competitionsAdapter.loadCompetitionById?.(compId) ?? Promise.resolve(null),
+    competitionsAdapter.loadDays(eventId),
+    competitionsAdapter.loadSettings(eventId),
   ]);
 
   if (!competition || competition.event?.id !== parseInt(eventId, 10)) {
@@ -30,13 +27,15 @@ export default async function CompetitionDetailPage(props: {
   }
 
   const dayId = competition.competitionDay?.id;
-  const day = dayId ? days.find((d) => d.id === dayId) ?? competition.competitionDay : null;
+  const day = dayId
+    ? days.find((d) => d.id === dayId) ?? competition.competitionDay
+    : null;
 
   return (
     <CompetitionDetailView
       eventId={eventId}
       competition={competition}
-      day={day}
+      day={day ?? null}
       settings={settings}
       registrationOpen={settings?.registrationOpen ?? false}
       fromRegister={fromRegister}

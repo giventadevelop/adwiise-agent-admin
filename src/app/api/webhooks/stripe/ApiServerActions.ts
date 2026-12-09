@@ -233,6 +233,8 @@ export async function updateTicketTypeInventoryServer(ticketTypeId: number, quan
   const updatedTicketType = {
     ...ticketType,
     soldQuantity: (ticketType.soldQuantity || 0) + quantityPurchased,
+    // Let the backend recompute remaining as available - sold.
+    remainingQuantity: undefined,
   };
 
   // 3. PUT the updated ticket type back

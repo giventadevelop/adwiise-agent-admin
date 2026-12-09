@@ -332,6 +332,8 @@ export async function createManualSoldTicketServer(
         body: JSON.stringify({
           ...current,
           soldQuantity: (current.soldQuantity || 0) + qty,
+          // Let the backend recompute remaining as available - sold.
+          remainingQuantity: undefined,
           updatedAt: now,
         }),
         cache: 'no-store',

@@ -118,9 +118,12 @@ const nextConfig = {
 
   // Enable experimental features if needed
   experimental: {
-    // Add experimental features here
+    agentUpgrade: 'security',
+    // Raise proxy body cap (default ~10MB truncates multipart → "Unexpected end of form").
+    // Do NOT also set middlewareClientMaxBodySize — Next 16 rejects both at once (use proxy only).
+    proxyClientMaxBodySize: '80mb',
     serverActions: {
-      bodySizeLimit: '50mb', // Increase from default 1mb to 50mb for file uploads
+      bodySizeLimit: '80mb', // Match facility rentals hero / large admin uploads (staging still used above ~4MB)
     },
   },
 
@@ -128,9 +131,12 @@ const nextConfig = {
   serverExternalPackages: ['tesseract.js', 'tesseract.js-core'],
 
   env: {
-    // Clerk environment variables
-    CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
-    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    // Clerk environment variables (AMPLIFY_ fallbacks for AWS Amplify runtime)
+    CLERK_SECRET_KEY: process.env.AMPLIFY_CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY,
+    AMPLIFY_CLERK_SECRET_KEY: process.env.AMPLIFY_CLERK_SECRET_KEY,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
+      process.env.AMPLIFY_NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    AMPLIFY_NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.AMPLIFY_NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
     NEXT_PUBLIC_CLERK_SIGN_IN_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL,
     NEXT_PUBLIC_CLERK_SIGN_UP_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL,
     // Clerk v6: afterSignInUrl/afterSignUpUrl are deprecated.
@@ -174,7 +180,9 @@ const nextConfig = {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_URL: process.env.DIRECT_URL,
     POOLED_URL: process.env.POOLED_URL,
-    NEXT_PUBLIC_CLERK_FRONTEND_API: process.env.NEXT_PUBLIC_CLERK_FRONTEND_API,
+    NEXT_PUBLIC_CLERK_FRONTEND_API:
+      process.env.AMPLIFY_NEXT_PUBLIC_CLERK_FRONTEND_API || process.env.NEXT_PUBLIC_CLERK_FRONTEND_API,
+    AMPLIFY_NEXT_PUBLIC_CLERK_FRONTEND_API: process.env.AMPLIFY_NEXT_PUBLIC_CLERK_FRONTEND_API,
     NEXT_PUBLIC_CLERK_PROXY_URL: process.env.NEXT_PUBLIC_CLERK_PROXY_URL,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

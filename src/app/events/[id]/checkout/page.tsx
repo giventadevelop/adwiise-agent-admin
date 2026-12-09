@@ -1,6 +1,7 @@
 import { getCheckoutData } from './CheckoutServerData';
 import CheckoutClient from './CheckoutClient';
 import { unstable_noStore } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -33,6 +34,8 @@ export default async function CheckoutPage({ params }: PageProps) {
     // Pass server-fetched data to client component
     return <CheckoutClient initialData={checkoutData} eventId={eventId} />;
   } catch (error) {
+    // Let Next.js handle redirect()/notFound() instead of showing the error UI.
+    unstable_rethrow(error);
     // Log detailed error information for debugging
     console.error('[CheckoutPage SERVER] Error loading checkout page:', error);
     console.error('[CheckoutPage SERVER] Error type:', error instanceof Error ? error.constructor.name : typeof error);

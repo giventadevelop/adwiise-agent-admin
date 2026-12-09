@@ -4,6 +4,7 @@ import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useState, useRef, useCallback } from 'react';
 import { FaUpload, FaSpinner, FaImage, FaTimes } from 'react-icons/fa';
 import { uploadPerformerImageServer } from '@/app/admin/event-featured-performers/ApiServerActions';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
 interface PerformerImageUploadAreaProps {
   performerId: number;
@@ -34,8 +35,8 @@ export default function PerformerImageUploadArea({
     if (!file.type.startsWith('image/')) {
       return 'Please select an image file (JPEG, PNG, GIF, etc.)';
     }
-    if (file.size > 10 * 1024 * 1024) {
-      return 'File size must be less than 10MB';
+    if (file.size > IMAGE_MAX_BYTES) {
+      return IMAGE_TOO_LARGE_MESSAGE;
     }
     return null;
   };
@@ -243,7 +244,7 @@ export default function PerformerImageUploadArea({
                     or drag and drop
                   </p>
                   <p className="text-xs font-body text-muted-foreground mt-1">
-                    PNG, JPG, GIF up to 10MB
+                    PNG, JPG, GIF up to {IMAGE_MAX_LABEL}
                   </p>
                 </div>
               </>

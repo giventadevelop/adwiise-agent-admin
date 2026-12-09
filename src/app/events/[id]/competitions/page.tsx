@@ -1,33 +1,19 @@
-import { fetchWithJwtRetry } from '@/lib/proxyHandler';
-import { getApiBaseUrl } from '@/lib/env';
-import type { EventDetailsDTO } from '@/types';
-import CompetitionHub from '@/components/competitions/CompetitionHub';
-import {
-  fetchPublicCompetitionDaysServer,
-  fetchPublicCompetitionsServer,
-  fetchPublicCompetitionSettingsServer,
-} from './ApiServerActions';
+import { CompetitionHub } from '@adwiise/site-features/event-competitions';
+import { competitionsAdapter } from '@/lib/site-features/competitionsAdapter';
+import '@adwiise/site-features/styles.css';
 
 export default async function CompetitionsHubPage(props: {
-  params: Promise<{ id: string }> | { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const params = typeof props.params.then === 'function' ? await props.params : props.params;
+  const params = await props.params;
   const eventId = params.id;
 
-  const [settings, days, competitions, eventRes] = await Promise.all([
-    fetchPublicCompetitionSettingsServer(eventId),
-    fetchPublicCompetitionDaysServer(eventId),
-    fetchPublicCompetitionsServer(eventId),
-    fetchWithJwtRetry(`${getApiBaseUrl()}/api/event-details/${eventId}`, { cache: 'no-store' }).catch(
-      () => null
-    ),
+  const [settings, days, competitions, eventTitle] = await Promise.all([
+    competitionsAdapter.loadSettings(eventId),
+    competitionsAdapter.loadDays(eventId),
+    competitionsAdapter.loadCompetitions(eventId),
+    competitionsAdapter.loadEventTitle?.(eventId) ?? Promise.resolve('Event'),
   ]);
-
-  let eventTitle = 'Event';
-  if (eventRes?.ok) {
-    const event = (await eventRes.json()) as EventDetailsDTO;
-    eventTitle = event.title || eventTitle;
-  }
 
   return (
     <CompetitionHub

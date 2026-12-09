@@ -1,0 +1,23 @@
+/*
+ * Hub theme overrides for @adwiise/site-features.
+ * Package CSS already ships defaults; this aligns competition CTAs/nav with hub accents.
+ */
+:root {
+  --sf-competition-cta-bg: #4f46e5;
+  --sf-competition-cta-bg-hover: #4338ca;
+  --sf-competition-cta-border: #4f46e5;
+  --sf-competition-cta-text: #ffffff;
+  --sf-competition-cta-results-bg: #b45309;
+  --sf-competition-cta-results-bg-hover: #92400e;
+  --sf-competition-cta-results-border: #b45309;
+  --sf-competition-cta-results-text: #ffffff;
+  --sf-competition-nav-register: #2563eb;
+  --sf-competition-nav-catalog: #4f46e5;
+  --sf-competition-nav-winners: #b45309;
+  --sf-competition-nav-rules: #0d9488;
+  --sf-competition-nav-my-regs: #16a34a;
+  --sf-competition-catalog-art: #7c3aed;
+  --sf-competition-catalog-song: #2563eb;
+  --sf-competition-catalog-dance: #e11d48;
+  --sf-competition-catalog-sports: #16a34a;
+}

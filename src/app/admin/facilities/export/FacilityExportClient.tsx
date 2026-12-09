@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { exportFacilityBookingsServer } from '../ApiServerActions';
 import {
   MAX_EXPORT_SPAN_DAYS,
@@ -58,6 +59,7 @@ export default function FacilityExportClient({
   initialSpaces: FacilitySpaceDTO[];
 }) {
   const searchParams = useSearchParams();
+  const adminTenantId = useAdminTenantId();
   const now = useMemo(() => new Date(), []);
   const initialFrom = searchParams?.get('from') || '';
   const initialTo = searchParams?.get('to') || '';
@@ -99,6 +101,7 @@ export default function FacilityExportClient({
         toIso,
         status: exportStatus || undefined,
         spaceId: spaceIdNum && Number.isFinite(spaceIdNum) ? spaceIdNum : null,
+        tenantId: adminTenantId,
       });
       const XLSX = await import('xlsx');
       const sheetData = rows.map((b) => ({

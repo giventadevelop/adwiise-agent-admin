@@ -27,6 +27,13 @@ const HUB_GUIDE_ROWS: Array<{
     pathPrefixes: ['/admin/manage-usage'],
   },
   {
+    key: 'profile-role-mappings',
+    title: 'Profile Role Mappings',
+    body: 'Every user_profile_access_role row joined with the profile (email, Clerk environment, Clerk IDs). Platform Super Admin only. Change roles on Manage Users.',
+    keywords: ['access role', 'mapping', 'clerk', 'user_profile_access_role', 'roles'],
+    pathPrefixes: ['/admin/user-profile-access-roles'],
+  },
+  {
     key: 'manage-events',
     title: 'Manage Events',
     body: 'Create, edit, and publish events. Set dates, tickets, and whether the event is visible on the public site.',

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useRef, useCallback } from 'react';
 import { FaUpload, FaTimes, FaSpinner, FaImage } from 'react-icons/fa';
+import { IMAGE_MAX_BYTES } from '@/lib/media/uploadLimits';
 
 interface DragDropImageUploadProps {
   onFileSelect: (file: File) => void;
@@ -22,7 +23,7 @@ export default function DragDropImageUpload({
   isUploading = false,
   uploadProgress = 0,
   accept = "image/*",
-  maxSize = 10, // 10MB default
+  maxSize = IMAGE_MAX_BYTES / (1024 * 1024), // canonical image max (240MB), see uploadLimits.ts
   className = ""
 }: DragDropImageUploadProps) {
   const [dragActive, setDragActive] = useState(false);

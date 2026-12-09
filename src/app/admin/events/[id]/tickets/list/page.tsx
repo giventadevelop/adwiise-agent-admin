@@ -376,11 +376,13 @@ export default async function TicketListPage({ params, searchParams }: { params:
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {ticketTypes.map((ticketType) => {
-                const remainingQuantity = ticketType.remainingQuantity ?? 0;
                 const soldQuantity = ticketType.soldQuantity ?? 0;
                 const availableQuantity = ticketType.availableQuantity ?? 0;
-                // Calculate total quantity, but don't use availableQuantity as fallback to avoid confusion
-                const totalQuantity = remainingQuantity + soldQuantity;
+                // availableQuantity is the total inventory. An empty remaining count means it was never
+                // computed (or was wiped by an old update), not sold out: derive it from total - sold.
+                const remainingQuantity =
+                  ticketType.remainingQuantity ?? Math.max(0, availableQuantity - soldQuantity);
+                const totalQuantity = availableQuantity > 0 ? availableQuantity : remainingQuantity + soldQuantity;
                 const soldPercentage = totalQuantity > 0 ? (soldQuantity / totalQuantity) * 100 : 0;
 
                 // Determine status color and text

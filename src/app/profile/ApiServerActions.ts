@@ -154,6 +154,7 @@ export async function updateUserProfileServer(profileId: number, payload: Partia
 
 export async function createUserProfileServer(payload: Omit<UserProfileDTO, 'id' | 'createdAt' | 'updatedAt'>): Promise<UserProfileDTO | null> {
   const baseUrl = getAppUrl();
+  const { clerkEnvironmentField } = await import('@/lib/clerkEnvironment');
 
   try {
     const response = await fetch(`${baseUrl}/api/proxy/user-profiles`, {
@@ -161,6 +162,7 @@ export async function createUserProfileServer(payload: Omit<UserProfileDTO, 'id'
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...payload,
+        ...(!payload.clerkEnvironment ? clerkEnvironmentField() : {}),
         tenantId: getTenantId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

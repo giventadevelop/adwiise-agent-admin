@@ -1,4 +1,5 @@
 import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 /**
  * Client-side upload for gallery album cover images (multipart → Next.js proxy).
  * Backend persists gallery_album.cover_image_url on success.
@@ -13,8 +14,8 @@ export async function uploadGalleryAlbumCoverFile(
     throw new Error('Unsupported file type. Please upload a JPEG, PNG, or GIF image.');
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('File size is too large. Please upload an image smaller than 10MB.');
+  if (file.size > IMAGE_MAX_BYTES) {
+    throw new Error(`File size is too large. Please upload an image smaller than ${IMAGE_MAX_LABEL}.`);
   }
 
   const formData = new FormData();

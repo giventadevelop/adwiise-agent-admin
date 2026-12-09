@@ -48,6 +48,23 @@ export interface FacilitySpaceDTO {
   contactPhone?: string | null;
   /** Optional contact email for questions about this space. */
   contactEmail?: string | null;
+  /** Optional gallery album for walkthrough photos (gallery_album.id). */
+  galleryAlbumId?: number | null;
+  /** Selected amenity catalog codes (e.g. SOCCER_FIELD, WIFI). */
+  amenityCodes?: string[] | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Global/tenant amenity catalog row (facility_amenity_catalog). */
+export interface FacilityAmenityCatalogDTO {
+  id?: number | null;
+  tenantId?: string | null;
+  code: string;
+  label: string;
+  hint?: string | null;
+  sortOrder?: number | null;
+  isActive?: boolean | null;
   createdAt?: string;
   updatedAt?: string;
 }

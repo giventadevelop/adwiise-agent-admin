@@ -110,7 +110,8 @@ function intervalOverlapsDay(startAt: string, endAt: string, ymd: string, timeZo
   const start = new Date(startAt).getTime();
   const end = new Date(endAt).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  return start <= bounds.end && end >= bounds.start;
+  // End is exclusive: a blackout ending at 12:00 AM on the 18th must not paint the 18th Closed.
+  return start <= bounds.end && end > bounds.start;
 }
 
 /** Month-grid cell kind: only blackouts paint Closed; bookings stay Open (partial day). */

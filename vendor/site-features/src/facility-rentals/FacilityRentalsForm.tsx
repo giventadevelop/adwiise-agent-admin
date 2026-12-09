@@ -15,7 +15,6 @@ import {
   ratePlanLabel,
   ratePlansForSpace,
   spaceBrandingImageUrl,
-  spaceImages,
   successText,
   validateFacilityBookingRequest,
 } from './rules';
@@ -199,9 +198,10 @@ export default function FacilityRentalsForm({
   const space = spaces.find((s) => Number(s.id) === spaceId) || null;
   const brandingSpace = space || (spaces.length === 1 ? spaces[0] : null);
   const doneSpace = spaces.find((s) => Number(s.id) === doneSpaceId) || null;
-  const brandHeroUrl = spaceBrandingImageUrl(
-    doneId !== undefined ? doneSpace || brandingSpace : brandingSpace
-  );
+  const pageBannerUrl = options.facilityRentalsHeroImageUrl?.trim() || '';
+  const brandHeroUrl =
+    pageBannerUrl ||
+    spaceBrandingImageUrl(doneId !== undefined ? doneSpace || brandingSpace : brandingSpace);
   const doneSpaceManual = spaceAllowsManualPayment(doneSpace);
   const spaceManual = spaceAllowsManualPayment(space);
   const spaceManualOnly = space?.paymentFlowMode === 'MANUAL_ONLY';
@@ -426,15 +426,17 @@ export default function FacilityRentalsForm({
 
   return (
     <div className={cn('root', 'sf-facility-rentals')} data-sf-feature="facility-rentals">
-      {/* Outside .sf-container so the banner can span the full browser width (edge-to-edge). */}
+      {/* Outside .sf-container so the campus banner spans the full browser width (edge-to-edge). */}
       {brandHeroUrl ? (
-        <div className="sf-fr-brand-hero" data-sf-part="space-brand-hero">
+        <div className="sf-fr-brand-hero" data-sf-part="facility-page-banner">
           <img
             src={brandHeroUrl}
             alt={
-              (doneId !== undefined ? doneSpace?.name : brandingSpace?.name)
-                ? `${doneId !== undefined ? doneSpace?.name : brandingSpace?.name} banner`
-                : 'Facility banner'
+              pageBannerUrl
+                ? 'Facility page banner'
+                : (doneId !== undefined ? doneSpace?.name : brandingSpace?.name)
+                  ? `${doneId !== undefined ? doneSpace?.name : brandingSpace?.name} banner`
+                  : 'Facility banner'
             }
           />
         </div>
@@ -463,9 +465,10 @@ export default function FacilityRentalsForm({
                 <ul className="sf-fr-space-dial">
                   {spaces.map((s) => {
                     const id = Number(s.id);
-                    const img = spaceImages(s)[0];
+                    const img = spaceBrandingImageUrl(s);
                     const from = ratePlansForSpace(rates, id)[0];
                     const selected = id === spaceId;
+                    const address = s.addressText?.trim() || '';
                     return (
                       <li key={id} className="sf-fr-space-dial-item">
                         <button
@@ -475,14 +478,31 @@ export default function FacilityRentalsForm({
                           onClick={() => chooseSpace(id)}
                           data-sf-part="space"
                         >
-                          {img ? <img src={img} alt="" className="sf-fr-space-img" loading="lazy" /> : null}
+                          {img ? (
+                            <img
+                              src={img}
+                              alt=""
+                              className="sf-fr-space-img"
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : null}
                           <span className="sf-fr-space-body">
                             <span className="sf-fr-space-name">{s.name}</span>
-                            <span className="sf-fr-space-meta">
-                              {[s.capacity != null ? `Up to ${s.capacity} people` : '', s.addressText?.trim() || '']
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
+                            {s.capacity != null || address ? (
+                              <span className="sf-fr-space-meta">
+                                {s.capacity != null ? (
+                                  <span className="sf-fr-space-meta-line sf-fr-space-meta-line--capacity">
+                                    Up to {s.capacity} people
+                                  </span>
+                                ) : null}
+                                {address ? (
+                                  <span className="sf-fr-space-meta-line sf-fr-space-meta-line--address">
+                                    {address}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ) : null}
                             {s.description ? <span className="sf-fr-space-desc sf-small">{s.description}</span> : null}
                             {from ? (
                               <span className={cn('price', 'sf-small')}>From {ratePlanLabel(from, currency)}</span>

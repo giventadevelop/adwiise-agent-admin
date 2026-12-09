@@ -250,7 +250,6 @@ export default function ExecutiveCommitteeForm({
         previewUrl={imagePreview}
         isUploading={isSubmitting && uploadProgress > 0}
         uploadProgress={uploadProgress}
-        maxSize={10}
       />
 
       {/* Basic Information */}

@@ -19,8 +19,9 @@ import {
   uploadDefaultHeroImageClient,
 } from '@/app/admin/tenant-management/settings/ApiServerActions';
 import AdminHelpDialog from '@/components/admin/AdminHelpDialog';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_SIZE_BYTES = IMAGE_MAX_BYTES;
 
 const PREVIEW_ROTATE_MS = 4000;
 
@@ -60,7 +61,7 @@ function validateImageFile(file: File): string | null {
     return 'Please select an image file (PNG, JPG, JPEG, WEBP, GIF).';
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    return 'File size must be less than 10MB.';
+    return `${IMAGE_TOO_LARGE_MESSAGE}.`;
   }
   return null;
 }
@@ -514,7 +515,7 @@ void persistSlides(slidesRef.current).catch((err: Error) => {
                 : 'Upload one or more images. Drag and drop or click to browse.'}
           </p>
           <p className="text-xs text-gray-500 mt-2">
-            PNG, JPG, JPEG, WEBP, GIF — max 10MB each. Recommended: 2000×800 (5:2 landscape).
+            PNG, JPG, JPEG, WEBP, GIF — max {IMAGE_MAX_LABEL} each. Recommended: 2000×800 (5:2 landscape).
           </p>
           {slides.length === 0 && !uploading && (
             <p className="text-xs text-gray-500 mt-3">

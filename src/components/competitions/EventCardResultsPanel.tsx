@@ -15,6 +15,39 @@ interface Props {
   eventTitle: string;
 }
 
+const PROXY_LIST_PAGE_SIZE = 100;
+
+async function fetchProxyListAll<T>(baseQuery: string): Promise<{ ok: boolean; items: T[] }> {
+  const all: T[] = [];
+  let page = 0;
+  let total = Infinity;
+  let anyOk = false;
+
+  while (all.length < total) {
+    const sep = baseQuery.includes('?') ? '&' : '?';
+    const res = await fetch(
+      `/api/proxy/${baseQuery}${sep}page=${page}&size=${PROXY_LIST_PAGE_SIZE}`,
+      { cache: 'no-store' }
+    );
+    if (!res.ok) {
+      return { ok: anyOk, items: all };
+    }
+    anyOk = true;
+    const json = await res.json();
+    const batch = parseApiListResponse<T>(json);
+    const raw = res.headers.get('x-total-count') ?? res.headers.get('X-Total-Count');
+    const n = raw != null ? Number(raw) : NaN;
+    if (page === 0) {
+      total = Number.isFinite(n) && n >= 0 ? n : batch.length;
+    }
+    all.push(...batch);
+    if (batch.length === 0 || batch.length < PROXY_LIST_PAGE_SIZE) break;
+    page += 1;
+  }
+
+  return { ok: anyOk, items: all };
+}
+
 function groupByCompetition(results: EventCompetitionResultDTO[]) {
   const map = new Map<string, EventCompetitionResultDTO[]>();
   for (const result of results) {
@@ -54,35 +87,24 @@ export default function EventCardResultsPanel({ eventId, eventTitle }: Props) {
       setLoading(true);
       setError(false);
       try {
-        const [resultsRes, blocksRes, compsRes] = await Promise.all([
-          fetch(
-            `/api/proxy/event-competition-results?eventId.equals=${eventId}&isPublished.equals=true&sort=placement,asc`,
-            { cache: 'no-store' }
+        const [resultsFetch, blocksFetch, compsFetch] = await Promise.all([
+          fetchProxyListAll<EventCompetitionResultDTO>(
+            `event-competition-results?eventId.equals=${eventId}&isPublished.equals=true&sort=placement,asc`
           ),
-          fetch(
-            `/api/proxy/event-competition-content-blocks?eventId.equals=${eventId}&sort=sortOrder,asc`,
-            { cache: 'no-store' }
+          fetchProxyListAll<EventCompetitionContentBlockDTO>(
+            `event-competition-content-blocks?eventId.equals=${eventId}&sort=sortOrder,asc`
           ),
-          fetch(
-            `/api/proxy/event-competitions?eventId.equals=${eventId}&sort=displayOrder,asc`,
-            { cache: 'no-store' }
+          fetchProxyListAll<EventCompetitionDTO>(
+            `event-competitions?eventId.equals=${eventId}&sort=displayOrder,asc`
           ),
         ]);
-
-        const resultsJson = resultsRes.ok ? await resultsRes.json() : [];
-        const blocksJson = blocksRes.ok ? await blocksRes.json() : [];
-        const compsJson = compsRes.ok ? await compsRes.json() : [];
         if (cancelled) return;
 
-        const competitions = parseApiListResponse<EventCompetitionDTO>(compsJson);
-        const hydratedResults = hydrateCompetitionResults(
-          parseApiListResponse<EventCompetitionResultDTO>(resultsJson),
-          competitions
-        );
+        const hydratedResults = hydrateCompetitionResults(resultsFetch.items, compsFetch.items);
 
         setResults(hydratedResults);
-        setBlocks(parseApiListResponse<EventCompetitionContentBlockDTO>(blocksJson));
-        if (!resultsRes.ok && !blocksRes.ok) setError(true);
+        setBlocks(blocksFetch.items);
+        if (!resultsFetch.ok && !blocksFetch.ok) setError(true);
       } catch {
         if (!cancelled) setError(true);
       } finally {

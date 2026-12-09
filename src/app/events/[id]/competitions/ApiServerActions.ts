@@ -26,13 +26,34 @@ function eventRef(eventId: string | number) {
   return { id: typeof eventId === 'string' ? parseInt(eventId, 10) : eventId };
 }
 
+const LIST_PAGE_SIZE = 100;
+
+function readTotalCount(res: Response, pageLen: number): number {
+  const raw = res.headers.get('x-total-count') ?? res.headers.get('X-Total-Count');
+  const n = raw != null ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : pageLen;
+}
+
+/** Fetch every page (size=100) so Spring's default size=20 never silently truncates. */
 async function listFromBackend<T>(resource: string, query: string): Promise<T[]> {
   const tenantId = getTenantId();
-  const url = `${getApiBase()}/api/${resource}?${query}&tenantId.equals=${tenantId}`;
-  const res = await fetchWithJwtRetry(url, { cache: 'no-store' });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return parseApiListResponse<T>(data);
+  const all: T[] = [];
+  let page = 0;
+  let total = Infinity;
+
+  while (all.length < total) {
+    const url = `${getApiBase()}/api/${resource}?${query}&tenantId.equals=${encodeURIComponent(tenantId)}&page=${page}&size=${LIST_PAGE_SIZE}`;
+    const res = await fetchWithJwtRetry(url, { cache: 'no-store' });
+    if (!res.ok) return all;
+    const data = await res.json();
+    const batch = parseApiListResponse<T>(data);
+    if (page === 0) total = readTotalCount(res, batch.length);
+    all.push(...batch);
+    if (batch.length === 0 || batch.length < LIST_PAGE_SIZE) break;
+    page += 1;
+  }
+
+  return all;
 }
 
 async function resolveRegisteredByUserProfileId(): Promise<number> {

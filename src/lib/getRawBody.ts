@@ -7,7 +7,12 @@ export async function getRawBody(req: NextApiRequest): Promise<Buffer> {
     return Buffer.alloc(0);
   }
   const anyReq = req as any;
-  if (anyReq.readableEnded === true || anyReq.complete === true) {
+  // Only a stream that already emitted 'end' has been consumed. Do NOT test `req.complete`: it is
+  // true as soon as Node has *received* the whole message, which is common for small bodies (e.g. a
+  // multipart form carrying only a `__staged__.file` S3 reference). Treating that as "consumed"
+  // forwarded an empty multipart body and Spring failed with UT000036 "Connection terminated
+  // parsing multipart data".
+  if (anyReq.readableEnded === true) {
     return Buffer.alloc(0);
   }
 

@@ -3,6 +3,7 @@
 import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useState, useRef, useEffect } from 'react';
 import { FaUpload, FaImage, FaTimes, FaSpinner, FaCheck } from 'react-icons/fa';
+import { IMAGE_MAX_BYTES, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 
 interface ImageUploadProps {
   entityId: number;
@@ -51,9 +52,9 @@ export default function ImageUpload({
       return;
     }
 
-    // Validate file size (10MB limit)
-    if (file.size > 10 * 1024 * 1024) {
-      onError('File size must be less than 10MB');
+    // Validate file size (canonical image max, see uploadLimits.ts)
+    if (file.size > IMAGE_MAX_BYTES) {
+      onError(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
 

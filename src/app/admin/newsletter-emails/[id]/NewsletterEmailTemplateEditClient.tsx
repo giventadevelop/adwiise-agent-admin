@@ -26,6 +26,7 @@ import { resolveTenantOrganizationIdentity } from '@/lib/resolveTenantOrganizati
 import { buildSiteFooterEmailHtmlFromTenant } from '@/lib/newsletter/siteFooterEmailHtml';
 import type { TenantOrganizationDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 // Event selection is no longer editable for newsletter templates.
 
 interface NewsletterEmailTemplateEditClientProps {
@@ -664,7 +665,7 @@ export default function NewsletterEmailTemplateEditClient({
                         : 'Click to upload or drag and drop header image'}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    PNG, JPG, GIF up to 5MB
+                    PNG, JPG, GIF up to {IMAGE_MAX_LABEL}
                   </p>
                 </div>
               </div>
@@ -725,7 +726,7 @@ export default function NewsletterEmailTemplateEditClient({
                         : 'Click to upload or drag and drop footer image'}
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
-                    PNG, JPG, GIF up to 5MB
+                    PNG, JPG, GIF up to {IMAGE_MAX_LABEL}
                   </p>
                 </div>
               </div>

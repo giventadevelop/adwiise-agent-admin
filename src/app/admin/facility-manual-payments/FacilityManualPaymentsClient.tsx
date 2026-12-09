@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import {
   fetchFacilityListServer,
   fetchFacilityManualPaymentsServer,
@@ -33,6 +34,7 @@ export default function FacilityManualPaymentsClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const adminTenantId = useAdminTenantId();
   const urlSpaceId = searchParams?.get('spaceId') || initialSpaceId || '';
 
   const [spaces, setSpaces] = useState<FacilitySpaceDTO[]>([]);
@@ -53,14 +55,16 @@ export default function FacilityManualPaymentsClient({
           'facility-spaces',
           0,
           200,
-          'sortOrder,asc'
+          'sortOrder,asc',
+          undefined,
+          adminTenantId
         );
         setSpaces(result.rows);
       } catch {
         /* ignore */
       }
     })();
-  }, []);
+  }, [adminTenantId]);
 
   useEffect(() => {
     setSpaceId(urlSpaceId);
@@ -76,6 +80,7 @@ export default function FacilityManualPaymentsClient({
         q: q || undefined,
         page,
         pageSize: 20,
+        tenantId: adminTenantId,
       });
       setPayments(result.payments);
       setTotalCount(result.totalCount);
@@ -86,7 +91,7 @@ export default function FacilityManualPaymentsClient({
     } finally {
       setLoading(false);
     }
-  }, [spaceId, statusFilter, q, page]);
+  }, [spaceId, statusFilter, q, page, adminTenantId]);
 
   useEffect(() => {
     void load();
@@ -127,6 +132,7 @@ export default function FacilityManualPaymentsClient({
       await updateFacilityManualPaymentStatusServer(row.id, status, {
         bookingId: row.facilityBookingId,
         voidReason: status === 'VOIDED' ? 'Voided by admin' : undefined,
+        tenantId: adminTenantId,
       });
       await load();
     } catch (err) {
@@ -259,7 +265,7 @@ export default function FacilityManualPaymentsClient({
             >
               <div>
                 <Link
-                  href={`/admin/facility-manual-payments/${p.id}`}
+                  href={`/admin/facility-manual-payments/${p.id}${adminTenantId ? `?tenant=${encodeURIComponent(adminTenantId)}` : ''}`}
                   className="font-semibold text-indigo-700 hover:underline"
                 >
                   #{p.id} — {p.requesterName || 'Requester'} · {money(p.amountDue)}
@@ -292,7 +298,7 @@ export default function FacilityManualPaymentsClient({
                   </>
                 ) : null}
                 <Link
-                  href={`/admin/facility-manual-payments/${p.id}`}
+                  href={`/admin/facility-manual-payments/${p.id}${adminTenantId ? `?tenant=${encodeURIComponent(adminTenantId)}` : ''}`}
                   className="h-11 px-4 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-800 font-semibold flex items-center"
                 >
                   Open

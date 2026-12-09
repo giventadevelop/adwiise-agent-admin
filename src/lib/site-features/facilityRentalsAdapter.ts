@@ -10,14 +10,60 @@ import {
 } from '@adwiise/site-features/facility-rentals';
 import {
   createFacilityManualPaymentRequestServer,
+  fetchFacilityAlbumMediaServer,
+  fetchFacilityAmenityCatalogServer,
   fetchFacilityBookingByIdForCheckoutServer,
   fetchFacilityManualPaymentMethodsCheckoutServer,
 } from '@/app/admin/facilities/ApiServerActions';
 import type { ManualPaymentMethodType } from '@/types/facility';
+import type { SfFacilityAlbumMedia, SfFacilityAmenityCatalog } from '@adwiise/site-features/facility-rentals';
 import { hubFacilityRentalsBackend, hubFacilityRentalsOptions } from './facilityRentalsBackend';
 import { checkHubFacilityTenant } from './hubFacilityRentalsTenant';
 
 export { hubFacilityRentalsOptions } from './facilityRentalsBackend';
+
+/** Amenity catalog for chip labels on the hub public facilities page. */
+export async function loadHubFacilityAmenityCatalog(
+  tenantId: string
+): Promise<SfFacilityAmenityCatalog[]> {
+  const check = await checkHubFacilityTenant(tenantId);
+  if (!check.ok) return [];
+  try {
+    const rows = await fetchFacilityAmenityCatalogServer(check.tenantId);
+    return (rows || []).map((r) => ({
+      code: r.code,
+      label: r.label,
+      hint: r.hint,
+      sortOrder: r.sortOrder,
+    }));
+  } catch (error) {
+    console.error('[hubFacilityRentals] amenity catalog failed', tenantId, error);
+    return [];
+  }
+}
+
+/** Public album media for a space gallery strip (path tenant scoped). */
+export async function loadHubFacilityAlbumMedia(
+  tenantId: string,
+  albumId: number
+): Promise<SfFacilityAlbumMedia[]> {
+  const check = await checkHubFacilityTenant(tenantId);
+  if (!check.ok || !Number.isFinite(albumId) || albumId <= 0) return [];
+  try {
+    const rows = await fetchFacilityAlbumMediaServer(albumId, check.tenantId);
+    return (rows || [])
+      .filter((m) => !!m.fileUrl)
+      .map((m) => ({
+        id: m.id,
+        fileUrl: m.fileUrl!,
+        title: m.title,
+        altText: m.altText,
+      }));
+  } catch (error) {
+    console.error('[hubFacilityRentals] album media failed', tenantId, albumId, error);
+    return [];
+  }
+}
 
 /**
  * Connects the shared Facility Rentals page (@adwiise/site-features) to the hub backend for one

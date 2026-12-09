@@ -36,6 +36,7 @@
     "test:admin:dynamic": "node TestSprite/admin-tests/dynamic-event-test-suite.js",
     "test:admin:crud": "node TestSprite/admin-tests/admin-crud-demo-tenant-suite.js",
     "test:admin:ticket-sold": "node TestSprite/admin-tests/ticket-sold-payment-readiness-suite.js",
+    "test:admin:media-uploads": "node TestSprite/admin-tests/media-upload-limits-suite.js",
     "test:admin:all": "node TestSprite/admin-tests/run-admin-tests-all.js",
     "test:admin:diagnose": "node TestSprite/admin-tests/diagnose-event-discovery.js",
     "test:e2e:full": "node TestSprite/run-e2e-full.js",
@@ -52,6 +53,7 @@
     "amplify:bedrock-env": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/set-amplify-bedrock-env.ps1"
   },
   "dependencies": {
+    "@adwiise/site-features": "file:vendor/site-features",
     "@aws-sdk/client-amplify": "^3.1185.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1163.0",
     "@aws-sdk/client-ecs": "^3.1185.0",
@@ -82,7 +84,7 @@
     "dompurify": "^3.2.6",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.503.0",
-    "next": "16.1.7",
+    "next": "16.5.1",
     "next-themes": "^0.4.6",
     "raw-body": "^3.0.0",
     "react": "^18.2.0",
@@ -97,13 +99,12 @@
     "tesseract.js": "^7.0.0",
     "tw-animate-css": "^1.3.7",
     "xlsx": "^0.18.5",
-    "zod": "^3.25.76",
-    "@adwiise/site-features": "file:vendor/site-features"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
     "@eslint/js": "^9.25.1",
-    "@next/eslint-plugin-next": "16.1.7",
+    "@next/eslint-plugin-next": "16.5.1",
     "@types/dompurify": "^3.0.5",
     "@types/node": "^20",
     "@types/react": "^18",
@@ -118,7 +119,7 @@
     "commander": "^13.1.0",
     "dotenv": "^16.6.1",
     "eslint": "^9.25.1",
-    "eslint-config-next": "16.1.7",
+    "eslint-config-next": "16.5.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "figlet": "^1.8.1",
     "glob": "^11.0.0",

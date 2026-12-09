@@ -125,6 +125,8 @@ export interface TenantSettingsDTO {
   whatsappWebhookToken?: string;
   emailFooterHtmlUrl?: string; // S3 URL for email footer HTML file
   emailHeaderImageUrl?: string; // S3 URL for email header image
+  /** Shared facility-rentals campus hero (all spaces); emails/page fall back here. */
+  facilityRentalsHeroImageUrl?: string;
   logoImageUrl?: string; // S3 URL for tenant logo image
   primaryColor?: string;
   secondaryColor?: string;

@@ -539,6 +539,31 @@ function redactBearerToken(token: string | null | undefined): string {
   return `${token.slice(0, 12)}…(len ${token.length})`;
 }
 
+/**
+ * Backend calls that copy S3-staged uploads (images up to 240MB, videos up to 2.5GB) server-side
+ * need far longer than the 30s default: direct-upload/complete and any multipart form carrying a
+ * `__staged__.<field>` reference.
+ */
+const STAGED_UPLOAD_TIMEOUT_MS = 15 * 60 * 1000;
+
+function isStagedUploadRequest(apiUrl: string, body: unknown): boolean {
+  if (/\/direct-upload\/complete(?:[/?]|$)/.test(apiUrl)) return true;
+  if (!body) return false;
+  try {
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      for (const key of body.keys()) {
+        if (key.startsWith('__staged__.')) return true;
+      }
+      return false;
+    }
+    if (typeof body === 'string') return body.includes('__staged__.');
+    if (typeof Buffer !== 'undefined' && Buffer.isBuffer(body)) return body.includes('__staged__.');
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 export async function fetchWithJwtRetry(apiUrl: string, options: any = {}, debugLabel = '') {
   console.log('[fetchWithJwtRetry] Called with URL:', apiUrl);
   let token = await getCachedApiJwt();
@@ -559,8 +584,12 @@ export async function fetchWithJwtRetry(apiUrl: string, options: any = {}, debug
     baseHeaders['X-Tenant-ID'] = tenantFromEnv;
   }
 
-  // Add timeout to fetch calls (30 seconds default, can be overridden in options)
-  const timeoutMs = options.timeout || 30000;
+  // Add timeout to fetch calls (30 seconds default, can be overridden in options).
+  // Staged S3 uploads (large server-side copies) always get at least STAGED_UPLOAD_TIMEOUT_MS.
+  const requestedTimeoutMs = options.timeout || 30000;
+  const timeoutMs = isStagedUploadRequest(apiUrl, options.body)
+    ? Math.max(requestedTimeoutMs, STAGED_UPLOAD_TIMEOUT_MS)
+    : requestedTimeoutMs;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 

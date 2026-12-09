@@ -7,25 +7,28 @@
 // requests pass through the web app.
 
 import { STAGED_FIELD_PREFIX, type StagedFileRef } from './stagedUploadField';
+import {
+  IMAGE_MAX_LABEL,
+  OTHER_MAX_BYTES,
+  STAGE_THRESHOLD_BYTES,
+  VIDEO_MAX_BYTES,
+  VIDEO_MAX_LABEL,
+  formatBytesLabel,
+  maxUploadBytesFor,
+} from './uploadLimits';
 
-/** Files above this size skip the web app and go straight to S3 (Amplify's cap is ~6 MB). */
-export const STAGE_THRESHOLD_BYTES = 4 * 1024 * 1024;
+// Canonical limits live in ./uploadLimits (240MB images/other, 2.5GB video, 4MB stage threshold).
+export * from './uploadLimits';
 
-export const DIRECT_UPLOAD_MAX_VIDEO_BYTES = 400 * 1024 * 1024;
-export const DIRECT_UPLOAD_MAX_OTHER_BYTES = 200 * 1024 * 1024;
-
-const MB = 1024 * 1024;
+export const DIRECT_UPLOAD_MAX_VIDEO_BYTES = VIDEO_MAX_BYTES;
+export const DIRECT_UPLOAD_MAX_OTHER_BYTES = OTHER_MAX_BYTES;
 
 export function directUploadMaxBytes(contentType: string | undefined | null): number {
-  return (contentType || '').toLowerCase().startsWith('video/')
-    ? DIRECT_UPLOAD_MAX_VIDEO_BYTES
-    : DIRECT_UPLOAD_MAX_OTHER_BYTES;
+  return maxUploadBytesFor(contentType);
 }
 
 export function formatFileSize(bytes: number): string {
-  if (bytes >= MB) return `${(bytes / MB).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${bytes} bytes`;
+  return formatBytesLabel(bytes);
 }
 
 /** Returns a user-facing message when any file is over its limit, otherwise null. */
@@ -35,7 +38,7 @@ export function findOversizeFilesMessage(files: File[]): string | null {
   const list = tooBig
     .map((f) => `${f.name} (${formatFileSize(f.size)}, limit ${formatFileSize(directUploadMaxBytes(f.type))})`)
     .join(', ');
-  return `These files are too large to upload: ${list}. Videos can be up to 400 MB; images and documents up to 200 MB.`;
+  return `These files are too large to upload: ${list}. Videos can be up to ${VIDEO_MAX_LABEL}; images and documents up to ${IMAGE_MAX_LABEL}.`;
 }
 
 export interface DirectUploadFields {

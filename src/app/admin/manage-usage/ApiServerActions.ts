@@ -249,6 +249,33 @@ async function otherProfileInTenant(
 }
 
 /**
+ * Load one user profile by numeric id for the Manage Usage edit page.
+ * Enforces the same tenant allowlist as PATCH (org admins cannot open other tenants' profiles).
+ */
+export async function fetchUserProfileByIdServer(
+  profileId: number,
+  tenantId?: string,
+): Promise<UserProfileDTO | null> {
+  if (!profileId || Number.isNaN(profileId)) return null;
+  const access = await getCurrentAdminAccess();
+  const url = `${getBackendApiUrl()}/api/user-profiles/${profileId}`;
+  const res = await fetchWithJwtRetry(url, {
+    method: 'GET',
+    headers: await headersForAdminTenantScope(tenantId),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    console.error(`[fetchUserProfileByIdServer] ${profileId} failed:`, res.status, await res.text());
+    return null;
+  }
+  const profile = (await res.json()) as UserProfileDTO;
+  if (!access.canQueryAllTenants && !isTenantIdAllowed(access, profile.tenantId)) {
+    return null;
+  }
+  return profile;
+}
+
+/**
  * Update one user profile. Returns the saved profile, or `{ error }` with a message the page can show
  * (thrown errors are hidden by Next.js in production, so validation failures are returned instead).
  *
@@ -305,6 +332,20 @@ async function patchUserProfileInner(userId: number, payload: Partial<UserProfil
       ? [payload.userRole]
       : existingRoles;
   await assertSuperAdminRoleChangeAllowed(nextRoles, existingRoles);
+
+  // Only platform Super Admin may change Clerk user id (userId / clerkUserId).
+  const requestedUserId =
+    typeof payload.userId === 'string' ? payload.userId.trim() : undefined;
+  const requestedClerkUserId =
+    typeof (payload as { clerkUserId?: string }).clerkUserId === 'string'
+      ? String((payload as { clerkUserId?: string }).clerkUserId).trim()
+      : undefined;
+  const changesClerkUserId =
+    (requestedUserId !== undefined && requestedUserId !== (existingClerkUserId ?? '')) ||
+    (requestedClerkUserId !== undefined && requestedClerkUserId !== (existingClerkUserId ?? ''));
+  if (changesClerkUserId && !access.isPlatformSuperAdmin) {
+    throw new Error('Only a Super Admin can change the Clerk user ID.');
+  }
 
   // Keep the profile's own tenant. Before, the admin bar's tenant was written onto every saved row,
   // which silently moved users when a super admin edited someone from another tenant.

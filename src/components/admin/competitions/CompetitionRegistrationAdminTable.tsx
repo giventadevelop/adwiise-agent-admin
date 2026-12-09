@@ -1,7 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import type { EventCompetitionRegistrationDTO } from '@/types';
 import { formatCurrency } from '@/lib/formatCurrency';
+import CompetitionPaginationFooter, {
+  COMPETITION_LIST_PAGE_SIZE,
+} from '@/components/admin/competitions/CompetitionPaginationFooter';
 
 interface Props {
   registrations: EventCompetitionRegistrationDTO[];
@@ -28,6 +32,9 @@ function statusLabel(reg: EventCompetitionRegistrationDTO): string {
 }
 
 export default function CompetitionRegistrationAdminTable({ registrations }: Props) {
+  const [page, setPage] = useState(0);
+  const pageSize = COMPETITION_LIST_PAGE_SIZE;
+
   const participantLabel = (r: EventCompetitionRegistrationDTO) => {
     const p = r.participantProfile;
     if (!p) return '—';
@@ -43,6 +50,8 @@ export default function CompetitionRegistrationAdminTable({ registrations }: Pro
     if (compA !== compB) return compA.localeCompare(compB);
     return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
   });
+  const totalCount = sorted.length;
+  const paged = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
   const exportCsv = () => {
     const headers = ['Competition', 'Participant', 'Team Name', 'Status', 'Fee', 'Category', 'Created', 'ID'];
@@ -87,14 +96,14 @@ export default function CompetitionRegistrationAdminTable({ registrations }: Pro
             </tr>
           </thead>
           <tbody>
-            {sorted.length === 0 ? (
+            {totalCount === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
                   No registrations.
                 </td>
               </tr>
             ) : (
-              sorted.map((r) => (
+              paged.map((r) => (
                 <tr key={r.id} className="border-b border-gray-100">
                   <td className="px-4 py-3">{r.competition?.name ?? '—'}</td>
                   <td className="px-4 py-3">{participantLabel(r)}</td>
@@ -107,6 +116,17 @@ export default function CompetitionRegistrationAdminTable({ registrations }: Pro
             )}
           </tbody>
         </table>
+      </div>
+      <div className="px-4 pb-4">
+        <CompetitionPaginationFooter
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          itemLabel="registrations"
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+          emptyHint="No registrations"
+        />
       </div>
     </div>
   );

@@ -61,11 +61,11 @@ export const MANUAL_PAGE_GUIDES: AdminHelpPageGuide[] = [
         heading: 'Upload, replace, or remove the tenant logo',
         body: [
           'The logo is on the Customization tab, in the Tenant Logo section at the bottom (just below Brand colors).',
-          'Steps to upload: 1) Open the settings record with Edit settings (the record must already be saved; on a brand-new unsaved record the upload box is disabled). 2) Go to the Customization tab. 3) In Tenant Logo, click the dashed box "Click to upload or drag and drop tenant logo image", or drag an image file onto it. 4) Use PNG, JPG, or GIF up to 5MB (any image file type is accepted by the picker).',
+          'Steps to upload: 1) Open the settings record with Edit settings (the record must already be saved; on a brand-new unsaved record the upload box is disabled). 2) Go to the Customization tab. 3) In Tenant Logo, click the dashed box "Click to upload or drag and drop tenant logo image", or drag an image file onto it. 4) Use PNG, JPG, or GIF up to 240MB (any image file type is accepted by the picker).',
           'The logo is uploaded and saved to the settings record right away; you see "Logo image uploaded and saved successfully!". You do not need to click Save for the logo itself.',
           'To replace a logo: the upload box only shows when there is no logo, so first click the red X on the current logo preview (Remove logo), wait for "Logo image removed successfully!", then upload the new image.',
           'Copy URL: the read-only field above the image shows the current logo URL. Click Copy URL to copy it for satellite domain branding or other apps. It changes whenever the logo is uploaded or removed.',
-          'If the upload fails, the error message is shown under the box; check the file is an image and under 5MB, then try again.',
+          'If the upload fails, the error message is shown under the box; check the file is an image and under 240MB, then try again.',
         ].join(' '),
         keywords: ['logo', 'tenant logo', 'upload logo', 'update logo', 'change logo', 'replace logo', 'remove logo', 'delete logo', 'logo url', 'copy url', 'branding', 'image'],
       },
@@ -170,7 +170,7 @@ export const MANUAL_PAGE_GUIDES: AdminHelpPageGuide[] = [
         slug: 'homepage-hero',
         heading: 'Default homepage hero images',
         body: [
-          'Homepage Hero tab: upload default hero slides shown when there is no upcoming event hero media. PNG, JPG, JPEG, WEBP, or GIF up to 10 MB, about 2000×800 landscape, up to 20 images.',
+          'Homepage Hero tab: upload default hero slides shown when there is no upcoming event hero media. PNG, JPG, JPEG, WEBP, or GIF up to 240MB, about 2000×800 landscape, up to 20 images.',
           'New uploads start Inactive; mark slides Active and drag to reorder. Homepage display count (1–20, default 6) caps how many show. Include with events appends these after event heroes.',
         ].join(' '),
         keywords: ['hero', 'hero images', 'slideshow', 'banner', 'homepage hero'],

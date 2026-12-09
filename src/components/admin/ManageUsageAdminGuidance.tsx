@@ -46,16 +46,18 @@ function ManageUsageGuidanceBanner() {
               organization they should administer.
             </li>
             <li>
-              Click <strong>Edit</strong>, set <strong>Role</strong> to{' '}
-              <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">ADMIN</code> (optional:{' '}
-              <strong>Status</strong> to <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">ACTIVE</code>
-              / <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">APPROVED</code>), save, then
-              ask them to <strong>sign out and sign back in</strong>.
+              Click <strong>Edit</strong> (opens the dedicated edit page). Check{' '}
+              <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">ADMIN</code> among roles
+              (extra roles map via <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">user_profile_access_role</code>
+              — one profile row, not one row per role). Optional: set <strong>Status</strong> and{' '}
+              <strong>Clerk environment</strong>, save, then ask them to <strong>sign out and sign back in</strong>.
             </li>
           </ol>
           <p className="text-xs text-blue-700 dark:text-blue-300">
-            You can also update status, contact info, and other profile fields from Edit. Click <strong>?</strong>{' '}
-            for full details.
+            If a SQL backfill of <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">clerk_environment</code>{' '}
+            seems to do nothing, select by email first, then <code className="text-xs bg-blue-100 dark:bg-blue-900 px-1 rounded">UPDATE … WHERE id = &lt;id&gt;</code>{' '}
+            (wrong DB/tenant/email match is the usual cause). Prefer setting Environment on the edit page. Click{' '}
+            <strong>?</strong> for full details.
           </p>
         </div>
       </div>

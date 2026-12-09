@@ -8,7 +8,6 @@ import {
   isoToDatetimeLocalValue,
   mapFacilityBookingApiError,
   spaceBrandingImageUrl,
-  spaceImages,
   type SfFacilityAvailabilityInterval,
 } from '@adwiise/site-features/facility-rentals';
 import '@adwiise/site-features/styles.css';
@@ -16,7 +15,11 @@ import {
   createPublicFacilityBookingServer,
   fetchFacilityAvailabilityServer,
 } from '@/app/admin/facilities/ApiServerActions';
-import type { FacilityRatePlanDTO, FacilitySpaceDTO } from '@/types/facility';
+import type {
+  FacilityAmenityCatalogDTO,
+  FacilityRatePlanDTO,
+  FacilitySpaceDTO,
+} from '@/types/facility';
 
 function parseList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -26,9 +29,19 @@ function parseList<T>(data: unknown): T[] {
   return [];
 }
 
+function amenityLabel(code: string, catalog: FacilityAmenityCatalogDTO[]): string {
+  const match = catalog.find((row) => row.code === code);
+  return (
+    match?.label ||
+    code.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
 export default function FacilitiesPublicClient() {
   const [spaces, setSpaces] = useState<FacilitySpaceDTO[]>([]);
   const [rates, setRates] = useState<FacilityRatePlanDTO[]>([]);
+  const [amenityCatalog, setAmenityCatalog] = useState<FacilityAmenityCatalogDTO[]>([]);
+  const [albumMedia, setAlbumMedia] = useState<{ fileUrl: string; title?: string | null }[]>([]);
   const [selectedSpaceId, setSelectedSpaceId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -51,11 +64,12 @@ export default function FacilitiesPublicClient() {
     async function load() {
       setLoading(true);
       try {
-        const [spacesRes, ratesRes] = await Promise.all([
+        const [spacesRes, ratesRes, amenitiesRes] = await Promise.all([
           fetch('/api/proxy/facility-spaces?isPublic.equals=true&isActive.equals=true&size=50&sort=sortOrder,asc', {
             cache: 'no-store',
           }),
           fetch('/api/proxy/facility-rate-plans?isActive.equals=true&size=100', { cache: 'no-store' }),
+          fetch('/api/proxy/facility-amenity-catalogs', { cache: 'no-store' }),
         ]);
         if (spacesRes.ok) {
           const rows = parseList<FacilitySpaceDTO>(await spacesRes.json());
@@ -65,6 +79,7 @@ export default function FacilitiesPublicClient() {
           }
         }
         if (ratesRes.ok) setRates(parseList(await ratesRes.json()));
+        if (amenitiesRes.ok) setAmenityCatalog(parseList(await amenitiesRes.json()));
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -76,6 +91,33 @@ export default function FacilitiesPublicClient() {
 
   const spaceRates = rates.filter((r) => r.facilitySpaceId === selectedSpaceId);
   const selectedSpace = spaces.find((s) => s.id === selectedSpaceId) || null;
+
+  useEffect(() => {
+    const albumId = selectedSpace?.galleryAlbumId != null ? Number(selectedSpace.galleryAlbumId) : null;
+    if (!albumId || albumId <= 0) {
+      setAlbumMedia([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/proxy/event-medias?albumId.equals=${albumId}&isPublic.equals=true&sort=displayOrder,asc&size=50`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok || cancelled) return;
+        const rows = parseList<{ fileUrl?: string; title?: string | null }>(await res.json());
+        if (!cancelled) {
+          setAlbumMedia(rows.filter((m) => !!m.fileUrl).map((m) => ({ fileUrl: m.fileUrl!, title: m.title })));
+        }
+      } catch {
+        if (!cancelled) setAlbumMedia([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSpace?.galleryAlbumId]);
   const brandingSpace = selectedSpace || (spaces.length === 1 ? spaces[0] : null);
   const brandHeroUrl = spaceBrandingImageUrl(brandingSpace);
   const selectedRate = spaceRates.find((r) => String(r.id) === form.ratePlanId) || null;
@@ -211,7 +253,8 @@ export default function FacilitiesPublicClient() {
             {spaces.map((s) => {
               const id = Number(s.id);
               const selected = selectedSpaceId === id;
-              const thumb = spaceImages(s)[0];
+              const thumb = spaceBrandingImageUrl(s);
+              const address = s.addressText?.trim() || '';
               return (
                 <li key={id} className="sf-fr-space-dial-item">
                   <button
@@ -224,18 +267,46 @@ export default function FacilitiesPublicClient() {
                     className={`sf-card sf-fr-space sf-fr-space--tile${selected ? ' is-selected' : ''}`}
                     aria-pressed={selected}
                   >
-                    {thumb ? <img src={thumb} alt="" className="sf-fr-space-img" loading="lazy" /> : null}
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt=""
+                        className="sf-fr-space-img"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : null}
                     <span className="sf-fr-space-body">
                       <span className="sf-fr-space-name">{s.name}</span>
-                      <span className="sf-fr-space-meta">
-                        {[
-                          s.capacity != null ? `Up to ${s.capacity} people` : '',
-                          s.addressText?.trim() || '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
+                      {s.capacity != null || address ? (
+                        <span className="sf-fr-space-meta">
+                          {s.capacity != null ? (
+                            <span className="sf-fr-space-meta-line sf-fr-space-meta-line--capacity">
+                              Up to {s.capacity} people
+                            </span>
+                          ) : null}
+                          {address ? (
+                            <span className="sf-fr-space-meta-line sf-fr-space-meta-line--address">
+                              {address}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
                       {s.description ? <span className="sf-fr-space-desc sf-small">{s.description}</span> : null}
+                      {Array.isArray(s.amenityCodes) && s.amenityCodes.length > 0 ? (
+                        <span className="sf-fr-amenity-chips" aria-label="Amenities">
+                          {s.amenityCodes.slice(0, 4).map((code) => (
+                            <span key={code} className="sf-fr-amenity-chip">
+                              {amenityLabel(code, amenityCatalog)}
+                            </span>
+                          ))}
+                          {s.amenityCodes.length > 4 ? (
+                            <span className="sf-fr-amenity-chip sf-fr-amenity-chip--more">
+                              +{s.amenityCodes.length - 4}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 </li>
@@ -262,11 +333,42 @@ export default function FacilitiesPublicClient() {
                       </span>
                     </p>
                   ) : null}
+                  {Array.isArray(selectedSpace.amenityCodes) && selectedSpace.amenityCodes.length > 0 ? (
+                    <div className="sf-fr-summary-row sf-fr-summary-row--amenities">
+                      <span className="sf-fr-summary-kicker">Amenities</span>
+                      <span className="sf-fr-amenity-chips">
+                        {selectedSpace.amenityCodes.map((code) => (
+                          <span key={code} className="sf-fr-amenity-chip">
+                            {amenityLabel(code, amenityCatalog)}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  ) : null}
                 </>
               ) : (
                 <p className="sf-muted sf-small mb-3">Select a space above to continue.</p>
               )}
             </div>
+            {albumMedia.length > 0 ? (
+              <div className="sf-fr-album-gallery" aria-label="Space photos">
+                <h3 className="sf-fr-field-group-title">Photos</h3>
+                <ul className="sf-fr-album-strip">
+                  {albumMedia.map((media, idx) => (
+                    <li key={`${media.fileUrl}-${idx}`} className="sf-fr-album-strip-item">
+                      <a href={media.fileUrl} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={media.fileUrl}
+                          alt={media.title || `Space photo ${idx + 1}`}
+                          className="sf-fr-album-strip-img"
+                          loading="lazy"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {error && (
               <div className="sf-alert" role="alert">
                 <div className="sf-alert-body">

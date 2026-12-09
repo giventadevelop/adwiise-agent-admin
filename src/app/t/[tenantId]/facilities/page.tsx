@@ -9,6 +9,8 @@ import { BRAND_NAME, BRAND_OG_IMAGES } from '@/lib/brand';
 import {
   createHubFacilityRentalsAdapter,
   hubFacilityRentalsOptions,
+  loadHubFacilityAlbumMedia,
+  loadHubFacilityAmenityCatalog,
   loadHubFacilityAvailability,
   loadHubFacilityManualPaymentMethods,
   submitHubFacilityBooking,
@@ -83,6 +85,13 @@ export default async function HubFacilityRentalsPage({ params }: Params) {
     return loadHubFacilityManualPaymentMethods(tenantId, spaceId);
   }
 
+  async function loadAlbumMedia(albumId: number) {
+    'use server';
+    return loadHubFacilityAlbumMedia(tenantId, albumId);
+  }
+
+  const amenityCatalog = await loadHubFacilityAmenityCatalog(tenantId);
+
   return (
     <FacilityRentalsPage
       tenantId={tenantId}
@@ -90,8 +99,11 @@ export default async function HubFacilityRentalsPage({ params }: Params) {
       loadAvailability={loadAvailability}
       options={{
         ...hubFacilityRentalsOptions,
+        facilityRentalsHeroImageUrl: check.facilityRentalsHeroImageUrl,
         manualCheckoutPath: `/t/${tenantId}/facilities/manual-checkout`,
         loadManualPaymentMethods,
+        loadAlbumMedia,
+        amenityCatalog,
         intro: check.organizationName
           ? `Browse the spaces ${check.organizationName} rents out and send a booking request. Staff will review it and get back to you.`
           : undefined,

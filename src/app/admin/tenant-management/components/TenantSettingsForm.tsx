@@ -40,6 +40,7 @@ import {
   validateWhatsappIntegrationForSave,
   type WhatsappIntegrationField,
 } from '@/lib/integrations/validateTenantIntegrationsForSave';
+import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 
 interface TenantSettingsFormProps {
   initialData?: TenantSettingsDTO & { organizationId?: number };
@@ -2717,7 +2718,7 @@ export default function TenantSettingsForm({
                             : 'Click to upload or drag and drop tenant logo image'}
                       </p>
                       <p className="text-xs text-gray-500 mt-1">
-                        PNG, JPG, GIF up to 5MB
+                        PNG, JPG, GIF up to {IMAGE_MAX_LABEL}
                       </p>
                     </div>
                   </div>

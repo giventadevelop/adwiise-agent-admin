@@ -6,7 +6,7 @@ import { getHubFacilityBookingLinkAction } from '@/lib/site-features/facilityRen
 
 /**
  * Copyable hub-hosted public booking link ({app origin}/t/{tenantId}/facilities) for the tenant
- * selected in the admin bar. Shown only for a concrete tenant that passes the same gate as the
+ * selected on Admin Home. Shown only for a concrete tenant that passes the same gate as the
  * public page (exists, website not suspended, at least one public + active space).
  * Before the tenant has a public + active space, an info notice says the link appears once one is
  * created (re-checked every 15 seconds and when the window regains focus).
