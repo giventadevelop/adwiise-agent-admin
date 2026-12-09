@@ -98,3 +98,5 @@ TestSprite/**/*-report.html
 TestSprite/**/test-report.html
 TestSprite/**/comprehensive-test-report.html
 TestSprite/**/diagnostic-output/
+
+tmp-mobile-test.cjs
