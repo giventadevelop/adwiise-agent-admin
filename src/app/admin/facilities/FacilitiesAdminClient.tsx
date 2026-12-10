@@ -27,6 +27,7 @@ import {
   fetchFacilityListServer,
   fetchFacilityListWithSearchServer,
   fetchFacilityManualPaymentMethodsCheckoutServer,
+  fetchFacilityManualPaymentMethodsServer,
   markFacilityDepositReceivedServer,
   patchFacilityBookingServer,
   clearFacilityRentalsHeroImageServer,
@@ -1103,6 +1104,7 @@ export default function FacilitiesAdminClient() {
 
   const [spaceForm, setSpaceForm] = useState({
     name: '',
+    slug: '',
     capacity: '',
     description: '',
     addressText: '',
@@ -1114,9 +1116,18 @@ export default function FacilitiesAdminClient() {
     galleryAlbumId: '' as string,
     amenityCodes: [] as string[],
   });
+  /** When true, name changes do not overwrite slug (user edited slug, or editing existing space). */
+  const [spaceSlugManual, setSpaceSlugManual] = useState(false);
   const [galleryAlbums, setGalleryAlbums] = useState<GalleryAlbumDTO[]>([]);
   const [amenityCatalog, setAmenityCatalog] = useState<FacilityAmenityCatalogDTO[]>([]);
   const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
+  /** Inline error for #space-name uniqueness / required. */
+  const [spaceNameError, setSpaceNameError] = useState<string | null>(null);
+  /** Manual payment methods status for edit form callout (MANUAL_ONLY / HYBRID). */
+  const [spacePaymentMethodsStatus, setSpacePaymentMethodsStatus] = useState<{
+    loading: boolean;
+    enabledCount: number;
+  } | null>(null);
   const [uploadingSpaceHeader, setUploadingSpaceHeader] = useState(false);
   const [spaceHeaderUploadError, setSpaceHeaderUploadError] = useState<string | null>(null);
   const spaceHeaderFileInputRef = useRef<HTMLInputElement>(null);
@@ -1400,11 +1411,42 @@ export default function FacilitiesAdminClient() {
     };
   }, [tab, adminTenantId]);
 
+  // Load manual payment methods status when editing a space with MANUAL_ONLY / HYBRID.
+  useEffect(() => {
+    const spaceId = editingSpace?.id != null ? Number(editingSpace.id) : NaN;
+    const mode = spaceForm.paymentFlowMode;
+    const needsManual = mode === 'MANUAL_ONLY' || mode === 'HYBRID';
+    if (!Number.isFinite(spaceId) || spaceId <= 0 || !needsManual) {
+      setSpacePaymentMethodsStatus(null);
+      return;
+    }
+    let cancelled = false;
+    setSpacePaymentMethodsStatus({ loading: true, enabledCount: 0 });
+    const tenantHint = editingSpace?.tenantId || adminTenantId;
+    void fetchFacilityManualPaymentMethodsServer(spaceId, tenantHint)
+      .then((methods) => {
+        if (cancelled) return;
+        const enabledCount = (methods || []).filter((m) => m.isEnabled !== false).length;
+        setSpacePaymentMethodsStatus({ loading: false, enabledCount });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSpacePaymentMethodsStatus({ loading: false, enabledCount: 0 });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editingSpace?.id, editingSpace?.tenantId, spaceForm.paymentFlowMode, adminTenantId]);
+
   function applySpaceToForm(s: FacilitySpaceDTO) {
     setEditingSpace(s);
+    setSpaceNameError(null);
     setSpaceHeaderUploadError(null);
+    setSpaceSlugManual(true);
     setSpaceForm({
       name: s.name || '',
+      slug: s.slug || '',
       capacity: s.capacity != null ? String(s.capacity) : '',
       description: s.description || '',
       addressText: s.addressText || '',
@@ -1448,11 +1490,34 @@ export default function FacilitiesAdminClient() {
     }
   }
 
+  function isSpaceNameTaken(name: string): boolean {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) return false;
+    const editingId = editingSpace?.id != null ? Number(editingSpace.id) : null;
+    return spaceOptions.some((s) => {
+      if (editingId != null && Number(s.id) === editingId) return false;
+      return (s.name || '').trim().toLowerCase() === normalized;
+    });
+  }
+
+  function validateSpaceName(name: string): string | null {
+    const trimmed = name.trim();
+    if (!trimmed) return 'Name is required.';
+    if (isSpaceNameTaken(trimmed)) {
+      return `A space named "${trimmed}" already exists for this tenant. Choose a unique name.`;
+    }
+    return null;
+  }
+
   function cancelEditSpace() {
     setEditingSpace(null);
+    setSpaceNameError(null);
+    setSpacePaymentMethodsStatus(null);
     setSpaceHeaderUploadError(null);
+    setSpaceSlugManual(false);
     setSpaceForm({
       name: '',
+      slug: '',
       capacity: '',
       description: '',
       addressText: '',
@@ -1706,15 +1771,23 @@ export default function FacilitiesAdminClient() {
   async function handleCreateSpace(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const nameErr = validateSpaceName(spaceForm.name);
+    if (nameErr) {
+      setSpaceNameError(nameErr);
+      return;
+    }
+    setSpaceNameError(null);
     const wasEdit = !!editingSpace;
     try {
       const paymentFlowMode = spaceForm.paymentFlowMode || 'OFF';
+      const slugFromForm =
+        spaceForm.slug.trim() || slugify(spaceForm.name) || 'space';
       await saveFacilitySpaceServer({
         ...(editingSpace || {}),
         id: editingSpace?.id ?? null,
         tenantId: editingSpace?.tenantId || scopedTenantForCreate,
         name: spaceForm.name.trim(),
-        slug: editingSpace?.slug || slugify(spaceForm.name),
+        slug: slugFromForm,
         description: spaceForm.description || null,
         addressText: spaceForm.addressText.trim() || null,
         contactPhone: spaceForm.contactPhone.trim() || null,
@@ -1744,7 +1817,12 @@ export default function FacilitiesAdminClient() {
       if (!wasEdit) setSpacesPage(0);
       await reloadActiveTab();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/already exists for this tenant/i.test(msg)) {
+        setSpaceNameError(msg);
+      } else {
+        setError(msg);
+      }
     }
   }
 
@@ -2395,12 +2473,64 @@ export default function FacilitiesAdminClient() {
               />
               <input
                 id="space-name"
-                className="w-full border border-gray-400 rounded-xl px-4 py-3"
+                className={`w-full border rounded-xl px-4 py-3 ${
+                  spaceNameError
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                    : 'border-gray-400 focus:border-blue-500'
+                }`}
                 placeholder="e.g. Parish Hall"
                 value={spaceForm.name}
-                onChange={(e) => setSpaceForm((p) => ({ ...p, name: e.target.value }))}
-                required
+                onChange={(e) => {
+                  const name = e.target.value;
+                  if (spaceNameError) {
+                    setSpaceNameError(validateSpaceName(name));
+                  }
+                  setSpaceForm((p) => ({
+                    ...p,
+                    name,
+                    ...(!editingSpace && !spaceSlugManual
+                      ? { slug: slugify(name) }
+                      : {}),
+                  }));
+                }}
+                onBlur={() => setSpaceNameError(validateSpaceName(spaceForm.name))}
               />
+              <p className="mt-1 text-xs text-gray-600">
+                Must be unique within this tenant (case-insensitive).
+              </p>
+              {spaceNameError ? (
+                <div className="text-red-500 text-sm mt-1" data-testid="space-name-error">
+                  {spaceNameError}
+                </div>
+              ) : null}
+            </div>
+            <div>
+              <FieldLabel
+                htmlFor="space-slug"
+                label="Slug"
+                samples="parish-hall, banquet-hall"
+              />
+              <input
+                id="space-slug"
+                className="w-full border border-gray-400 rounded-xl px-4 py-3 font-mono text-sm"
+                placeholder="e.g. parish-hall"
+                value={spaceForm.slug}
+                onChange={(e) => {
+                  setSpaceSlugManual(true);
+                  setSpaceForm((p) => ({ ...p, slug: e.target.value }));
+                }}
+                onBlur={() => {
+                  setSpaceForm((p) => ({
+                    ...p,
+                    slug: slugify(p.slug || p.name) || 'space',
+                  }));
+                }}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                URL-safe id for this space (unique per tenant). On create, a suffix like{' '}
+                <span className="font-mono">-2</span> is added automatically if the slug
+                is already taken.
+              </p>
             </div>
             <div>
               <FieldLabel
@@ -2721,26 +2851,46 @@ export default function FacilitiesAdminClient() {
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <FacilityActionButton
-                type="submit"
-                color={editingSpace ? 'blue' : 'emerald'}
-                title={editingSpace ? 'Update space' : 'Save space'}
-                iconPath={editingSpace ? ICONS.update : ICONS.save}
-              >
-                {editingSpace ? 'Update space' : 'Save space'}
-              </FacilityActionButton>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-3">
+                <FacilityActionButton
+                  type="submit"
+                  color={editingSpace ? 'blue' : 'emerald'}
+                  title={editingSpace ? 'Update space' : 'Save space'}
+                  iconPath={editingSpace ? ICONS.update : ICONS.save}
+                >
+                  {editingSpace ? 'Update space' : 'Save space'}
+                </FacilityActionButton>
+              </div>
               {editingSpace?.id != null &&
               spaceForm.paymentFlowMode !== 'OFF' &&
               spaceForm.paymentFlowMode !== 'STRIPE_ONLY' ? (
-                <FacilityActionButton
-                  color="teal"
-                  title="Configure Payment Methods"
-                  iconPath={ICONS.currency}
-                  href={`/admin/facilities/spaces/${editingSpace.id}/manual-payment-methods${queryString ? `?${queryString}` : ''}`}
-                >
-                  Configure Payment Methods
-                </FacilityActionButton>
+                <div className="flex flex-col gap-2 w-full">
+                  {spacePaymentMethodsStatus?.loading ? (
+                    <p className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                      Checking payment methods…
+                    </p>
+                  ) : spacePaymentMethodsStatus && spacePaymentMethodsStatus.enabledCount > 0 ? (
+                    <p className="text-sm text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
+                      Payment methods are configured ({spacePaymentMethodsStatus.enabledCount}{' '}
+                      enabled). Open Configure Payment Methods to review or update Zelle, Venmo,
+                      cash, or check.
+                    </p>
+                  ) : (
+                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                      Payment methods are not configured yet. Configure at least one method so
+                      renters can pay deposits when Payment flow is Manual only or Hybrid.
+                    </p>
+                  )}
+                  <FacilityActionButton
+                    color="teal"
+                    title="Configure Payment Methods"
+                    iconPath={ICONS.currency}
+                    href={`/admin/facilities/spaces/${editingSpace.id}/manual-payment-methods${queryString ? `?${queryString}` : ''}`}
+                  >
+                    Configure Payment Methods
+                  </FacilityActionButton>
+                </div>
               ) : null}
             </div>
           </form>

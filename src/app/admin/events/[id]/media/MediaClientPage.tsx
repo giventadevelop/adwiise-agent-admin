@@ -85,6 +85,94 @@ function MediaDetailsTooltip({ media, anchorRect, onClose, onTooltipMouseEnter, 
   );
 }
 
+type EditMediaOptionKey =
+  | 'isHomePageHeroImage'
+  | 'isHeroImage'
+  | 'isActiveHeroImage'
+  | 'eventFlyer'
+  | 'isAgendaFlyer'
+  | 'isFeaturedEventImage'
+  | 'isLiveEventImage'
+  | 'isFeaturedVideo'
+  | 'isPublic';
+
+/** Edit Media Details — labeled, color-coded option chips (Home Page Hero first). */
+const EDIT_MEDIA_OPTION_FLAGS: Array<{
+  key: EditMediaOptionKey;
+  label: string;
+  hint?: string;
+  chip: string;
+  chipChecked: string;
+  tick: string;
+  emphasize?: boolean;
+}> = [
+  {
+    key: 'isHomePageHeroImage',
+    label: 'Home Page Hero',
+    hint: 'Wins homepage slideshow for this event.',
+    chip: 'bg-rose-50 border-rose-300 hover:border-rose-400',
+    chipChecked: 'bg-rose-100 border-rose-500 shadow-md scale-[1.02]',
+    tick: 'text-rose-700',
+    emphasize: true,
+  },
+  {
+    key: 'isHeroImage',
+    label: 'Hero Image',
+    chip: 'bg-blue-50 border-blue-300 hover:border-blue-400',
+    chipChecked: 'bg-blue-100 border-blue-500 shadow-sm',
+    tick: 'text-blue-700',
+  },
+  {
+    key: 'isActiveHeroImage',
+    label: 'Active Hero',
+    chip: 'bg-indigo-50 border-indigo-300 hover:border-indigo-400',
+    chipChecked: 'bg-indigo-100 border-indigo-500 shadow-sm',
+    tick: 'text-indigo-700',
+  },
+  {
+    key: 'eventFlyer',
+    label: 'Event Flyer',
+    chip: 'bg-teal-50 border-teal-300 hover:border-teal-400',
+    chipChecked: 'bg-teal-100 border-teal-500 shadow-sm',
+    tick: 'text-teal-700',
+  },
+  {
+    key: 'isAgendaFlyer',
+    label: 'Agenda Flyer',
+    chip: 'bg-cyan-50 border-cyan-300 hover:border-cyan-400',
+    chipChecked: 'bg-cyan-100 border-cyan-500 shadow-sm',
+    tick: 'text-cyan-700',
+  },
+  {
+    key: 'isFeaturedEventImage',
+    label: 'Featured Event',
+    chip: 'bg-violet-50 border-violet-300 hover:border-violet-400',
+    chipChecked: 'bg-violet-100 border-violet-500 shadow-sm',
+    tick: 'text-violet-700',
+  },
+  {
+    key: 'isLiveEventImage',
+    label: 'Live Event',
+    chip: 'bg-emerald-50 border-emerald-300 hover:border-emerald-400',
+    chipChecked: 'bg-emerald-100 border-emerald-500 shadow-sm',
+    tick: 'text-emerald-700',
+  },
+  {
+    key: 'isFeaturedVideo',
+    label: 'Featured Video',
+    chip: 'bg-purple-50 border-purple-300 hover:border-purple-400',
+    chipChecked: 'bg-purple-100 border-purple-500 shadow-sm',
+    tick: 'text-purple-700',
+  },
+  {
+    key: 'isPublic',
+    label: 'Public',
+    chip: 'bg-lime-50 border-lime-300 hover:border-lime-400',
+    chipChecked: 'bg-lime-100 border-lime-500 shadow-sm',
+    tick: 'text-lime-700',
+  },
+];
+
 export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDetails, officialDocsList: initialOfficialDocsList, userProfileId }: MediaClientPageProps) {
   const adminTenantId = useAdminTenantId();
   /** Media belongs to the event's tenant, not the .env tenant of this admin app. */
@@ -712,34 +800,57 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
               </div>
             )}
 
-            {/* Checkboxes - Using proper UI style guide implementation */}
+            {/* Media Options — Home Page Hero guideline + color-coded chips */}
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-4">Media Options</label>
-              <div className="custom-grid-table mt-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                {['eventFlyer', 'isAgendaFlyer', 'isHeroImage', 'isActiveHeroImage', 'isPublic', 'isFeaturedVideo', 'isFeaturedEventImage', 'isLiveEventImage', 'isHomePageHeroImage'].map(key => (
-                  <label key={key} className="flex flex-col items-center">
-                    <span className="relative flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        name={key}
-                        className="custom-checkbox"
-                        checked={!!formData[key as keyof typeof formData]}
-                        onChange={handleChange}
-                        onClick={handleCheckboxClick}
-                      />
-                      <span className="custom-checkbox-tick">
-                        {formData[key as keyof typeof formData] && (
-                          <svg className="w-6 h-6 text-black" fill="none" stroke="currentColor" strokeWidth="4" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l5 5L19 7" />
-                          </svg>
-                        )}
+              <label className="block text-sm font-medium text-gray-700 mb-3">Media Options</label>
+              <div className="mb-4 rounded-xl border border-sky-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-sky-50 to-teal-50 px-4 py-3 text-sm text-slate-700">
+                <p className="m-0 leading-relaxed">
+                  The homepage hero slideshow only uses media with{' '}
+                  <span className="font-semibold text-rose-700">Home Page Hero</span> on an active upcoming event.
+                  Enable it on <span className="font-semibold">one</span> image for this event so that image becomes the slide; saving clears it on the others.
+                  Leave it unchecked on the rest so they do not compete — if several stay on, the first API match wins.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {EDIT_MEDIA_OPTION_FLAGS.map((opt) => {
+                  const checked = !!formData[opt.key as keyof typeof formData];
+                  return (
+                    <label
+                      key={opt.key}
+                      className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all duration-300 ${
+                        checked ? opt.chipChecked : opt.chip
+                      } ${opt.emphasize ? 'sm:col-span-2 lg:col-span-1 ring-1 ring-rose-200/80' : ''}`}
+                      title={opt.hint || opt.label}
+                    >
+                      <span className="relative flex items-center justify-center">
+                        <input
+                          type="checkbox"
+                          name={opt.key}
+                          className="custom-checkbox"
+                          checked={checked}
+                          onChange={handleChange}
+                          onClick={handleCheckboxClick}
+                          aria-label={opt.label}
+                        />
+                        <span className="custom-checkbox-tick">
+                          {checked && (
+                            <svg className={`w-6 h-6 ${opt.tick}`} fill="none" stroke="currentColor" strokeWidth="4" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l5 5L19 7" />
+                            </svg>
+                          )}
+                        </span>
                       </span>
-                    </span>
-                    <span className="mt-2 text-xs text-center select-none break-words max-w-[6rem]">
-                      {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                    </span>
-                  </label>
-                ))}
+                      <span className={`text-xs font-semibold text-center select-none leading-tight ${checked ? opt.tick : 'text-gray-700'}`}>
+                        {opt.label}
+                      </span>
+                      {opt.hint ? (
+                        <span className="text-[0.65rem] text-center text-rose-600/90 leading-snug px-1">
+                          {opt.hint}
+                        </span>
+                      ) : null}
+                    </label>
+                  );
+                })}
               </div>
             </div>
 

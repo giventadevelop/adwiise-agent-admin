@@ -197,8 +197,94 @@ export async function fetchFacilityListWithSearchServer<T extends { id?: number 
   return { rows: sliced.data, totalCount: sliced.totalCount };
 }
 
+function isFacilitySpaceSlugUniqueViolation(bodyText: string): boolean {
+  const lower = bodyText.toLowerCase();
+  return (
+    lower.includes('ux_facility_space__tenant_slug') ||
+    (lower.includes('duplicate key') && lower.includes('key (tenant_id, slug)'))
+  );
+}
+
+function normalizeFacilitySpaceSlug(raw: string): string {
+  const slug = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 120);
+  return slug || 'space';
+}
+
+/**
+ * Pick a tenant-unique slug for create. If `community-center` exists, try
+ * `community-center-2`, then `-3`, … (matches ux_facility_space__tenant_slug).
+ */
+async function allocateUniqueFacilitySpaceSlug(
+  desiredSlug: string,
+  tenantId: string
+): Promise<string> {
+  const base = normalizeFacilitySpaceSlug(desiredSlug);
+  for (let n = 0; n < 50; n++) {
+    const candidate =
+      n === 0
+        ? base
+        : `${base.slice(0, Math.max(1, 120 - String(n + 1).length - 1))}-${n + 1}`;
+    const { rows } = await fetchFacilityListServer<FacilitySpaceDTO>(
+      'facility-spaces',
+      0,
+      5,
+      'id,asc',
+      { 'slug.equals': candidate },
+      tenantId
+    );
+    const taken = rows.some((r) => (r.slug || '').toLowerCase() === candidate);
+    if (!taken) return candidate;
+  }
+  return `${base.slice(0, 100)}-${Date.now()}`;
+}
+
 export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promise<FacilitySpaceDTO> {
-  return saveRecord('facility-spaces', payload);
+  const isUpdate = payload.id != null && Number(payload.id) > 0;
+  const trimmedName = (payload.name || '').trim();
+  if (!trimmedName) {
+    throw new Error('Name is required.');
+  }
+
+  const tenantId = await resolveAdminMutationTenantId(payload.tenantId);
+  const { rows: nameMatches } = await fetchFacilityListServer<FacilitySpaceDTO>(
+    'facility-spaces',
+    0,
+    50,
+    'id,asc',
+    { 'name.equals': trimmedName },
+    tenantId
+  );
+  const selfId = isUpdate ? Number(payload.id) : null;
+  const nameTaken = nameMatches.some((r) => {
+    if (selfId != null && Number(r.id) === selfId) return false;
+    return (r.name || '').trim().toLowerCase() === trimmedName.toLowerCase();
+  });
+  if (nameTaken) {
+    throw new Error(
+      `A space named "${trimmedName}" already exists for this tenant. Choose a unique name.`
+    );
+  }
+
+  let toSave = {
+    ...payload,
+    name: trimmedName,
+    tenantId: isUpdate ? payload.tenantId || tenantId : tenantId,
+    slug: normalizeFacilitySpaceSlug(payload.slug || trimmedName || 'space'),
+  };
+
+  if (!isUpdate) {
+    toSave = {
+      ...toSave,
+      tenantId,
+      slug: await allocateUniqueFacilitySpaceSlug(toSave.slug, tenantId),
+    };
+  }
+
+  return saveRecord('facility-spaces', toSave);
 }
 
 /** Active amenity catalog (global + optional tenant overrides). */
@@ -511,7 +597,14 @@ async function saveRecord<T extends { id?: number | null; tenantId?: string }>(
   );
   if (!res.ok) {
     const detail = await res.text();
-    throw new Error(detail || `Failed to save ${path}: ${res.status}`);
+    if (path === 'facility-spaces' && isFacilitySpaceSlugUniqueViolation(detail)) {
+      throw new Error(
+        'A space with this slug already exists for this tenant. Change the slug (or name) and try again.'
+      );
+    }
+    throw new Error(
+      messageFromApiErrorBody(detail, `Failed to save ${path}: ${res.status}`)
+    );
   }
   return (await res.json()) as T;
 }
