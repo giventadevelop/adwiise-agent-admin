@@ -2,12 +2,19 @@ import { unstable_noStore } from 'next/cache';
 import FacilityRentalsForm from './FacilityRentalsForm';
 import { publicSpaces } from './rules';
 import type { FacilityRentalsAdapter } from './server';
-import type { FacilityRentalsOptions, SfFacilityRatePlan, SfFacilitySpace } from './types';
+import type {
+  FacilityRentalsOptions,
+  SfFacilityLoadAvailability,
+  SfFacilityRatePlan,
+  SfFacilitySpace,
+} from './types';
 
 export interface FacilityRentalsPageProps {
   /** The site's tenant, from its environment (getTenantId()), never from the browser. */
   tenantId: string;
   adapter: FacilityRentalsAdapter;
+  /** Optional 'use server' action for the month availability calendar. */
+  loadAvailability?: SfFacilityLoadAvailability;
   options?: FacilityRentalsOptions;
 }
 
@@ -21,7 +28,12 @@ function isNextControlError(error: unknown): boolean {
  * Public Facility Rentals page: the tenant's public spaces and a booking request form.
  * Server component; the form posts through the site's 'use server' action (adapter.submitBookingRequest).
  */
-export default async function FacilityRentalsPage({ tenantId, adapter, options = {} }: FacilityRentalsPageProps) {
+export default async function FacilityRentalsPage({
+  tenantId,
+  adapter,
+  loadAvailability,
+  options = {},
+}: FacilityRentalsPageProps) {
   unstable_noStore();
   let spaces: SfFacilitySpace[] = [];
   let rates: SfFacilityRatePlan[] = [];
@@ -40,6 +52,7 @@ export default async function FacilityRentalsPage({ tenantId, adapter, options =
       rates={rates.filter((r) => r.isActive !== false)}
       loadFailed={loadFailed}
       submit={adapter.submitBookingRequest}
+      loadAvailability={loadAvailability}
       options={options}
     />
   );

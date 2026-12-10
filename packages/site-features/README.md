@@ -64,7 +64,9 @@ Rules in `styles.css` use one class each, no `!important`, and the defaults sit 
 `--sf-row-bg`, `--sf-input-bg`, `--sf-accent`, `--sf-accent-hover`, `--sf-on-accent`, `--sf-accent-2`,
 `--sf-tint`, `--sf-danger`, `--sf-danger-tint`, `--sf-warning`, `--sf-warning-tint`,
 `--sf-success`, `--sf-success-tint`, `--sf-radius-card`, `--sf-radius-control`,
-`--sf-radius-btn`, `--sf-shadow`, `--sf-max-width`.
+`--sf-radius-btn`, `--sf-shadow`, `--sf-max-width`, `--sf-page-inline`
+(side padding; default `clamp(1rem, 2.5vw, 2rem)`). On viewports ≥1440px / 1920px / 2560px,
+`--sf-max-width` steps up to 90rem / 105rem / 120rem so high-res screens keep modest gutters.
 
 ### Parts (hook classes)
 
