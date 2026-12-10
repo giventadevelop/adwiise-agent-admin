@@ -1859,12 +1859,12 @@
         "src/app/admin/facilities/export/FacilityExportClient.tsx",
         "src/app/admin/facilities/export/page.tsx"
       ],
-      "sourceHash": "bc4dd782192a502a",
+      "sourceHash": "b8067acca0677876",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "This page exports facility bookings (hall and room rentals) to an Excel file for a period and, optionally, a single space. The page is titled \"Export facility bookings\". It opens from Facility Rentals; use \"Back to Facility Rentals\" to return, or \"Open booking inbox\" to go to the bookings list. The form has \"Period\", \"Space (optional)\", and \"Status (optional)\" choices and a \"Download Excel\" button. The website (tenant) comes from the workspace you selected on Admin Home.",
+          "body": "The page titled \"Export facility bookings\" lets you download facility bookings (halls and rooms) as an Excel file for a period you choose and, optionally, one space and one status. It is opened from Facility Rentals at /admin/facilities/export. The form has \"Period\", \"Space (optional)\" and \"Status (optional)\" choices and a \"Download Excel\" button. Links at the top or bottom, such as \"Back to Facility Rentals\" and \"Open booking inbox\", take you back to the console. While the page is starting you may briefly see \"Loading export form…\".",
           "keywords": [
             "export",
             "excel",
@@ -1873,97 +1873,95 @@
             "report",
             "spreadsheet",
             "hall rentals",
-            "overview",
             "xlsx"
+          ]
+        },
+        {
+          "slug": "workspace",
+          "heading": "Before you start: which tenant is used",
+          "body": "Facility Rentals works for the website (tenant) you selected on Admin Home. The facilities pages do not show a Tenant ID typeahead. If the export looks like it is for the wrong website, go to Admin Home, change the workspace tenant, then reopen Facility Rentals and the export page.",
+          "keywords": [
+            "tenant",
+            "workspace",
+            "website",
+            "admin home",
+            "wrong tenant",
+            "select tenant"
           ]
         },
         {
           "slug": "choose-period",
           "heading": "Choose the period",
-          "body": "Use the \"Period\" choice to pick how the export is dated. The options are \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\", and \"Custom range\". For a financial year, set \"FY start year\"; the export covers April to March and is labeled like FY2025-2026. Pick the period first, then set the other fields.",
+          "body": "Use the \"Period\" menu to pick one of: \"Month\", \"Calendar year\", \"Financial year (Apr–Mar)\" or \"Custom range\". For a financial year, enter the year in \"FY start year\" (the year the April–March period begins). For a custom range, fill in both \"From date\" and \"To date\". The date range is limited to a maximum of 365 days.",
           "keywords": [
             "period",
             "month",
             "year",
-            "calendar year",
             "financial year",
             "fiscal year",
-            "fy",
-            "april march",
-            "date range"
-          ]
-        },
-        {
-          "slug": "custom-range",
-          "heading": "Export a custom date range",
-          "body": "1) Set \"Period\" to \"Custom range\". 2) Fill in \"From date\" and \"To date\". 3) Click \"Download Excel\". You must choose both dates, and the end date must be after the start date. A custom range can be at most 365 days.",
-          "keywords": [
             "custom range",
-            "from date",
-            "to date",
-            "start date",
-            "end date",
-            "dates",
-            "365 days",
-            "limit"
+            "date range",
+            "from",
+            "to",
+            "dates"
           ]
         },
         {
-          "slug": "filter-space",
-          "heading": "Limit the export to one space",
-          "body": "\"Space (optional)\" lets you export bookings for a single hall or room. Leave it on \"All spaces\" to include every space. Choose a space from the list to narrow the file to that space only.",
+          "slug": "filter-space-status",
+          "heading": "Limit to a space or status",
+          "body": "\"Space (optional)\" defaults to \"All spaces\"; pick a single space to export only its bookings. \"Status (optional)\" defaults to \"All statuses\"; pick a status to narrow the file. The status choices include \"Deposit pending\", \"Deposit received\" and \"Payment received / Completed\". Leave both on their defaults to export everything in the period.",
           "keywords": [
+            "filter",
             "space",
+            "status",
             "hall",
             "room",
-            "filter",
-            "all spaces",
-            "one space",
-            "venue"
-          ]
-        },
-        {
-          "slug": "filter-status",
-          "heading": "Limit the export by booking status",
-          "body": "\"Status (optional)\" narrows the file to bookings in one status. Leave it on \"All statuses\" to include everything. The list includes friendly choices such as \"Deposit pending\", \"Deposit received\", and \"Payment received / Completed\". Use \"Open booking inbox\" if you need to approve, deny, or update bookings before exporting.",
-          "keywords": [
-            "status",
-            "filter",
             "deposit pending",
             "deposit received",
             "completed",
-            "payment received",
-            "approved",
-            "booking status"
+            "all spaces"
           ]
         },
         {
           "slug": "download",
           "heading": "Download the Excel file",
-          "body": "1) Pick the \"Period\" and its dates or year. 2) Optionally choose a \"Space (optional)\" and \"Status (optional)\". 3) Click \"Download Excel\". If the page shows \"Loading export form…\", wait until it finishes before choosing options. Nothing is saved on this page; it only creates a download.",
+          "body": "1) Choose the \"Period\" and fill in the date fields it shows. 2) Optionally choose a \"Space (optional)\" and \"Status (optional)\". 3) Click \"Download Excel\". The file is generated for the chosen period and filters and downloads to your computer.",
           "keywords": [
             "download excel",
             "export",
-            "get file",
-            "save spreadsheet",
-            "generate report",
-            "loading"
+            "save file",
+            "get spreadsheet",
+            "how to export",
+            "bookings file"
           ]
         },
         {
           "slug": "limits-errors",
           "heading": "Rules and error messages",
-          "body": "A custom range cannot be longer than 365 days. You may see \"Choose both From and To dates for a custom range.\" if a date is missing. \"End date must be after start date.\" means the dates are in the wrong order. \"Invalid export date range.\" means the dates could not be used, so check and re-enter them.",
+          "body": "A custom range needs both dates: if one is missing you see \"Choose both From and To dates for a custom range.\" The end must be later than the start, otherwise you see \"End date must be after start date.\" or \"Invalid export date range.\" The range can be at most 365 days. Fix the dates and click \"Download Excel\" again.",
           "keywords": [
             "error",
             "invalid date range",
-            "end date",
-            "from and to",
             "365 days",
-            "maximum",
             "limit",
-            "rules",
-            "problem"
+            "end date",
+            "from to",
+            "missing date",
+            "maximum"
+          ]
+        },
+        {
+          "slug": "related",
+          "heading": "Going back to bookings",
+          "body": "Click \"Back to Facility Rentals\" to return to the console with its tabs (Booking inbox, Spaces, Rate plans, Blackouts, Calendar). Click \"Open booking inbox\" to review, approve or deny the requests that appear in your export. Exporting only reads data; it does not change any booking.",
+          "keywords": [
+            "back",
+            "booking inbox",
+            "facility rentals",
+            "approve",
+            "deny",
+            "calendar",
+            "return"
           ]
         }
       ]
@@ -1986,42 +1984,44 @@
         "src/app/admin/facilities/help/FACILITIES_RENTALS_OPERATOR.help.md",
         "src/app/admin/facilities/page.tsx"
       ],
-      "sourceHash": "13d4b9d438776bb9",
+      "sourceHash": "83e20ef6c501156d",
       "sections": [
         {
           "slug": "overview",
-          "heading": "Facility Rentals overview",
-          "body": "Facility Rentals is where you manage rentable spaces (halls, classrooms, gyms), their rate plans, blackouts, and booking requests. The flow is request, then approve or deny, then deposit, then confirmed. Open it from Admin Home by picking the workspace tenant (the website you want to work on) and clicking the Facility Rentals tile. This page does not have the blue Tenant ID box at the top. It uses the tenant you chose on Admin Home, and the amber tenant banner shows which one is active. The console has tabs: \"Booking inbox\", \"Bookings list\", \"Calendar\", \"Spaces\", \"Rate plans\", and \"Blackouts\", plus a \"Refresh\" button. Related screens are the export page (\"Export Excel\") and \"Facility manual payments\".",
+          "heading": "What this page is for",
+          "body": "Facility Rentals is where you manage rentable spaces (halls, classrooms, gyms), their rate plans, blackouts and booking requests. The flow is: request, you approve or deny, deposit, then confirmed. The tabs are \"Booking inbox\", \"Bookings list\", \"Calendar\", \"Spaces\", \"Rate plans\" and \"Blackouts\", with a \"Refresh\" button. This page does not show the blue Tenant ID box at the top. It uses the tenant (website) you picked on Admin Home, and the amber banner shows which one is active. To change tenant, go back to Admin Home, pick another one, then reopen Facility Rentals.",
           "keywords": [
-            "facility rentals",
+            "facility",
+            "rentals",
             "hall",
-            "rent",
-            "space",
+            "room",
             "booking",
-            "tabs",
             "overview",
-            "classroom",
-            "gym"
+            "tabs",
+            "tenant",
+            "space",
+            "rent"
           ]
         },
         {
-          "slug": "setup-order",
-          "heading": "First-time setup order",
-          "body": "Set things up in this order. 1) On the \"Spaces\" tab, add each rentable room and click \"Save space\". 2) If the space uses manual payment, click \"Configure Payment Methods\" and save the methods. 3) On the \"Rate plans\" tab, add at least one plan per space, because without a plan requesters cannot get a priced quote. 4) On the \"Blackouts\" tab, block holidays or maintenance. 5) Share the public booking link, then work through the \"Booking inbox\". Walk-in or phone requests can be entered with \"Create booking\".",
+          "slug": "first-setup",
+          "heading": "Setting up in the right order",
+          "body": "Set things up in this order: 1) Spaces tab: add each room and click \"Save space\". 2) If the space uses Manual only or Hybrid payment, click \"Configure Payment Methods\". 3) Rate plans tab: add at least one plan per space. Without a plan, requesters cannot get a priced quote. 4) Blackouts tab: block holidays or maintenance. 5) Share the public booking link and work through the Booking inbox. Only spaces that are active and public appear on the public rental page.",
           "keywords": [
             "setup",
             "first time",
-            "getting started",
             "order",
-            "steps",
+            "getting started",
             "start",
-            "configure"
+            "configure",
+            "steps",
+            "new space"
           ]
         },
         {
           "slug": "spaces",
-          "heading": "Add, edit, or delete a space",
-          "body": "Open the \"Spaces\" tab. 1) Fill in \"Name\" (required, for example Parish Hall), and optionally \"Address / location\", \"Contact phone\", \"Contact email\", \"Capacity\", \"Timezone\" and \"Description\". 2) Pick a \"Payment flow\": Off, Manual only (Zelle / Venmo / cash / check), Stripe only, or Hybrid; Stripe modes are reserved for later. 3) Optionally link a \"Photo gallery album\" and tick \"Amenities\". 4) Click \"Save space\". The timezone drives the public availability calendar. The URL slug comes from the name, and new spaces are active and public by default. In the \"Spaces list\", each row has view details, edit, and delete (\"Delete space\", with confirmation) buttons. While editing, changes save when you click \"Update space\"; \"Cancel edit\" leaves without saving. Use the search box (\"Search spaces\") with name, slug, description, or address filters, and \"Clear\" to reset.",
+          "heading": "Add, edit or delete a space",
+          "body": "Open the \"Spaces\" tab. 1) Fill in \"Name\" (required), \"Slug\" (generated from the name; it must be unique for this tenant), \"Address / location *\", \"Contact phone\", \"Contact email *\", \"Capacity *\" (a whole number of 1 or more), \"Timezone\" and \"Description\". 2) Choose a \"Payment flow\": Off, Manual only, Stripe only or Hybrid (Stripe modes are reserved for later). 3) Optionally pick a \"Photo gallery album\" and \"Amenities\". 4) Click \"Save space\". To change one, use the edit action on its card, make changes and click \"Update space\"; use \"Cancel edit\" to back out. Use the view action for details and \"Delete space\" (with confirmation) only when the room should no longer be rented. If a space is still used by bookings, rate plans or blackouts, remove those first. New spaces are active and public by default. You can search the list by all fields, name, slug or description, and clear the search.",
           "keywords": [
             "add space",
             "create space",
@@ -2029,16 +2029,17 @@
             "delete space",
             "remove space",
             "room",
+            "slug",
             "capacity",
-            "timezone",
+            "address",
             "amenities",
-            "address"
+            "save space"
           ]
         },
         {
           "slug": "space-image",
           "heading": "Space cover / email header image",
-          "body": "Each space can have a \"Space email / hero image\" used on public directory cards and in booking emails. Save the space first, then click edit and upload the image, because the form says to save the space first and then upload while editing. Accepted files are PNG, JPG, JPEG, GIF, or WEBP. The recommended size is 2700×600 px (9:2 landscape). To change it, use \"Replace image\"; to remove it, use \"Remove cover image\" and confirm with \"Remove image\" (or \"Keep image\" to cancel). You must have a specific tenant selected on Admin Home to upload.",
+          "body": "Each space can have its own image, shown on the public space card and as the booking email header. 1) Save the space first. 2) Click edit on the space. 3) Choose \"Upload email header image\" and pick a PNG, JPG, JPEG, GIF or WEBP file. The recommended size is 800×500 px (16:10), JPG or WebP under about 300 KB. Use \"Replace image\" to swap it, or \"Remove cover image\" to clear it (you will be asked to confirm, and you can choose \"Keep image\"). You must pick a specific tenant on Admin Home before uploading.",
           "keywords": [
             "image",
             "picture",
@@ -2047,94 +2048,98 @@
             "email header",
             "upload",
             "replace",
-            "remove",
-            "hero",
+            "remove image",
+            "space image",
             "thumbnail"
           ]
         },
         {
           "slug": "facility-banner",
           "heading": "Facility page banner",
-          "body": "The \"Facility page banner\" is one shared banner for every space on the public facility rentals page. It is not a space photo; per-space images stay on directory cards and emails. Use \"Upload facility page banner\" to add it and \"Remove facility banner\" to clear it (you will be asked to confirm). The recommended size is 2700×600 px (9:2 landscape), with important content in the center. Select a specific tenant on Admin Home first, or upload and clear will not work. Accepted files are PNG, JPG, JPEG, GIF, or WEBP.",
+          "body": "The \"Facility page banner\" is one shared banner for every space on the public facility rentals page. It is not a space photo. The recommended size is 1500×250 px (6:1), with important content kept in the middle band. Use \"Upload facility page banner\" to add it and \"Remove banner\" to clear it (you will be asked to confirm). Select a specific tenant on Admin Home first. Only PNG, JPG, JPEG, GIF or WEBP images are accepted.",
           "keywords": [
             "banner",
-            "page banner",
             "facility banner",
-            "upload",
-            "remove",
+            "hero",
+            "page banner",
+            "upload banner",
+            "remove banner",
             "header",
-            "public page",
-            "image size"
+            "picture"
           ]
         },
         {
           "slug": "payment-methods",
-          "heading": "Configure manual payment methods",
-          "body": "When a space's \"Payment flow\" is Manual only or Hybrid, a \"Configure Payment Methods\" button appears on the space. Click it to enable the payment types you accept (such as Zelle, Venmo, Cash App, cash, check) and enter the payee name, handle, and instructions, then save. Requesters see only the enabled methods on the payment instructions page after they send a booking request. Offline deposits are then handled in \"Facility manual payments\" (button in the Booking inbox), where marking a payment Received should confirm the linked booking. If the page says it is not available yet, that part is not yet turned on for your system.",
+          "heading": "Payment flow and Configure Payment Methods",
+          "body": "The \"Payment flow\" on a space decides how deposits are collected. \"Off (no deposit collection UI)\" turns collection off. \"Manual only (Zelle / Venmo / cash / check)\" and \"Hybrid (manual + Stripe)\" turn on the \"Configure Payment Methods\" button, which appears on the space card and in the edit form. There you enable the methods you accept (for example Zelle, Venmo, Cash App, cash, check, other) with payee name, handle and instructions, then save. Requesters see only the enabled methods after they submit a request. If no method is set up, a notice says payment methods are not configured yet. If the page says it is not available yet, that feature is not turned on for your system.",
           "keywords": [
-            "payment methods",
+            "payment",
+            "deposit",
             "zelle",
             "venmo",
             "cash app",
             "check",
             "manual payment",
-            "deposit",
-            "payee",
-            "instructions"
+            "payment methods",
+            "configure",
+            "stripe"
           ]
         },
         {
           "slug": "rate-plans",
-          "heading": "Add or edit rate plans",
-          "body": "Open the \"Rate plans\" tab. 1) Choose the \"Space\" (create a space first if none exist). 2) Choose \"Rate type\": Hourly, Half day, Full day, or Custom. 3) Enter \"Amount\" and, optionally, \"Deposit amount\" and \"Label\" (for example Weekend hourly). 4) Click \"Save rate plan\" (it reads \"Update rate plan\" when editing). The currency defaults to USD. The \"Rate plans list\" shows every plan, with view, edit, and delete actions, and can be searched by label or rate type or filtered by space and type.",
+          "heading": "Add or edit a rate plan",
+          "body": "Open the \"Rate plans\" tab. 1) Choose the \"Space\" (create a space first if the list is empty). 2) Choose \"Rate type\": Hourly, Half day, Full day or Custom. 3) Enter \"Amount\", optional \"Deposit amount\" and optional \"Label\" (for example Weekend hourly). 4) Click \"Save rate plan\". Currency defaults to USD. The \"Rate plans list\" below shows every plan with view, edit and delete actions; after editing, click \"Update rate plan\". You can search by label or rate type and filter by space or type. The public form uses the selected plan for the quote and deposit.",
           "keywords": [
-            "rate plan",
+            "rate",
             "price",
             "pricing",
             "hourly",
             "half day",
             "full day",
+            "custom",
             "deposit",
             "amount",
-            "quote",
-            "rates"
+            "rate plan",
+            "cost"
           ]
         },
         {
           "slug": "blackouts",
-          "heading": "Block dates with blackouts",
-          "body": "Use the \"Blackouts\" tab to close a space for holidays or maintenance. 1) Check the \"Availability calendar\" by picking a space. 2) Choose one space or \"All spaces\". 3) Choose \"Whole days\" (holidays, closures) with a first and last closed day, or \"Specific hours\" (maintenance window) with a start and end. 4) Optionally add a \"Reason\". 5) Click \"Save blackout\". The last closed day must be on or after the first day, and the end must be after the start. Requests that overlap a blackout or an existing booking are rejected. The \"Blackouts list\" has view, edit, and delete actions and a reason search.",
+          "heading": "Block dates with a blackout",
+          "body": "Open the \"Blackouts\" tab to block holidays or maintenance. 1) Check the Availability calendar by picking a space. 2) Choose one space or \"All spaces\". 3) Choose \"Whole days\" (holidays, closures; closed from 12:00 AM on the first day through 11:59 PM on the last day) or \"Specific hours\" (maintenance window). 4) Set the start and end (the end must be after the start, and the last closed day on or after the first day). 5) Add an optional \"Reason\", then click \"Save blackout\". Requests that overlap a blackout or an existing booking are rejected. The \"Blackouts list\" lets you view, edit (\"Update blackout\"), delete and search by reason.",
           "keywords": [
             "blackout",
             "block",
-            "close",
+            "closed",
             "holiday",
             "maintenance",
             "unavailable",
             "dates",
-            "closed"
+            "closure",
+            "all spaces"
           ]
         },
         {
           "slug": "booking-inbox",
-          "heading": "Review requests in the Booking inbox",
-          "body": "The \"Booking inbox\" lists booking requests with requester, email, organization, space, start/end, quote, deposit, purpose, and status. For a REQUESTED row, click \"Approve\" or \"Deny\". Approve with a deposit above zero sets it to Deposit pending; approve with no deposit confirms it right away; Deny marks it Denied. For a deposit paid outside Stripe, use \"Mark deposit received\" on the row, or edit the status manually (\"Edit booking status\"). Other row actions are \"View on calendar\" and view details. Use the search box (name, email, organization, purpose, status) to filter. Check the inbox daily and follow up on stale Deposit pending bookings.",
+          "heading": "Review and approve booking requests",
+          "body": "The \"Booking inbox\" lists requests with requester, email, organization, space, start/end, quote, deposit, purpose and status. For a REQUESTED booking: click \"Approve\" or \"Deny\". Approving with a deposit above 0 sets it to Deposit pending. Approving with no deposit confirms it right away. Denying marks it denied. For a Deposit pending booking paid offline, use \"Mark deposit received\", or confirm it in \"Facility manual payments\". Other row actions: \"View on calendar\" and view details. You can search by name, email, organization, purpose or status. The \"Bookings list\" tab shows the same bookings by start time, with \"Future bookings\" and \"Past bookings\" toggles, and the same Approve and Deny buttons.",
           "keywords": [
-            "booking inbox",
             "approve",
             "deny",
             "reject",
+            "booking",
             "request",
+            "inbox",
             "deposit received",
             "status",
-            "search",
-            "pending"
+            "review",
+            "bookings list"
           ]
         },
         {
           "slug": "create-booking",
           "heading": "Create a booking for a customer",
-          "body": "Use \"Create booking\" when a customer calls or walks in and cannot use the public form. 1) Click \"Create booking\". 2) Pick the \"Space *\" and \"Rate plan *\". 3) Set \"Start *\" and \"End *\" using the availability calendar. 4) Enter \"Customer name *\" and \"Customer email *\", and optionally \"Phone\", \"Organization\" and \"Purpose\". 5) If the space is Manual only or Hybrid, optionally choose a \"Deposit payment method (optional)\", or leave \"None — create booking only\". 6) Save. The booking starts as REQUESTED like a public one. If you pick a method, the requester is emailed payment instructions automatically.",
+          "body": "Use this for phone or walk-in requests. 1) Click \"Create booking\" above the inbox. 2) In \"Create booking on behalf of customer\", choose the \"Space *\" and \"Rate plan *\". 3) Set \"Start *\" and \"End *\" (end must be after start). 4) Enter \"Customer name *\" and \"Customer email *\", plus optional \"Phone\", \"Organization\" and \"Purpose\". 5) If the space is Manual only or Hybrid, optionally choose a \"Deposit payment method (optional)\", or leave \"None — create booking only\". 6) Save. The booking starts as REQUESTED like a public one, and appears in the inbox. If a payment method is chosen, the requester is emailed payment instructions automatically.",
           "keywords": [
             "create booking",
             "walk-in",
@@ -2142,69 +2147,72 @@
             "on behalf",
             "customer",
             "new booking",
+            "add booking",
             "manual booking"
           ]
         },
         {
-          "slug": "bookings-list-calendar",
-          "heading": "Bookings list and Calendar",
-          "body": "The \"Bookings list\" is a schedule of all bookings. Switch between \"Future bookings\" (soonest first) and \"Past bookings\" by start time, search, open details, and approve or deny REQUESTED rows. On the \"Calendar\" tab, choose a space to see its month grid: blackout days show as Closed, and clicking a day shows Closed, Booked, and Available times in the space's timezone. You can inspect booking details and change status there. Use \"View on calendar\" on any booking row to jump to the right space.",
+          "slug": "edit-status",
+          "heading": "Change a booking status manually",
+          "body": "Use the \"Edit booking status\" window to move a booking by hand, for example from Deposit pending to Deposit received when the deposit was paid outside Stripe, or to Payment received / Completed or Cancelled. Status labels shown are Requested, Approved, Denied, Deposit pending, Deposit received, Payment received / Completed and Cancelled. Choose the status and save. A \"Status updated\" message confirms the change.",
           "keywords": [
-            "calendar",
-            "bookings list",
-            "future",
-            "past",
-            "availability",
-            "schedule",
-            "month",
-            "view on calendar"
+            "status",
+            "change status",
+            "edit booking",
+            "cancel booking",
+            "completed",
+            "confirm",
+            "deposit received",
+            "update"
           ]
         },
         {
-          "slug": "export",
-          "heading": "Export bookings to Excel",
-          "body": "Use \"Export Excel\" in the Booking inbox to open the export page, where you can choose a month, calendar year, FY Apr–Mar, or custom dates, with optional space and status filters. A custom range can be at most 365 days. On the \"Calendar\" tab, the \"Export this calendar\" section lets you pick a space, \"Start date\", \"End date\", and optional \"Status (optional)\", then download. \"Open export page\" opens the full page, and right-clicking lets you open it in a new tab. You must choose a space and both dates first.",
+          "slug": "calendar-export",
+          "heading": "Calendar and Excel export",
+          "body": "On the \"Calendar\" tab, choose a space to see a month grid. Closed (blackout) days are highlighted. Click a day to see Closed, Booked and Available times in the space timezone, and click a booking to see its details. To export: 1) In \"Export this calendar\", set \"Start date\" and \"End date\" and, optionally, \"Status (optional)\". 2) Download, or click \"Open export page\". On the full export page you can choose a month, calendar year, FY Apr–Mar or custom dates; a custom range can be at most 365 days. \"Export Excel\" in the inbox opens the same page; right-click to open it in a new tab.",
           "keywords": [
+            "calendar",
             "export",
             "excel",
             "download",
             "report",
-            "spreadsheet",
-            "365 days",
-            "fiscal year",
-            "custom range"
+            "availability",
+            "month",
+            "dates",
+            "spreadsheet"
           ]
         },
         {
           "slug": "public-link",
           "heading": "Public booking link",
-          "body": "For tenants without their own website, a \"Public booking link\" box appears above the tabs when one tenant is selected on Admin Home. Click \"Copy link\" to copy it or \"Open\" to view it. Visitors can browse public spaces and send requests, which appear in the Booking inbox as REQUESTED. The link appears once at least one space is active and public. Until then you see \"Public booking link not available yet\". Making all spaces private or inactive removes the link.",
+          "body": "Requesters book without signing in. If the tenant has its own website, the page is its \"/facilities\" page. Otherwise a hub link is available. After you pick one specific tenant on Admin Home, a \"Public booking link\" box appears above the tabs with \"Copy link\" and \"Open\". It shows once the tenant has at least one space that is active and public. Until then, a notice \"Public booking link not available yet\" appears and is replaced automatically after you add one. Making every space private or inactive takes the link down. New public requests land in the \"Booking inbox\" as REQUESTED.",
           "keywords": [
             "public link",
             "booking link",
             "share",
             "copy link",
             "website",
-            "visitors",
             "hub",
-            "public page"
+            "requesters",
+            "public page",
+            "facilities page"
           ]
         },
         {
           "slug": "rules",
-          "heading": "Rules and limits",
-          "body": "Only active and public spaces show on the public rental page. Add spaces before rate plans. Image uploads accept PNG, JPG, JPEG, GIF, or WEBP and need a specific tenant selected on Admin Home. Custom export ranges are limited to 365 days. Blackout and booking end times must be after the start, and requests overlapping a blackout or another booking are rejected. Changes to a space save when you click \"Save space\" or \"Update space\"; removing images and deleting records ask you to confirm.",
+          "heading": "Rules and what saves when",
+          "body": "Required space fields are Name, \"Address / location *\", \"Contact email *\" and \"Capacity *\" (whole number, 1 or more). Slugs must be unique within the tenant; a duplicate is rejected. Image uploads accept PNG, JPG, JPEG, GIF or WEBP and need a specific tenant selected on Admin Home. Space changes save only when you click \"Save space\" or \"Update space\". Likewise for rate plans and blackouts. Uploading or removing a banner or space image happens right away. Excel custom ranges are limited to 365 days.",
           "keywords": [
-            "limits",
             "rules",
+            "limits",
             "required",
             "file types",
-            "image",
+            "image types",
+            "maximum",
             "365 days",
-            "active",
-            "public",
-            "delete",
-            "confirm"
+            "save",
+            "unique slug",
+            "validation"
           ]
         }
       ]
@@ -2225,107 +2233,122 @@
         "src/app/admin/facilities/spaces/[id]/manual-payment-methods/page.tsx",
         "src/components/admin/AdminRecordTenantLabel.tsx"
       ],
-      "sourceHash": "f309fd2f4bbfd90b",
+      "sourceHash": "a363c9223aa39c8c",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "This page, titled \"Facility manual payment methods\", lets you choose which manual payment methods a single facility space accepts for deposits and tell requesters where to send the money. Each method (Zelle, Venmo, Cash App, Cash, Check and Other) has its own block of fields. At the bottom is the \"Save payment methods\" button. \"Back to Spaces\" takes you back to the list of spaces. If the page cannot load the settings, you see \"Failed to load manual payment methods.\"",
+          "body": "The page titled \"Facility manual payment methods\" lets you choose which manual payment methods one facility space accepts for deposits, and tell requesters where to send the money. It opens for a specific space at the manual payment methods address under that space. The page lists these methods: \"Zelle\", \"Venmo\", \"Cash App\", \"Cash\", \"Check\" and \"Other\". Each method has its own details and a toggle for accepting it. At the bottom is the \"Save payment methods\" button. Use \"Back to Spaces\" to return to the spaces list.",
           "keywords": [
             "manual payment",
             "payment methods",
             "deposit",
-            "space",
+            "facility space",
             "zelle",
             "venmo",
-            "overview",
-            "facility rentals"
+            "cash app",
+            "check",
+            "cash"
           ]
         },
         {
-          "slug": "turn-methods-on-off",
-          "heading": "Choose which methods are accepted",
-          "body": "Each method can be accepted or marked \"Not accepted\". Turn on only the methods this space takes for deposits. Methods that are not accepted are not shown to requesters. Your changes are not stored until you click \"Save payment methods\".",
+          "slug": "turn-on-methods",
+          "heading": "Choose which methods a space accepts",
+          "body": "Turn on only the methods this space accepts for deposits. A method that is off shows as \"Not accepted\". 1) Open the space's manual payment methods page. 2) Switch on each method you want to accept. 3) Fill in its details (see the next sections). 4) Click \"Save payment methods\". Requesters see only the accepted methods.",
           "keywords": [
             "accept",
             "enable",
             "turn on",
             "turn off",
-            "not accepted",
             "disable",
-            "payment method",
+            "method",
+            "not accepted",
             "deposit"
           ]
         },
         {
-          "slug": "fill-in-details",
-          "heading": "Enter payment details for each method",
-          "body": "For each accepted method, fill in the fields shown. Zelle has \"Zelle recipient name\" and \"Zelle email or phone\". Venmo has \"Venmo account name\" and \"Venmo username\". Cash App has \"Cash App account name\" and a note for the requester. Cash has a contact such as \"Office manager\" and \"Where to pay\". Check has \"Make check payable to\" and \"Mail or hand in check to\". Other has \"Organizer name\" and \"Payment details\" (account, link, or contact). The placeholder examples on screen show the kind of wording to use, such as telling people to put their name and booking dates in the memo.",
+          "slug": "payment-flow-mode",
+          "heading": "Payment flow mode and instructions",
+          "body": "The page shows a \"Payment flow mode\" line near the top, and an \"Instructions for the requester\" box marked \"(optional)\". Use the instructions box to give general guidance that requesters read when paying the deposit. Leave it empty if you don't need extra instructions.",
+          "keywords": [
+            "payment flow",
+            "instructions",
+            "requester",
+            "note",
+            "guidance",
+            "optional"
+          ]
+        },
+        {
+          "slug": "zelle-venmo-cashapp",
+          "heading": "Fill in Zelle, Venmo and Cash App details",
+          "body": "For \"Zelle\", enter the \"Zelle recipient name\" (for example Parish Hall Rentals) and the \"Zelle email or phone\", plus optional instructions such as asking people to put their name and booking dates in the memo. For \"Venmo\", enter the \"Venmo account name\" and \"Venmo username\", and instructions such as choosing \"Friends & Family\" and adding a name in the note. For \"Cash App\", enter the \"Cash App account name\" and instructions such as adding a name in the note. Use the example text in each field as a guide.",
           "keywords": [
             "zelle",
             "venmo",
             "cash app",
+            "recipient name",
+            "username",
+            "email",
+            "phone",
+            "account name"
+          ]
+        },
+        {
+          "slug": "cash-check-other",
+          "heading": "Fill in Cash, Check and Other details",
+          "body": "For \"Cash\", enter who receives it (for example Office manager), \"Where to pay\" (for example Parish office desk), and instructions such as bringing the exact deposit amount and asking for a receipt. For \"Check\", enter \"Make check payable to\" (an organization name), \"Mail or hand in check to\", and instructions such as writing the space name and booking dates on the memo line. For \"Other\", enter the \"Organizer name\", the \"Payment details\" (account, link, or contact), and an explanation of how to pay the deposit.",
+          "keywords": [
             "cash",
             "check",
+            "cheque",
             "other",
-            "recipient",
-            "details",
-            "memo",
-            "account"
+            "payable to",
+            "mail",
+            "office",
+            "payment details",
+            "organizer"
           ]
         },
         {
-          "slug": "instructions",
-          "heading": "Add instructions for the requester",
-          "body": "The \"Instructions for the requester\" field is marked \"(optional)\". Use it to explain how to pay the deposit, for example what to write in the memo or note. Keep it short and clear, since requesters read it when they pay.",
-          "keywords": [
-            "instructions",
-            "requester",
-            "optional",
-            "how to pay",
-            "note",
-            "memo",
-            "explain"
-          ]
-        },
-        {
-          "slug": "reorder",
+          "slug": "reorder-methods",
           "heading": "Change the order of methods",
-          "body": "Use the \"Move up\" and \"Move down\" buttons to change the order of the methods. Place the method you prefer people to use first. Click \"Save payment methods\" afterward to keep the new order.",
+          "body": "Each method has \"Move up\" and \"Move down\" buttons. Use them to change the order in which methods are listed. Click \"Save payment methods\" afterward so the new order is kept.",
           "keywords": [
             "order",
-            "reorder",
             "move up",
             "move down",
+            "reorder",
             "sort",
-            "priority",
             "arrange"
           ]
         },
         {
-          "slug": "save",
+          "slug": "save-methods",
           "heading": "Save your changes",
-          "body": "1) Set which methods are accepted. 2) Fill in the details for each one. 3) Click \"Save payment methods\". If at least one method is accepted, you see \"Saved. Requesters see only the accepted methods with these payment details.\" If none are accepted, you see \"Saved. No method is accepted for this space yet.\" If something goes wrong, you see \"Failed to save.\" and can try again.",
+          "body": "Click \"Save payment methods\" to save. If at least one method is on, you see \"Saved. Requesters see only the accepted methods with these payment details.\" If none is on, you see \"Saved. No method is accepted for this space yet.\" If saving fails you see \"Failed to save.\"; check your entries and try again. If the page cannot show the methods at all, you see \"Failed to load manual payment methods.\"",
           "keywords": [
             "save",
             "saved",
             "failed to save",
+            "error",
+            "load",
             "update",
-            "store changes",
-            "payment methods"
+            "confirm"
           ]
         },
         {
           "slug": "rules",
           "heading": "Things to know",
-          "body": "These settings apply to this one space only, so repeat them for other spaces that need manual payments. Requesters see only the methods you mark as accepted, along with the details you entered. Nothing is saved until you click \"Save payment methods\". To leave the page, use \"Back to Spaces\".",
+          "body": "Settings here apply to the one space you opened, not to all spaces. Changes take effect only after you click \"Save payment methods\". Methods that are \"Not accepted\" are not shown to requesters. If saving keeps failing, contact support.",
           "keywords": [
             "rules",
             "limits",
             "per space",
-            "requesters see",
-            "accepted methods",
-            "back to spaces"
+            "not shown",
+            "save required",
+            "support",
+            "help"
           ]
         }
       ]
@@ -2349,103 +2372,87 @@
         "src/app/admin/facility-manual-payments/help/FACILITY_MANUAL_PAYMENTS_INBOX.help.md",
         "src/app/admin/facility-manual-payments/page.tsx"
       ],
-      "sourceHash": "2e03bdbcb07af3ec",
+      "sourceHash": "f5f884b634a6f53b",
       "sections": [
         {
           "slug": "overview",
           "heading": "What this page is for",
-          "body": "\"Facility manual payments\" lists offline deposit requests (for example Zelle, Venmo, cash or check) tied to facility spaces and bookings. It is part of Facility Rentals and is not the event Manual Payments screen. The list page has filters at the top (\"Space\", \"Status\", \"Search\"), a list of requests with row actions, and \"Previous\" and \"Next\" buttons for paging. Opening a request shows its detail page with \"Mark received\", \"Void\" and \"Cancel\" buttons. Use the indigo \"Back to Facility Rentals\" button to return to Facility Rentals.",
+          "body": "\"Facility manual payments\" lists offline deposit requests (for example Zelle, Venmo, cash or check) for facility space bookings. It is part of Facility Rentals and is separate from the event Manual Payments screen. The main page shows a filter bar (\"Space\", \"Status\", \"Search\"), a list of requests with row actions, and \"Previous\" and \"Next\" buttons. Opening a request shows its detail page. Use the back button \"Back to Facility Rentals\" to return to Facility Rentals.",
           "keywords": [
-            "facility manual payments",
+            "facility payments",
+            "manual payments",
             "offline deposit",
             "zelle",
             "venmo",
             "cash",
             "check",
             "facility rentals",
-            "deposit requests"
+            "inbox"
           ]
         },
         {
-          "slug": "setup",
-          "heading": "Setting up so requests appear here",
-          "body": "Requests only show up after a space is set up for manual payments. 1) On Facility Rentals, open the \"Spaces\" tab and set \"Payment flow\" to \"Manual only\", then Save. 2) Open \"Configure methods\" for that space, enable the methods you accept, and fill in payee, handle and instructions, then Save. 3) Public requesters submit a booking and then use \"View payment instructions\" (there is no payment picker in the booking form). Their deposit request then appears in this list.",
+          "slug": "setup-first",
+          "heading": "Setting up so requests appear",
+          "body": "Requests only arrive after a space is set up for manual payment. 1) On Facility Rentals, go to the \"Spaces\" tab and set \"Payment flow\" to \"Manual only\", then Save. 2) Open \"Configure methods\" for that space, enable the methods you accept, and fill in the payee, handle and instructions, then Save. 3) Public requesters then submit a booking and use \"View payment instructions\" (the booking form has no payment picker). Their deposit request then shows up in this inbox.",
           "keywords": [
             "setup",
-            "manual only",
-            "payment flow",
             "configure methods",
+            "payment flow",
+            "manual only",
             "payee",
             "handle",
             "instructions",
+            "space",
             "view payment instructions"
           ]
         },
         {
           "slug": "filter-search",
-          "heading": "Filtering and searching the list",
-          "body": "Use the \"Space\" dropdown (default \"All spaces\") to show requests for one space. Use \"Status\" to choose \"All\", \"Requested\", \"Received\", \"Voided\" or \"Cancelled\". Type in \"Search\" (placeholder \"Name, email, handle…\") to find a requester by name, email or payment handle. If nothing matches, you will see \"No facility manual payment requests match these filters.\" Use \"Previous\" and \"Next\" to move between pages.",
+          "heading": "Filtering and searching requests",
+          "body": "Use the filters above the list to narrow it down. 1) Pick a \"Space\" (or leave \"All spaces\"). 2) Pick a \"Status\": \"All\", \"Requested\", \"Received\", \"Voided\" or \"Cancelled\". 3) Type in \"Search\" (placeholder \"Name, email, handle…\") to find a requester by name, email or payment handle. If nothing matches, you will see \"No facility manual payment requests match these filters.\" Use \"Previous\" and \"Next\" to move between pages of results.",
           "keywords": [
             "filter",
             "search",
-            "find",
             "status",
             "space",
-            "requested",
-            "received",
-            "voided",
-            "cancelled",
-            "name",
-            "email"
+            "find",
+            "requester",
+            "email",
+            "handle",
+            "pagination"
           ]
         },
         {
-          "slug": "permalink",
-          "heading": "Sharing or saving a filtered view",
-          "body": "Above the list is a \"Permalink to current filters\" link. It points to the list with your current Space, Status and Search choices. Right-click it and choose to open in a new tab, or copy the link, to return to the same filtered view later.",
+          "slug": "share-filters",
+          "heading": "Sharing a filtered view",
+          "body": "The link \"Permalink to current filters\" is a deep link to the filters you have set. Right-click it and choose to open in a new tab to keep or share that exact view.",
           "keywords": [
             "permalink",
             "link",
-            "bookmark",
             "deep link",
             "share",
-            "save filters",
+            "bookmark",
+            "filters",
             "new tab"
           ]
         },
         {
-          "slug": "open-detail",
-          "heading": "Opening a request's details",
-          "body": "In the list, click \"Open\" on a row to see the full request. The detail page shows ID, Status, Amount, Method, Space ID, Booking ID, Requester, Email, Phone, Handle, Instructions, Buyer notes, Received at, Created and Updated. Empty values appear as a dash. Use \"Open booking inbox\" to go to the related booking, and \"Back to facility payments\" to return to the list.",
-          "keywords": [
-            "open",
-            "details",
-            "view request",
-            "booking id",
-            "requester",
-            "amount",
-            "method",
-            "buyer notes",
-            "booking inbox"
-          ]
-        },
-        {
           "slug": "mark-received",
-          "heading": "Marking a deposit as received",
-          "body": "When you have confirmed the money arrived, click \"Mark received\" on the row in the list or on the detail page. Marking received confirms the linked booking when possible; typically a booking waiting for a deposit becomes confirmed. Check the booking afterwards using \"Open booking inbox\" on the detail page.",
+          "heading": "Marking a payment as received",
+          "body": "When you have the deposit, mark it received. 1) Find the request in the list, or open it. 2) Click \"Mark received\". Marking received confirms the linked booking when possible (typically a booking waiting on its deposit becomes confirmed).",
           "keywords": [
             "mark received",
-            "confirm payment",
-            "deposit received",
+            "received",
             "confirm booking",
+            "deposit",
             "paid",
-            "approve"
+            "approve payment"
           ]
         },
         {
           "slug": "void-cancel",
           "heading": "Voiding or cancelling a request",
-          "body": "Use \"Void\" on a row or on the detail page to void a request; it is recorded as \"Voided by admin\". Use \"Cancel\" to cancel a request (shown in the list row actions and on the detail page). Afterwards you can find these requests by setting \"Status\" to \"Voided\" or \"Cancelled\".",
+          "body": "Row actions on the list include \"Void\", and the detail page has \"Void\" and \"Cancel\". Click the one you want for the request. Voided requests are shown with the status \"Voided\" and cancelled ones with \"Cancelled\", so you can find them later with the \"Status\" filter.",
           "keywords": [
             "void",
             "cancel",
@@ -2456,32 +2463,46 @@
           ]
         },
         {
-          "slug": "not-available",
-          "heading": "If the list is empty or says it is not available yet",
-          "body": "If you see an amber message that facility manual payments are not available yet, or \"The list stays empty until the facility manual-payments API is deployed on the backend.\", the payments service is not ready on the server. The detail page may show \"Payment not found, or the API is not available yet.\" Once the service is deployed, refresh the page. This is a server setup issue, not something you can fix with filters.",
+          "slug": "detail-page",
+          "heading": "Viewing a request's details",
+          "body": "Click \"Open\" on a row to see the detail page. It shows ID, Status, Amount, Method, Space ID, Booking ID, Requester, Email, Phone, Handle, Instructions, Buyer notes, Received at, Created and Updated. Fields with no value show a dash. From here you can use \"Mark received\", \"Void\" or \"Cancel\", or click \"Open booking inbox\" to look at the linked booking. Use \"Back to facility payments\" to return to the list.",
           "keywords": [
+            "detail",
+            "open",
+            "booking",
+            "requester",
+            "amount",
+            "method",
+            "notes",
+            "booking inbox"
+          ]
+        },
+        {
+          "slug": "not-available",
+          "heading": "If the list is empty or says not available",
+          "body": "If you see \"The list stays empty until the facility manual-payments API is deployed on the backend,\" or an amber message that facility manual payments are not available yet, the backend feature has not been deployed. The detail page may show \"Payment not found, or the API is not available yet.\" Once the backend is ready, refresh the page. Also check the setup steps, since requests only appear after a space is set to manual payment.",
+          "keywords": [
+            "empty",
             "not available",
-            "empty list",
-            "amber message",
-            "not found",
             "error",
+            "not found",
             "api",
             "backend",
-            "refresh"
+            "no requests",
+            "missing"
           ]
         },
         {
           "slug": "related",
-          "heading": "Related pages and rules",
-          "body": "Payment methods for each space are managed from that space's manual payment methods settings under Facility Rentals. Bookings can be exported to Excel from the Facility Rentals export page, with a maximum range of 365 days. Status choices are Requested, Received, Voided and Cancelled. Filter and search choices only change what you see; they do not change any payment.",
+          "heading": "Related pages",
+          "body": "Payment methods for each space are managed from \"Configure methods\" on Facility Rentals. Bookings can be exported to Excel from the Facility Rentals export page, with a maximum range of 365 days. This inbox is not the event Manual Payments screen.",
           "keywords": [
             "export",
             "excel",
-            "limits",
-            "365 days",
-            "payment methods",
-            "rules",
-            "facility rentals"
+            "bookings",
+            "methods",
+            "facility rentals",
+            "related"
           ]
         }
       ]
@@ -2696,41 +2717,42 @@
         "src/components/FormApiErrorBanner.tsx",
         "src/components/admin/gallery/GalleryAlbumCoverImageUpload.tsx"
       ],
-      "sourceHash": "4cf5beb4dbb8a19b",
+      "sourceHash": "bf751b66c655ad42",
       "sections": [
         {
           "slug": "overview",
-          "heading": "What this page group is for",
-          "body": "Gallery Albums lets you group public photos into albums shown on the public gallery page. The main list is at Admin Dashboard > Gallery > Albums (heading \"Gallery albums\"), with a link \"Standalone albums for the public Gallery →\" and a note \"Manage event media via Manage Events\". From the list you can create, search, filter, sort, edit and delete albums, and open an album's media. Each album has two further pages: \"Edit Album\" for details and settings, and \"Media\" for the files inside the album. The breadcrumb at the top of each page takes you back to Admin Dashboard or Albums.",
+          "heading": "Gallery Albums overview",
+          "body": "Gallery Albums let you group public photos into albums shown on the gallery page. The main page (Admin Dashboard > Gallery > Albums) is titled \"Gallery albums\" and lists standalone albums for the public Gallery. Each album row has three actions: \"Manage Media\", \"Edit Album\" and \"Delete Album\". The \"Create New Album\" button, the search box, and the \"Visibility\" and \"Sort\" dropdowns are at the top of the list. Event media is managed separately: use the \"Manage Events\" link, then open an event to manage its media gallery.",
           "keywords": [
             "gallery",
             "albums",
             "photos",
             "overview",
             "public gallery",
-            "media",
-            "breadcrumb",
-            "manage albums"
+            "group photos",
+            "album list",
+            "pictures"
           ]
         },
         {
           "slug": "create-album",
           "heading": "Create a new album",
-          "body": "1) On the Albums list click \"Create New Album\". 2) Fill in \"Title *\" (placeholder \"Enter album title\"), which is required. 3) Optionally add a \"Description\", a \"Cover Image URL\", a \"Display Order\", a visibility choice and a \"Category\". 4) Click \"Create Album\". Use \"Cancel\" to close the form without saving. If something goes wrong, an \"Error creating album\" message appears in the form. The cover image can also be set later when you add media.",
+          "body": "1) On the albums list, click \"Create New Album\". 2) Enter a \"Title *\" (required) and optionally a \"Description\". 3) Optionally fill in \"Cover Image URL\" (you can set it later when adding media), \"Display Order\", and \"Category\". 4) Choose \"Public — visible in gallery\" or \"Private — hidden from public gallery\". 5) Click \"Create Album\". Click \"Cancel\" to close the form without saving. If something goes wrong, an \"Error creating album\" message appears.",
           "keywords": [
             "create album",
             "new album",
             "add album",
+            "make album",
             "title",
-            "description",
+            "category",
             "cover url",
-            "make album"
+            "start"
           ]
         },
         {
           "slug": "find-albums",
           "heading": "Search, filter and sort albums",
-          "body": "Above the list, use \"Search by field\" to pick what to search: \"All\", \"Title\", \"Description\", \"Image text\", \"Search text\" or \"Album ID\" (the ID box shows \"Numeric album ID...\"). Type in \"Search albums\" and use \"Clear album search\" to reset it. The \"Visibility\" filter offers \"All Visibility\", \"Public\" and \"Private\". The \"Sort\" menu offers \"Display order (asc)\", \"Display order (desc)\", \"Title (A–Z)\", \"Title (Z–A)\", \"Newest first\", \"Oldest first\" and \"Recently updated\". If nothing matches you see \"No albums found\" and \"Try adjusting your search filters.\" Use \"Previous\" and \"Next\" to move between pages.",
+          "body": "Use the \"Search by field\" dropdown to choose what to search: \"All\", \"Title\", \"Description\", \"Image text\", \"Search text\", or \"Album ID\" (which expects a numeric album ID). Type in the \"Search albums\" box, and use the clear button (\"Clear album search\") to reset it. \"Visibility\" offers \"All Visibility\", \"Public\" and \"Private\". \"Sort\" offers \"Display order (asc)\", \"Display order (desc)\", \"Title (A–Z)\", \"Title (Z–A)\", \"Newest first\", \"Oldest first\" and \"Recently updated\". If nothing matches you will see \"No albums found\" with a hint to adjust your search filters. Use \"Previous\" and \"Next\" to move between pages.",
           "keywords": [
             "search",
             "filter",
@@ -2745,74 +2767,71 @@
           ]
         },
         {
-          "slug": "album-list-rows",
-          "heading": "Read the album list",
-          "body": "Each album row shows its cover (or \"No cover\" if none is set, which can also mean the album has no media yet), its category (or \"Uncategorized\"), and whether it is visible on or hidden from the public gallery. Hover over the cover to use \"Preview cover image\". Row buttons are \"Manage Media\", \"Edit Album\" and \"Delete Album\". If the list can't load you see \"Error loading albums\". If you have no albums, the page says \"Get started by creating a new album.\"",
+          "slug": "album-list-info",
+          "heading": "Reading the album list",
+          "body": "Each album shows a cover thumbnail, or \"No cover\" if none is set (the album may also have no media yet). A \"Preview cover image\" option lets you see the cover larger. A category label shows the gallery category, or \"Uncategorized\" if none is assigned. Each album is marked as visible on the public gallery or hidden from it. The footer shows \"Showing\" counts along with \"Previous\" and \"Next\" page buttons.",
           "keywords": [
-            "list",
-            "row",
             "cover",
+            "thumbnail",
             "category",
             "uncategorized",
-            "preview",
-            "buttons",
             "visible",
-            "hidden"
+            "hidden",
+            "preview",
+            "list"
           ]
         },
         {
           "slug": "edit-album",
-          "heading": "Edit an album's details",
-          "body": "1) Click \"Edit Album\" on an album row (or on the album's Media page). 2) Change \"Title *\", \"Description\", \"Display Order\" (lower values appear first; default 0), \"Visibility\" (\"Public — visible in gallery\" or \"Private — hidden from public gallery\") and \"Category\". 3) Optionally tick \"Featured in portfolio\": on a personal profile site, featured albums appear in the homepage portfolio strip when the portfolio section is on. 4) Click \"Save Changes\". A manually typed cover URL is only saved when you click \"Save Changes\". Private albums stay in admin but are hidden on the public site. Errors show as \"Error updating album\".",
+          "heading": "Edit an album",
+          "body": "1) On the albums list, click \"Edit Album\" on the album's row (or \"Edit Album\" from the media page). 2) Change \"Title *\", \"Description\", \"Display Order\" (lower values appear first in the gallery; default is 0), or \"Category\". 3) Set \"Visibility\" to public or private; private albums stay in admin but are hidden on the public site. 4) Optionally tick \"Featured in portfolio\": on a personal profile site, featured albums show in the homepage portfolio strip when the portfolio section is on. 5) Click \"Save Changes\". If saving fails, an \"Error updating album\" message appears.",
           "keywords": [
             "edit album",
-            "update",
-            "rename",
+            "change title",
+            "update album",
             "visibility",
-            "private",
-            "public",
-            "category",
             "featured",
             "portfolio",
             "display order",
+            "category",
             "save"
           ]
         },
         {
-          "slug": "album-cover",
-          "heading": "Set the album cover image",
-          "body": "On the Edit Album page, the \"Album cover\" area shows what visitors see on gallery cards and album listings. 1) Click to upload or drag and drop an image into the area. 2) Wait while it says \"Reading the image and uploading...\". 3) When you see \"Cover image saved to the album.\", the cover is saved. Upload another image to replace it. You can also choose a cover from the album's media with \"Set as Cover Image\" on a media item; a message tells you if the item has no image that can be used. Upload problems appear as messages such as \"Invalid File Type\", \"File Too Large\" or \"Upload Failed\".",
+          "slug": "cover-image",
+          "heading": "Set or change the album cover",
+          "body": "On the edit page, the \"Cover Image\" section shows the \"Album cover\" that visitors see on gallery cards and album listings. Click to upload or drag and drop an image; after upload you see \"Cover image saved to the album.\" To replace it, upload another image. You can also type a URL manually; it is saved when you click \"Save Changes\". On the media page, click \"Set cover\" on an image to make it the cover. Videos or items without an image file cannot be used and show \"Cannot set cover\". Upload errors such as \"Invalid File Type\" or \"File Too Large\" appear if the file does not qualify; the cover upload accepts images only.",
           "keywords": [
-            "cover",
             "cover image",
             "thumbnail",
-            "picture",
-            "upload image",
+            "album picture",
+            "upload cover",
             "replace cover",
-            "set as cover"
+            "set cover",
+            "image"
           ]
         },
         {
           "slug": "upload-media",
           "heading": "Upload media to an album",
-          "body": "Open an album's \"Media\" page (\"Manage Media\" on the list). In the \"Upload Media\" form: 1) Enter \"Title *\" and optionally a description and alt text. 2) Pick \"Start Displaying From Date *\", the date the media starts being displayed. 3) Optionally set \"Display Order\" and tick \"Make media public (visible in gallery)\". 4) Drag and drop files, or click \"Browse Files\" or \"Upload Folder\". 5) Confirm \"Upload the selected files to this album?\" with \"Upload files\". You'll see \"Upload complete\" when done. Accepted: images, videos, PDF, Word, PowerPoint, Excel and SVG files. Title, date and at least one file are required.",
+          "body": "On the album's media page (\"Manage Media\" on the list), use the \"Upload Media\" form. 1) Enter a \"Title *\" and optionally a \"Description\" and \"Alt Text\". 2) Choose \"Start Displaying From Date *\", and optionally \"Display Order\". 3) Tick \"Make media public (visible in gallery)\" if it should be shown. 4) Drag and drop files, or click \"Browse Files\" or \"Upload Folder\". 5) Confirm \"Upload the selected files to this album?\" by clicking \"Upload files\". Accepted types are images, videos, PDF, Word, PowerPoint, Excel and SVG files. A title, a start date and at least one file are required.",
           "keywords": [
             "upload",
             "add photos",
+            "media",
             "files",
             "folder",
             "drag and drop",
-            "video",
             "pdf",
-            "start date",
-            "alt text",
-            "media"
+            "video",
+            "start displaying date",
+            "alt text"
           ]
         },
         {
           "slug": "youtube-videos",
           "heading": "Add YouTube videos",
-          "body": "On the album's Media page, use \"Add YouTube video\" (button \"Add videos to album\"). 1) Enter a \"YouTube URL *\" and a video title; a description is optional. 2) Click \"Add another URL\" to add more videos, or \"Remove\" to drop one. 3) Tick \"Make videos public (visible in this album)\" if wanted. 4) Click \"Add videos to album\". Videos are saved as gallery items in the album with uploaded photos and files. You'll see \"YouTube video added to this album.\" or an error if it fails; a URL and title are both required.",
+          "body": "In the media page, use the \"Add YouTube video\" section. Video URLs are saved as gallery items in this album, together with uploaded photos and files. 1) Enter a \"YouTube URL *\" and a video title (optional description). 2) Click \"Add another URL\" to add more, or \"Remove\" to drop a row. 3) Tick \"Make videos public (visible in this album)\" if wanted. 4) Click \"Add videos to album\". A YouTube URL and a title are both required.",
           "keywords": [
             "youtube",
             "video",
@@ -2825,43 +2844,27 @@
         {
           "slug": "manage-media-items",
           "heading": "Edit, remove or delete media",
-          "body": "Each media item on the Media page has buttons: \"Set as Cover Image\", \"Edit Media\" (change details, then \"Save Changes\"), \"Remove from Album\" and \"Delete Media\". \"Remove from Album\" takes the file out of this album but it stays in the library. \"Delete Media\" permanently removes the file from the library and from this album, after you confirm. Use \"Previous\" and \"Next\" to page through files. With no files you see \"No media files yet\".",
+          "body": "The media list shows each item with \"Preview\" and these actions: \"Set cover\", \"Edit\", \"Remove from Album\" and \"Delete\". Use \"Edit\" to change details, then click \"Save Changes\". \"Remove from Album\" takes the item out of this album but the file stays in the library. \"Delete Media\" permanently removes the file from the library and from this album, after you confirm. Use \"Previous\" and \"Next\" to page through the items. If no items exist you will see \"No media files yet\".",
           "keywords": [
+            "remove media",
             "delete media",
-            "remove",
             "edit media",
-            "take out",
-            "cover",
-            "photo",
-            "file",
-            "permanent"
+            "remove from album",
+            "delete photo",
+            "set cover",
+            "library"
           ]
         },
         {
           "slug": "delete-album",
           "heading": "Delete an album",
-          "body": "1) Click \"Delete Album\" on the list row, or on the Edit Album page. 2) Read the confirmation, which says the action cannot be undone. 3) Click \"Confirm delete\" (or \"Cancel\" to stop). Media files in the album are not deleted, but they are removed from the album. If it fails, you see \"Failed to delete album\".",
+          "body": "1) On the albums list, click \"Delete Album\" on the row (the edit page also has a \"Delete Album\" button). 2) Read the confirmation. 3) Click \"Confirm delete\" to proceed, or \"Cancel\" to stop. Deleting an album cannot be undone. Media files in the album are not deleted, but they are removed from the album.",
           "keywords": [
             "delete album",
             "remove album",
             "confirm delete",
-            "cannot undo",
-            "erase"
-          ]
-        },
-        {
-          "slug": "rules",
-          "heading": "Rules and limits",
-          "body": "Required: album \"Title *\"; for uploads, a title, a \"Start Displaying From Date *\" and at least one file. Lower \"Display Order\" values appear first; the default is 0. Cover images must be image files; a JPEG, PNG or GIF is recommended. Public albums show on the public gallery; private ones stay hidden. Albums here are standalone; event media is managed through Manage Events. Album details save when you click \"Save Changes\" or \"Create Album\".",
-          "keywords": [
-            "rules",
-            "limits",
-            "required",
-            "file types",
-            "display order",
-            "accepted files",
-            "public",
-            "private"
+            "undo",
+            "cannot be undone"
           ]
         }
       ]
@@ -4168,6 +4171,7 @@
         "src/app/admin/events/[id]/tickets/list/TicketTableClient.tsx",
         "src/app/admin/events/[id]/tickets/list/TicketsListToolbar.tsx",
         "src/app/admin/events/[id]/tickets/list/page.tsx",
+        "src/app/admin/events/help/TICKETS_LIST_ROW_ACTIONS.help.md",
         "src/app/admin/events/reports/page.tsx",
         "src/app/admin/events/settings/page.tsx",
         "src/app/admin/focus-groups/[id]/edit/ApiServerActions.ts",
@@ -4197,93 +4201,137 @@
         "src/components/sponsors/PriorityRankingEditor.tsx",
         "src/components/ui/ImageUpload.tsx"
       ],
-      "sourceHash": "4dd28fa9b7ebc514",
+      "sourceHash": "7d5d0d4ebf0b1894",
       "sections": [
         {
           "slug": "overview",
           "heading": "Events overview",
-          "body": "Use the Events pages to run one event at a time: its details, agenda, people, sponsors, media, tickets, payments, and competitions. Open an event from Manage Events to reach its main page, which shows Start Date, End Date, Time, Location, Capacity, Admission and Description. Tiles on that page (and on the event edit form) open the related tools such as Manage Tickets, Ticket Types, Media, Manual Payment Methods, Featured Performers, Event Contacts, Event Sponsors, Event Emails, Program Directors and Event Day Agenda. Most of these pages have a \"Back to Event\" link at the top. Two pages apply to all events of your website (tenant): Event Reports & Exports and Event Settings.",
+          "body": "These pages let you manage one event at a time. Start from Manage Events, open an event, and you land on its detail page with tiles that lead to Manage Tickets, Ticket Types, Media, Manual Payment Methods and related tools. Related pages cover Featured Performers, Event Contacts, Event Sponsors, Event Emails, Program Directors, the Event Day Agenda, Tickets list, Ticket Types list, Discount Codes list and Competitions. Most of these pages have a \"Back to Event\" link at the top to return to the event page.",
           "keywords": [
             "events",
             "event page",
-            "overview",
-            "tiles",
             "manage event",
+            "tiles",
+            "overview",
             "event tools",
-            "navigation",
-            "back to event"
+            "navigation"
           ]
         },
         {
-          "slug": "event-main-page",
-          "heading": "Review an event and jump to its tools",
-          "body": "1) Open the event from Manage Events. 2) Review the dates, time, location, capacity, admission and description; missing values show \"Not specified\". 3) Click the \"View public event page\" icon to see what visitors see, or \"Edit Event Details\" (the \"Edit Event\" icon) to change dates, location and other fields. 4) Use the tiles to open tickets, ticket types, media and the other tools. Use \"Back to Manage Events\" to return to the list. If you see \"Event Not Found\", the event could not be loaded.",
+          "slug": "event-details",
+          "heading": "Open an event and edit its details",
+          "body": "The event detail page shows Start Date, End Date, Time, Location, Capacity, Admission and Description. Anything not filled in shows \"Not specified\". 1) Click \"Back to Manage Events\" to return to the list. 2) Click the View public event page icon to see the public page. 3) Click \"Edit Event Details\" (or the Edit Event icon) to change dates, location and other fields. The tiles on the page are the same shortcuts as on the edit page. If you see \"Event Not Found\", the event could not be loaded.",
           "keywords": [
-            "event details",
             "edit event",
-            "view public page",
+            "event details",
             "dates",
             "location",
             "capacity",
-            "tiles",
-            "open event"
+            "public event page",
+            "view event",
+            "change event"
+          ]
+        },
+        {
+          "slug": "tickets-list",
+          "heading": "Work with the Tickets list",
+          "body": "On the event Tickets list every row has View (\"View ticket\"), Edit (\"Edit ticket\"), Check-in (\"Open check-in\"), Copy link (\"Copy check-in link\") and Email. Email sends \"Send tickets and QR code\" when the ticket is COMPLETED; for other statuses, such as PENDING, it sends \"Resend payment request\". The row shows \"Sent\" after success or \"Email err\" if it failed. Check-in opens the same page the QR code leads to, so staff can check a buyer in without scanning, and Copy link copies that address (the label changes to \"Copied\" briefly). Some icons only appear on some rows, and a missing icon is by design.",
+          "keywords": [
+            "tickets",
+            "tickets list",
+            "check-in",
+            "copy link",
+            "email ticket",
+            "resend payment request",
+            "qr code",
+            "view ticket",
+            "edit ticket"
+          ]
+        },
+        {
+          "slug": "mark-paid-refund-delete",
+          "heading": "Confirm payments, refund, or delete a ticket",
+          "body": "\"Paid\" (tooltip \"Mark payment received\") is an action, not a status. It appears only on pending tickets paid offline (Zelle, Venmo, cash, check or other manual). 1) Filter the list by Status PENDING. 2) Press \"Paid\" on the buyer's row. 3) Press Email (\"Send tickets and QR code\") if the buyer still needs the QR code. Paid sets the ticket to COMPLETED and moves a linked manual payment from REQUESTED to RECEIVED, the same as Mark Received on the Manual Payments page. A ticket with no Paid button is already COMPLETED, was paid by card, or is cancelled, refunded, test or dispute. \"Refund (Stripe)\" shows only on card-paid tickets and opens a dialog where you pick a reason; manual payments cannot be refunded there, so return that money outside the system and set the status with Edit. \"Permanently delete ticket\" is for platform super admins only and cannot be undone; prefer Edit and set the status to CANCELLED.",
+          "keywords": [
+            "paid",
+            "mark payment received",
+            "zelle",
+            "venmo",
+            "cash",
+            "check",
+            "refund",
+            "delete ticket",
+            "pending",
+            "cancel ticket",
+            "stripe"
+          ]
+        },
+        {
+          "slug": "bulk-qr-email",
+          "heading": "Send Bulk QR Email with branding",
+          "body": "On the Tickets list, open \"Bulk QR Email\" to send tickets with QR codes to all COMPLETED tickets on the event. You can choose an active EVENT_PROMOTION template for this event, or \"Use event/tenant branding (no template)\". A selected template supplies only the header image, footer, subject and from-email; the QR codes and ticket table stay the same. The newest active template is pre-selected if one exists. If the list is empty, create an EVENT_PROMOTION template under Promotion Emails for this event, then return and send. If a template is missing or invalid, sending still works using event or tenant branding.",
+          "keywords": [
+            "bulk email",
+            "qr code",
+            "send tickets",
+            "promotion email",
+            "template",
+            "branding",
+            "email all buyers"
+          ]
+        },
+        {
+          "slug": "manual-payment-methods",
+          "heading": "Choose manual payment methods for an event",
+          "body": "Open the event and click the \"Manual Payment Methods\" tile (or use the link on the event edit form). 1) Turn on the methods this event accepts (Zelle, Venmo, Cash App, cash, check, other). 2) Fill in where buyers should send money, such as the Zelle recipient name and email or phone, Venmo username, Cash App $Cashtag, \"Pay cash to\" and \"Where to pay\", or \"Make check payable to\" and \"Mail or hand in check to\". 3) Add optional instructions for the buyer. 4) Use the up and down arrows to set the order. 5) Click \"Save payment methods\". Only methods you turn on appear at manual checkout, in that order; if none are on, the tenant default methods are shown. Manual payments must also be on in the event edit page (payment flow Manual only, or Hybrid with manual payments on).",
+          "keywords": [
+            "manual payment",
+            "zelle",
+            "venmo",
+            "cash app",
+            "check",
+            "payment methods",
+            "offline payment",
+            "checkout",
+            "payment order"
           ]
         },
         {
           "slug": "agenda",
           "heading": "Manage the Event Day Agenda",
-          "body": "Open the Event Day Agenda tile to see timed program items with the columns Order, Date, Time, Program, Published and Image. Overlapping times are allowed. 1) Click \"Add Agenda Item\". 2) Fill \"Title *\" and \"Start time *\" (required); optionally add Description, \"Date (optional)\", \"End time\" and \"Sort order\". 3) Tick \"Published on event page\" to show the item publicly. 4) Optionally click \"Click to upload an image\" or choose \"Or pick existing event media\", then save. Use \"Edit Agenda Item\" or \"Delete Agenda Item\" on a row to change or remove it; use \"Replace image\" or \"Remove image\" in the form to change the picture.",
+          "body": "Open the \"Event Day Agenda\" tile to list timed program items; overlapping times are allowed. 1) Click \"Add Agenda Item\". 2) Fill in \"Title *\" and \"Start time *\" (both required), and optionally Description, \"Date (optional)\", \"End time\" and \"Sort order\". 3) Tick \"Published on event page\" if visitors should see it. 4) Optionally add an image: click \"Click to upload an image\" (image files only) or pick \"Or pick existing event media\". Use \"Replace image\" or \"Remove image\" to change it. The list shows Order, Date, Time, Program, Published and Image, with \"Edit Agenda Item\" and \"Delete Agenda Item\" on each row.",
           "keywords": [
             "agenda",
             "schedule",
             "program",
             "add agenda item",
-            "timed items",
+            "start time",
             "publish",
-            "sort order",
+            "timetable",
             "image",
-            "remove",
-            "delete"
-          ]
-        },
-        {
-          "slug": "agenda-flyer",
-          "heading": "Upload an Agenda Flyer",
-          "body": "The \"Agenda Flyer\" panel on the agenda page holds one full-day schedule image for the event. It is separate from the Event Flyer and from the small pictures on each agenda row. 1) Click \"Upload Agenda Flyer\" and choose a JPEG, PNG or WebP image. 2) Wait for \"Agenda flyer saved.\" 3) Use \"Preview\" to view it, \"Replace Agenda Flyer\" to swap it, or \"Remove\" to take it off the event. Removing only detaches it from the event; the file stays in media.",
-          "keywords": [
-            "agenda flyer",
-            "flyer",
-            "schedule image",
-            "upload",
-            "replace",
-            "remove",
-            "jpeg",
-            "png",
-            "webp",
-            "picture"
+            "remove agenda item"
           ]
         },
         {
           "slug": "contacts-emails",
           "heading": "Manage event contacts and emails",
-          "body": "Open \"Event Contacts\" or \"Event Emails\" to see what is attached to this event; use the search box (\"All fields (name, phone, email)…\" or \"All fields (email)…\") and the Previous/Next buttons to browse. 1) Click \"Add Contact\" or \"Add Email\" to create a new one. Contacts need \"Name *\" and \"Phone *\" (email is optional); emails need \"Email Address *\". 2) To attach an existing one, find it under \"Available Contacts to Add\" or \"Available Emails to Add\" and click the \"Add\" icon. 3) On a row, \"Edit\" changes details, \"Disassociate\" removes it from this event only, and \"Delete\" permanently deletes it after you confirm \"Delete Permanently\". Duplicate emails or phone numbers on the same event are not allowed.",
+          "body": "\"Event Contacts\" and \"Event Emails\" work the same way. Use the search box (\"All fields (name, phone, email)…\" for contacts, \"All fields (email)…\" for emails) and Previous/Next to page through results. To create one, click \"Add Contact\" or \"Add Email\": a contact needs \"Name *\" and \"Phone *\" (email optional); an email needs \"Email Address *\". Under \"Available Contacts to Add\" or \"Available Emails to Add\", click Add to attach an existing tenant-level entry to this event. Row icons are Edit, Disassociate (removes it from this event only, after you confirm) and Delete (\"Delete Permanently\", after you confirm). Duplicate contacts with the same email or phone on this event are not allowed.",
           "keywords": [
             "contacts",
             "emails",
             "add contact",
-            "add email",
-            "disassociate",
-            "delete",
             "phone",
-            "search",
-            "available contacts",
-            "remove"
+            "disassociate",
+            "remove contact",
+            "delete contact",
+            "search contacts",
+            "event email"
           ]
         },
         {
           "slug": "performers-directors",
-          "heading": "Manage featured performers and program directors",
-          "body": "Open \"Featured Performers\" or \"Program Directors\" and use the search box to find people; hover over a name to see full details. 1) Click \"Add Performer\" or \"Add Program Director\" to create one, or click \"Add\" on a row under \"Available Performers to Add\" or \"Available Program Directors to Add\" to attach an existing one. 2) Performers need \"Name *\" and can also have Stage Name, Performance Order, Performance Duration (minutes), Is Headliner, Bio, contact details, social links and Portrait, Performance and Gallery images. Program directors need \"Name *\" and can have a bio and a profile photo (\"Upload Profile Photo\" or a Photo URL). 3) Row icons: Edit, Upload (banners for this event), View Media, Disassociate (removes from this event only) and Delete (permanent, after confirming).",
+          "heading": "Manage performers and program directors",
+          "body": "On \"Featured Performers\" and \"Program Directors\", search, then click \"Add Performer\" or \"Add Program Director\" to create one, or click Add under the Available list to attach an existing one. A performer needs \"Name *\"; other fields include Stage Name, Performance Order, Performance Duration (minutes), Is Headliner, Bio, contact and social links, and images (Portrait, Performance, Gallery). A program director needs \"Name *\"; Bio and a profile photo (\"Upload Profile Photo\" or a Photo URL) are optional. Row icons are Edit, Upload (banners for this event), View Media, Disassociate (remove from this event only) and Delete (\"Delete Permanently\"). Hover over a name to see full details. Duplicate entries on the same event are not allowed.",
           "keywords": [
             "performers",
             "featured performers",
@@ -4291,16 +4339,15 @@
             "headliner",
             "bio",
             "photo",
-            "portrait",
-            "gallery",
+            "upload banner",
             "disassociate",
-            "upload banner"
+            "delete performer"
           ]
         },
         {
           "slug": "sponsors",
           "heading": "Assign and manage sponsors",
-          "body": "On \"Event Sponsors\" you manage sponsors for this event only. 1) To use an existing sponsor, find it under \"Available Sponsors to Assign\", click the assign icon, and confirm \"Assign Sponsor\"; it then shows on the event page. 2) To make a new one, click \"Create New Sponsor\" and fill \"Sponsor Name *\", \"Type *\" (for example Community Partner, Media Partner, Food & Beverage) and \"Priority Ranking *\" (1 = highest). Optional fields include company, contact details, tagline (up to 500 characters), description, social links and Logo, Hero and Banner images. 3) On an assigned row, use Edit to change the assignment (\"Update Assignment\"), Upload or View Media, \"Disassociate\" to remove it from this event, or Delete to remove the sponsor permanently from all events.",
+          "body": "The sponsors page manages sponsor assignments for this event only. Under \"Available Sponsors to Assign\", click Assign, then confirm to make the sponsor visible on the event page. To create a new one, click \"Create New Sponsor\" and fill in \"Sponsor Name *\", \"Type *\" and \"Priority Ranking *\" (1 = highest priority); other fields include company, contact details, tagline (max 500 characters), links and Logo, Hero and Banner images. Row icons are Edit, Upload, View Media, Disassociate (removes it from this event) and Delete, which permanently deletes the sponsor from all events.",
           "keywords": [
             "sponsors",
             "assign sponsor",
@@ -4308,115 +4355,57 @@
             "priority ranking",
             "logo",
             "banner",
-            "disassociate",
-            "delete sponsor",
-            "partner",
-            "type"
+            "remove sponsor",
+            "sponsor type"
           ]
         },
         {
           "slug": "event-media",
-          "heading": "Work with event media",
-          "body": "The event media list (\"Media Files for Event\") shows every file for the event. Use \"Upload New Media\" to add one. To find items, choose \"Search By\" (for example \"All fields\"), type in the search box and clear it with the clear button, or use \"Go to Serial #\" and \"Go to Image\" to jump to a specific item. Click the edit icon on a file to change Title, Description, Alt Text, \"Start Displaying From Date\" (leave empty to show immediately) and \"Featured Video URL\", then click \"Save Changes\". Tick the roles it plays, such as Public, Event Flyer, Agenda Flyer, Official Doc, Hero Image, Active Hero, Featured Video, Home Page Hero, Featured Event Image or Live Event Image. To delete, use the delete icon and \"Confirm Delete\"; this cannot be undone.",
+          "heading": "Manage event media",
+          "body": "\"Media Files for Event\" lists the event's pictures and videos. Click \"Upload New Media\" to add one. Use \"Search Media\" with \"Search By\" (default \"All fields\"), or \"Go to Serial #\" and \"Go to Image\" to jump to an item. Hover over an image for details and click the × to close the tooltip. Use \"Edit Media\" to change Title, Description, Alt Text, \"Start Displaying From Date\" (leave empty to show immediately) and \"Featured Video URL\", and tick properties such as Public, Event Flyer, Agenda Flyer, Official Doc, Hero Image, Active Hero, Featured Video, Home Page Hero, Featured Event Image and Live Event Image. Click \"Save Changes\". \"Delete Media\" asks you to \"Confirm Deletion\" and cannot be undone.",
           "keywords": [
             "media",
             "images",
-            "photos",
-            "upload",
+            "pictures",
             "flyer",
             "hero image",
-            "alt text",
-            "video",
+            "upload",
             "delete media",
-            "schedule display",
-            "search media"
-          ]
-        },
-        {
-          "slug": "tickets-list",
-          "heading": "View tickets sold and send a Bulk QR Email",
-          "body": "The \"Tickets Sold\" page shows Total Tickets Sold, Total Amount, Net Amount, counts \"By Status\", \"Day-of Check-In Turnout\", and a \"Ticket Type Breakdown\" with sold, remaining, min/max per order and \"Sales Progress\". To find a ticket, pick a search field (All fields, Email, Transaction ID or Name), optionally choose a Status (All statuses, PENDING, COMPLETED, CANCELLED, REFUNDED, TEST_DATA, DISPUTE), then click \"Search\"; click \"Clear\" to reset. Use Previous and Next to page through results. To email QR codes, open \"Bulk QR Email\" on this list, choose an active EVENT_PROMOTION template (or \"Use event/tenant branding (no template)\"); a template only supplies header image, footer HTML, subject and from-email. If the template list is empty, create one under Promotion Emails first. The \"Tickets list help\" button explains how this list differs from Manual Payments.",
-          "keywords": [
-            "tickets",
-            "tickets sold",
-            "search tickets",
-            "status",
-            "refunded",
-            "check-in",
-            "bulk qr email",
-            "qr code",
-            "template",
-            "transaction id",
-            "sales"
-          ]
-        },
-        {
-          "slug": "manual-payment-methods",
-          "heading": "Choose manual payment methods for an event",
-          "body": "Open the event and click the Manual Payment Methods tile (or the link on the event edit form). 1) Turn on each method this event accepts: Zelle, Venmo, Cash App, cash, check, or Other. 2) Fill in where to send the money, such as the Zelle recipient name and email or phone, the Venmo username, the Cash App $Cashtag, \"Pay cash to\" and \"Where to pay\", or \"Make check payable to\" and \"Mail or hand in check to\". Instructions for the buyer are optional. 3) Use the up and down arrows to set the order, then click \"Save payment methods\". Only methods you turn on appear at manual checkout, in that order; if none are on, the website's default manual methods are shown. Manual payments must also be enabled in the event edit page (payment flow Manual only, or Hybrid with manual payments on).",
-          "keywords": [
-            "manual payment",
-            "zelle",
-            "venmo",
-            "cash app",
-            "cash",
-            "check",
-            "payment methods",
-            "checkout",
-            "order",
-            "save payment methods"
+            "video",
+            "alt text",
+            "schedule display"
           ]
         },
         {
           "slug": "competitions",
-          "heading": "Run competitions for an event",
-          "body": "Competitions have several pages. \"Competition settings\" covers scoring, eligibility and how placements appear on the public event page; after saving, open the \"Competitions catalog\" to add contests (\"Add competition\", then \"Back to list\") or edit one (\"Edit competition\"). \"Competition schedule days\" lets you schedule days that show on public competition pages and can be attached to contests in the catalog. \"Competition registrations\" shows who signed up for each competition, where you confirm or review registrations. When judging is done, open \"Competition results\" to enter and publish placements. Use the \"← Competitions catalog\" and \"Back to event\" links to move between these pages.",
+          "heading": "Set up and run competitions",
+          "body": "Competitions has several pages, each with a link back to the \"Competitions catalog\". Suggested order: 1) Open \"Competition settings\" for scoring, eligibility and how placements display on the public event page. 2) Open the Competitions catalog to add contests (\"Add competition\") and age groups or categories, and edit one with \"Edit competition\". 3) Use \"Schedule days\" to create competition days, which appear on public competition pages and can be attached to contests. 4) Use \"Registrations\" to see who signed up and confirm or review them. 5) Use \"Results\" to enter and publish placements when judging is complete. You must be logged in to use these pages.",
           "keywords": [
             "competitions",
             "contests",
-            "catalog",
             "registrations",
             "results",
             "placements",
             "schedule days",
-            "settings",
+            "scoring",
             "age groups",
-            "judging"
+            "catalog"
           ]
         },
         {
-          "slug": "reports-settings",
-          "heading": "Event reports and global event settings",
-          "body": "\"Event Reports & Exports\" has Quick Actions (\"Export All Registrations\", \"Generate Analytics Report\", \"Export to Excel\") and a \"Custom Report Builder\". In the builder choose a Report Type (Registration Data, Event Performance, Guest Demographics, Analytics Summary), a Date Range (Last 7 days, Last 30 days, Last 90 days, Last year, Custom range), a Format (CSV, Excel, PDF) and an Event Filter (All Events, Free Events Only, Paid Events Only, Specific Event), then click \"Generate Custom Report\". \"Event Settings\" holds global settings for your website's events: confirmation and reminder email templates, Default Registration Status, Maximum Guests Per Registration, approval, Default Event Capacity, Registration Deadline, waitlist, Timezone, QR code generation and analytics. Click \"Save Settings\" to keep changes.",
-          "keywords": [
-            "reports",
-            "export",
-            "excel",
-            "csv",
-            "pdf",
-            "analytics",
-            "settings",
-            "registration status",
-            "waitlist",
-            "timezone",
-            "email template",
-            "capacity"
-          ]
-        },
-        {
-          "slug": "rules-limits",
-          "heading": "Rules and things to know",
-          "body": "Required fields are marked with an asterisk: agenda items need a title and start time; contacts need a name and phone; sponsors need a name, type and priority ranking; performers and program directors need a name. Duplicate entries on the same event are blocked (same email or phone for contacts, same email or name/stage name for performers, same name for program directors). \"Disassociate\" only removes someone from this event, while \"Delete\" or \"Delete Permanently\" removes them for good (for sponsors, from all events). Agenda flyers accept JPEG, PNG and WebP; the agenda row image accepts image files. Only active events with matching dates appear on the public events page.",
+          "slug": "rules-and-limits",
+          "heading": "Rules and limits",
+          "body": "Required fields are marked with an asterisk, for example agenda \"Title *\" and \"Start time *\", contact \"Name *\" and \"Phone *\", and sponsor \"Sponsor Name *\", \"Type *\" and \"Priority Ranking *\". Agenda images must be image files. Disassociate removes a person or item from this event only, while Delete permanently removes it and cannot be undone. Duplicate contacts, performers and directors on the same event are rejected. Only active events with matching dates appear on the public events page. Manual payment methods save only when you click \"Save payment methods\".",
           "keywords": [
             "required fields",
-            "duplicates",
             "limits",
-            "file types",
-            "disassociate",
-            "delete permanently",
             "rules",
-            "image",
-            "public events page"
+            "duplicate",
+            "delete",
+            "disassociate",
+            "image file",
+            "public events page",
+            "save"
           ]
         }
       ]
@@ -4988,151 +4977,147 @@
         "src/components/admin/EventSearchSelector.tsx",
         "src/components/admin/ManualPaymentsTicketsGuidance.tsx"
       ],
-      "sourceHash": "128c8fb6b9794b60",
+      "sourceHash": "d1db35b18b204fb0",
       "sections": [
         {
           "slug": "overview",
-          "heading": "What the Manual Payments pages are for",
-          "body": "Manual Payments (\"Manual Payments\" page, with the note \"Manual / offline payment requests for events in this tenant.\") lists offline payment requests such as Cash App, Zelle, Venmo, cash and check. Pick an event first; the list then shows \"Manual Payment Requests\" with search boxes, filters, and row actions. Each row has buttons for viewing details, marking as received, cancelling, and viewing proof of payment. Click \"View\" on a row to open the detail page for one request, where you can review and edit it. The page also has a \"Manual payments help\" link and a \"Manual Payment Summary Batch Job\" button.",
+          "heading": "What Manual Payments is for",
+          "body": "\"Manual Payments\" lists manual / offline payment requests (Cash App, Zelle, Venmo, cash, check and similar) for events in this tenant. Each request shows its method, payment handle or instructions, requester contact details, and proof of payment when one was uploaded. The main page has an event picker and filters at the top, a \"Manual Payment Requests\" list with row actions, and a batch job button for the summary report. Opening a request leads to a detail page (a specific request) where you can review and edit it. A \"Manual payments help\" link explains how this page differs from the event Tickets list.",
           "keywords": [
             "manual payments",
-            "offline payment",
+            "offline payments",
             "cash app",
             "zelle",
             "venmo",
             "check",
             "payment requests",
-            "overview"
+            "overview",
+            "where"
           ]
         },
         {
-          "slug": "find-event",
-          "heading": "Choose an event and filter the list",
-          "body": "Until you choose an event you will see \"Getting Started\", which asks you to enter an Event ID to view manual payment requests and summaries. Use \"Search Events\" to find an event by Title, Caption, Start Date, End Date, or Admission (\"All\", \"Free\", \"Paid\"), and sort by date, title, or ID. You can then filter by date range using \"From:\" and \"To:\" or quick buttons like \"Last 30 Days\", \"Last 90 Days\", \"Last 6 Months\", and \"All Time\". Use the \"Status\" dropdown (\"All Statuses\", \"Requested\", \"Received\", \"Voided\", \"Cancelled\") and the \"Method\" dropdown (\"All Methods\", \"Zelle\", \"Venmo\", \"Cash App\", \"Cash\", \"Check\", \"Other\"). If the start date is after the end date you will see \"Start date must be before or equal to end date\". Use \"Clear filters\" to reset.",
+          "slug": "manual-vs-tickets",
+          "heading": "Manual Payments vs the Tickets list",
+          "body": "Manual Payments tracks offline payment requests: REQUESTED, then Mark Received, then RECEIVED (a request can also be cancelled or voided). The event Tickets list tracks all ticket transactions for one event, card and offline, with statuses PENDING, COMPLETED, CANCELLED and REFUNDED. They are related but not the same, and both are kept. On the Tickets list, \"Mark payment received\" sets the ticket to COMPLETED and also flips any linked manual payment to RECEIVED. Marking a request received from Manual Payments updates both sides when they are linked. Bulk QR email is not run from Manual Payments; use the Bulk QR Email section on the event Tickets list instead.",
           "keywords": [
+            "tickets list",
+            "difference",
+            "pending",
+            "completed",
+            "refunded",
+            "linked",
+            "bulk qr email",
+            "status",
+            "compare"
+          ]
+        },
+        {
+          "slug": "find-payments",
+          "heading": "Find and filter payment requests",
+          "body": "Enter an Event ID (or use the event search with \"Search Events\") to see that event's requests; until you do, the page shows \"Getting Started\". You can filter by date range (quick choices such as \"Last 30 Days\", \"Last 90 Days\", \"Last 6 Months\", or the From/To dates), by status (\"All Statuses\", \"Requested\", \"Received\", \"Voided\", \"Cancelled\"), and by method (\"All Methods\", \"Zelle\", \"Venmo\", \"Cash App\", \"Cash\", \"Check\", \"Other\"). For text search, pick \"All fields\", \"Email\", \"Payment ID\", \"Handle\" or \"Name\", type your search, and press \"Search\". Use \"Clear\" or \"Clear filters\" to reset. If nothing matches you will see \"No payments found\". Use \"Previous\" and \"Next\" to move between pages.",
+          "keywords": [
+            "search",
             "filter",
-            "event",
+            "find",
+            "event id",
             "date range",
             "status",
             "method",
-            "find",
-            "select event",
-            "clear filters",
-            "getting started"
+            "handle",
+            "email",
+            "name",
+            "clear"
           ]
         },
         {
-          "slug": "search",
-          "heading": "Search for a payment",
-          "body": "Choose what to search in the dropdown: \"All fields\", \"Email\", \"Payment ID\", \"Handle\", or \"Name\". 1) Pick the search type. 2) Type in the box, for example \"Search by email\", \"Payment ID\", \"Zelle / Venmo handle\", or \"Search by name\". The all-fields box searches email, name, phone, handle, notes, and ID. 3) Click \"Search\". Use the \"Clear\" buttons next to a box to empty that search. If nothing matches you will see \"No payments found\".",
+          "slug": "review-detail",
+          "heading": "Open a request and check proof",
+          "body": "In the list, use \"View\" (tooltip \"View Details\") on a row to open the request. The detail page shows current status, received time, void/cancel reason, amount due, payment method, handle, instructions, buyer notes, requester email, name and phone, the ticket transaction ID, and created and last updated times. If proof was uploaded, use \"Proof\" on the list row (\"View Proof of Payment\") or \"View Proof\" on the detail page. Buyer notes are submitted by the buyer at checkout and are separate from organizer payment instructions and ticket admin comments. Use \"Back to Manual Payments\" to return to the list.",
           "keywords": [
-            "search",
-            "find payment",
-            "email",
-            "name",
-            "handle",
-            "payment id",
-            "phone",
-            "clear search"
+            "view details",
+            "proof of payment",
+            "screenshot",
+            "receipt",
+            "detail",
+            "buyer notes",
+            "requester",
+            "open"
           ]
         },
         {
           "slug": "mark-received",
           "heading": "Mark a payment as received",
-          "body": "When the money has arrived, confirm it so tickets are issued. 1) Find the request, ideally with the status filter set to \"Requested\". 2) Check the handle or instructions and, if uploaded, the proof of payment. 3) Click the \"Mark as Received\" button on the row (or \"Mark as Received\" on the detail page) and confirm. The request moves from REQUESTED to RECEIVED. If it is linked to a ticket, the ticket becomes COMPLETED too. The same can be done from \"Mark payment received\" on the event Tickets list.",
+          "body": "Once you confirm the money arrived, check that the buyer used the shown handle or instructions and look at any proof. 1) Find the request, filtering by event and \"Requested\" if helpful. 2) Click \"Mark Received\" (tooltip \"Mark as Received\") on the row, or \"Mark as Received\" on the detail page. 3) Confirm when asked \"Are you sure you want to mark this payment as RECEIVED?\". The request becomes RECEIVED and linked ticket records move to COMPLETED. For people who need QR codes, use per-row send or Bulk QR Email on the event Tickets list.",
           "keywords": [
             "mark received",
             "confirm payment",
+            "paid",
             "received",
-            "approve payment",
-            "money arrived",
-            "complete ticket"
+            "complete",
+            "approve",
+            "tickets issued"
           ]
         },
         {
-          "slug": "cancel-void",
-          "heading": "Cancel, void, or reset a payment",
-          "body": "To stop a request, click \"Cancel Payment\" on the row. You are asked \"Enter cancellation reason (optional):\". On the detail page, the status buttons include \"Mark as Received\", \"Reset to Requested\", \"Void Payment\", and \"Cancel Payment\". Each asks you to confirm, for example \"Are you sure you want to void this payment?\". The \"Void/Cancel Reason\" is shown on the detail page. Use reasons when prompted.",
+          "slug": "cancel-void-reset",
+          "heading": "Cancel, void, or reset a request",
+          "body": "To stop a request from the list, click \"Cancel Payment\" on the row; you are asked \"Enter cancellation reason (optional):\". On the detail page, the status buttons include \"Void Payment\", \"Cancel Payment\", \"Reset to Requested\" and \"Mark as Received\", each with a confirmation question. Reasons are shown in \"Void/Cancel Reason\". Resetting asks \"Are you sure you want to reset this payment to REQUESTED?\".",
           "keywords": [
             "cancel",
             "void",
             "reset",
             "requested",
+            "remove",
             "reason",
-            "remove payment",
-            "stop request"
+            "stop payment",
+            "undo"
           ]
         },
         {
-          "slug": "detail-edit",
-          "heading": "View and edit one payment",
-          "body": "Click \"View\" (or \"View Details\") on a row to open the detail page, which says \"Review or update this manual payment request.\" It shows \"Current Status\", \"Received At\", \"Payment Details\" (\"Amount Due\", \"Payment Method\", \"Payment Handle\", \"Payment Instructions\", \"Buyer Notes\"), \"Requester Information\" (\"Email\", \"Name\", \"Phone\"), and \"Additional Information\" including \"Ticket Transaction ID\", \"Created At\", and \"Last Updated\". To change details: 1) Click \"Edit Payment\". 2) Update the fields. 3) Save. The amount must be greater than zero, a payment method is required, and the email must be valid. Use \"Back to Manual Payments\" to return to the list.",
+          "slug": "edit-payment",
+          "heading": "Edit a payment request",
+          "body": "On the detail page, click \"Edit Payment\" to change the request. You can change the amount due, \"Payment Method\" (for example Zelle, Venmo, Cash App, PayPal, Apple Pay, Google Pay, Cash, Check, Wire Transfer, ACH, Other), \"Payment Handle\", \"Payment Instructions\", and requester email, name and phone. Required checks: the amount must be greater than zero, a payment method must be chosen, and the email must be valid. If saving fails you will see \"Failed to update payment\" in an error message; fix the field and try again.",
           "keywords": [
-            "edit payment",
-            "payment details",
-            "detail page",
-            "amount",
-            "requester",
-            "buyer notes",
+            "edit",
+            "change",
             "update",
-            "handle"
-          ]
-        },
-        {
-          "slug": "proof",
-          "heading": "View proof of payment",
-          "body": "If the buyer uploaded proof, click \"Proof\" (\"View Proof of Payment\") on the list row, or \"View Proof\" under \"Proof of Payment\" on the detail page. Use it to check that the payment matches the shown handle or instructions before you mark it received.",
-          "keywords": [
-            "proof",
-            "proof of payment",
-            "receipt",
-            "screenshot",
-            "verify payment",
-            "view proof"
+            "amount",
+            "method",
+            "handle",
+            "instructions",
+            "email",
+            "phone",
+            "save"
           ]
         },
         {
           "slug": "summary-batch",
-          "heading": "Run the summary batch job",
-          "body": "The \"Manual Payment Summary Batch Job\" panel shows summary totals (\"Received\", \"Pending\", \"Voided/Cancelled\") and a \"Summary Breakdown\" by \"Payment Method\", \"Status\", \"Total Amount\", and \"Transaction Count\". If you see \"No Summary Records Found\", the batch job can aggregate manual payment data for analytics and reporting. 1) Click \"Trigger Manual Payment Summary Batch Job\". 2) Optionally enter a \"Tenant ID\" (leave empty to process all tenants) and dates; with no dates all dates are processed. 3) Optionally tick \"Force update (reprocess transactions that already have summary data)\". 4) Click \"Trigger Batch Job\". It runs in the background and shows a job ID, status, estimated records, and estimated completion.",
+          "heading": "Run the Manual Payment Summary batch job",
+          "body": "Use the batch job button (\"Trigger Manual Payment Summary Batch Job\") to aggregate manual payment data into the summary table for analytics and reporting. 1) Click the button. 2) Optionally enter a Tenant ID to process one tenant, or leave it empty to process all tenants. 3) Optionally set a date range; with no dates, all dates are processed. 4) Optionally tick \"Force update (reprocess transactions that already have summary data)\". 5) Click \"Trigger Batch Job\". The job runs in the background and shows a job ID, status, estimated records and estimated completion. If the start date is after the end date you will see \"Start date must be before or equal to end date\". The summary shows Received, Pending and Voided/Cancelled with a breakdown by payment method, status, total amount and transaction count.",
           "keywords": [
             "batch job",
             "summary",
             "report",
             "analytics",
+            "aggregate",
             "force update",
             "tenant id",
-            "job id",
-            "totals"
+            "job id"
           ]
         },
         {
-          "slug": "vs-tickets",
-          "heading": "Manual Payments vs the Tickets list",
-          "body": "Manual Payments tracks offline payment requests (method, handle, proof, REQUESTED to RECEIVED, plus Cancel or Void). The event Tickets list tracks all ticket transactions (PENDING, COMPLETED, CANCELLED, REFUNDED) for card and offline sales, including refunds, walk-ins and emails. They are related but not the same. Bulk QR email for COMPLETED ticket holders is started from the Tickets list, not from Manual Payments. There you can choose an active promotion template for header, footer, subject and from address, or use event/tenant branding; the QR codes and ticket table stay the same. Open \"Help: Manual payments vs tickets list\" for more.",
+          "slug": "errors",
+          "heading": "Common messages",
+          "body": "\"Loading manual payments...\" appears while data loads. \"Failed to load manual payments\" or \"Failed to load payment\" means the data could not be fetched; refresh and try again. Messages about authentication ask you to refresh the page. \"You do not have permission to trigger this batch job.\" means your role cannot run the summary job. \"Payment not found\" means the request no longer exists or the link is wrong. For repeated server errors, contact support.",
           "keywords": [
-            "tickets list",
-            "bulk qr email",
-            "qr code",
-            "pending",
-            "completed",
-            "refund",
-            "walk-in",
-            "difference"
-          ]
-        },
-        {
-          "slug": "pagination-errors",
-          "heading": "Paging and common messages",
-          "body": "Use \"Previous\" and \"Next\" at the bottom of the list to change pages; \"Page\" and \"Showing\" tell you where you are. Messages such as \"Failed to load manual payments\" or \"Failed to load payment\" mean the data could not be retrieved, so refresh and try again. \"Payment not found\" means the request no longer exists. \"You do not have permission to trigger this batch job.\" means your account cannot run the summary job.",
-          "keywords": [
-            "next page",
-            "previous page",
-            "errors",
+            "error",
             "failed to load",
             "permission",
             "not found",
-            "pagination"
+            "refresh",
+            "problem",
+            "loading",
+            "support"
           ]
         }
       ]

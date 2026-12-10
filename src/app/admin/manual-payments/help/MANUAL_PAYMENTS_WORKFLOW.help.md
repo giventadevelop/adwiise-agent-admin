@@ -36,7 +36,7 @@ Use Manual Payments (`/admin/manual-payments`, detail at `/admin/manual-payments
 Use the event Tickets Sold page for all ticket transactions for one event: refunds, walk-ins, per-row email with QR, bulk QR email, and related ops.
 
 - Search and filter ticket rows (status, buyer, etc.)
-- Mark payment received for pending offline / manual-like tickets
+- Mark payment received for pending offline / manual-like tickets (the green **Paid** button on the row; it only shows while the ticket is pending, and disappears once the ticket is COMPLETED)
 - Per-row Send tickets and QR code (or resend payment request)
 - Bulk QR email — queue a batch job that emails QR codes to all COMPLETED ticket holders for this event
 - Stripe batch refund options when applicable
