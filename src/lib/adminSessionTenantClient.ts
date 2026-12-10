@@ -10,7 +10,7 @@ import {
 } from '@/lib/adminSessionTenant';
 
 export type SelectAdminSessionTenantResult =
-  | { ok: true; tenantId: string | null; allTenants: boolean }
+  | { ok: true; tenantId: string | null; allTenants: boolean; changed?: boolean }
   | { ok: false; error: string };
 
 export async function selectAdminSessionTenantClient(

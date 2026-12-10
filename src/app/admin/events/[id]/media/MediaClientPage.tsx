@@ -96,6 +96,65 @@ type EditMediaOptionKey =
   | 'isFeaturedVideo'
   | 'isPublic';
 
+/**
+ * Media Options guide (same rules as the Edit Media Details dialog), shown next to the upload
+ * controls so admins know which hero flag to tick before uploading.
+ */
+function MediaOptionsGuide() {
+  const items = [
+    {
+      label: 'Home Page Hero',
+      text: 'Wins the homepage slideshow for this event. Tick it on one image only; saving clears it on the others.',
+      chip: 'bg-rose-50 border-rose-300',
+      title: 'text-rose-700',
+    },
+    {
+      label: 'Hero Image',
+      text: 'Main picture for this event on the site (events list card and event page) when no Home Page Hero is set.',
+      chip: 'bg-blue-50 border-blue-300',
+      title: 'text-blue-700',
+    },
+    {
+      label: 'Active Hero',
+      text: 'Shown first in the event page banner. On its own it does not set the events list card, so tick Hero Image too.',
+      chip: 'bg-indigo-50 border-indigo-300',
+      title: 'text-indigo-700',
+    },
+  ];
+  return (
+    <div className="rounded-xl border border-sky-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-sky-50 to-teal-50 px-4 py-3 text-sm text-slate-700" data-testid="media-options-guide">
+      <p className="m-0 mb-1 font-semibold text-slate-800">Media Options — before you upload</p>
+      <p className="m-0 leading-relaxed">
+        The homepage hero slideshow only uses media with{' '}
+        <span className="font-semibold text-rose-700">Home Page Hero</span> on an active upcoming event.
+        Enable it on <span className="font-semibold">one</span> image for this event so that image becomes the slide; saving clears it on the others.
+        Leave it unchecked on the rest so they do not compete — if several stay on, the first API match wins.
+      </p>
+      <div className="mt-3 rounded-lg border-2 border-amber-300 bg-amber-50 px-3 py-2 text-amber-950" data-testid="media-options-one-image-rule">
+        <p className="m-0 font-semibold">One image per event</p>
+        <p className="m-0 mt-0.5 leading-relaxed">
+          To show a particular image as the hero in <span className="font-semibold">Featured Events</span>,{' '}
+          <span className="font-semibold">Upcoming Events</span> and the <span className="font-semibold">homepage slider</span>,
+          tick <span className="font-semibold">Home Page Hero</span>, <span className="font-semibold">Hero Image</span> and{' '}
+          <span className="font-semibold">Active Hero</span> on that image only. On every other image of this event that you
+          don&apos;t want displayed there, leave all of these unchecked (use Edit on each uploaded file to untick them).
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {items.map((it) => (
+          <div key={it.label} className={`rounded-lg border-2 px-3 py-2 ${it.chip}`}>
+            <p className={`m-0 font-semibold ${it.title}`}>{it.label}</p>
+            <p className="m-0 mt-0.5 text-xs leading-snug text-slate-700">{it.text}</p>
+          </div>
+        ))}
+      </div>
+      <p className="m-0 mt-2 text-xs text-slate-600">
+        Tick these in the options below before uploading, or later with Edit on each uploaded file.
+      </p>
+    </div>
+  );
+}
+
 /** Edit Media Details — labeled, color-coded option chips (Home Page Hero first). */
 const EDIT_MEDIA_OPTION_FLAGS: Array<{
   key: EditMediaOptionKey;
@@ -1112,6 +1171,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             className="border border-gray-300 rounded px-3 py-2 w-full"
             rows={2}
           />
+          <MediaOptionsGuide />
           <div className="flex flex-col gap-4 mt-2 mb-2">
             {/* Drag and Drop Area */}
             <div

@@ -76,8 +76,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const previous = store.get(ADMIN_SESSION_TENANT_COOKIE)?.value?.trim() || null;
     store.set(ADMIN_SESSION_TENANT_COOKIE, trimmed, cookieOptions());
-    return NextResponse.json({ ok: true, tenantId: trimmed, allTenants: false });
+    return NextResponse.json({ ok: true, tenantId: trimmed, allTenants: false, changed: previous !== trimmed });
   } catch (err) {
     console.error('[admin/session-tenant] POST failed:', err);
     return NextResponse.json(

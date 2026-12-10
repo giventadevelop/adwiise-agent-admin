@@ -6,7 +6,7 @@ import { useAuth } from '@clerk/nextjs';
 import AdminTenantFilterField from './AdminTenantFilterField';
 import AdminHelpChat from '@/components/admin/AdminHelpChat';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
-import { syncAdminSessionFromUrlTenant } from '@/lib/adminSessionTenantClient';
+import { selectAdminSessionTenantClient, syncAdminSessionFromUrlTenant } from '@/lib/adminSessionTenantClient';
 import { isAdminSessionAllTenants } from '@/lib/adminSessionTenant';
 
 export type AdminAccessContextValue = {
@@ -261,6 +261,34 @@ export function AdminTenantLayoutClient({
       cancelled = true;
     };
   }, [urlTenant, defaultTenantId, canQueryAllTenants, stableAllowedTenantIds, router]);
+
+  // The workspace cookie is shared by every admin tab. When this tab (with a concrete ?tenant=)
+  // comes back into view, re-assert its tenant so a tenant picked in another tab does not leak
+  // into pages without ?tenant= (e.g. Manage Events) opened from here.
+  useEffect(() => {
+    if (!urlTenant || isAdminSessionAllTenants(urlTenant)) return;
+    if (!canQueryAllTenants && stableAllowedTenantIds.length > 0 && !stableAllowedTenantIds.includes(urlTenant)) {
+      return;
+    }
+    let busy = false;
+    const reassert = () => {
+      if (document.visibilityState !== 'visible' || busy) return;
+      busy = true;
+      void selectAdminSessionTenantClient(urlTenant)
+        .then((result) => {
+          if (result.ok && result.changed) router.refresh();
+        })
+        .finally(() => {
+          busy = false;
+        });
+    };
+    window.addEventListener('focus', reassert);
+    document.addEventListener('visibilitychange', reassert);
+    return () => {
+      window.removeEventListener('focus', reassert);
+      document.removeEventListener('visibilitychange', reassert);
+    };
+  }, [urlTenant, canQueryAllTenants, stableAllowedTenantIds, router]);
 
   const value = useMemo<AdminAccessContextValue>(
     () => ({
