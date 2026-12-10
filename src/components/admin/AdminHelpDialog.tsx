@@ -52,6 +52,8 @@ export interface AdminHelpDialogProps {
   documentationUrl?: string;
   customContent?: React.ReactNode;
   accent?: AdminHelpAccent;
+  /** Visible text next to the ? icon, e.g. "Help". */
+  label?: string;
 }
 
 function extractHelpHtml(rawHtml: string): string {
@@ -76,6 +78,7 @@ export default function AdminHelpDialog({
   documentationUrl,
   customContent,
   accent = 'blue',
+  label,
 }: AdminHelpDialogProps) {
   const styles = ACCENT_STYLES[accent];
   const [isOpen, setIsOpen] = useState(false);
@@ -177,12 +180,17 @@ export default function AdminHelpDialog({
         ref={iconRef}
         type="button"
         onClick={handleToggle}
-        className={`inline-flex items-center justify-center w-5 h-5 text-current focus:outline-none focus:ring-2 focus:ring-offset-1 rounded-full transition-colors ${styles.icon} ${styles.ring}`}
+        className={
+          label
+            ? `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold bg-white/80 border border-gray-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-1 transition-colors ${styles.icon} ${styles.ring}`
+            : `inline-flex items-center justify-center w-5 h-5 text-current focus:outline-none focus:ring-2 focus:ring-offset-1 rounded-full transition-colors ${styles.icon} ${styles.ring}`
+        }
         title={ariaLabel}
         aria-label={ariaLabel}
         aria-expanded={isOpen}
       >
         <FaQuestionCircle className="w-5 h-5" />
+        {label ? <span>{label}</span> : null}
       </button>
 
       {isOpen &&

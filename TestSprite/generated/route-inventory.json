@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T03:01:24.088Z",
+  "generatedAt": "2026-12-09T18:31:05.139Z",
   "root": "src/app",
-  "totalPages": 218,
-  "totalUniqueRoutes": 218,
+  "totalPages": 232,
+  "totalUniqueRoutes": 232,
   "byKind": {
-    "public": 79,
-    "admin": 139
+    "public": 84,
+    "admin": 148
   },
   "routes": [
     {
@@ -376,6 +376,15 @@
       "sourceFile": "src/app/admin/events/[id]/emails/page.tsx"
     },
     {
+      "path": "/admin/events/[id]/manual-payment-methods",
+      "kind": "admin",
+      "dynamic": true,
+      "dynamicParams": [
+        "id"
+      ],
+      "sourceFile": "src/app/admin/events/[id]/manual-payment-methods/page.tsx"
+    },
+    {
       "path": "/admin/events/[id]/media",
       "kind": "admin",
       "dynamic": true,
@@ -479,6 +488,45 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/executive-committee/page.tsx"
+    },
+    {
+      "path": "/admin/facilities",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/facilities/page.tsx"
+    },
+    {
+      "path": "/admin/facilities/export",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/facilities/export/page.tsx"
+    },
+    {
+      "path": "/admin/facilities/spaces/[id]/manual-payment-methods",
+      "kind": "admin",
+      "dynamic": true,
+      "dynamicParams": [
+        "id"
+      ],
+      "sourceFile": "src/app/admin/facilities/spaces/[id]/manual-payment-methods/page.tsx"
+    },
+    {
+      "path": "/admin/facility-manual-payments",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/facility-manual-payments/page.tsx"
+    },
+    {
+      "path": "/admin/facility-manual-payments/[id]",
+      "kind": "admin",
+      "dynamic": true,
+      "dynamicParams": [
+        "id"
+      ],
+      "sourceFile": "src/app/admin/facility-manual-payments/[id]/page.tsx"
     },
     {
       "path": "/admin/focus-groups",
@@ -624,6 +672,15 @@
       "sourceFile": "src/app/admin/manage-usage/page.tsx"
     },
     {
+      "path": "/admin/manage-usage/[id]/edit",
+      "kind": "admin",
+      "dynamic": true,
+      "dynamicParams": [
+        "id"
+      ],
+      "sourceFile": "src/app/admin/manage-usage/[id]/edit/page.tsx"
+    },
+    {
       "path": "/admin/manual-payments",
       "kind": "admin",
       "dynamic": false,
@@ -767,6 +824,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/platform-billing/plans/page.tsx"
+    },
+    {
+      "path": "/admin/platform-health",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/platform-health/page.tsx"
     },
     {
       "path": "/admin/polls",
@@ -1082,6 +1146,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/tournaments/new/page.tsx"
+    },
+    {
+      "path": "/admin/user-profile-access-roles",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/user-profile-access-roles/page.tsx"
     },
     {
       "path": "/admin/whatsapp-settings",
@@ -1416,6 +1487,20 @@
       "sourceFile": "src/app/examples/auth-usage/page.tsx"
     },
     {
+      "path": "/facilities",
+      "kind": "public",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/facilities/page.tsx"
+    },
+    {
+      "path": "/facilities/manual-checkout",
+      "kind": "public",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/facilities/manual-checkout/page.tsx"
+    },
+    {
       "path": "/focus-groups",
       "kind": "public",
       "dynamic": false,
@@ -1472,6 +1557,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/links/page.tsx"
+    },
+    {
+      "path": "/member-portal",
+      "kind": "public",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/member-portal/page.tsx"
     },
     {
       "path": "/membership",
@@ -1636,6 +1728,24 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/sso-callback/page.tsx"
+    },
+    {
+      "path": "/t/[tenantId]/facilities",
+      "kind": "public",
+      "dynamic": true,
+      "dynamicParams": [
+        "tenantId"
+      ],
+      "sourceFile": "src/app/t/[tenantId]/facilities/page.tsx"
+    },
+    {
+      "path": "/t/[tenantId]/facilities/manual-checkout",
+      "kind": "public",
+      "dynamic": true,
+      "dynamicParams": [
+        "tenantId"
+      ],
+      "sourceFile": "src/app/t/[tenantId]/facilities/manual-checkout/page.tsx"
     },
     {
       "path": "/tasks",

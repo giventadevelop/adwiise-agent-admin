@@ -8,6 +8,7 @@ import AdminHelpDialog from '@/components/admin/AdminHelpDialog';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import SuccessDialog from '@/components/SuccessDialog';
+import SaveStatusDialog from '@/components/SaveStatusDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -447,7 +448,7 @@ const TAB_GUIDES: TabGuide[] = [
     id: 'spaces',
     label: 'Spaces',
     summary:
-      'Add each rentable room (name, capacity, description). New spaces default to active and public so they can appear on /facilities.',
+      'Add each rentable room (name, address, contact email, capacity, description). New spaces default to active and public so they can appear on /facilities.',
     footer:
       'Only active + public spaces show on the public rental page. Delete removes a space (confirm first). Set up Spaces before Rate plans.',
     helpTitle: 'Spaces — how to use',
@@ -523,6 +524,12 @@ function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 120);
+}
+
+/** Server actions return { ok, error } (thrown messages are hidden in production → React #441). */
+function unwrapFacilityResult<T>(result: { ok: true; data: T } | { ok: false; error: string }): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }
 
 /** Blackout helpers: times are entered and shown in the space's timezone, not the browser's. */
@@ -835,6 +842,23 @@ function TabHelpContent({ steps }: { steps: string[] }) {
   );
 }
 
+/** Fields every space needs before it can be saved (shown on the public tile and in emails). */
+function validateSpaceRequiredFields(form: {
+  addressText: string;
+  contactEmail: string;
+  capacity: string;
+}): Partial<Record<'addressText' | 'contactEmail' | 'capacity', string>> {
+  const errs: Partial<Record<'addressText' | 'contactEmail' | 'capacity', string>> = {};
+  if (!form.addressText.trim()) errs.addressText = 'Address / location is required.';
+  const email = form.contactEmail.trim();
+  if (!email) errs.contactEmail = 'Contact email is required.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.contactEmail = 'Enter a valid email address.';
+  const cap = form.capacity.trim();
+  if (!cap) errs.capacity = 'Capacity is required.';
+  else if (!/^\d+$/.test(cap) || Number(cap) < 1) errs.capacity = 'Capacity must be a whole number of 1 or more.';
+  return errs;
+}
+
 function SearchIcon() {
   return (
     <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -987,9 +1011,9 @@ function SearchTextField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-10 py-3 text-base"
+          className="block w-full border border-gray-400 rounded-xl focus:ring-blue-500 focus:border-blue-500 pl-10 pr-20 py-3 text-base"
         />
-        {value ? <SearchFieldClearButton label={clearLabel} onClear={onClear} /> : null}
+        {value ? <SearchFieldClearButton label={clearLabel} onClear={onClear} showLabel /> : null}
       </div>
     </div>
   );
@@ -1123,6 +1147,11 @@ export default function FacilitiesAdminClient() {
   const [editingSpace, setEditingSpace] = useState<FacilitySpaceDTO | null>(null);
   /** Inline error for #space-name uniqueness / required. */
   const [spaceNameError, setSpaceNameError] = useState<string | null>(null);
+  /** Shows the saving dialog the moment Save/Update space is clicked. */
+  const [spaceFieldErrors, setSpaceFieldErrors] = useState<
+    Partial<Record<'addressText' | 'contactEmail' | 'capacity', string>>
+  >({});
+  const [spaceSaving, setSpaceSaving] = useState<null | 'create' | 'update'>(null);
   /** Manual payment methods status for edit form callout (MANUAL_ONLY / HYBRID). */
   const [spacePaymentMethodsStatus, setSpacePaymentMethodsStatus] = useState<{
     loading: boolean;
@@ -1461,6 +1490,7 @@ export default function FacilitiesAdminClient() {
   }
 
   function startEditSpace(s: FacilitySpaceDTO) {
+    setSpaceFieldErrors({});
     applySpaceToForm(s);
     // Scroll to the Spaces add/edit form (not page top / facility banner).
     // scroll-mt on #spaces-form clears the sticky Header (~110px).
@@ -1494,6 +1524,9 @@ export default function FacilitiesAdminClient() {
     const normalized = name.trim().toLowerCase();
     if (!normalized) return false;
     const editingId = editingSpace?.id != null ? Number(editingSpace.id) : null;
+    // Unchanged name on edit is always allowed: older tenants can already have two spaces with
+    // the same name, and editing one (e.g. to attach an album) must not be blocked by its twin.
+    if (editingSpace && (editingSpace.name || '').trim().toLowerCase() === normalized) return false;
     return spaceOptions.some((s) => {
       if (editingId != null && Number(s.id) === editingId) return false;
       return (s.name || '').trim().toLowerCase() === normalized;
@@ -1510,6 +1543,7 @@ export default function FacilitiesAdminClient() {
   }
 
   function cancelEditSpace() {
+    setSpaceFieldErrors({});
     setEditingSpace(null);
     setSpaceNameError(null);
     setSpacePaymentMethodsStatus(null);
@@ -1777,12 +1811,24 @@ export default function FacilitiesAdminClient() {
       return;
     }
     setSpaceNameError(null);
+    const fieldErrors = validateSpaceRequiredFields(spaceForm);
+    setSpaceFieldErrors(fieldErrors);
+    const firstBad = (['addressText', 'contactEmail', 'capacity'] as const).find((k) => fieldErrors[k]);
+    if (firstBad) {
+      const id = { addressText: 'space-address', contactEmail: 'space-contact-email', capacity: 'space-capacity' }[firstBad];
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (el as HTMLInputElement | null)?.focus({ preventScroll: true });
+      return;
+    }
     const wasEdit = !!editingSpace;
+    if (spaceSaving) return;
+    setSpaceSaving(wasEdit ? 'update' : 'create');
     try {
       const paymentFlowMode = spaceForm.paymentFlowMode || 'OFF';
       const slugFromForm =
         spaceForm.slug.trim() || slugify(spaceForm.name) || 'space';
-      await saveFacilitySpaceServer({
+      unwrapFacilityResult(await saveFacilitySpaceServer({
         ...(editingSpace || {}),
         id: editingSpace?.id ?? null,
         tenantId: editingSpace?.tenantId || scopedTenantForCreate,
@@ -1806,7 +1852,8 @@ export default function FacilitiesAdminClient() {
         isActive: editingSpace?.isActive ?? true,
         isPublic: editingSpace?.isPublic ?? true,
         sortOrder: editingSpace?.sortOrder ?? spaceOptions.length,
-      });
+      }));
+      setSpaceSaving(null);
       cancelEditSpace();
       showSuccess(
         wasEdit ? 'Space updated' : 'Space saved',
@@ -1815,7 +1862,8 @@ export default function FacilitiesAdminClient() {
           : 'The new space was saved successfully.'
       );
       if (!wasEdit) setSpacesPage(0);
-      await reloadActiveTab();
+      // Refresh the list in the background so the success dialog is not held up.
+      void reloadActiveTab();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (/already exists for this tenant/i.test(msg)) {
@@ -1823,6 +1871,8 @@ export default function FacilitiesAdminClient() {
       } else {
         setError(msg);
       }
+    } finally {
+      setSpaceSaving(null);
     }
   }
 
@@ -1831,7 +1881,7 @@ export default function FacilitiesAdminClient() {
     setError(null);
     const wasEdit = !!editingRate;
     try {
-      await saveFacilityRatePlanServer({
+      unwrapFacilityResult(await saveFacilityRatePlanServer({
         ...(editingRate || {}),
         id: editingRate?.id ?? null,
         tenantId: editingRate?.tenantId || scopedTenantForCreate,
@@ -1842,7 +1892,7 @@ export default function FacilitiesAdminClient() {
         currency: editingRate?.currency || 'USD',
         label: rateForm.label || null,
         isActive: editingRate?.isActive ?? true,
-      });
+      }));
       cancelEditRate();
       showSuccess(
         wasEdit ? 'Rate plan updated' : 'Rate plan saved',
@@ -1868,7 +1918,7 @@ export default function FacilitiesAdminClient() {
     }
     setBlackoutFormError(null);
     try {
-      await saveFacilityBlackoutServer({
+      unwrapFacilityResult(await saveFacilityBlackoutServer({
         ...(editingBlackout || {}),
         id: editingBlackout?.id ?? null,
         tenantId: editingBlackout?.tenantId || scopedTenantForCreate,
@@ -1879,7 +1929,7 @@ export default function FacilitiesAdminClient() {
         endAt: range.endIso,
         reason: blackoutForm.reason.trim() || null,
         allDay: blackoutForm.allDay,
-      });
+      }));
       cancelEditBlackout();
       showSuccess(
         wasEdit ? 'Blackout updated' : 'Blackout saved',
@@ -1904,7 +1954,7 @@ export default function FacilitiesAdminClient() {
     setDeleting(true);
     setError(null);
     try {
-      await deleteFacilityRecordServer(resource, id);
+      unwrapFacilityResult(await deleteFacilityRecordServer(resource, id));
       setDeletePending(null);
       showSuccess(
         `${label.charAt(0).toUpperCase()}${label.slice(1)} deleted`,
@@ -1997,6 +2047,7 @@ export default function FacilitiesAdminClient() {
       const result = await uploadFacilityRentalsHeroImageServer(staged, tenantIdForUpload);
       setFacilityHeroUrl(result.url);
       if (result.settingsId != null) setFacilitySettingsId(result.settingsId);
+      setUploadingFacilityHero(false);
       showSuccess(
         'Facility banner uploaded',
         'This image is the public page banner for every space. Space photos stay on the directory cards.'
@@ -2069,7 +2120,8 @@ export default function FacilitiesAdminClient() {
       setSpaceForm((p) => ({ ...p, emailHeaderImageUrl: url }));
       setEditingSpace((prev) => (prev ? { ...prev, ...updated, emailHeaderImageUrl: url } : prev));
       setSpaceHeaderUploadError(null);
-      showSuccess('Header image uploaded', 'Space email / hero image was uploaded and saved.');
+      setUploadingSpaceHeader(false);
+      showSuccess('Space image uploaded', 'The space image was uploaded and saved.');
       await reloadActiveTab();
       // Keep form thumbnail after list reload (list may omit the URL field).
       setSpaceForm((p) => ({ ...p, emailHeaderImageUrl: url }));
@@ -2227,9 +2279,9 @@ export default function FacilitiesAdminClient() {
         tenant. This image is not a space photo. Per-space images stay on directory cards and emails.
       </p>
       <p className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-        <span className="font-semibold">Recommended size:</span> 2700×600 px (9:2 landscape).
-        Keep important text and buildings in the center safe area — the public page shows this
-        ratio edge-to-edge under the site header.
+        <span className="font-semibold">Recommended size:</span> 1500×250 px (6:1 wide, short
+        strip). Keep important text and buildings in the middle band — the public page shows this
+        strip edge-to-edge under the site header and trims the top and bottom on narrow screens.
       </p>
       {facilityBannerNeedsTenant ? (
         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -2256,11 +2308,11 @@ export default function FacilitiesAdminClient() {
           <button
             type="button"
             onClick={() => setImageDeletePending('facility-hero')}
-            className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+            className="flex-shrink-0 h-14 px-5 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105"
             title="Remove facility banner"
             aria-label="Remove facility banner"
           >
-            <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -2268,6 +2320,7 @@ export default function FacilitiesAdminClient() {
                 d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
               />
             </svg>
+            <span className="font-semibold text-red-700">Remove banner</span>
           </button>
         </div>
       ) : (
@@ -2287,7 +2340,7 @@ export default function FacilitiesAdminClient() {
             type="button"
             disabled={uploadingFacilityHero}
             onClick={() => facilityHeroFileInputRef.current?.click()}
-            className="w-full border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-lg p-6 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full aspect-[6/1] min-h-[7rem] border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-lg p-3 flex flex-col items-center justify-center text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title="Upload facility page banner"
           >
             <div className="flex-shrink-0 w-14 h-14 rounded-xl mx-auto mb-2 bg-gray-100 flex items-center justify-center">
@@ -2306,7 +2359,9 @@ export default function FacilitiesAdminClient() {
                 : `Click to upload the facility page banner (PNG, JPG, GIF, WEBP · max ${IMAGE_MAX_LABEL})`}
             </p>
             {!uploadingFacilityHero ? (
-              <p className="text-xs text-gray-500 mt-2">Ideal: 2700×600 px · 9:2 landscape</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Ideal: 1500×250 px · 6:1 (this box has the same shape as the banner)
+              </p>
             ) : null}
           </button>
         </div>
@@ -2385,6 +2440,7 @@ export default function FacilitiesAdminClient() {
           <AdminHelpDialog
             title={activeGuide.helpTitle}
             ariaLabel={`${activeGuide.label} usage help`}
+            label="Help"
             accent="teal"
             customContent={<TabHelpContent steps={activeGuide.helpSteps} />}
           />
@@ -2402,6 +2458,22 @@ export default function FacilitiesAdminClient() {
             </span>
           </p>
           <p className="text-sm sm:text-base text-cyan-900/90 leading-relaxed">{activeGuide.summary}</p>
+          {tab === 'spaces' ? (
+            <p className="mt-2 text-sm sm:text-base text-cyan-950 leading-relaxed" data-testid="spaces-list-hint">
+              Your saved spaces are listed in a table at the bottom of this page (Spaces list), with View,
+              Edit and Delete for each one.{' '}
+              <a
+                href="#spaces-list"
+                className="font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-900"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('spaces-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Jump to the spaces list ↓
+              </a>
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -2535,7 +2607,7 @@ export default function FacilitiesAdminClient() {
             <div>
               <FieldLabel
                 htmlFor="space-address"
-                label="Address / location"
+                label="Address / location *"
                 samples="Kerala Center of New Jersey (KCNJ), Parsippany, NJ"
               />
               <input
@@ -2543,8 +2615,14 @@ export default function FacilitiesAdminClient() {
                 className="w-full border border-gray-400 rounded-xl px-4 py-3"
                 placeholder="e.g. Kerala Center of New Jersey (KCNJ), Parsippany, NJ"
                 value={spaceForm.addressText}
-                onChange={(e) => setSpaceForm((p) => ({ ...p, addressText: e.target.value }))}
+                onChange={(e) => {
+                  setSpaceFieldErrors((p) => ({ ...p, addressText: undefined }));
+                  setSpaceForm((p) => ({ ...p, addressText: e.target.value }));
+                }}
               />
+              {spaceFieldErrors.addressText ? (
+                <p className="text-red-600 text-sm mt-1" data-testid="space-address-error">{spaceFieldErrors.addressText}</p>
+              ) : null}
               <p className="mt-1 text-xs text-gray-500">
                 Shown on the public booking form and in booking / payment confirmation emails.
               </p>
@@ -2562,7 +2640,7 @@ export default function FacilitiesAdminClient() {
               />
             </div>
             <div>
-              <FieldLabel htmlFor="space-contact-email" label="Contact email" samples="facilities@example.org" />
+              <FieldLabel htmlFor="space-contact-email" label="Contact email *" samples="facilities@example.org" />
               <input
                 id="space-contact-email"
                 type="email"
@@ -2570,18 +2648,30 @@ export default function FacilitiesAdminClient() {
                 className="w-full border border-gray-400 rounded-xl px-4 py-3"
                 placeholder="e.g. facilities@example.org"
                 value={spaceForm.contactEmail}
-                onChange={(e) => setSpaceForm((p) => ({ ...p, contactEmail: e.target.value }))}
+                onChange={(e) => {
+                  setSpaceFieldErrors((p) => ({ ...p, contactEmail: undefined }));
+                  setSpaceForm((p) => ({ ...p, contactEmail: e.target.value }));
+                }}
               />
+              {spaceFieldErrors.contactEmail ? (
+                <p className="text-red-600 text-sm mt-1" data-testid="space-contact-email-error">{spaceFieldErrors.contactEmail}</p>
+              ) : null}
             </div>
             <div>
-              <FieldLabel htmlFor="space-capacity" label="Capacity" samples="50, 100, 200" />
+              <FieldLabel htmlFor="space-capacity" label="Capacity *" samples="50, 100, 200" />
               <input
                 id="space-capacity"
                 className="w-full border border-gray-400 rounded-xl px-4 py-3"
                 placeholder="e.g. 150"
                 value={spaceForm.capacity}
-                onChange={(e) => setSpaceForm((p) => ({ ...p, capacity: e.target.value }))}
+                onChange={(e) => {
+                  setSpaceFieldErrors((p) => ({ ...p, capacity: undefined }));
+                  setSpaceForm((p) => ({ ...p, capacity: e.target.value }));
+                }}
               />
+              {spaceFieldErrors.capacity ? (
+                <p className="text-red-600 text-sm mt-1" data-testid="space-capacity-error">{spaceFieldErrors.capacity}</p>
+              ) : null}
             </div>
             <div>
               <FieldLabel
@@ -2718,8 +2808,9 @@ export default function FacilitiesAdminClient() {
                 then the tenant email header. Save the space first, then upload while editing.
               </p>
               <p className="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mb-3">
-                <span className="font-semibold">Recommended size:</span> 2700×600 px (9:2 landscape) —
-                same as the facility page banner for consistent cropping.
+                <span className="font-semibold">Recommended size:</span> 800×500 px (16:10), at least
+                600×375 px. JPG or WebP under about 300 KB. It is shown on the public space card
+                (cropped to 16:10, keep the subject centered) and as the booking email header.
               </p>
               <input
                 ref={spaceHeaderFileInputRef}
@@ -2791,11 +2882,11 @@ export default function FacilitiesAdminClient() {
                     <button
                       type="button"
                       onClick={() => setImageDeletePending('space-header')}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                      className="flex-shrink-0 h-14 px-5 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105"
                       title="Remove cover image"
                       aria-label="Remove cover image"
                     >
-                      <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -2803,6 +2894,7 @@ export default function FacilitiesAdminClient() {
                           d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                         />
                       </svg>
+            <span className="font-semibold text-red-700">Remove image</span>
                     </button>
                   </div>
                 </div>
@@ -2815,7 +2907,7 @@ export default function FacilitiesAdminClient() {
                       setSpaceHeaderUploadError(null);
                       spaceHeaderFileInputRef.current?.click();
                     }}
-                    className="w-full border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-lg p-6 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full max-w-sm aspect-[16/10] border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-lg p-4 flex flex-col items-center justify-center text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title={
                       editingSpace?.id == null
                         ? 'Save the space first, then edit to upload a header image'
@@ -2840,7 +2932,9 @@ export default function FacilitiesAdminClient() {
                           : `Click to upload header image (PNG, JPG, GIF, WEBP · max ${IMAGE_MAX_LABEL})`}
                     </p>
                     {!uploadingSpaceHeader && editingSpace?.id != null ? (
-                      <p className="text-xs text-gray-500 mt-2">Ideal: 2700×600 px · 9:2 landscape</p>
+                      <p className="text-xs text-gray-500 mt-2">
+                        Ideal: 800×500 px · 16:10 (same shape as the public space card)
+                      </p>
                     ) : null}
                   </button>
                 </div>
@@ -2858,8 +2952,15 @@ export default function FacilitiesAdminClient() {
                   color={editingSpace ? 'blue' : 'emerald'}
                   title={editingSpace ? 'Update space' : 'Save space'}
                   iconPath={editingSpace ? ICONS.update : ICONS.save}
+                  disabled={spaceSaving !== null}
                 >
-                  {editingSpace ? 'Update space' : 'Save space'}
+                  {spaceSaving === 'update'
+                    ? 'Updating…'
+                    : spaceSaving === 'create'
+                      ? 'Saving…'
+                      : editingSpace
+                        ? 'Update space'
+                        : 'Save space'}
                 </FacilityActionButton>
               </div>
               {editingSpace?.id != null &&
@@ -2967,7 +3068,7 @@ export default function FacilitiesAdminClient() {
           <div className={SPACES_PANEL_SHELL}>
             <div className={SPACES_PANEL_ACCENT} aria-hidden />
             <div className="relative">
-            <h3 className="text-xl sm:text-2xl font-bold text-teal-950 mb-3 tracking-tight">
+            <h3 id="spaces-list" className="scroll-mt-[130px] text-xl sm:text-2xl font-bold text-teal-950 mb-3 tracking-tight">
               Spaces list
             </h3>
             {spaces.length > 0 && (
@@ -3007,6 +3108,7 @@ export default function FacilitiesAdminClient() {
                     <td className={`${tdClass} min-w-[16rem]`}>
                       <div className="flex flex-col gap-2">
                         <AdminTableActionButtons
+                          showLabels
                           size="large"
                           onView={() => openSpaceDetails(s)}
                           onEdit={() => startEditSpace(s)}
@@ -3268,6 +3370,7 @@ export default function FacilitiesAdminClient() {
                     </td>
                     <td className={`${tdClass} min-w-[16rem]`}>
                       <AdminTableActionButtons
+                          showLabels
                         size="large"
                         onView={() => openRateDetails(r)}
                         onEdit={() => startEditRate(r)}
@@ -3552,6 +3655,7 @@ export default function FacilitiesAdminClient() {
                     <td className={tdClass}>{b.reason || '—'}</td>
                     <td className={`${tdClass} min-w-[16rem]`}>
                       <AdminTableActionButtons
+                          showLabels
                         size="large"
                         onView={() => openBlackoutDetails(b)}
                         onEdit={() => startEditBlackout(b)}
@@ -3881,6 +3985,7 @@ export default function FacilitiesAdminClient() {
                         View on calendar
                       </FacilityActionButton>
                       <AdminTableActionButtons
+                          showLabels
                         size="large"
                         onView={() => openBookingDetails(b)}
                         onEdit={() => openBookingDetails(b)}
@@ -4269,6 +4374,7 @@ export default function FacilitiesAdminClient() {
                         View on calendar
                       </FacilityActionButton>
                       <AdminTableActionButtons
+                          showLabels
                         size="large"
                         onView={() => openBookingDetails(b)}
                         onEdit={() => openBookingDetails(b)}
@@ -4470,6 +4576,20 @@ export default function FacilitiesAdminClient() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <SaveStatusDialog
+        isOpen={uploadingFacilityHero || uploadingSpaceHeader}
+        status="saving"
+        title={uploadingFacilityHero ? 'Uploading facility banner…' : 'Uploading space image…'}
+        message="Uploading the image and saving it. Large files can take a little longer."
+      />
+
+      <SaveStatusDialog
+        isOpen={spaceSaving !== null}
+        status="saving"
+        title={spaceSaving === 'update' ? 'Updating space…' : 'Saving space…'}
+        message="Checking the name and slug, then saving. This usually takes a few seconds."
+      />
 
       <SuccessDialog
         isOpen={!!successDialog}

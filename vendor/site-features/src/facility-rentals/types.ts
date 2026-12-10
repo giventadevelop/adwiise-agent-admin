@@ -40,6 +40,26 @@ export interface SfFacilitySpace {
   /** OFF | MANUAL_ONLY | STRIPE_ONLY | HYBRID — Stripe paths reserved for later. */
   paymentFlowMode?: string | null;
   manualPaymentEnabled?: boolean | null;
+  /** Amenity codes ticked in the admin space editor (labels come from the amenity catalog). */
+  amenityCodes?: string[] | null;
+  /** Tenant gallery album with walkthrough photos for this space. */
+  galleryAlbumId?: number | null;
+}
+
+/** facility_amenity_catalog row: code → visitor-facing label. */
+export interface SfFacilityAmenityCatalog {
+  code: string;
+  label: string;
+  hint?: string | null;
+  sortOrder?: number | null;
+}
+
+/** One public photo from the space's gallery album. */
+export interface SfFacilityAlbumMedia {
+  id?: number | null;
+  fileUrl: string;
+  title?: string | null;
+  altText?: string | null;
 }
 
 /** facility_rate_plans row (price of a space per hour, half day, full day...). */
@@ -189,4 +209,8 @@ export interface FacilityRentalsOptions {
    * When provided and the space is MANUAL_ONLY/HYBRID, the form shows method radios.
    */
   loadManualPaymentMethods?: SfFacilityLoadManualPaymentMethods;
+  /** Amenity catalog used to label `space.amenityCodes` (unknown codes are humanized). */
+  amenityCatalog?: SfFacilityAmenityCatalog[];
+  /** Load photos of the selected space's gallery album (site 'use server' action). */
+  loadAlbumMedia?: (albumId: number) => Promise<SfFacilityAlbumMedia[]>;
 }

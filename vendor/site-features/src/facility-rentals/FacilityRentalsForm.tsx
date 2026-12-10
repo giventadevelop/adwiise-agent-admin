@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useSiteFeaturesUI } from '../ui/SiteFeaturesProvider';
 import FacilityAvailabilityCalendar from './FacilityAvailabilityCalendar';
+import FacilityPhotoGallery from './FacilityPhotoGallery';
 import {
   FACILITY_PURPOSE_MAX,
   FACILITY_RENTALS_TEXT,
@@ -20,6 +21,7 @@ import {
 } from './rules';
 import type {
   FacilityRentalsOptions,
+  SfFacilityAlbumMedia,
   SfFacilityAvailabilityInterval,
   SfFacilityBookingField,
   SfFacilityBookingRequest,
@@ -29,6 +31,59 @@ import type {
   SfFacilityRatePlan,
   SfFacilitySpace,
 } from './types';
+
+/** "WIFI_HIGH_SPEED" → "Wifi high speed" when the catalog has no label. */
+function humanizeAmenityCode(code: string): string {
+  const t = code.replace(/[_-]+/g, ' ').trim().toLowerCase();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : code;
+}
+
+/** Small copy-to-clipboard button with visible label + live "Copied" feedback. */
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      className={`sf-fr-copy-btn${copied ? ' is-copied' : ''}`}
+      onClick={onCopy}
+      aria-label={`Copy ${label}`}
+      data-sf-part="copy-button"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {copied ? (
+          <path d="M20 6 9 17l-5-5" />
+        ) : (
+          <>
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </>
+        )}
+      </svg>
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
 
 const MANUAL_METHOD_LABELS: Record<string, string> = {
   ZELLE_MANUAL: 'Zelle',
@@ -195,7 +250,37 @@ export default function FacilityRentalsForm({
   const [manualMpCreated, setManualMpCreated] = useState(false);
   const [doneSummary, setDoneSummary] = useState<DoneSummary | null>(null);
 
+  const amenityLabelByCode = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const a of options.amenityCatalog || []) if (a?.code) m.set(a.code, a.label || humanizeAmenityCode(a.code));
+    return m;
+  }, [options.amenityCatalog]);
+  const [albumMedia, setAlbumMedia] = useState<SfFacilityAlbumMedia[]>([]);
   const space = spaces.find((s) => Number(s.id) === spaceId) || null;
+  const spaceAmenities = useMemo(() => {
+    const codes = Array.isArray(space?.amenityCodes) ? space!.amenityCodes! : [];
+    const order = new Map((options.amenityCatalog || []).map((a, i) => [a.code, a.sortOrder ?? i]));
+    return [...new Set(codes.filter(Boolean))]
+      .sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999))
+      .map((code) => ({ code, label: amenityLabelByCode.get(code) || humanizeAmenityCode(code) }));
+  }, [space, options.amenityCatalog, amenityLabelByCode]);
+  const albumId = space?.galleryAlbumId != null ? Number(space.galleryAlbumId) : NaN;
+  useEffect(() => {
+    let cancelled = false;
+    setAlbumMedia([]);
+    const loader = options.loadAlbumMedia;
+    if (!loader || !Number.isFinite(albumId) || albumId <= 0) return;
+    loader(albumId)
+      .then((rows) => {
+        if (!cancelled) setAlbumMedia((rows || []).filter((m) => !!m?.fileUrl).slice(0, 24));
+      })
+      .catch(() => {
+        if (!cancelled) setAlbumMedia([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [albumId, options.loadAlbumMedia]);
   const brandingSpace = space || (spaces.length === 1 ? spaces[0] : null);
   const doneSpace = spaces.find((s) => Number(s.id) === doneSpaceId) || null;
   const pageBannerUrl = options.facilityRentalsHeroImageUrl?.trim() || '';
@@ -457,6 +542,14 @@ export default function FacilityRentalsForm({
           {doneId === undefined ? (
             <section className="sf-fr-spaces" data-sf-part="space-list" aria-label="Available spaces">
               <h2 className={cn('sectionHeading')}>Available spaces</h2>
+              {spaces.length > 0 && !loadFailed ? (
+                <p className="sf-fr-space-guide" data-sf-part="space-guide">
+                  <span className="sf-fr-space-guide-step" aria-hidden="true">1</span>
+                  {spaceId
+                    ? 'Selected space is marked with a tick. Check its details below, then fill in the booking form to send your request. Tap another space to switch.'
+                    : 'Click a space to see its details, photos and availability, then fill in the booking form below to send your request.'}
+                </p>
+              ) : null}
               {loadFailed ? (
                 <div className={cn('notice')} role="status">We couldn&apos;t load the spaces just now. Please try again later.</div>
               ) : spaces.length === 0 ? (
@@ -478,17 +571,29 @@ export default function FacilityRentalsForm({
                           onClick={() => chooseSpace(id)}
                           data-sf-part="space"
                         >
-                          {img ? (
-                            <img
-                              src={img}
-                              alt=""
-                              className="sf-fr-space-img"
-                              loading="lazy"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : null}
+                          <span className="sf-fr-space-media" aria-hidden="true">
+                            {img ? (
+                              <img
+                                src={img}
+                                alt=""
+                                className="sf-fr-space-img"
+                                loading="lazy"
+                                referrerPolicy="no-referrer"
+                              />
+                            ) : (
+                              <span className="sf-fr-space-img sf-fr-space-img--placeholder">{s.name.charAt(0)}</span>
+                            )}
+                            {selected ? (
+                              <span className="sf-fr-space-check" data-sf-part="space-selected">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden="true">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                Selected
+                              </span>
+                            ) : null}
+                          </span>
                           <span className="sf-fr-space-body">
-                            <span className="sf-fr-space-name">{s.name}</span>
+                            <span className="sf-fr-space-name" title={s.name}>{s.name}</span>
                             {s.capacity != null || address ? (
                               <span className="sf-fr-space-meta">
                                 {s.capacity != null ? (
@@ -497,13 +602,13 @@ export default function FacilityRentalsForm({
                                   </span>
                                 ) : null}
                                 {address ? (
-                                  <span className="sf-fr-space-meta-line sf-fr-space-meta-line--address">
+                                  <span className="sf-fr-space-meta-line sf-fr-space-meta-line--address" title={address}>
                                     {address}
                                   </span>
                                 ) : null}
                               </span>
                             ) : null}
-                            {s.description ? <span className="sf-fr-space-desc sf-small">{s.description}</span> : null}
+                            {s.description ? <span className="sf-fr-space-desc sf-small" title={s.description}>{s.description}</span> : null}
                             {from ? (
                               <span className={cn('price', 'sf-small')}>From {ratePlanLabel(from, currency)}</span>
                             ) : null}
@@ -733,24 +838,54 @@ export default function FacilityRentalsForm({
                       data-sf-part="space-address"
                     >
                       <span className="sf-fr-summary-kicker">Location</span>
-                      <span className="sf-fr-summary-location-text">{space.addressText.trim()}</span>
+                      <span className="sf-fr-summary-value-line">
+                        <span className="sf-fr-summary-location-text">{space.addressText.trim()}</span>
+                        <CopyButton value={space.addressText.trim()} label="location" />
+                      </span>
                     </p>
                   ) : null}
                   {space.contactPhone?.trim() ? (
                     <p className="sf-fr-summary-row sf-fr-summary-row--phone" data-sf-part="space-contact-phone">
                       <span className="sf-fr-summary-kicker">Contact phone</span>
-                      <a className="sf-fr-summary-link" href={`tel:${space.contactPhone.trim().replace(/[^\d+]/g, '')}`}>
-                        {space.contactPhone.trim()}
-                      </a>
+                      <span className="sf-fr-summary-value-line">
+                        <a className="sf-fr-summary-link" href={`tel:${space.contactPhone.trim().replace(/[^\d+]/g, '')}`}>
+                          {space.contactPhone.trim()}
+                        </a>
+                        <CopyButton value={space.contactPhone.trim()} label="phone number" />
+                      </span>
                     </p>
                   ) : null}
                   {space.contactEmail?.trim() ? (
                     <p className="sf-fr-summary-row sf-fr-summary-row--email" data-sf-part="space-contact-email">
                       <span className="sf-fr-summary-kicker">Contact email</span>
-                      <a className="sf-fr-summary-link" href={`mailto:${space.contactEmail.trim()}`}>
-                        {space.contactEmail.trim()}
-                      </a>
+                      <span className="sf-fr-summary-value-line">
+                        <a className="sf-fr-summary-link" href={`mailto:${space.contactEmail.trim()}`}>
+                          {space.contactEmail.trim()}
+                        </a>
+                        <CopyButton value={space.contactEmail.trim()} label="email address" />
+                      </span>
                     </p>
+                  ) : null}
+                  {spaceAmenities.length > 0 ? (
+                    <div className="sf-fr-summary-row sf-fr-summary-row--amenities" data-sf-part="space-amenities">
+                      <span className="sf-fr-summary-kicker">Amenities ({spaceAmenities.length})</span>
+                      <ul className="sf-fr-amenity-list">
+                        {spaceAmenities.map((a) => (
+                          <li key={a.code} className="sf-fr-amenity-chip">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                            {a.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {albumMedia.length > 0 ? (
+                    <div className="sf-fr-summary-row sf-fr-summary-row--photos" data-sf-part="space-photos">
+                      <span className="sf-fr-summary-kicker">Photos</span>
+                      <FacilityPhotoGallery photos={albumMedia} spaceName={space.name} maxThumbs={6} />
+                    </div>
                   ) : null}
                 </div>
                 {fieldError('facilitySpaceId')}

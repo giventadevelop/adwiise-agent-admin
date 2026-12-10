@@ -10,9 +10,16 @@
  *   4. Admin CRUD (scoped with ?tenant=)
  *   5. Inventory smoke: admin + public
  *
- * --quick runs: inventory → public dynamic → CRUD → ticket-sold readiness → smoke admin → smoke public
+ * --quick runs: inventory → public dynamic → CRUD → ticket-sold readiness → media uploads → facility rentals → smoke admin → smoke public
  *   (does NOT run comprehensive-admin / admin-test-report.html)
  * --skip-ticket-sold skips the hard Add Sold Ticket / payment readiness suite
+ * Media upload limits (240MB images / 2.5GB videos, S3 staging) runs in both modes:
+ *   --quick → 10MB on every image uploader + 40MB video; full → 10MB + 80MB + 240MB + 500MB video
+ *   --big-video adds a ~2.4GB video; --skip-branding skips tenant logo/header/hero uploads;
+ *   --skip-media-uploads skips the suite
+ * Facility Rentals (admin config + hub public booking + blackouts) runs in both modes:
+ *   creates and deletes an [E2E] space; --skip-facilities skips it;
+ *   --facility-tenant=<id> targets another tenant (e.g. kcnj_parsippany_8)
  *
  * Tenant: --tenant=<id> | TEST_TENANT_ID | E2E_TENANT_ID | auth.json.tenantId | tenant_demo_002
  *
@@ -47,6 +54,8 @@ const skipCrud = args.includes('--skip-crud');
 const skipLegacyAdmin = args.includes('--skip-legacy-admin') || args.includes('--quick');
 const skipTicketSold = args.includes('--skip-ticket-sold');
 const isQuick = args.includes('--quick');
+const skipMediaUploads = args.includes('--skip-media-uploads');
+const skipFacilities = args.includes('--skip-facilities');
 
 function forwardArgs() {
   return args.filter(
@@ -103,6 +112,18 @@ function printPlan(baseUrl, tenantId) {
   } else {
     console.log(`  — SKIP Ticket sold / payment readiness`);
   }
+  if (!skipMediaUploads) {
+    console.log(`  ${step}. Media upload limits (staged S3 uploads, ${isQuick ? '10MB images + 40MB video' : '10/80/240MB images + 500MB video'})`);
+    step += 1;
+  } else {
+    console.log(`  — SKIP Media upload limits`);
+  }
+  if (!skipFacilities) {
+    console.log(`  ${step}. Facility rentals (spaces, rates, blackouts, booking workflow, hub page)`);
+    step += 1;
+  } else {
+    console.log(`  — SKIP Facility rentals`);
+  }
   console.log(`  ${step}. Inventory smoke: admin`);
   console.log(`  ${step + 1}. Inventory smoke: public`);
   console.log(`  last. Global consolidated → coverage-global-latest.html`);
@@ -137,7 +158,7 @@ async function main() {
   const started = new Date().toISOString();
   fs.appendFileSync(
     logPath,
-    `\n# Full run started ${started}\n- baseUrl: ${baseUrl}\n- tenantId: ${tenantId}\n- mode: ${isQuick ? 'quick' : 'full'}\n- skipCrud: ${skipCrud} skipLegacyAdmin: ${skipLegacyAdmin} skipTicketSold: ${skipTicketSold}\n- cliTenant: ${parseTenantCliArg() || '(none)'}\n`,
+    `\n# Full run started ${started}\n- baseUrl: ${baseUrl}\n- tenantId: ${tenantId}\n- mode: ${isQuick ? 'quick' : 'full'}\n- skipCrud: ${skipCrud} skipLegacyAdmin: ${skipLegacyAdmin} skipTicketSold: ${skipTicketSold} skipMediaUploads: ${skipMediaUploads} skipFacilities: ${skipFacilities}\n- cliTenant: ${parseTenantCliArg() || '(none)'}\n`,
     'utf8'
   );
 
@@ -160,6 +181,19 @@ async function main() {
         'admin-tests/ticket-sold-payment-readiness-suite.js'
       )
     );
+  }
+
+  if (!skipMediaUploads) {
+    const mediaArgs = [
+      ...(isQuick ? ['--quick'] : []),
+      ...args.filter((a) => a === '--big-video' || a === '--skip-branding'),
+    ];
+    results.push(run('Media upload limits', 'admin-tests/media-upload-limits-suite.js', mediaArgs));
+  }
+
+  if (!skipFacilities) {
+    const facilityArgs = args.filter((a) => a.startsWith('--facility-tenant=') || a === '--skip-ui');
+    results.push(run('Facility rentals', 'admin-tests/facilities-suite.js', facilityArgs));
   }
 
   results.push(

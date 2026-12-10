@@ -94,8 +94,9 @@ function evaluateStripeReadiness(tenantId, rows) {
 async function getAuthContext(browser, config) {
   if (fs.existsSync(AUTH_STATE_PATH)) {
     try {
-      const context = await loadAuthState(browser, AUTH_STATE_PATH);
-      return context;
+      // loadAuthState returns { context, page } (older versions returned the context itself).
+      const loaded = await loadAuthState(browser, AUTH_STATE_PATH);
+      return loaded?.context ?? loaded;
     } catch {
       /* fall through */
     }
@@ -273,7 +274,8 @@ async function addSoldTicket(page, baseUrl, tenantId, eventId, tracker) {
 
   await page.locator('input[name="firstName"]').fill('E2E');
   await page.locator('input[name="lastName"]').fill('SoldTicket');
-  await page.locator('input[name="email"]').fill(E2E_EMAIL);
+  // The tickets list also has a "Search by email" box named email (type=text); target the form field.
+  await page.locator('input[name="email"][type="email"]').fill(E2E_EMAIL);
 
   const typeSelect = page.locator('select[name="ticketTypeId"]');
   const optionCount = await typeSelect.locator('option').count();

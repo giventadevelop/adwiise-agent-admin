@@ -242,11 +242,23 @@ async function allocateUniqueFacilitySpaceSlug(
   return `${base.slice(0, 100)}-${Date.now()}`;
 }
 
-export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promise<FacilitySpaceDTO> {
+async function saveFacilitySpaceServerImpl(payload: FacilitySpaceDTO): Promise<FacilitySpaceDTO> {
   const isUpdate = payload.id != null && Number(payload.id) > 0;
   const trimmedName = (payload.name || '').trim();
   if (!trimmedName) {
     throw new Error('Name is required.');
+  }
+  // Same rule as the admin form: renters see address, contact and capacity on the public tile.
+  const missing: string[] = [];
+  if (!(payload.addressText || '').trim()) missing.push('address / location');
+  const email = (payload.contactEmail || '').trim();
+  if (!email) missing.push('contact email');
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid contact email address.');
+  if (payload.capacity == null || !Number.isFinite(Number(payload.capacity)) || Number(payload.capacity) < 1) {
+    missing.push('capacity');
+  }
+  if (missing.length) {
+    throw new Error(`Please fill in: ${missing.join(', ')}.`);
   }
 
   const tenantId = await resolveAdminMutationTenantId(payload.tenantId);
@@ -259,7 +271,15 @@ export async function saveFacilitySpaceServer(payload: FacilitySpaceDTO): Promis
     tenantId
   );
   const selfId = isUpdate ? Number(payload.id) : null;
-  const nameTaken = nameMatches.some((r) => {
+  // Only enforce unique names on create or when the name actually changes. Older tenants can
+  // already have two spaces with the same name (created as slug -2 before this rule); editing one
+  // of them (e.g. to attach a gallery album) must not be blocked by its twin.
+  let nameChanged = true;
+  if (isUpdate && selfId != null) {
+    const current = await fetchFacilitySpaceByIdServer(selfId, tenantId).catch(() => null);
+    nameChanged = !current || (current.name || '').trim().toLowerCase() !== trimmedName.toLowerCase();
+  }
+  const nameTaken = nameChanged && nameMatches.some((r) => {
     if (selfId != null && Number(r.id) === selfId) return false;
     return (r.name || '').trim().toLowerCase() === trimmedName.toLowerCase();
   });
@@ -559,12 +579,12 @@ function assertValidRange(startAt?: string | null, endAt?: string | null) {
   }
 }
 
-export async function saveFacilityRatePlanServer(payload: FacilityRatePlanDTO): Promise<FacilityRatePlanDTO> {
+async function saveFacilityRatePlanServerImpl(payload: FacilityRatePlanDTO): Promise<FacilityRatePlanDTO> {
   const tenantId = await tenantForSpaceScopedRow(payload.facilitySpaceId, payload.tenantId);
   return saveRecord('facility-rate-plans', { ...payload, tenantId: tenantId ?? '' });
 }
 
-export async function saveFacilityBlackoutServer(payload: FacilityBlackoutDTO): Promise<FacilityBlackoutDTO> {
+async function saveFacilityBlackoutServerImpl(payload: FacilityBlackoutDTO): Promise<FacilityBlackoutDTO> {
   assertValidRange(payload.startAt, payload.endAt);
   const tenantId = await tenantForSpaceScopedRow(payload.facilitySpaceId, payload.tenantId);
   return saveRecord('facility-blackouts', { ...payload, tenantId: tenantId ?? '' });
@@ -609,7 +629,7 @@ async function saveRecord<T extends { id?: number | null; tenantId?: string }>(
   return (await res.json()) as T;
 }
 
-export async function deleteFacilityRecordServer(resource: string, id: number): Promise<void> {
+async function deleteFacilityRecordServerImpl(resource: string, id: number): Promise<void> {
   const path = assertResource(resource);
   const res = await fetchWithJwtRetry(`${getApiBaseUrl()}/api/${path}/${id}`, {
     method: 'DELETE',
@@ -1345,4 +1365,74 @@ export async function markFacilityDepositReceivedServer(
     await patchFacilityBookingServer(bookingId, { status: 'CONFIRMED' }, tenantId);
   }
   return { bookingConfirmed: true, paymentsUpdated };
+}
+
+/**
+ * Result wrappers for client-called mutations. In production Next.js replaces the message of any
+ * error thrown from a server action with "An error occurred in the Server Components render"
+ * (React #441) and the action POST returns 500 — so the admin never saw the real reason
+ * (duplicate name, backend validation, FK on delete…). Return the message instead of throwing.
+ */
+export type FacilityActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function asResult<T>(label: string, run: () => Promise<T>): Promise<FacilityActionResult<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[facilities] ${label} failed`, message);
+    return { ok: false, error: friendlyFacilityError(message) };
+  }
+}
+
+/** Never show raw JHipster Problem JSON to admins. */
+const DB_LEAK_RE = /could not execute|duplicate key|violates|constraint|getNextException|insert into|SQL|Hibernate|Batch entry/i;
+
+function friendlyFacilityError(message: string): string {
+  const text = (message || '').trim();
+  if (DB_LEAK_RE.test(text) && !/^\{/.test(text)) {
+    return 'The server could not save this change. Please try again; if it keeps failing, contact support.';
+  }
+  if (!text.startsWith('{')) return text || 'Something went wrong. Please try again.';
+  try {
+    const p = JSON.parse(text) as { detail?: string; title?: string; message?: string };
+    const detail = p.detail || p.title || '';
+    if (/foreign key|violates|still referenced/i.test(detail)) {
+      return 'This record is still used by bookings, rate plans or blackouts. Remove those first.';
+    }
+    if (DB_LEAK_RE.test(detail)) {
+      return 'The server could not save this change. Please try again; if it keeps failing, contact support.';
+    }
+    return detail && !/^error\./.test(detail) ? detail : 'The server rejected the change. Check the fields and try again.';
+  } catch {
+    return 'The server rejected the change. Check the fields and try again.';
+  }
+}
+
+export async function saveFacilitySpaceServer(
+  payload: FacilitySpaceDTO
+): Promise<FacilityActionResult<FacilitySpaceDTO>> {
+  return asResult('save space', () => saveFacilitySpaceServerImpl(payload));
+}
+
+export async function saveFacilityRatePlanServer(
+  payload: FacilityRatePlanDTO
+): Promise<FacilityActionResult<FacilityRatePlanDTO>> {
+  return asResult('save rate plan', () => saveFacilityRatePlanServerImpl(payload));
+}
+
+export async function saveFacilityBlackoutServer(
+  payload: FacilityBlackoutDTO
+): Promise<FacilityActionResult<FacilityBlackoutDTO>> {
+  return asResult('save blackout', () => saveFacilityBlackoutServerImpl(payload));
+}
+
+export async function deleteFacilityRecordServer(
+  resource: string,
+  id: number
+): Promise<FacilityActionResult<null>> {
+  return asResult(`delete ${resource}/${id}`, async () => {
+    await deleteFacilityRecordServerImpl(resource, id);
+    return null;
+  });
 }

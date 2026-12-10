@@ -158,7 +158,7 @@ export const OPERATOR_GUIDE_CHUNKS: AdminHelpChunk[] = [
       'Facility Rentals is the native hall rental console at /admin/facilities (Admin Home tile Facility Rentals).',
       'Tenant comes from the Admin Home workspace selection (?tenant=); the facilities page does not show the blue top Tenant ID typeahead. Change tenant on Admin Home, then reopen Facility Rentals.',
       'Tabs: Booking inbox (Create booking on behalf of customer), Spaces (Payment flow Manual only + Configure Payment Methods + space cover / email header image), Rate plans, Blackouts, Calendar.',
-      'Space cover image: save space first, then Edit and upload (recommended 2700×600). It drives email branding, public/hub directory card thumbnails (spaceBrandingImageUrl), and page hero fallback.',
+      'Space cover image: save space first, then Edit and upload (recommended 800×500 px, 16:10; facility page banner is 1500×250 px, 6:1). It drives email branding, public/hub directory card thumbnails (spaceBrandingImageUrl), and page hero fallback.',
       'Hub space cards (/t/<tenantId>/facilities): full-width contained card images (hub-facility-theme.css); capacity and address on separate lines. No forced 16:9 letterbox side bars.',
       'Export Excel at /admin/facilities/export (custom range max 365 days). Facility manual payments inbox at /admin/facility-manual-payments (Mark Received). Friendly status label Deposit received maps to CONFIRMED.',
       'Public requesters use /facilities or hub /t/<tenantId>/facilities. No payment picker on the form; Manual only spaces get View payment instructions after submit.',

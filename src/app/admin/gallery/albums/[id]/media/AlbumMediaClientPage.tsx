@@ -92,6 +92,10 @@ function requiredMediaPatchFields(media: EventMediaDTO) {
   };
 }
 
+const ACTION_BTN =
+  'flex-shrink-0 min-w-[3.75rem] px-2 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100';
+const ACTION_LABEL = 'text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap';
+
 export default function AlbumMediaClientPage({
   albumId,
   album,
@@ -1087,57 +1091,69 @@ export default function AlbumMediaClientPage({
                     )}
                   </div>
 
-                  {/* Action Buttons — large table-action icon size */}
-                  <div className="p-4 pt-0 flex justify-end gap-2">
+                  {/* Action Buttons — icon + visible label */}
+                  <div className="p-4 pt-0 flex flex-wrap justify-end gap-2" data-testid="album-media-actions">
                     <MediaPreviewButton
                       item={albumPreviewGallery[mediaIndex]}
                       gallery={albumPreviewGallery}
-                      variant="action"
-                    />
+                      variant="custom"
+                      label="Preview"
+                      className={`${ACTION_BTN} bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-400`}
+                    >
+                      <svg className="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                      <span className={`${ACTION_LABEL} text-indigo-700`}>Preview</span>
+                    </MediaPreviewButton>
                     <button
                       onClick={() => handleSetCoverImage(media)}
                       disabled={isYoutubeGalleryMedia(media)}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-purple-100 hover:bg-purple-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                      className={`${ACTION_BTN} bg-purple-100 hover:bg-purple-200`}
                       title="Set as Cover Image"
                       aria-label="Set as Cover Image"
                       type="button"
                     >
-                      <svg className="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-7 h-7 text-purple-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
+                      <span className={`${ACTION_LABEL} text-purple-700`}>Set cover</span>
                     </button>
                     <button
                       onClick={() => setEditMedia(media)}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                      className={`${ACTION_BTN} bg-blue-100 hover:bg-blue-200`}
                       title="Edit Media"
                       aria-label="Edit Media"
                       type="button"
                     >
-                      <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-7 h-7 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                       </svg>
+                      <span className={`${ACTION_LABEL} text-blue-700`}>Edit</span>
                     </button>
                     <button
                       onClick={() => openMediaConfirm('remove', media)}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-orange-100 hover:bg-orange-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                      className={`${ACTION_BTN} bg-orange-100 hover:bg-orange-200`}
                       title="Remove from Album"
                       aria-label="Remove from Album"
                       type="button"
                     >
-                      <svg className="w-10 h-10 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      <svg className="w-7 h-7 text-orange-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
+                      <span className={`${ACTION_LABEL} text-orange-700`}>Remove</span>
                     </button>
                     <button
                       onClick={() => openMediaConfirm('delete', media)}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+                      className={`${ACTION_BTN} bg-red-100 hover:bg-red-200`}
                       title="Delete Media"
                       aria-label="Delete Media"
                       type="button"
                     >
-                      <svg className="w-10 h-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-7 h-7 text-red-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
+                      <span className={`${ACTION_LABEL} text-red-700`}>Delete</span>
                     </button>
                   </div>
                 </div>
