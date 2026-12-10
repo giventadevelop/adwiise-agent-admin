@@ -4168,6 +4168,7 @@
         "src/app/admin/events/[id]/tickets/list/TicketTableClient.tsx",
         "src/app/admin/events/[id]/tickets/list/TicketsListToolbar.tsx",
         "src/app/admin/events/[id]/tickets/list/page.tsx",
+        "src/app/admin/events/help/EVENT_SHARE_LINKS.help.md",
         "src/app/admin/events/reports/page.tsx",
         "src/app/admin/events/settings/page.tsx",
         "src/app/admin/focus-groups/[id]/edit/ApiServerActions.ts",
@@ -4197,226 +4198,210 @@
         "src/components/sponsors/PriorityRankingEditor.tsx",
         "src/components/ui/ImageUpload.tsx"
       ],
-      "sourceHash": "4dd28fa9b7ebc514",
+      "sourceHash": "a965a833cf5ebde6",
       "sections": [
         {
           "slug": "overview",
           "heading": "Events overview",
-          "body": "Use the Events pages to run one event at a time: its details, agenda, people, sponsors, media, tickets, payments, and competitions. Open an event from Manage Events to reach its main page, which shows Start Date, End Date, Time, Location, Capacity, Admission and Description. Tiles on that page (and on the event edit form) open the related tools such as Manage Tickets, Ticket Types, Media, Manual Payment Methods, Featured Performers, Event Contacts, Event Sponsors, Event Emails, Program Directors and Event Day Agenda. Most of these pages have a \"Back to Event\" link at the top. Two pages apply to all events of your website (tenant): Event Reports & Exports and Event Settings.",
+          "body": "Each event has its own area in the admin dashboard. It starts at the event page, which shows the event's details and has shortcut tiles to the related tools. From there you can open Edit Event, Tickets, Ticket Types, Media, Manual Payment Methods, Competitions, and the event management pages for Featured Performers, Event Contacts, Event Sponsors, Event Emails, Program Directors and the Event Day Agenda. Each of those pages has a \"Back to Event\" link at the top. Events themselves are created and listed in Manage Events, and there are also event-wide Reports and Settings pages.",
           "keywords": [
             "events",
             "event page",
-            "overview",
-            "tiles",
             "manage event",
+            "tiles",
+            "shortcuts",
             "event tools",
-            "navigation",
-            "back to event"
+            "overview",
+            "event admin"
           ]
         },
         {
-          "slug": "event-main-page",
-          "heading": "Review an event and jump to its tools",
-          "body": "1) Open the event from Manage Events. 2) Review the dates, time, location, capacity, admission and description; missing values show \"Not specified\". 3) Click the \"View public event page\" icon to see what visitors see, or \"Edit Event Details\" (the \"Edit Event\" icon) to change dates, location and other fields. 4) Use the tiles to open tickets, ticket types, media and the other tools. Use \"Back to Manage Events\" to return to the list. If you see \"Event Not Found\", the event could not be loaded.",
+          "slug": "event-details",
+          "heading": "View an event and jump to its tools",
+          "body": "Open an event from Manage Events to see its details: \"Start Date\", \"End Date\", \"Time\", \"Location\", \"Capacity\", \"Admission\" and \"Description\". Fields with nothing entered show \"Not specified\". 1) Click \"Edit Event\" (or \"Edit Event Details\") to change dates, location and other fields. 2) Click \"View public event page\" to see how the event looks to visitors. 3) Use the tiles for Manage Tickets, Ticket Types, Media and related tools. Click \"Back to Manage Events\" to return to the list.",
           "keywords": [
             "event details",
             "edit event",
-            "view public page",
-            "dates",
+            "view event",
+            "public page",
             "location",
             "capacity",
-            "tiles",
-            "open event"
+            "dates",
+            "tiles"
+          ]
+        },
+        {
+          "slug": "share-link",
+          "heading": "Event share link (readable web address)",
+          "body": "Every event gets a readable public address such as /events/new-years-eve-celebration-2027, used by the Share button, home page cards and the Events page. Normally do nothing: leave \"Share link\" blank and it is made from the title when you save. To change it, open Edit Event, type a new value in \"Share link\" (right under the title) and save. Only letters, numbers and dashes are kept, and each share link must be unique within the website; otherwise saving shows an error that it is already used by another event. Changing it breaks links people already shared (they show \"Event not found\"), though links with the event number, like /events/86, keep working. Clearing the field and saving makes a new link from the current title, and changing the title later does not change the share link.",
+          "keywords": [
+            "share link",
+            "slug",
+            "web address",
+            "url",
+            "event link",
+            "event not found",
+            "readable link",
+            "duplicate link"
           ]
         },
         {
           "slug": "agenda",
-          "heading": "Manage the Event Day Agenda",
-          "body": "Open the Event Day Agenda tile to see timed program items with the columns Order, Date, Time, Program, Published and Image. Overlapping times are allowed. 1) Click \"Add Agenda Item\". 2) Fill \"Title *\" and \"Start time *\" (required); optionally add Description, \"Date (optional)\", \"End time\" and \"Sort order\". 3) Tick \"Published on event page\" to show the item publicly. 4) Optionally click \"Click to upload an image\" or choose \"Or pick existing event media\", then save. Use \"Edit Agenda Item\" or \"Delete Agenda Item\" on a row to change or remove it; use \"Replace image\" or \"Remove image\" in the form to change the picture.",
+          "heading": "Manage the event day agenda",
+          "body": "Open the \"Event Day Agenda\" tile to list the timed program items for the event, with columns Order, Date, Time, Program, Published and Image. Overlapping times are allowed. 1) Click \"Add Agenda Item\". 2) Fill \"Title *\" and \"Start time *\"; optionally add Description, \"Date (optional)\", \"End time\" and \"Sort order\". 3) Turn on \"Published on event page\" if visitors should see it. 4) Save. Use the \"Edit Agenda Item\" and \"Delete Agenda Item\" icons on a row to change or remove an item. If the form shows \"Please fix the highlighted fields\", a required Title or Start time is missing.",
           "keywords": [
             "agenda",
             "schedule",
             "program",
-            "add agenda item",
-            "timed items",
+            "timetable",
+            "add item",
+            "start time",
             "publish",
-            "sort order",
-            "image",
-            "remove",
-            "delete"
+            "event day"
           ]
         },
         {
-          "slug": "agenda-flyer",
-          "heading": "Upload an Agenda Flyer",
-          "body": "The \"Agenda Flyer\" panel on the agenda page holds one full-day schedule image for the event. It is separate from the Event Flyer and from the small pictures on each agenda row. 1) Click \"Upload Agenda Flyer\" and choose a JPEG, PNG or WebP image. 2) Wait for \"Agenda flyer saved.\" 3) Use \"Preview\" to view it, \"Replace Agenda Flyer\" to swap it, or \"Remove\" to take it off the event. Removing only detaches it from the event; the file stays in media.",
+          "slug": "agenda-image",
+          "heading": "Add a picture to an agenda item",
+          "body": "In the agenda item form, the \"Agenda item image\" area accepts image files only. 1) Click \"Click to upload an image\" to upload a picture, or choose one from the list under \"Or pick existing event media\". 2) Wait while \"Uploading image…\" finishes; you will see \"Image uploaded\". 3) To swap it, use \"Replace image\"; to take it off, use \"Remove image\". If you pick something that is not an image you will see \"Please select an image file\".",
           "keywords": [
-            "agenda flyer",
-            "flyer",
-            "schedule image",
-            "upload",
-            "replace",
-            "remove",
-            "jpeg",
-            "png",
-            "webp",
-            "picture"
+            "agenda image",
+            "picture",
+            "photo",
+            "upload image",
+            "replace image",
+            "remove image",
+            "event media"
           ]
         },
         {
           "slug": "contacts-emails",
-          "heading": "Manage event contacts and emails",
-          "body": "Open \"Event Contacts\" or \"Event Emails\" to see what is attached to this event; use the search box (\"All fields (name, phone, email)…\" or \"All fields (email)…\") and the Previous/Next buttons to browse. 1) Click \"Add Contact\" or \"Add Email\" to create a new one. Contacts need \"Name *\" and \"Phone *\" (email is optional); emails need \"Email Address *\". 2) To attach an existing one, find it under \"Available Contacts to Add\" or \"Available Emails to Add\" and click the \"Add\" icon. 3) On a row, \"Edit\" changes details, \"Disassociate\" removes it from this event only, and \"Delete\" permanently deletes it after you confirm \"Delete Permanently\". Duplicate emails or phone numbers on the same event are not allowed.",
+          "heading": "Manage event contacts and event emails",
+          "body": "The \"Event Contacts\" and \"Event Emails\" pages work the same way. The top list shows what is attached to this event, and you can search it (contacts: name, phone, email; emails: email address) and page with Previous and Next. 1) Click \"Add Contact\" or \"Add Email\" to create a new one: a contact needs \"Name *\" and \"Phone *\" (Email is optional); an email needs \"Email Address *\". 2) Under \"Available Contacts to Add\" or \"Available Emails to Add\", click the \"Add\" icon on a row to attach an existing one to this event. 3) On a row, use \"Edit\" to change it, \"Disassociate\" to remove it from this event only, or \"Delete\" to remove it permanently (confirm with \"Delete Permanently\"). A contact or email already linked to the event is rejected as a duplicate.",
           "keywords": [
             "contacts",
             "emails",
             "add contact",
             "add email",
-            "disassociate",
-            "delete",
             "phone",
-            "search",
-            "available contacts",
-            "remove"
+            "disassociate",
+            "delete contact",
+            "event email",
+            "search contacts"
           ]
         },
         {
           "slug": "performers-directors",
-          "heading": "Manage featured performers and program directors",
-          "body": "Open \"Featured Performers\" or \"Program Directors\" and use the search box to find people; hover over a name to see full details. 1) Click \"Add Performer\" or \"Add Program Director\" to create one, or click \"Add\" on a row under \"Available Performers to Add\" or \"Available Program Directors to Add\" to attach an existing one. 2) Performers need \"Name *\" and can also have Stage Name, Performance Order, Performance Duration (minutes), Is Headliner, Bio, contact details, social links and Portrait, Performance and Gallery images. Program directors need \"Name *\" and can have a bio and a profile photo (\"Upload Profile Photo\" or a Photo URL). 3) Row icons: Edit, Upload (banners for this event), View Media, Disassociate (removes from this event only) and Delete (permanent, after confirming).",
+          "heading": "Manage performers and program directors",
+          "body": "\"Featured Performers\" and \"Program Directors\" are managed from their own pages. Use \"Add Performer\" or \"Add Program Director\" to create one, or click \"Add\" on a row under \"Available Performers to Add\" / \"Available Program Directors to Add\" to attach an existing one. A performer needs \"Name *\"; other fields include Stage Name, Performance Order, Performance Duration (minutes), Is Headliner, Bio, contact and social links, and Portrait, Performance and Gallery images. A program director needs \"Name *\" and can have a Bio and a profile photo (\"Upload Profile Photo\" or a Photo URL). Row icons are Edit, Upload (banners for this event), View Media, Disassociate (remove from this event only) and Delete (permanent, confirm with \"Delete Permanently\"). Hover over a name to see full details.",
           "keywords": [
             "performers",
-            "featured performers",
-            "program directors",
+            "artists",
+            "program director",
             "headliner",
             "bio",
             "photo",
-            "portrait",
-            "gallery",
+            "banner",
             "disassociate",
-            "upload banner"
+            "featured performers"
           ]
         },
         {
           "slug": "sponsors",
           "heading": "Assign and manage sponsors",
-          "body": "On \"Event Sponsors\" you manage sponsors for this event only. 1) To use an existing sponsor, find it under \"Available Sponsors to Assign\", click the assign icon, and confirm \"Assign Sponsor\"; it then shows on the event page. 2) To make a new one, click \"Create New Sponsor\" and fill \"Sponsor Name *\", \"Type *\" (for example Community Partner, Media Partner, Food & Beverage) and \"Priority Ranking *\" (1 = highest). Optional fields include company, contact details, tagline (up to 500 characters), description, social links and Logo, Hero and Banner images. 3) On an assigned row, use Edit to change the assignment (\"Update Assignment\"), Upload or View Media, \"Disassociate\" to remove it from this event, or Delete to remove the sponsor permanently from all events.",
+          "body": "The \"Event Sponsors\" page manages sponsor assignments for this event only. 1) To use an existing sponsor, find it under \"Available Sponsors to Assign\" and click the \"Assign\" icon, then confirm \"Assign Sponsor\". 2) To make a new one, click \"Add Sponsor\" or \"Create New Sponsor\" and fill \"Sponsor Name *\", \"Type *\" (for example Community Partner, Media Partner, Food & Beverage) and \"Priority Ranking *\" (1 = highest priority). Optional fields include company, contact details, website, \"Active Sponsor\", tagline (max 500 characters), description, social links and Logo, Hero and Banner images. 3) On an assigned row, use Edit, Upload (banners for this event), View Media, Disassociate (remove from this event) or Delete. Delete removes the sponsor from all events, so use Disassociate if you only want it off this event.",
           "keywords": [
             "sponsors",
             "assign sponsor",
-            "create sponsor",
-            "priority ranking",
             "logo",
             "banner",
-            "disassociate",
-            "delete sponsor",
+            "priority ranking",
             "partner",
-            "type"
+            "sponsor type",
+            "remove sponsor",
+            "disassociate"
           ]
         },
         {
           "slug": "event-media",
-          "heading": "Work with event media",
-          "body": "The event media list (\"Media Files for Event\") shows every file for the event. Use \"Upload New Media\" to add one. To find items, choose \"Search By\" (for example \"All fields\"), type in the search box and clear it with the clear button, or use \"Go to Serial #\" and \"Go to Image\" to jump to a specific item. Click the edit icon on a file to change Title, Description, Alt Text, \"Start Displaying From Date\" (leave empty to show immediately) and \"Featured Video URL\", then click \"Save Changes\". Tick the roles it plays, such as Public, Event Flyer, Agenda Flyer, Official Doc, Hero Image, Active Hero, Featured Video, Home Page Hero, Featured Event Image or Live Event Image. To delete, use the delete icon and \"Confirm Delete\"; this cannot be undone.",
+          "heading": "Upload, edit and delete event media",
+          "body": "The event media list (\"Media Files for Event\") shows the pictures and files for this event. Click \"Upload New Media\" to add files. To find items, use \"Search Media\" with \"Search By\" (default \"All fields\"), or type a number in \"Go to Serial #\" and click \"Go to Image\"; a serial number must be 1 or greater. Mouse over an image to see full details. To edit, use the \"Edit Media\" icon: change Title, Description, Alt Text, \"Start Displaying From Date\" (leave empty to display immediately) and \"Featured Video URL\", and tick roles such as Public, Event Flyer, Agenda Flyer, Official Doc, Hero Image, Active Hero, Featured Video, Home Page Hero, Featured Event Image or Live Event Image. Click \"Save Changes\". To remove, use \"Delete Media\" and confirm with \"Confirm Delete\"; this cannot be undone.",
           "keywords": [
             "media",
             "images",
-            "photos",
+            "pictures",
             "upload",
             "flyer",
             "hero image",
+            "delete media",
             "alt text",
             "video",
-            "delete media",
-            "schedule display",
-            "search media"
+            "schedule display"
           ]
         },
         {
           "slug": "tickets-list",
-          "heading": "View tickets sold and send a Bulk QR Email",
-          "body": "The \"Tickets Sold\" page shows Total Tickets Sold, Total Amount, Net Amount, counts \"By Status\", \"Day-of Check-In Turnout\", and a \"Ticket Type Breakdown\" with sold, remaining, min/max per order and \"Sales Progress\". To find a ticket, pick a search field (All fields, Email, Transaction ID or Name), optionally choose a Status (All statuses, PENDING, COMPLETED, CANCELLED, REFUNDED, TEST_DATA, DISPUTE), then click \"Search\"; click \"Clear\" to reset. Use Previous and Next to page through results. To email QR codes, open \"Bulk QR Email\" on this list, choose an active EVENT_PROMOTION template (or \"Use event/tenant branding (no template)\"); a template only supplies header image, footer HTML, subject and from-email. If the template list is empty, create one under Promotion Emails first. The \"Tickets list help\" button explains how this list differs from Manual Payments.",
+          "heading": "Review tickets sold and send a bulk QR email",
+          "body": "\"Tickets Sold\" lists every ticket transaction for the event, with totals (Total Tickets Sold, Total Amount, Net Amount, By Status), a \"Day-of Check-In Turnout\" view and a \"Ticket Type Breakdown\" showing sold, remaining, min and max per order and sales progress. To find a transaction, search all fields or pick \"Email\", \"Transaction ID\" or \"Name\", optionally set \"Status\" (PENDING, COMPLETED, CANCELLED, REFUNDED, TEST_DATA, DISPUTE), then click \"Search\"; click \"Clear\" to reset. Use Previous and Next to page. For \"Bulk QR Email\", choose an active event promotion template for that event, or \"Use event/tenant branding (no template)\". A template supplies only the header image, footer, subject and from-email; the QR codes and ticket table stay the same. If the template list is empty, create one under Promotion Emails first, then return and send.",
           "keywords": [
             "tickets",
             "tickets sold",
             "search tickets",
             "status",
             "refunded",
-            "check-in",
-            "bulk qr email",
-            "qr code",
-            "template",
             "transaction id",
-            "sales"
+            "bulk qr email",
+            "check-in",
+            "qr code",
+            "turnout"
           ]
         },
         {
-          "slug": "manual-payment-methods",
+          "slug": "manual-payments",
           "heading": "Choose manual payment methods for an event",
-          "body": "Open the event and click the Manual Payment Methods tile (or the link on the event edit form). 1) Turn on each method this event accepts: Zelle, Venmo, Cash App, cash, check, or Other. 2) Fill in where to send the money, such as the Zelle recipient name and email or phone, the Venmo username, the Cash App $Cashtag, \"Pay cash to\" and \"Where to pay\", or \"Make check payable to\" and \"Mail or hand in check to\". Instructions for the buyer are optional. 3) Use the up and down arrows to set the order, then click \"Save payment methods\". Only methods you turn on appear at manual checkout, in that order; if none are on, the website's default manual methods are shown. Manual payments must also be enabled in the event edit page (payment flow Manual only, or Hybrid with manual payments on).",
+          "body": "Click the \"Manual Payment Methods\" tile on the event page, or use the link on the event edit form. 1) Turn on each method this event accepts (Zelle, Venmo, Cash App, cash, check, other). 2) Fill in where to send the money, such as Zelle recipient name and email or phone, or Venmo account name and username. 3) Optionally add instructions for the buyer. 4) Use the up and down arrows to set the order, then click \"Save payment methods\". Only methods you turn on appear at manual checkout, in that order; if none are on, the tenant default methods are shown. Manual payments must also be enabled in the event edit page (payment flow Manual only, or Hybrid with manual payments on).",
           "keywords": [
             "manual payment",
             "zelle",
             "venmo",
             "cash app",
-            "cash",
             "check",
+            "cash",
             "payment methods",
             "checkout",
-            "order",
             "save payment methods"
           ]
         },
         {
           "slug": "competitions",
           "heading": "Run competitions for an event",
-          "body": "Competitions have several pages. \"Competition settings\" covers scoring, eligibility and how placements appear on the public event page; after saving, open the \"Competitions catalog\" to add contests (\"Add competition\", then \"Back to list\") or edit one (\"Edit competition\"). \"Competition schedule days\" lets you schedule days that show on public competition pages and can be attached to contests in the catalog. \"Competition registrations\" shows who signed up for each competition, where you confirm or review registrations. When judging is done, open \"Competition results\" to enter and publish placements. Use the \"← Competitions catalog\" and \"Back to event\" links to move between these pages.",
+          "body": "Competitions have several pages. \"Competitions catalog\" lists the contests; click \"Add competition\" to create one and use the edit page to change it, with \"Back to list\" to return. \"Competition settings\" covers scoring, eligibility and how placements show on the public event page; after saving, open the catalog to add age groups or categories. \"Schedule days\" sets competition days, which appear on public competition pages and can be attached to individual contests. \"Registrations\" shows who signed up for each competition so you can confirm or review them. Enter and publish placements on \"Results\" once judging is complete. You must be logged in to use these pages.",
           "keywords": [
             "competitions",
             "contests",
-            "catalog",
             "registrations",
             "results",
             "placements",
             "schedule days",
-            "settings",
+            "scoring",
             "age groups",
-            "judging"
-          ]
-        },
-        {
-          "slug": "reports-settings",
-          "heading": "Event reports and global event settings",
-          "body": "\"Event Reports & Exports\" has Quick Actions (\"Export All Registrations\", \"Generate Analytics Report\", \"Export to Excel\") and a \"Custom Report Builder\". In the builder choose a Report Type (Registration Data, Event Performance, Guest Demographics, Analytics Summary), a Date Range (Last 7 days, Last 30 days, Last 90 days, Last year, Custom range), a Format (CSV, Excel, PDF) and an Event Filter (All Events, Free Events Only, Paid Events Only, Specific Event), then click \"Generate Custom Report\". \"Event Settings\" holds global settings for your website's events: confirmation and reminder email templates, Default Registration Status, Maximum Guests Per Registration, approval, Default Event Capacity, Registration Deadline, waitlist, Timezone, QR code generation and analytics. Click \"Save Settings\" to keep changes.",
-          "keywords": [
-            "reports",
-            "export",
-            "excel",
-            "csv",
-            "pdf",
-            "analytics",
-            "settings",
-            "registration status",
-            "waitlist",
-            "timezone",
-            "email template",
-            "capacity"
+            "categories"
           ]
         },
         {
           "slug": "rules-limits",
-          "heading": "Rules and things to know",
-          "body": "Required fields are marked with an asterisk: agenda items need a title and start time; contacts need a name and phone; sponsors need a name, type and priority ranking; performers and program directors need a name. Duplicate entries on the same event are blocked (same email or phone for contacts, same email or name/stage name for performers, same name for program directors). \"Disassociate\" only removes someone from this event, while \"Delete\" or \"Delete Permanently\" removes them for good (for sponsors, from all events). Agenda flyers accept JPEG, PNG and WebP; the agenda row image accepts image files. Only active events with matching dates appear on the public events page.",
+          "heading": "Required fields and what happens on save",
+          "body": "Required fields are marked with an asterisk: agenda items need Title and Start time; contacts need Name and Phone; emails need Email Address; performers, program directors and sponsors need a Name; sponsors also need Type and Priority Ranking. Adding a duplicate contact, email, performer or program director to the same event is rejected. Agenda images must be image files. \"Disassociate\" removes an item from this event only, while permanent \"Delete\" removes it everywhere and asks you to confirm. The event Share link must be unique within the website. If the tickets or ticket types page shows \"Unable to Connect to Backend\", try again after a moment.",
           "keywords": [
             "required fields",
-            "duplicates",
             "limits",
-            "file types",
-            "disassociate",
-            "delete permanently",
             "rules",
-            "image",
-            "public events page"
+            "duplicate",
+            "delete permanently",
+            "disassociate",
+            "asterisk",
+            "validation",
+            "errors"
           ]
         }
       ]
@@ -4441,116 +4426,103 @@
         "src/components/RecurrencePreview.tsx",
         "src/components/admin/TenantPaymentReadinessBanner.tsx"
       ],
-      "sourceHash": "94d693e3e9840b92",
+      "sourceHash": "d524c4231acf41fc",
       "sections": [
         {
           "slug": "overview",
-          "heading": "What this page is for",
-          "body": "Use the New Event page to create an event for your website (tenant). The page shows one event form with fields for the basics (title, caption, description, event type), dates and times, location, admission, payment settings, fundraiser options, guest options, and an email header image. The main button at the bottom is \"Create Event\" (or \"Create Event (Copy)\" when you are copying an existing event). \"Reset\" and \"Cancel\" buttons are also on the form. When the event is saved, you see a success message and are sent to the manage events page.",
+          "heading": "Overview of the New Event page",
+          "body": "Use this page to create a new event for your website (tenant). The page shows one event form with sections for basic details, dates and times, admission, payment, fundraiser/charity options, guest settings, email header image and recurrence. At the bottom of the form are the buttons \"Create Event\", \"Reset\" and \"Cancel\". When you open the page to copy an existing event, the button reads \"Create Event (Copy)\". A banner at the top may say \"Ticket sales blocked — payment provider incomplete\" or \"Payment provider not ready for ticketing\"; it has a \"Configure payments\" button.",
           "keywords": [
             "new event",
             "create event",
             "add event",
             "event form",
+            "start",
             "overview",
-            "start"
+            "copy event",
+            "duplicate"
           ]
         },
         {
           "slug": "create-event",
           "heading": "Create an event",
-          "body": "1) Fill in every field marked with an asterisk (*): \"Title *\", \"Event Type *\", \"Start Date *\", \"End Date *\", \"Promotion Start Date *\", \"Start Time *\", \"End Time *\", \"Timezone *\" and \"Admission Type *\". 2) Optionally add \"Caption\", \"Description\", \"Location\", \"Directions to Venue\" and \"Capacity\". 3) Choose the checkboxes and options you need (see the other sections). 4) Click \"Create Event\". While it saves you see \"Please wait while we create your event...\", then \"Your event has been created successfully. Redirecting to manage events...\".",
+          "body": "1) Fill in the required fields, which are marked with *: \"Title *\", \"Event Type *\", \"Start Date *\", \"End Date *\", \"Promotion Start Date *\", \"Start Time *\", \"End Time *\", \"Timezone *\" and \"Admission Type *\". 2) Fill in any optional fields such as \"Caption\", \"Description\", \"Location\", \"Directions to Venue\" and \"Capacity\". 3) Click \"Create Event\". While it saves you will see \"Please wait while we create your event...\". On success you will see \"Your event has been created successfully. Redirecting to manage events...\" and you are taken to the manage events page.",
           "keywords": [
             "create event",
             "add event",
-            "new event",
             "save",
             "required fields",
-            "publish",
-            "make event"
+            "title",
+            "timezone",
+            "new event",
+            "publish"
           ]
         },
         {
           "slug": "copy-event",
-          "heading": "Create an event as a copy",
-          "body": "When you arrive here to copy an existing event, the form is pre-filled and the button reads \"Create Event (Copy)\". You will see the note \"All fields have been pre-populated. Start date set to today and end date set to tomorrow. Please review and update as needed.\" Review each field, change the dates and anything else, then click the create button. If the original cannot be loaded you will see \"Failed to fetch event\".",
+          "heading": "Copy an existing event",
+          "body": "When the page is opened to copy an event, the form is pre-filled from that event and the button reads \"Create Event (Copy)\". The start date is set to today and the end date to tomorrow, with the note \"All fields have been pre-populated. Start date set to today and end date set to tomorrow. Please review and update as needed.\" Review every field, change what you need, then click \"Create Event (Copy)\". If the original cannot be loaded you will see \"Failed to fetch event\".",
           "keywords": [
             "copy event",
             "duplicate",
             "clone",
             "pre-populated",
-            "copy",
-            "reuse event"
+            "reuse event",
+            "copy"
           ]
         },
         {
           "slug": "dates-times",
-          "heading": "Dates, times and timezone",
-          "body": "Type dates as MM/DD/YYYY (for example 09/14/2025) or click the calendar icon. \"Promotion Start Date *\" is when promotion for the event should begin. Start, end and promotion dates must be today or later, the end date cannot be before the start date, and the promotion start date cannot be after the event start date. The start time must be in the future and the end time must be after the start time. Pick a value in \"Timezone *\" (\"Select timezone\").",
+          "heading": "Dates, times and field limits",
+          "body": "Type dates as MM/DD/YYYY (for example 09/14/2025) or click the calendar icon. Start date, end date and promotion start date must be today or later. The end date cannot be before the start date, and the promotion start date cannot be after the event start date. The start time must be in the future and the end time must be after the start time. Limits: Title up to 250 characters, Caption up to 450, Description up to 900, Directions to Venue up to 580. In the Description, leave a completely blank line (press Enter twice) to start a new paragraph.",
           "keywords": [
             "date",
             "time",
+            "limit",
+            "characters",
+            "format",
             "timezone",
-            "start date",
-            "end date",
-            "promotion",
-            "calendar",
-            "schedule"
-          ]
-        },
-        {
-          "slug": "text-fields",
-          "heading": "Title, caption, description and directions",
-          "body": "\"Title *\" is required and can be up to 250 characters. \"Caption\" can be up to 450 characters, \"Description\" up to 900 characters, and \"Directions to Venue\" up to 580 characters. In \"Description\", leave a completely blank line (press Enter twice) to start a new paragraph on the display page. Choose the type from \"Select event type\" in \"Event Type *\".",
-          "keywords": [
-            "title",
-            "caption",
+            "validation",
             "description",
             "paragraph",
-            "directions",
-            "character limit",
-            "venue",
-            "event type"
+            "promotion start"
           ]
         },
         {
-          "slug": "admission-registration",
-          "heading": "Admission, guests and registration",
-          "body": "Set \"Admission Type *\" to \"Free\" or \"Ticketed\". Checkboxes include \"Active\", \"Registration Required\", \"Allow Guests\", \"Require Guest Approval\", \"Enable Guest Pricing\", \"Sports Event\", \"Competition Event\", \"Live Event\" and \"Featured Event\". When guests are allowed, \"Max Guests Per Attendee\" must be greater than 0. You can also set \"Featured Event Priority Ranking\" and \"Live Event Priority Ranking\". To send people to an outside vendor (for example Zeffy), turn on \"Use external registration URL\" or \"Use external ticket purchase URL\" (the latter needs Admission type \"Ticketed\") and enter the full vendor page link; the Register or Buy Tickets button then opens it in a new tab.",
+          "slug": "share-link",
+          "heading": "Share link (optional)",
+          "body": "The \"Share link\" field is the readable web address people get from the Share button, for example /events/new-years-eve-2026. Leave it blank and it is made from the title when you save. If you change it after sharing, links that use the old wording stop working, but links with the event number keep working.",
           "keywords": [
-            "admission",
-            "free",
-            "ticketed",
-            "guests",
-            "registration",
-            "external url",
-            "zeffy",
-            "featured",
-            "live",
-            "capacity"
+            "share link",
+            "url",
+            "web address",
+            "slug",
+            "link",
+            "share"
           ]
         },
         {
-          "slug": "payments",
-          "heading": "Payment configuration",
-          "body": "In \"Payment Configuration\", choose \"Payment Flow Mode *\": \"Stripe Only\" (all payments through Stripe checkout), \"Manual Only (Zelle, Venmo, Cash App, etc.)\" (fee-free methods such as Zelle, Venmo, Cash App, Cash, Check), or \"Hybrid (Both Stripe and Manual)\" (users choose). Manual payment options are available when you pick \"Manual Only\" or \"Hybrid\"; use \"Enable Manual Payment\" to choose accepted methods and payment details. If you see the \"Configure payments\" banner (\"Ticket sales blocked — payment provider incomplete\"), the website's Stripe setup is not finished: it needs an active Stripe row, a Payment Method Domain ID, and a webhook secret. Click \"Configure payments\" to go set it up.",
+          "slug": "admission-payment",
+          "heading": "Admission type and payment settings",
+          "body": "Choose \"Free\" or \"Ticketed\" in \"Admission Type *\". Under \"Payment Configuration\", pick a \"Payment Flow Mode *\": \"Stripe Only\" (all payments through Stripe checkout), \"Manual Only (Zelle, Venmo, Cash App, etc.)\" (fee-free methods such as Zelle, Venmo, Cash App, Cash, Check) or \"Hybrid (Both Stripe and Manual)\" (users choose). The \"Enable Manual Payment\" option is available when you select Manual Only or Hybrid; it lets you choose accepted methods and payment details such as a Zelle email or check payee. If the payment banner shows that the provider is incomplete, click \"Configure payments\" to finish setup.",
           "keywords": [
             "payment",
             "stripe",
             "manual payment",
             "zelle",
             "venmo",
-            "hybrid",
             "cash app",
-            "check",
-            "payment mode",
-            "configure payments"
+            "hybrid",
+            "ticketed",
+            "free",
+            "admission",
+            "tickets"
           ]
         },
         {
-          "slug": "fundraiser",
-          "heading": "Fundraiser, charity and Givebutter",
-          "body": "Under \"Fundraiser & Charity Configuration\" you can tick \"Is Fundraiser Event\" and \"Is Charity Event\". For these events the zero-fee provider is turned on automatically and set to Givebutter. If you use \"Use Zero-Fee Provider\", you must pick a provider in \"Select provider\". The \"Givebutter Campaign ID\" is optional: if left empty, the default campaign ID from your Givebutter provider settings is used, but setting a specific ID per event is recommended for better tracking. To find it, open the campaign in your Givebutter dashboard, go to Settings, then Advanced, and copy the Campaign ID (or take it from the campaign URL), then paste it in the field.",
+          "slug": "fundraiser-charity",
+          "heading": "Fundraiser and charity options",
+          "body": "In \"Fundraiser & Charity Configuration\" tick \"Is Fundraiser Event\" or \"Is Charity Event\". For these events the zero-fee provider is turned on automatically and set to Givebutter. You can also tick \"Use Zero-Fee Provider\" and choose a provider under \"Select provider\"; a provider is required when it is on. The \"Givebutter Campaign ID\" field is optional: if left empty, the default campaign ID from your Givebutter provider settings is used, but setting one per event is recommended for better tracking. To find it, open the campaign in your Givebutter dashboard, go to Settings, then Advanced, and copy the Campaign ID.",
           "keywords": [
             "fundraiser",
             "charity",
@@ -4562,9 +4534,56 @@
           ]
         },
         {
+          "slug": "guests-options",
+          "heading": "Guests, registration and event options",
+          "body": "Use the checkboxes to set event behavior: \"Active\", \"Allow Guests\", \"Require Guest Approval\", \"Enable Guest Pricing\", \"Registration Required\", \"Sports Event\", \"Competition Event\", \"Live Event\" and \"Featured Event\". When guests are allowed, \"Max Guests Per Attendee\" must be greater than 0. There are also \"Featured Event Priority Ranking\" and \"Live Event Priority Ranking\" fields. When \"Competition Event\" is on, a note says to configure the catalog, settings and results in the admin competitions section, and \"Competitions\" and \"Competition settings\" buttons appear.",
+          "keywords": [
+            "guests",
+            "max guests",
+            "featured",
+            "live",
+            "sports",
+            "competition",
+            "registration required",
+            "active",
+            "priority ranking"
+          ]
+        },
+        {
+          "slug": "external-links",
+          "heading": "External registration or ticket links",
+          "body": "To send people to an outside vendor such as Zeffy, tick \"Use external registration URL\" or \"Use external ticket purchase URL\". Then enter the full address in \"External registration URL *\" or \"External ticket URL *\". Register or Buy Tickets then opens that link in a new browser tab. The ticket option needs Admission type set to \"Ticketed\".",
+          "keywords": [
+            "external url",
+            "zeffy",
+            "registration link",
+            "ticket link",
+            "vendor",
+            "buy tickets",
+            "register"
+          ]
+        },
+        {
+          "slug": "email-header",
+          "heading": "Email header image and From email",
+          "body": "Under \"Email Header Image\", click \"Upload Email Header Image\" or drag and drop a picture; it appears at the top of ticket confirmation emails. Use a JPEG, PNG or GIF image; other files show \"Invalid File Type\", and oversized files show \"File Too Large\". After a successful upload you see \"Upload successful!\". To change it, click \"Click to change email header image\". For the from address, search and pick one in the From Email field (\"Search email addresses...\"); only active, verified addresses are shown, and \"Default\" marks the default. Use \"Clear selection\" to remove your choice. If the list is empty, ask an admin to add from email addresses.",
+          "keywords": [
+            "email header",
+            "image",
+            "picture",
+            "upload",
+            "from email",
+            "sender",
+            "confirmation email",
+            "jpeg",
+            "png",
+            "gif"
+          ]
+        },
+        {
           "slug": "recurring",
           "heading": "Make an event recurring",
-          "body": "Tick \"Make this event recurring\" to repeat the event. Choose a \"Recurrence Pattern *\" (including \"Biweekly (Every 2 weeks)\"). For weekly patterns pick \"On days of week *\" (Sunday to Saturday); for monthly choose \"On day of month *\" with a day number or \"Last day of month\". Then set \"End Condition *\" to \"End on date\" (maximum 5 years from the start date) or \"End after occurrences\" (1 to 1000). A preview shows the first 10 dates, and more may exist depending on your end condition.",
+          "body": "Tick \"Make this event recurring\" to repeat the event. 1) Choose a \"Recurrence Pattern *\", including biweekly (every 2 weeks). 2) For weekly patterns pick \"On days of week *\" (Sunday to Saturday). For monthly patterns set \"On day of month *\" with a day number or \"Last day of month\". 3) Choose an \"End Condition *\": \"End on date\" (maximum 5 years from the start date) or \"End after occurrences\" (1 to 1000). A preview lists the first 10 occurrences; more may exist.",
           "keywords": [
             "recurring",
             "repeat",
@@ -4573,38 +4592,24 @@
             "biweekly",
             "recurrence",
             "occurrences",
+            "preview",
             "series"
-          ]
-        },
-        {
-          "slug": "email-settings",
-          "heading": "Email header image and From email",
-          "body": "In \"Email Header Image\", click to upload or drag and drop a JPEG, PNG or GIF image; it appears at the top of ticket confirmation emails. You will see \"Upload successful!\" when done, and can click to change it later. Choose the sender in \"From Email Field:\" by searching \"Search email addresses...\"; only active, verified addresses from your tenant are shown, and \"Clear selection\" removes your choice. If the list is empty, you are told to contact Admin to add from email addresses. A valid from email address is required when this field is shown.",
-          "keywords": [
-            "email header",
-            "image upload",
-            "from email",
-            "sender",
-            "ticket email",
-            "jpeg",
-            "png",
-            "gif",
-            "picture"
           ]
         },
         {
           "slug": "reset-cancel-errors",
           "heading": "Reset, cancel and fixing errors",
-          "body": "\"Reset Form\" clears your entries back to the starting values, and \"Cancel\" leaves the form without creating the event. If saving fails, read the message shown: invalid data format, missing or invalid required fields, a recurrence settings error, or a database error all mean you should check the fields and try again. \"Calendar event creation failed\" means the calendar entry had a problem. Fix the highlighted fields (for example a missing title, a past date, or a time order problem) and click the create button again.",
+          "body": "\"Reset\" (Reset Form) clears the form back to its starting values, and \"Cancel\" leaves without creating the event. If saving fails, read the message: \"Some required fields are missing or invalid...\", \"Invalid data format. Please check all fields and try again.\", \"Recurrence configuration error. Please check your recurrence settings and try again.\" or \"Database error occurred while saving. Please check all fields and try again.\" Fix the highlighted fields and click the create button again. A \"Calendar event creation failed\" message means the calendar step had a problem.",
           "keywords": [
+            "error",
             "reset",
             "cancel",
-            "error",
             "failed",
-            "validation",
             "fix",
-            "try again",
-            "missing fields"
+            "invalid",
+            "missing fields",
+            "troubleshoot",
+            "clear form"
           ]
         }
       ]

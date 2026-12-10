@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useState, useEffect } from 'react';
 import type { EventDetailsDTO } from '@/types';
 import { fetchAssociatedEvents, unlinkEventFromFocusGroup } from '../ApiServerActions';
@@ -178,7 +179,7 @@ export default function AssociatedEventsTable({
                   <tr key={event.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Link
-                        href={`/events/${event.id}`}
+                        href={eventPath(event)}
                         className="text-blue-600 hover:text-blue-800 font-medium"
                       >
                         {event.title}

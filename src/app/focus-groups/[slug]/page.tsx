@@ -1,3 +1,4 @@
+import { eventPath } from '@adwiise/site-features/events';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { auth } from '@clerk/nextjs/server';
@@ -375,7 +376,7 @@ export default async function FocusGroupDetailPage({ params }: { params: PagePar
               return (
                 <a
                   key={e.id}
-                  href={`/events/${e.id}`}
+                  href={eventPath(e)}
                   className={`border border-gray-200 rounded-lg p-4 sm:p-5 hover:shadow-md transition-all duration-300 bg-white border-l-4 ${accentClass} hover:border-indigo-400`}
                   title={e.title}
                 >

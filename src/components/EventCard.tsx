@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from '@adwiise/site-features/events';
 import { EventWithMedia } from '@/types';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -83,7 +84,7 @@ export function EventCard({ event, placeholderText }: EventCardProps) {
         e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
       }}
     >
-      <Link href={`/events/${event.id}`} className="block" tabIndex={-1}>
+      <Link href={eventPath(event)} className="block" tabIndex={-1}>
         {/* Enhanced Image Container with Increased Height - No Padding for Edge-to-Edge */}
         <div className="w-full m-0 p-0" style={{ margin: 0, padding: 0 }}>
           <div 

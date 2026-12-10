@@ -105,6 +105,8 @@ export interface EventDetailsDTO {
   tenantId?: string;
   /** Event title */
   title: string;
+  /** Readable share-link slug: public URL /events/{slug}. Unique per tenant; blank = generated from the title on save. */
+  slug?: string;
   /** Event caption */
   caption?: string;
   /** Event description */

@@ -1,4 +1,5 @@
 "use client";
+import { useResolvedEventId } from '@adwiise/site-features/events';
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
@@ -124,7 +125,7 @@ function createPlaceholderAvatar(name: string, size: number = 64): string {
 
 export default function EventDetailsPage() {
   const params = useParams();
-  const eventId = params?.id;
+  const eventId = useResolvedEventId(params?.id as string | string[] | undefined);
   const [event, setEvent] = useState<EventDetailsDTO | null>(null);
   const [media, setMedia] = useState<EventMediaDTO[]>([]);
   const [agendaFlyer, setAgendaFlyer] = useState<EventMediaDTO | null>(null);

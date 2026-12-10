@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
 import Link from 'next/link';
@@ -623,7 +624,7 @@ const UpcomingEventsSection: React.FC = () => {
                       <div className="flex flex-col sm:flex-row gap-2 mt-4">
                         {/* See Event Details Button */}
                         <Link
-                          href={`/events/${event.id}`}
+                          href={eventPath(event)}
                           onClick={(e) => e.stopPropagation()}
                           className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
                           title="See Event Details"

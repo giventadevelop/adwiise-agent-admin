@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -216,7 +217,7 @@ export function GalleryEventCard({ eventWithMedia }: GalleryEventCardProps) {
 
             {/* Event Details Button - Standard admin action button pattern */}
             <Link
-              href={`/events/${event.id}`}
+              href={eventPath(event)}
               className="flex-1 flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
               title="Event Details"
               aria-label="Event Details"

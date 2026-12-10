@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { slugifyEventTitle, EVENT_SLUG_MAX_LENGTH } from '@/lib/eventSlug';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { EventDetailsDTO, EventTypeDetailsDTO, TenantEmailAddressDTO } from '@/types';
@@ -1058,6 +1059,8 @@ export function EventForm({
     // Ensure all booleans are true/false
     const sanitizedForm = {
       ...form,
+      // Blank -> backend generates a unique slug from the title.
+      slug: slugifyEventTitle(form.slug),
       // NEW: Send as separate fields
       donationMetadata: donationMetadataJson,
       eventRecurrenceMetadata: recurrenceMetadataJson,
@@ -1120,6 +1123,31 @@ export function EventForm({
           maxLength={250}
         />
         {errors.title && <div className="text-red-500 text-sm mt-1">{errors.title}</div>}
+      </div>
+      <div>
+        <label className="block font-medium" htmlFor="event-slug">
+          Share link <span className="text-sm text-gray-500">(optional)</span>
+        </label>
+        <div className={`flex items-stretch w-full border rounded overflow-hidden ${errors.slug ? 'border-red-500' : 'border-gray-300'}`}>
+          <span className="bg-gray-50 px-2 py-2 text-sm text-gray-500 border-r border-gray-300 whitespace-nowrap">/events/</span>
+          <input
+            id="event-slug"
+            ref={(el) => { if (el) fieldRefs.current.slug = el; }}
+            name="slug"
+            value={form.slug || ''}
+            onChange={handleChange}
+            onBlur={() => setForm((f) => ({ ...f, slug: slugifyEventTitle(f.slug) }))}
+            placeholder={slugifyEventTitle(form.title) || 'made-from-the-title'}
+            className="flex-1 p-2 outline-none"
+            maxLength={EVENT_SLUG_MAX_LENGTH}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          The readable web address people get from the Share button, e.g. /events/new-years-eve-2026. Leave it blank and it is
+          made from the title when you save. If you change it after sharing, links that use the old wording stop working
+          (links with the event number keep working).
+        </p>
+        {errors.slug && <div className="text-red-500 text-sm mt-1">{errors.slug}</div>}
       </div>
       <div>
         <label className="block font-medium">Caption <span className="text-sm text-gray-500">({(form.caption || '').length}/450)</span></label>
