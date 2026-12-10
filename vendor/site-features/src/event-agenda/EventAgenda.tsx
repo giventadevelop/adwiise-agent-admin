@@ -33,7 +33,7 @@ function loadOnce(eventId: number, load: (id: number) => Promise<SfEventAgenda>)
   return p;
 }
 
-/** Agenda flyer (view and download) and the timed program, grouped by day. Renders nothing when the event has neither. */
+/** Agenda flyer (view and download) and the timed program as a day-grouped table. Renders nothing when the event has neither. */
 export default function EventAgenda({ eventId, eventStartDate, load, agenda: initial, heading = 'Event Day Agenda', parts = 'all', flyerLayout = 'card' }: EventAgendaProps) {
   const { cn } = useSiteFeaturesUI();
   const [agenda, setAgenda] = useState<SfEventAgenda | null>(initial ?? null);
@@ -93,24 +93,59 @@ export default function EventAgenda({ eventId, eventStartDate, load, agenda: ini
           {groupAgendaItems(items, eventStartDate).map((group) => (
             <div key={group.dateKey} className="sf-agenda-day">
               <h3 className="sf-agenda-date">{agendaDateLabel(group.dateKey)}</h3>
-              <ol className="sf-agenda-list" role="list">
-                {group.items.map((item, i) => {
-                  const key = `agenda-${item.id ?? i}`;
-                  const thumb = item.imageUrl && !failed.has(key) ? item.imageUrl : null;
-                  return (
-                    <li key={item.id ?? `${item.title}-${i}`} className={cn('card', 'sf-agenda-item')}>
-                      {agendaTimeLabel(item) && <span className="sf-agenda-time">{agendaTimeLabel(item)}</span>}
-                      <div className="sf-agenda-text">
-                        <h4 className="sf-agenda-title">{item.title}</h4>
-                        {item.description?.trim() && <p className="sf-small sf-muted sf-agenda-desc">{item.description}</p>}
-                      </div>
-                      {thumb && (
-                        <img className="sf-agenda-thumb" src={thumb} alt="" loading="lazy" onError={() => setFailed((s) => new Set(s).add(key))} />
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
+              <div className={cn('table', 'sf-agenda-table-wrap')}>
+                <table className="sf-agenda-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="sf-agenda-col-time">Time</th>
+                      <th scope="col" className="sf-agenda-col-program">Program</th>
+                      <th scope="col" className="sf-agenda-col-desc">Details</th>
+                      <th scope="col" className="sf-agenda-col-media">
+                        <span className="sf-sr-only">Image</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.items.map((item, i) => {
+                      const key = `agenda-${item.id ?? i}`;
+                      const thumb = item.imageUrl && !failed.has(key) ? item.imageUrl : null;
+                      const time = agendaTimeLabel(item);
+                      return (
+                        <tr key={item.id ?? `${item.title}-${i}`} className="sf-agenda-row">
+                          <td className="sf-agenda-col-time" data-label="Time">
+                            {time ? (
+                              <span className="sf-agenda-time">{time}</span>
+                            ) : (
+                              <span className="sf-agenda-time-empty sf-muted">—</span>
+                            )}
+                          </td>
+                          <td className="sf-agenda-col-program" data-label="Program">
+                            <span className="sf-agenda-title">{item.title}</span>
+                          </td>
+                          <td className="sf-agenda-col-desc" data-label="Details">
+                            {item.description?.trim() ? (
+                              <p className="sf-small sf-muted sf-agenda-desc">{item.description}</p>
+                            ) : (
+                              <span className="sf-agenda-desc-empty sf-muted">—</span>
+                            )}
+                          </td>
+                          <td className="sf-agenda-col-media" data-label="Image">
+                            {thumb ? (
+                              <img
+                                className="sf-agenda-thumb"
+                                src={thumb}
+                                alt=""
+                                loading="lazy"
+                                onError={() => setFailed((s) => new Set(s).add(key))}
+                              />
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ))}
         </div>

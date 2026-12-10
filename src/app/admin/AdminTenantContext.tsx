@@ -1,11 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import AdminTenantFilterField from './AdminTenantFilterField';
 import AdminHelpChat from '@/components/admin/AdminHelpChat';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import { syncAdminSessionFromUrlTenant } from '@/lib/adminSessionTenantClient';
+import { isAdminSessionAllTenants } from '@/lib/adminSessionTenant';
 
 export type AdminAccessContextValue = {
   tenantId?: string;
@@ -218,6 +220,47 @@ export function AdminTenantLayoutClient({
     const qs = next.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
   }, [canQueryAllTenants, tenantId, defaultTenantId, urlTenant, pathname, router, searchParams]);
+
+  // Concrete ?tenant= wins: sync into admin_session_tenant so banner / Working on / cookie fallback match.
+  const syncedUrlTenantRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!urlTenant || isAdminSessionAllTenants(urlTenant)) {
+      syncedUrlTenantRef.current = null;
+      return;
+    }
+    if (syncedUrlTenantRef.current === urlTenant) return;
+    if (!canQueryAllTenants && stableAllowedTenantIds.length > 0 && !stableAllowedTenantIds.includes(urlTenant)) {
+      return;
+    }
+    const sessionId = (defaultTenantId ?? '').trim();
+    const sessionIsAll = !sessionId || isAdminSessionAllTenants(sessionId);
+    if (!sessionIsAll && sessionId === urlTenant) {
+      syncedUrlTenantRef.current = urlTenant;
+      return;
+    }
+
+    let cancelled = false;
+    syncedUrlTenantRef.current = urlTenant;
+    void (async () => {
+      const result = await syncAdminSessionFromUrlTenant({
+        urlTenant,
+        currentSessionTenantId: sessionIsAll ? null : sessionId,
+        sessionAllTenants: sessionIsAll,
+        allowedTenantIds: stableAllowedTenantIds,
+        canQueryAllTenants,
+      });
+      if (cancelled) return;
+      if (result?.ok) {
+        router.refresh();
+      } else if (result && !result.ok) {
+        // Allow a retry if the API rejected (e.g. allowlist race).
+        syncedUrlTenantRef.current = null;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [urlTenant, defaultTenantId, canQueryAllTenants, stableAllowedTenantIds, router]);
 
   const value = useMemo<AdminAccessContextValue>(
     () => ({

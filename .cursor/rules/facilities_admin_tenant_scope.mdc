@@ -29,9 +29,11 @@ const result = await fetchFacilityListWithSearchServer('facility-bookings', page
 
 - **`__all__` vs a concrete tenant**
   - A concrete `?tenant=` always wins over the session cookie (`appendAdminTenantFilter` + `X-Tenant-ID`).
+  - Concrete `?tenant=` must also sync into the `admin_session_tenant` cookie (`syncAdminSessionFromUrlTenant` in [adminSessionTenantClient.ts](mdc:src/lib/adminSessionTenantClient.ts), wired from [AdminTenantContext.tsx](mdc:src/app/admin/AdminTenantContext.tsx) and [AdminTenantWorkspacePicker.tsx](mdc:src/app/admin/AdminTenantWorkspacePicker.tsx)) so the yellow banner, green “Working on” bar, and cookie-fallback API calls stay aligned. Do not sync empty URL → all-tenants automatically.
   - `__all__` (platform “all tenants”) means do not set `tenantId.equals`.
 
 - **References**
   - [ApiServerActions.ts](mdc:src/app/admin/facilities/ApiServerActions.ts)
   - [FacilitiesAdminClient.tsx](mdc:src/app/admin/facilities/FacilitiesAdminClient.tsx)
   - [adminAccessServer.ts](mdc:src/app/admin/adminAccessServer.ts)
+  - [adminSessionTenantClient.ts](mdc:src/lib/adminSessionTenantClient.ts)

@@ -6,7 +6,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { loadAdminWorkspaceTenants } from '@/app/admin/adminSessionActions';
 import { searchTenantOrganizationsForSelectServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 import { ADMIN_SESSION_ALL_TENANTS, type AdminWorkspaceTenant } from '@/lib/adminSessionTenant';
-import { selectAdminSessionTenantClient } from '@/lib/adminSessionTenantClient';
+import {
+  selectAdminSessionTenantClient,
+  syncAdminSessionFromUrlTenant,
+} from '@/lib/adminSessionTenantClient';
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { websiteTenantIdsOf } from '@/app/admin/tenant-management/organizations/websiteTenantIds';
 
@@ -228,6 +231,24 @@ export default function AdminTenantWorkspacePicker({
         setSessionTenantId(data.sessionTenantId);
         setSessionAllTenants(data.sessionAllTenants);
         onSelectionChangeRef.current?.(data.sessionAllTenants || Boolean(data.sessionTenantId));
+
+        // Concrete ?tenant= wins over a stale session cookie (banner already follows URL).
+        const urlTenant = (searchParams?.get('tenant') ?? '').trim();
+        const syncResult = await syncAdminSessionFromUrlTenant({
+          urlTenant,
+          currentSessionTenantId: data.sessionTenantId,
+          sessionAllTenants: data.sessionAllTenants,
+          allowedTenantIds: visible.map((t) => t.tenantId),
+          canQueryAllTenants: data.canQueryAllTenants,
+        });
+        if (cancelled) return;
+        if (syncResult?.ok) {
+          setSessionTenantId(syncResult.tenantId);
+          setSessionAllTenants(syncResult.allTenants);
+          onSelectionChangeRef.current?.(syncResult.allTenants || Boolean(syncResult.tenantId));
+          router.refresh();
+          return;
+        }
 
         if (!didAutoSelectRef.current && !data.sessionAllTenants && !data.sessionTenantId) {
           if (data.canQueryAllTenants) {
