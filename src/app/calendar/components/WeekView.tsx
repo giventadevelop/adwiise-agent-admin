@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from '@adwiise/site-features/events';
 import { useState } from 'react';
 import Link from 'next/link';
 import type { CalendarEvent } from '../types/calendar.types';
@@ -84,7 +85,7 @@ export function WeekView({ events, anchorDate }: { events: CalendarEvent[]; anch
                 {evs.slice(0, 5).map(event => (
                   <Link
                     key={event.id}
-                    href={`/events/${event.id}`}
+                    href={eventPath(event)}
                     className="group text-xs truncate px-2 py-1.5 rounded-lg bg-gradient-to-br from-green-50 to-green-100 hover:from-green-100 hover:to-green-200 text-green-800 transition-all duration-300 hover:scale-105 cursor-pointer shadow-sm"
                     onMouseEnter={(e) => handleEventMouseEnter(event, e)}
                     onMouseLeave={handleEventMouseLeave}

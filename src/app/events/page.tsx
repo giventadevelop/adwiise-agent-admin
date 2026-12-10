@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useEffect, useRef, useState } from "react";
 import { useSilentListingRefresh } from '@/hooks/useSilentListingRefresh';
 import { useRouter } from "next/navigation";
@@ -1392,7 +1393,7 @@ export default function EventsPage() {
 
                         {/* See Event Details Button - Links to event details page */}
                         <Link
-                          href={`/events/${event.id}`}
+                          href={eventPath(event)}
                           className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
                           title="See Event Details"
                           aria-label="See Event Details"

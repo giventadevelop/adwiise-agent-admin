@@ -1,5 +1,6 @@
 "use client";
 
+import { eventPath } from '@adwiise/site-features/events';
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -105,7 +106,7 @@ const EventsSection = () => {
 
                 {/* CTA Button */}
                 <Button asChild className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-                  <Link href={`/events/${event.id}`}>Register Now</Link>
+                  <Link href={eventPath(event)}>Register Now</Link>
                 </Button>
               </div>
             </div>

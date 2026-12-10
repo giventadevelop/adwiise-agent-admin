@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -156,7 +157,7 @@ const FeaturedEventsSection: React.FC = () => {
                     <div className="pt-2 flex flex-col sm:flex-row gap-2">
                       {/* See Event Details Button */}
                       <Link
-                        href={`/events/${featuredEvent.event.id}`}
+                        href={eventPath(featuredEvent.event)}
                         className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
                         title="See Event Details"
                         aria-label="See Event Details"

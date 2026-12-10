@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from '@adwiise/site-features/events';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import type { CalendarEvent } from '../types/calendar.types';
@@ -91,7 +92,7 @@ export function DayView({ events, date }: { events: CalendarEvent[]; date: Date 
                 onMouseEnter={(e) => handleEventMouseEnter(event, e)}
                 onMouseLeave={handleEventMouseLeave}
               >
-                <Link href={`/events/${event.id}`} className="block">
+                <Link href={eventPath(event)} className="block">
                   <div className="flex items-start gap-4 p-4 hover:bg-gradient-to-br hover:from-indigo-50 hover:to-purple-50 transition-colors">
                     {/* Time Badge */}
                     <div className="flex-shrink-0">

@@ -1,4 +1,5 @@
 "use client";
+import { eventPath } from '@adwiise/site-features/events';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { CalendarEvent } from '../types/calendar.types';
@@ -93,7 +94,7 @@ export function MonthView({ events, year, month }: { events: CalendarEvent[]; ye
                     {evs.slice(0, 3).map(event => (
                       <Link
                         key={event.id}
-                        href={`/events/${event.id}`}
+                        href={eventPath(event)}
                         className="group text-xs truncate px-2 py-1.5 rounded-lg bg-gradient-to-br from-teal-50 to-teal-100 hover:from-teal-100 hover:to-teal-200 text-teal-800 transition-all duration-300 hover:scale-105 cursor-pointer shadow-sm"
                         onMouseEnter={(e) => handleEventMouseEnter(event, e)}
                         onMouseLeave={handleEventMouseLeave}

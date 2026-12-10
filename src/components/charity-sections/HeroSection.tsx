@@ -1,5 +1,6 @@
 'use client';
 
+import { eventPath } from '@adwiise/site-features/events';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -387,7 +388,7 @@ const DynamicHeroImage: React.FC = () => {
     return (
       <div className="relative w-full h-full">
         <Link
-          href={isShowingEventFlyer && currentEvent && currentEvent.id ? `/events/${currentEvent.id}` : '/events'}
+          href={isShowingEventFlyer && currentEvent ? eventPath(currentEvent) : '/events'}
           className="block w-full h-full"
         >
           <Image

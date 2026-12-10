@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event share links (slugs) — developer guide</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2937; }
+  h1 { font-size: 1.8rem; margin-bottom: .2rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #e5e7eb; padding-bottom: .3rem; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
+  code { background: #f3f4f6; padding: 0 .25rem; border-radius: 3px; }
+  pre { background: #111827; color: #f9fafb; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #e5e7eb; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; }
+  .note { background: #fef3c7; border-left: 4px solid #f59e0b; padding: .6rem .9rem; border-radius: 4px; }
+  .ok { background: #ecfdf5; border-left: 4px solid #10b981; padding: .6rem .9rem; border-radius: 4px; }
+  .muted { color: #6b7280; }
+</style>
+</head>
+<body>
+<h1>Event share links (slugs)</h1>
+<p class="muted">Added 2026-12-10. Readable public event URLs such as <code>/events/new-years-eve-celebration-2027</code> instead of <code>/events/86</code>.</p>
+
+<div class="ok"><strong>For admins:</strong> nothing to do. The share link is generated from the title on save. It can be edited on the event form (field "Share link"); editing it breaks old links that used the previous wording, while <code>/events/&lt;id&gt;</code> links always keep working.</div>
+
+<h2>1. Data model</h2>
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Column</td><td><code>event_details.slug varchar(120) NULL</code></td></tr>
+  <tr><td>Uniqueness</td><td><code>ux_event_details_tenant_slug</code> UNIQUE (tenant_id, slug) WHERE slug IS NOT NULL</td></tr>
+  <tr><td>Format</td><td>lower-case <code>a-z0-9</code> and single dashes, max 80 chars; apostrophes dropped; accents stripped (backend/admin); purely numeric values get an <code>event-</code> prefix so they are never mistaken for ids</td></tr>
+  <tr><td>Migration SQL</td><td><code>adwiise-agent-database-repo/SQLS/migrations/20261210210000_event_details_slug.sql</code> (idempotent: add column, backfill, unique index)</td></tr>
+  <tr><td>Canonical schema</td><td><code>SQLS/Current_Sqls/adwiise_agent_Latest_Schema.sql</code></td></tr>
+  <tr><td>Liquibase</td><td><code>adwiise-agent-service/src/main/resources/config/liquibase/changelog/20261210210000_event_details_slug.xml</code> (column + index only; Liquibase is off in dev, so apply the SQL file by hand)</td></tr>
+</table>
+<p>Backfill rule: slug from title; within a tenant the first event (parents before recurrence children, then lowest id) gets the clean slug, any duplicate gets <code>-&lt;id&gt;</code>. Triggers <code>update_event_details_updated_at</code> and <code>validate_event_details_trigger</code> are paused during the backfill so <code>updated_at</code> and validation are untouched.</p>
+
+<h2>2. Backend (adwiise-agent-service)</h2>
+<ul>
+  <li><code>EventDetails.slug</code> / <code>EventDetailsDTO.slug</code> (MapStruct maps it automatically).</li>
+  <li>Filter: <code>GET /api/event-details?tenantId.equals=X&amp;slug.equals=Y</code> (<code>EventDetailsCriteria.slug</code>, <code>EventDetailsQueryService</code>).</li>
+  <li><code>EventDetailsServiceImpl.assignSlug()</code> runs in <code>save</code>, <code>update</code> and <code>partialUpdate</code>:
+    <ul>
+      <li>blank slug &rarr; <code>EventSlugs.normalize(title)</code>, made unique with <code>-2</code>, <code>-3</code>&hellip;</li>
+      <li>given slug &rarr; normalized; if another event of the tenant has it &rarr; <code>400 BadRequestAlertException</code> (errorKey <code>slugexists</code>).</li>
+    </ul></li>
+  <li><code>EventDetailsRepository.existsSlugInTenant()</code> uses Hibernate flush mode COMMIT, otherwise the auto-flush of the entity being saved would hit the unique index before the check.</li>
+  <li>Recurring occurrences created by <code>RecurringEventGenerationService</code> do not get a slug (NULL is allowed); their links use the id.</li>
+</ul>
+
+<h2>3. Admin (hub) event form</h2>
+<ul>
+  <li><code>src/lib/eventSlug.ts</code> &ndash; <code>slugifyEventTitle()</code>, mirror of <code>EventSlugs.java</code>.</li>
+  <li><code>src/components/EventForm.tsx</code> &ndash; "Share link" field under Title with a <code>/events/</code> prefix, placeholder = slug of the title, normalized on blur and on submit. Blank is sent as <code>""</code> so the backend generates it.</li>
+  <li><code>src/types/index.ts</code> &ndash; <code>EventDetailsDTO.slug?</code>.</li>
+</ul>
+
+<h2>4. Shared package <code>@adwiise/site-features/events</code></h2>
+<table>
+  <tr><th>Export</th><th>Use</th></tr>
+  <tr><td><code>eventPath(event)</code></td><td>Server/client safe. <code>/events/&lt;slug&gt;</code>, falls back to <code>/events/&lt;id&gt;</code>. Use for every Share button and detail link.</td></tr>
+  <tr><td><code>isEventIdParam(value)</code></td><td>True for a numeric route param.</td></tr>
+  <tr><td><code>useResolvedEventId(params.id)</code></td><td><code>'use client'</code> hook. Numeric &rarr; returned at once. Otherwise <code>GET /api/proxy/event-details?slug.equals=&hellip;&amp;size=1</code> through the site's tenant-scoped proxy (the proxy adds <code>tenantId.equals</code>) and returns the id; <code>undefined</code> while loading; the raw param when not found (page shows "Event not found").</td></tr>
+</table>
+<p>Source: <code>packages/site-features/src/events/{links.ts,useResolvedEventId.ts}</code> on branch <code>feature/site-features-package</code> (worktree <code>F:/project_workspace/adwiise-sf-wt</code>). The same two files were added to each site's <code>vendor/site-features/src/events/</code> directly, without a version bump, because the vendor copies are currently ahead of the worktree (0.12.x vs 0.11.2).</p>
+
+<h2>5. Sites (satellites and hub)</h2>
+<p>In kcnj-prod, kcnj-temp, mcefee-temp, mosc-temp, roy-and-bindu-productions, bst-school-demo and the hub:</p>
+<pre>// app/events/[id]/page.tsx  (bst: app/(school)/events/[id]/page.tsx)
+const params = useParams();
+const eventId = useResolvedEventId(params?.id as string | string[] | undefined);
+
+// share buttons and detail links
+&lt;ShareButton url={eventPath(event)} ... /&gt;
+&lt;Link href={eventPath(event)}&gt;</pre>
+<p>The route folder stays <code>[id]</code>, so sub-pages (<code>/events/86/checkout</code>, <code>/tickets</code>, <code>/donation</code>, <code>/manual-checkout</code>) are unchanged and keep using the numeric id.</p>
+
+<h2>6. Rollout order</h2>
+<ol>
+  <li>Run <code>20261210210000_event_details_slug.sql</code> on <strong>dev</strong>, then <strong>prod</strong> (safe to run twice). Do this before deploying the backend: the entity maps the column.</li>
+  <li>Deploy adwiise-agent-service.</li>
+  <li>Deploy the hub (admin) and the satellites. Order between them does not matter; without slugs they fall back to id links.</li>
+</ol>
+<div class="note">Batch jobs (<code>ddl-auto=validate</code>) do not map <code>event_details.slug</code>, so the new column does not affect them.</div>
+
+<h2>7. Testing</h2>
+<ul>
+  <li><code>GET /api/proxy/event-details?slug.equals=new-years-eve-celebration-2027&amp;size=1</code> on a site returns only that tenant's event.</li>
+  <li>Open <code>/events/&lt;slug&gt;</code> and <code>/events/&lt;id&gt;</code>; both show the event. Share button URL is the slug URL.</li>
+  <li>Edit an event's share link to one another event uses: save fails with 400 <code>slugexists</code>. Clear it: a new one is generated from the title.</li>
+</ul>
+</body>
+</html>

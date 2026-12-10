@@ -44,6 +44,20 @@ export const HOW_TO_CHUNKS: AdminHelpChunk[] = [
     pathPrefixes: ['/admin/manage-events', '/admin/events'],
   },
   {
+    id: 'howto:event-share-links',
+    featureKey: 'manage-events',
+    title: 'Readable event share links (/events/new-years-eve-2026)',
+    body: [
+      'Each event has a readable public address such as /events/new-years-eve-celebration-2027 (the share link, or slug). The Share button, home page cards and the Events page use it.',
+      'Admins normally do nothing: leave the Share link field blank and it is made from the title when the event is saved (lower case, dashes, apostrophes dropped). Duplicates within the website get -2, -3.',
+      'To change it, edit the event and type a new value in Share link (under Title), then Save. Each share link must be unique within the website.',
+      'Changing the share link breaks links already shared with the old wording (they show Event not found). Links with the event number, like /events/86, always keep working.',
+      'Changing the title later does not change the share link. Clearing the field and saving makes a new one from the current title.',
+    ].join(' '),
+    keywords: ['share link', 'share url', 'slug', 'readable link', 'event url', 'event link', 'web address', 'share button', 'permalink', 'change url'],
+    pathPrefixes: ['/admin/events', '/admin/manage-events'],
+  },
+  {
     id: 'howto:media',
     featureKey: 'media-management',
     title: 'How to upload media for events and pages',
