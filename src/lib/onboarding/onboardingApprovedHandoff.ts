@@ -143,7 +143,7 @@ export function organizationDetailRows(
     { label: 'Contact Phone', value: filled(org.contactPhone || request.contactPhone) },
     { label: 'Contact person name', value: contactName || 'Pending' },
     { label: 'Website URL', value: website ? withScheme(website) : 'Not provided' },
-    { label: 'Site type', value: filled(request.siteType || org.siteType) },
+    { label: 'Site type', value: filled(request.siteType) },
     { label: 'Domain ownership', value: filled(request.domainOwnership) },
     { label: 'Mailing address', value: filled(address) },
     { label: 'Stripe at launch', value: stripeAtLaunch(request.wantsPayments) },

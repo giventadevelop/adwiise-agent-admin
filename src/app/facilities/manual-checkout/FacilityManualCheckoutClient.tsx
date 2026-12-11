@@ -1,5 +1,7 @@
 'use client';
 
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type {
@@ -235,13 +237,14 @@ export default function FacilityManualCheckoutClient({
               placeholder="e.g. Sent via Zelle this morning"
             />
           </div>
-          <button
+          <AdminLabeledIconButton
+            label={submitting ? 'Submitting…' : 'I will pay this way'}
+            intent="pay"
             type="submit"
+            size="md"
+            className="w-full sm:w-auto"
             disabled={submitting || !selectedType}
-            className="h-12 px-6 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-900 font-semibold disabled:opacity-50"
-          >
-            {submitting ? 'Submitting…' : 'I will pay this way'}
-          </button>
+          />
         </form>
       )}
     </div>

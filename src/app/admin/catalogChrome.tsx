@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+export { CatalogRowActions } from '@/components/admin/AdminLabeledIconButton';
+export { default as AdminLabeledIconButton } from '@/components/admin/AdminLabeledIconButton';
+
 const tones = {
   indigo: {
     shell: 'scroll-mt-44 overflow-hidden rounded-xl border-2 border-indigo-700 bg-indigo-200 text-indigo-950 shadow-lg',

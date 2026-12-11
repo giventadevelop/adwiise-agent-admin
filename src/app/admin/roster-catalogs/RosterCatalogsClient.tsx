@@ -6,7 +6,7 @@ import SuccessDialog from '@/components/SuccessDialog';
 import Modal from '@/components/ui/Modal';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
-import { CatalogCheck, CatalogHubCard, catalogTone, type CatalogTone } from '../catalogChrome';
+import { CatalogCheck, CatalogHubCard, CatalogRowActions, catalogTone, type CatalogTone } from '../catalogChrome';
 import { CatalogTable } from '../CatalogTable';
 import {
   deleteRosterCatalog,
@@ -14,6 +14,7 @@ import {
   saveRosterCatalog,
 } from './ApiServerActions';
 import type { RosterCatalogDTO, RosterCatalogResource } from '@/types/rosterCatalog';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface RosterCatalogsClientProps {
   initialSports: RosterCatalogDTO[];
@@ -103,37 +104,6 @@ function sectionIcon(resource: RosterCatalogResource) {
     <svg className="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
     </svg>
-  );
-}
-
-function CatalogActions({
-  onEdit,
-  onDeactivate,
-  onRemove,
-}: {
-  onEdit: () => void;
-  onDeactivate: () => void;
-  onRemove: () => void;
-}) {
-  const buttonClass = 'flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-300 hover:scale-110';
-  return (
-    <div className="flex justify-end gap-2">
-      <button type="button" className={`${buttonClass} bg-blue-100 hover:bg-blue-200`} title="Edit" aria-label="Edit" onClick={onEdit}>
-        <svg className="h-10 w-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-      </button>
-      <button type="button" className={`${buttonClass} bg-amber-100 hover:bg-amber-200`} title="Deactivate" aria-label="Deactivate" onClick={onDeactivate}>
-        <svg className="h-10 w-10 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </button>
-      <button type="button" className={`${buttonClass} bg-red-100 hover:bg-red-200`} title="Remove" aria-label="Remove" onClick={onRemove}>
-        <svg className="h-10 w-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
-    </div>
   );
 }
 
@@ -372,7 +342,7 @@ function CatalogSection({
                   <td className="py-2 pr-4">{row.isActive === false ? 'No' : 'Yes'}</td>
                   <td className="py-2 text-right">
                     {editable(row) ? (
-                      <CatalogActions
+                      <CatalogRowActions
                         onEdit={() => startEdit(row)}
                         onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                         onRemove={async () => {
@@ -432,25 +402,16 @@ function CatalogSection({
             <RosterFields row={draft} shared={shared} canEditGlobal={canEditGlobal} onChange={setDraft} onShared={setShared} />
             <div className="flex flex-wrap gap-3 md:col-span-2">
               <SaveButton saving={saving} editing={false} addLabel={addLabel} updateLabel={updateLabel} tone={tone} />
-              <button
-                type="button"
-                title="Cancel"
-                aria-label="Cancel"
+              <AdminLabeledIconButton
+                label="Cancel"
+                intent="cancel"
                 disabled={saving}
                 onClick={() => {
                   setAdding(false);
                   setDraft(blankRow());
                   setShared(false);
                 }}
-                className="flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl bg-gray-100 px-6 transition-all duration-300 hover:scale-105 hover:bg-gray-200 disabled:opacity-50"
-              >
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-200">
-                  <svg className="h-6 w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-gray-700">Cancel</span>
-              </button>
+              />
             </div>
           </form>
         </Modal>
@@ -482,24 +443,15 @@ function CatalogSection({
             )}
             <div className="flex flex-wrap gap-3 md:col-span-2">
               <SaveButton saving={saving} editing addLabel={updateLabel} updateLabel={updateLabel} tone={tone} />
-              <button
-                type="button"
-                title="Cancel"
-                aria-label="Cancel"
+              <AdminLabeledIconButton
+                label="Cancel"
+                intent="cancel"
                 disabled={saving}
                 onClick={() => {
                   setEditing(null);
                   setEditShared(false);
                 }}
-                className="flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl bg-gray-100 px-6 transition-all duration-300 hover:scale-105 hover:bg-gray-200 disabled:opacity-50"
-              >
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-200">
-                  <svg className="h-6 w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-gray-700">Cancel</span>
-              </button>
+              />
             </div>
           </form>
         </Modal>

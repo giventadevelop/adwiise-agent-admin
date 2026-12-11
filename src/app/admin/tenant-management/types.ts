@@ -45,12 +45,15 @@ export interface TenantOrganizationDTO {
   country?: string | null;
   websiteUrl?: string | null;
   /** Product archetype. Shops use RETAIL. The pack is retailerTypeCode. */
+  /**
+   * Display-only: product archetype from linked tenant_settings (not persisted on organization).
+   */
   siteType?: TenantSiteType;
-  /** Shop pack when siteType is RETAIL: GAS_STATION, LIQUOR_STORE, DUNKIN_DONUTS, SEVEN_ELEVEN, RESTAURANT, or CLINIC. */
+  /** Shop pack when website site_type is RETAIL: GAS_STATION, LIQUOR_STORE, DUNKIN_DONUTS, SEVEN_ELEVEN, RESTAURANT, or CLINIC. */
   retailerTypeCode?: string;
   /** Optional size-band override. Empty means the band is computed from the location count. */
   retailerSizeBandCode?: string;
-  /** Optional theme/template variant within a siteType */
+  /** Optional theme/template variant within a site_type */
   siteTemplateVersion?: string;
   /** Client organization that owns this website. Empty when this row is the client. */
   parentOrganizationId?: number | null;
@@ -65,6 +68,8 @@ export interface TenantOrganizationDTO {
 export interface TenantSettingsDTO {
   id?: number;
   tenantId: string;
+  /** Product archetype for this website (per tenant_id). */
+  siteType?: TenantSiteType;
   /** Super admin suspension for this one tenant ID. See src/lib/tenantSuspension. */
   websiteSuspended?: boolean | null;
   dashboardSuspended?: boolean | null;

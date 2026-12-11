@@ -9,6 +9,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts';
 import { apiClient } from '@/services/api';
+import { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 
 interface UserProfileCardProps {
   editable?: boolean;
@@ -182,26 +183,17 @@ export function UserProfileCard({ editable = true, onUpdate }: UserProfileCardPr
             />
           </div>
 
-          <div className="flex space-x-3">
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={isSaving}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className={`flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-white font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${isSaving
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700'
-                }`}
-            >
-              {isSaving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="w-full [&>button]:flex-1 [&>a]:flex-1 justify-center"
+            onCancel={handleCancel}
+            cancelLabel="Cancel"
+            primaryLabel={isSaving ? 'Saving...' : 'Save Changes'}
+            primaryIntent="save"
+            primaryType="submit"
+            primaryDisabled={isSaving}
+            cancelDisabled={isSaving}
+            size="md"
+          />
         </form>
       ) : (
         /* View Mode */

@@ -14,6 +14,7 @@ import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminHoverDetailsCard, { useAdminHoverDetails } from '@/components/admin/AdminHoverDetailsCard';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   fetchEventProgramDirectorsServer,
   createEventProgramDirectorServer,
@@ -476,6 +477,10 @@ export default function GlobalEventProgramDirectorsPage() {
           formData={formData}
           setFormData={setFormData}
           onSubmit={handleCreate}
+          onCancel={() => {
+            setIsCreateModalOpen(false);
+            resetForm();
+          }}
           loading={loading}
           submitText="Create Director"
           events={events}
@@ -497,6 +502,11 @@ export default function GlobalEventProgramDirectorsPage() {
           formData={formData}
           setFormData={setFormData}
           onSubmit={handleEdit}
+          onCancel={() => {
+            setIsEditModalOpen(false);
+            setSelectedDirector(null);
+            resetForm();
+          }}
           loading={loading}
           submitText="Update Director"
           events={events}
@@ -525,12 +535,13 @@ interface DirectorFormProps {
   formData: Partial<EventProgramDirectorsDTO>;
   setFormData: React.Dispatch<React.SetStateAction<Partial<EventProgramDirectorsDTO>>>;
   onSubmit: () => void;
+  onCancel: () => void;
   loading: boolean;
   submitText: string;
   events: EventDetailsDTO[];
 }
 
-function DirectorForm({ formData, setFormData, onSubmit, loading, submitText, events }: DirectorFormProps) {
+function DirectorForm({ formData, setFormData, onSubmit, onCancel, loading, submitText, events }: DirectorFormProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -611,21 +622,7 @@ function DirectorForm({ formData, setFormData, onSubmit, loading, submitText, ev
         </div>
       </div>
       <div className="flex justify-end space-x-3 pt-4">
-        <button
-          type="button"
-          onClick={() => {/* Close modal logic handled by parent */ }}
-          className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-gray-100 disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed disabled:hover:scale-100"
-          disabled={loading}
-          title="Cancel"
-          aria-label="Cancel"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </div>
-          <span className="font-semibold text-gray-700">Cancel</span>
-        </button>
+        <AdminLabeledIconButton label="Cancel" intent="cancel" disabled={loading} onClick={onCancel} />
         <button
           type="submit"
           className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed disabled:hover:scale-100"

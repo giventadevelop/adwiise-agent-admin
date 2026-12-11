@@ -20,6 +20,7 @@ import {
   fetchTenantLogoUrlFromTenantSettingsServer,
 } from './ApiServerActions';
 import SatelliteDomainsGuidance from '@/components/admin/SatelliteDomainsGuidance';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const emptyFormData: Partial<SatelliteDomainDTO> = {
   satelliteKey: '',
@@ -542,6 +543,10 @@ export default function SatelliteDomainsPage() {
           formData={formData}
           setFormData={setFormData}
           onSubmit={handleCreate}
+          onCancel={() => {
+            setIsCreateModalOpen(false);
+            resetForm();
+          }}
           loading={loading}
           submitText="Create Domain"
           tenantSettingsLogoUrl={tenantSettingsLogoUrl}
@@ -564,6 +569,11 @@ export default function SatelliteDomainsPage() {
           formData={formData}
           setFormData={setFormData}
           onSubmit={handleEdit}
+          onCancel={() => {
+            setIsEditModalOpen(false);
+            setSelectedDomain(null);
+            resetForm();
+          }}
           loading={loading}
           submitText="Update Domain"
           tenantSettingsLogoUrl={tenantSettingsLogoUrl}
@@ -594,6 +604,7 @@ interface SatelliteDomainFormProps {
   formData: Partial<SatelliteDomainDTO>;
   setFormData: React.Dispatch<React.SetStateAction<Partial<SatelliteDomainDTO>>>;
   onSubmit: () => void;
+  onCancel: () => void;
   loading: boolean;
   submitText: string;
   /** Resolved from Tenant Management → settings for this Tenant ID */
@@ -605,6 +616,7 @@ function SatelliteDomainForm({
   formData,
   setFormData,
   onSubmit,
+  onCancel,
   loading,
   submitText,
   tenantSettingsLogoUrl = null,
@@ -1136,21 +1148,7 @@ function SatelliteDomainForm({
 
       {/* ── Submit Buttons ── */}
       <div className="flex justify-end space-x-3 pt-4 sticky bottom-0 bg-white py-4 border-t border-gray-200">
-        <button
-          type="button"
-          onClick={() => {/* Close modal logic handled by parent */}}
-          className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-gray-100 disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed disabled:hover:scale-100"
-          disabled={loading}
-          title="Cancel"
-          aria-label="Cancel"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </div>
-          <span className="font-semibold text-gray-700">Cancel</span>
-        </button>
+        <AdminLabeledIconButton label="Cancel" intent="cancel" disabled={loading} onClick={onCancel} />
         <button
           type="submit"
           className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed disabled:hover:scale-100"

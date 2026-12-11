@@ -15,6 +15,7 @@ import { BUNDLED_EMERGENCY_HERO_IMAGE } from '@/lib/hero/defaultHeroImages';
 import { useHeroFallbackUrl } from '@/hooks/useHeroFallbackUrl';
 import EventCardResultsPanel from '@/components/competitions/EventCardResultsPanel';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 // import { formatInTimeZone } from 'date-fns-tz';
 
 const EVENTS_PAGE_SIZE = 20; // Minimum events to display per page
@@ -1231,33 +1232,28 @@ export default function EventsPage() {
                                   {event.location}
                                 </span>
                               </div>
-                              {/* Copy and Navigate Icons */}
-                              <div className="flex gap-1 flex-shrink-0 ml-[68px] sm:ml-0">
-                                <button
+                              <div className="flex flex-wrap gap-2 flex-shrink-0 ml-[68px] sm:ml-0">
+                                <AdminLabeledIconButton
+                                  label="Copy address"
+                                  intent="copy"
+                                  size="sm"
                                   onClick={() => {
                                     navigator.clipboard.writeText(event.location || '');
                                     alert('Address copied to clipboard!');
                                   }}
-                                  className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-colors"
-                                  title="Copy Address"
-                                  aria-label="Copy address to clipboard"
-                                >
-                                  <svg className="w-6 h-6 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                  </svg>
-                                </button>
-                                <a
-                                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location || '')}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-100 hover:bg-green-200 flex items-center justify-center transition-colors"
-                                  title="Open in Google Maps"
-                                  aria-label="Open location in Google Maps"
-                                >
-                                  <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                                  </svg>
-                                </a>
+                                />
+                                <AdminLabeledIconButton
+                                  label="Open maps"
+                                  intent="external"
+                                  size="sm"
+                                  onClick={() =>
+                                    window.open(
+                                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location || '')}`,
+                                      '_blank',
+                                      'noopener,noreferrer',
+                                    )
+                                  }
+                                />
                               </div>
                             </div>
                           )}

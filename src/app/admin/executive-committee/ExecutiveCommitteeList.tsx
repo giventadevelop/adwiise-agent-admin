@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import type { ExecutiveCommitteeTeamMemberDTO } from '@/types/executiveCommitteeTeamMember';
 import ReactDOM from 'react-dom';
 import { MediaPreviewButton } from '@/components/admin/MediaPreview';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface ExecutiveCommitteeListProps {
   members: ExecutiveCommitteeTeamMemberDTO[];
@@ -295,59 +296,42 @@ export default function ExecutiveCommitteeList({
                         </svg>
                       </MediaPreviewButton>
                     )}
-                    <button
+                    <AdminLabeledIconButton
+                      label="View"
+                      intent="view"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         onView(member);
                       }}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="View details"
-                      aria-label="View details"
-                    >
-                      <svg className="w-10 h-10 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </button>
-                    <button
+                    />
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         onEdit(member);
                       }}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="Edit member"
-                      aria-label="Edit member"
-                    >
-                      <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <button
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         onDelete(member);
                       }}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="Delete member"
-                      aria-label="Delete member"
-                    >
-                      <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                    <button
+                    />
+                    <AdminLabeledIconButton
+                      label="Upload"
+                      intent="upload"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         onUpload(member);
                       }}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-purple-100 hover:bg-purple-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="Upload profile image"
-                      aria-label="Upload profile image"
-                    >
-                      <svg className="w-10 h-10 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                      </svg>
-                    </button>
+                    />
                   </div>
                 </td>
               </tr>

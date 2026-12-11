@@ -11,8 +11,6 @@ import {
   FaDownload,
   FaEdit,
   FaTrash,
-  FaTrashAlt,
-  FaEye,
   FaUserFriends,
   FaCalendarAlt,
   FaEnvelope,
@@ -28,6 +26,7 @@ import {
 } from 'react-icons/fa';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 
 interface RegistrationManagementClientProps {
@@ -866,34 +865,25 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
                             </span>
                           </td>
                           <td className="px-2 sm:px-4 lg:px-6 py-2 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-medium border border-gray-300 dark:border-gray-600">
-                            <div className="flex space-x-1 sm:space-x-2">
-                              <button
+                            <div className="flex flex-wrap gap-2">
+                              <AdminLabeledIconButton
+                                label="View"
+                                intent="view"
+                                size="sm"
                                 onClick={() => handleViewAttendee(attendee)}
-                                className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-green-100 hover:bg-green-200 dark:bg-green-900 dark:hover:bg-green-800 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                                title="View Details"
-                                aria-label="View Details"
-                                type="button"
-                              >
-                                <FaEye className="w-6 h-6 sm:w-10 sm:h-10 text-green-600 dark:text-green-300" />
-                              </button>
-                              <button
+                              />
+                              <AdminLabeledIconButton
+                                label="Edit"
+                                intent="edit"
+                                size="sm"
                                 onClick={() => handleEditAttendee(attendee)}
-                                className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                                title="Edit"
-                                aria-label="Edit"
-                                type="button"
-                              >
-                                <FaEdit className="w-6 h-6 sm:w-10 sm:h-10 text-blue-600 dark:text-blue-300" />
-                              </button>
-                              <button
+                              />
+                              <AdminLabeledIconButton
+                                label="Delete"
+                                intent="delete"
+                                size="sm"
                                 onClick={() => handleDeleteAttendee(attendee)}
-                                className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-red-100 hover:bg-red-200 dark:bg-red-900 dark:hover:bg-red-800 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                                title="Delete Registration"
-                                aria-label="Delete"
-                                type="button"
-                              >
-                                <FaTrashAlt className="w-6 h-6 sm:w-10 sm:h-10 text-red-600 dark:text-red-300" />
-                              </button>
+                              />
                             </div>
                           </td>
                         </tr>
@@ -1125,12 +1115,7 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
               )}
             </div>
             <div className="flex justify-end p-6 border-t">
-              <button
-                onClick={closeViewModal}
-                className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors"
-              >
-                Close
-              </button>
+              <AdminLabeledIconButton label="Close" intent="cancel" onClick={closeViewModal} />
             </div>
           </div>
         </div>
@@ -1350,32 +1335,15 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
                 </div>
               </div>
             </div>
-            <div className="flex justify-end space-x-3 p-6 border-t">
-              <button
-                onClick={closeEditModal}
-                disabled={isSaving}
-                className="px-4 py-2 bg-teal-100 hover:bg-teal-200 text-teal-800 rounded-md flex items-center gap-2 transition-colors disabled:opacity-50"
-              >
-                <FaTimes />
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveAttendee}
-                disabled={isSaving}
-                className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md flex items-center gap-2 transition-colors disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <FaEdit />
-                    Save Changes
-                  </>
-                )}
-              </button>
+            <div className="p-6 border-t">
+              <AdminFormActionBar
+                onCancel={closeEditModal}
+                onPrimary={handleSaveAttendee}
+                primaryLabel={isSaving ? 'Saving…' : 'Save Changes'}
+                primaryIntent="save"
+                primaryDisabled={isSaving}
+                cancelDisabled={isSaving}
+              />
             </div>
           </div>
         </div>
@@ -1407,29 +1375,14 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
                   This action cannot be undone and will permanently remove the registration data.
                 </p>
               </div>
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={closeDeleteModal}
-                  disabled={isDeleting}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteAttendee}
-                  disabled={isDeleting}
-                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center"
-                >
-                  {isDeleting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Deleting...
-                    </>
-                  ) : (
-                    'Delete Registration'
-                  )}
-                </button>
-              </div>
+              <AdminFormActionBar
+                onCancel={closeDeleteModal}
+                onPrimary={confirmDeleteAttendee}
+                primaryLabel={isDeleting ? 'Deleting…' : 'Delete Registration'}
+                primaryIntent="delete"
+                primaryDisabled={isDeleting}
+                cancelDisabled={isDeleting}
+              />
             </div>
           </div>
         </div>

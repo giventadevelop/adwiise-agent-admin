@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth, useUser } from '@clerk/nextjs';
 import { storeSubscriptionPlans } from '@/config/subscriptions';
 import Link from 'next/link';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const PRO_PLAN = storeSubscriptionPlans[0];
 
@@ -239,15 +240,15 @@ export function PricingPlans({ currentSubscription }: PricingPlansProps) {
             </Button>
           )}
           {showManageButton && (
-            <Button
-              onClick={handleCancelSubscription}
-              className="w-full border border-gray-300 hover:bg-gray-50"
-              variant="outline"
-              size="lg"
+            <AdminLabeledIconButton
+              label={isLoading ? 'Loading...' : 'Cancel Subscription'}
+              intent="cancel"
+              type="button"
+              size="md"
+              className="w-full"
+              onClick={() => void handleCancelSubscription()}
               disabled={isLoading}
-            >
-              {isLoading ? 'Loading...' : 'Cancel Subscription'}
-            </Button>
+            />
           )}
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { FaExclamationTriangle, FaTimes, FaCheckCircle, FaSpinner } from 'react-icons/fa';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 type DeleteStatus = 'confirming' | 'deleting' | 'success' | 'error';
 
@@ -139,30 +140,15 @@ export function DeletePlanConfirmationDialog({
 
           {/* Action Buttons */}
           {content.showButtons && (
-            <div className="flex gap-3 w-full mt-6">
-              <button
-                onClick={onCancel}
-                className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-all duration-300"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={onConfirm}
-                className="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition-all duration-300 hover:scale-105"
-              >
-                Delete Plan
-              </button>
+            <div className="flex flex-wrap gap-3 w-full mt-6">
+              <AdminLabeledIconButton label="Cancel" intent="cancel" className="flex-1" onClick={onCancel} />
+              <AdminLabeledIconButton label="Delete Plan" intent="delete" className="flex-1" onClick={onConfirm} />
             </div>
           )}
 
           {/* Close button for success/error */}
           {(status === 'success' || status === 'error') && (
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg transition-all duration-300 hover:scale-105"
-            >
-              Close
-            </button>
+            <AdminLabeledIconButton label="Close" intent="cancel" className="mt-4" onClick={onClose} />
           )}
         </div>
       </div>

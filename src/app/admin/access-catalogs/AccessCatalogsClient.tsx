@@ -6,7 +6,7 @@ import SuccessDialog from '@/components/SuccessDialog';
 import Modal from '@/components/ui/Modal';
 import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
-import { CatalogCheck, CatalogHubCard } from '@/app/admin/catalogChrome';
+import { CatalogCheck, CatalogHubCard, CatalogRowActions } from '@/app/admin/catalogChrome';
 import { CatalogTable } from '@/app/admin/CatalogTable';
 import type { AccessRoleDTO, DomainOwnershipCatalogDTO, ProfilePackCatalogDTO, RecommendationCategoryDTO, RetailerSizeBandDTO, RetailerTypeDTO, SiteTypeCatalogDTO, SubscriptionPlanCatalogDTO } from '@/types/accessCatalog';
 import {
@@ -39,40 +39,65 @@ import {
 const inputClass =
   'mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base';
 
-function editable(row: { tenantId?: string | null }, canEditGlobal: boolean): boolean {
-  return Boolean(row.tenantId) || canEditGlobal;
+const SITE_TYPE_MODULE_OPTIONS = [
+  'EVENT',
+  'SPORTS',
+  'MUSIC',
+  'CHURCH',
+  'PROFILE',
+  'HYBRID',
+  'SCHOOL',
+  'RETAIL',
+  'GAS_STATION',
+] as const;
+
+function FieldGuide({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-sm text-gray-500">{children}</p>;
 }
 
-function CatalogActions({
-  onEdit,
-  onDeactivate,
-  onRemove,
+/** Stable catalog code from a label: UPPER_SNAKE, max 64. */
+function suggestCatalogCode(label: string): string {
+  return label
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 64);
+}
+
+function DescriptionField({
+  value,
+  onChange,
 }: {
-  onEdit: () => void;
-  onDeactivate: () => void;
-  onRemove: () => void;
+  value?: string | null;
+  onChange: (value: string) => void;
 }) {
-  const buttonClass =
-    'flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-300 hover:scale-110';
   return (
-    <div className="flex justify-end gap-2">
-      <button type="button" title="Edit" aria-label="Edit" onClick={onEdit} className={`${buttonClass} bg-blue-100 hover:bg-blue-200`}>
-        <svg className="h-10 w-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-      </button>
-      <button type="button" title="Deactivate" aria-label="Deactivate" onClick={onDeactivate} className={`${buttonClass} bg-amber-100 hover:bg-amber-200`}>
-        <svg className="h-10 w-10 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </button>
-      <button type="button" title="Remove" aria-label="Remove" onClick={onRemove} className={`${buttonClass} bg-red-100 hover:bg-red-200`}>
-        <svg className="h-10 w-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
-    </div>
+    <label className="block text-base font-medium md:col-span-2">
+      Description
+      <textarea
+        className={inputClass}
+        rows={3}
+        maxLength={500}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <FieldGuide>Longer note for admins explaining when to use this entry. Not shown to end users yet.</FieldGuide>
+    </label>
   );
+}
+
+/** Tracks whether the user edited Code so Label auto-suggest stops overwriting it. */
+function useCodeFromLabelSync(rowId: number | null | undefined) {
+  const [codeTouched, setCodeTouched] = useState(false);
+  useEffect(() => {
+    setCodeTouched(false);
+  }, [rowId]);
+  return { codeTouched, setCodeTouched };
+}
+
+function editable(row: { tenantId?: string | null }, canEditGlobal: boolean): boolean {
+  return Boolean(row.tenantId) || canEditGlobal;
 }
 
 const saveTones = {
@@ -241,14 +266,14 @@ function CatalogEditDialog({
             aria-label="Cancel"
             disabled={saving}
             onClick={onClose}
-            className="flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl bg-gray-100 px-6 transition-all duration-300 hover:scale-105 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+            className="flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl bg-blue-100 px-6 transition-all duration-300 hover:scale-105 hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
           >
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-200">
-              <svg className="h-6 w-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-200">
+              <svg className="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
-            <span className="font-semibold text-gray-700">Cancel</span>
+            <span className="font-semibold text-blue-700">Cancel</span>
           </button>
         </div>
       </form>
@@ -270,19 +295,42 @@ function AccessRoleFields({
   onShared: (shared: boolean) => void;
 }) {
   const locked = row.code === 'SUPER_ADMIN' || row.code === 'ADMIN';
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
   return (
     <>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={locked || row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={locked || row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system (e.g. MEMBER). Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next: AccessRoleDTO = { ...row, label };
+            if (row.id == null && !codeTouched) next.code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Sort order
         <input className={inputClass} type="number" value={row.sortOrder ?? 0} onChange={(e) => onChange({ ...row, sortOrder: Number(e.target.value) })} />
+        <FieldGuide>Lower numbers appear first in lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Location scope
@@ -291,7 +339,9 @@ function AccessRoleFields({
           <option value="ASSIGNED">Assigned locations</option>
           <option value="ALL">All locations</option>
         </select>
+        <FieldGuide>How far this role reaches across gas or retail locations.</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
       <CatalogCheck checked={row.grantsAdmin === true} onChange={(checked) => onChange({ ...row, grantsAdmin: checked })} label="Opens the admin menu" />
       <CatalogCheck
         checked={row.platformSuper === true}
@@ -422,13 +472,13 @@ function AccessRoleSection({
             {pageRows.map((row) => (
               <tr key={row.id ?? row.code}>
                 <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                 <td className="py-2 pr-4">{row.grantsAdmin ? 'Yes' : 'No'}</td>
                 <td className="py-2 pr-4">{row.locationScope || 'NONE'}</td>
                 <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                 <td className="py-2 text-right">
                   {editable(row, canEditGlobal) ? (
-                    <CatalogActions
+                    <CatalogRowActions
                       onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                       onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                       onRemove={async () => {
@@ -514,19 +564,42 @@ function RetailerFields({
   onShared: (shared: boolean) => void;
 }) {
   const options = parents.length > 0 ? parents : [{ code: 'RETAIL', label: 'Retail' }];
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
   return (
     <>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={row.code === 'GAS_STATION' || row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={row.code === 'GAS_STATION' || row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system (e.g. LIQUOR_STORE). Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next: RetailerTypeDTO = { ...row, label };
+            if (row.id == null && !codeTouched) next.code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Hint
         <input className={inputClass} value={row.hint || ''} onChange={(e) => onChange({ ...row, hint: e.target.value })} />
+        <FieldGuide>Short line under the choice in signup flows (max 255). Keep it brief.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Site type
@@ -535,7 +608,9 @@ function RetailerFields({
             <option key={site.code} value={site.code}>{site.label}</option>
           ))}
         </select>
+        <FieldGuide>Parent site type for this shop pack. Most packs use Retail.</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
       <CatalogCheck checked={shared} disabled={!canEditGlobal || row.id != null} onChange={onShared} label="Shared with every tenant" />
     </>
   );
@@ -661,12 +736,12 @@ function RetailerSection({
             {pageRows.map((row) => (
               <tr key={row.id ?? row.code}>
                 <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                 <td className="py-2 pr-4">{row.siteTypeCode || 'RETAIL'}</td>
                 <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                 <td className="py-2 text-right">
                   {editable(row, canEditGlobal) ? (
-                    <CatalogActions
+                    <CatalogRowActions
                       onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                       onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                       onRemove={async () => {
@@ -745,6 +820,7 @@ function SizeBandFields({
   packs: RetailerTypeDTO[];
   onChange: (row: RetailerSizeBandDTO) => void;
 }) {
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
   return (
     <>
       <label className="block text-base font-medium">
@@ -754,23 +830,48 @@ function SizeBandFields({
             <option key={pack.code} value={pack.code}>{pack.label}</option>
           ))}
         </select>
+        <FieldGuide>Shop pack this size band belongs to.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system (e.g. SINGLE). Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next: RetailerSizeBandDTO = { ...row, label };
+            if (row.id == null && !codeTouched) next.code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Minimum locations
         <input className={inputClass} type="number" min={1} value={row.minLocations ?? 1} onChange={(e) => onChange({ ...row, minLocations: Number(e.target.value) })} required />
+        <FieldGuide>Inclusive lower bound for location count.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Maximum locations
         <input className={inputClass} type="number" min={1} value={row.maxLocations ?? ''} placeholder="No limit" onChange={(e) => onChange({ ...row, maxLocations: e.target.value === '' ? null : Number(e.target.value) })} />
+        <FieldGuide>Inclusive upper bound, or leave empty for no limit.</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
     </>
   );
 }
@@ -893,11 +994,11 @@ function SizeBandSection({
               <tr key={row.id ?? `${row.retailerTypeCode}-${row.code}`}>
                 <td className="py-2 pr-4 font-mono text-sm">{row.retailerTypeCode}</td>
                 <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                 <td className="py-2 pr-4">{row.minLocations}–{row.maxLocations ?? 'no limit'}</td>
                 <td className="py-2 text-right">
                   {canEditGlobal ? (
-                    <CatalogActions
+                    <CatalogRowActions
                       onEdit={() => setEditing(row)}
                       onDeactivate={() => persist({ ...row, isActive: false })}
                       onRemove={async () => {
@@ -971,16 +1072,39 @@ function CategoryFields({
   row: RecommendationCategoryDTO;
   onChange: (row: RecommendationCategoryDTO) => void;
 }) {
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
   return (
     <>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system. Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next: RecommendationCategoryDTO = { ...row, label };
+            if (row.id == null && !codeTouched) next.code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
     </>
   );
 }
@@ -1090,11 +1214,11 @@ function CategorySection({
             {pageRows.map((row) => (
               <tr key={row.id ?? row.code}>
                 <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                 <td className="py-2 pr-4">{row.isActive === false ? 'No' : 'Yes'}</td>
                 <td className="py-2 text-right">
                   {canEditGlobal ? (
-                    <CatalogActions
+                    <CatalogRowActions
                       onEdit={() => setEditing(row)}
                       onDeactivate={() => persist({ ...row, isActive: false })}
                       onRemove={async () => {
@@ -1175,24 +1299,63 @@ function SiteTypeFields({
   onShared: (shared: boolean) => void;
 }) {
   const locked = row.code === 'EVENT_ORG' || row.code === 'RETAIL';
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
+  const moduleValue = (row.moduleKey || 'EVENT').toUpperCase();
+  const moduleOptions = SITE_TYPE_MODULE_OPTIONS.includes(moduleValue as (typeof SITE_TYPE_MODULE_OPTIONS)[number])
+    ? SITE_TYPE_MODULE_OPTIONS
+    : ([moduleValue, ...SITE_TYPE_MODULE_OPTIONS] as string[]);
   return (
     <>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={locked || row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={locked || row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system (e.g. PORTFOLIO). Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next: SiteTypeCatalogDTO = { ...row, label };
+            if (row.id == null && !codeTouched) next.code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Hint
         <input className={inputClass} value={row.hint || ''} onChange={(e) => onChange({ ...row, hint: e.target.value })} />
+        <FieldGuide>Short line under the choice in Get Started / onboarding (max 255). Keep it brief.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Module
-        <input className={inputClass} value={row.moduleKey || 'EVENT'} onChange={(e) => onChange({ ...row, moduleKey: e.target.value })} />
+        <select
+          className={inputClass}
+          value={moduleValue}
+          onChange={(e) => onChange({ ...row, moduleKey: e.target.value })}
+        >
+          {moduleOptions.map((key) => (
+            <option key={key} value={key}>
+              {key}
+            </option>
+          ))}
+        </select>
+        <FieldGuide>Chooses homepage and settings presets for tenants using this site type (not an npm package).</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
       <CatalogCheck checked={shared} disabled={!canEditGlobal || row.id != null} onChange={onShared} label="Shared with every tenant" />
     </>
   );
@@ -1296,7 +1459,7 @@ function SiteTypeSection({
       <CatalogTable
         rows={rows}
         itemLabel="site types"
-        searchText={(row) => `${row.code} ${row.label} ${row.moduleKey || ''} ${row.hint || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+        searchText={(row) => `${row.code} ${row.label} ${row.moduleKey || ''} ${row.hint || ''} ${row.description || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -1314,12 +1477,12 @@ function SiteTypeSection({
             {pageRows.map((row) => (
               <tr key={row.id ?? row.code}>
                 <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                 <td className="py-2 pr-4">{row.moduleKey || 'EVENT'}</td>
                 <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                 <td className="py-2 text-right">
                   {editable(row, canEditGlobal) ? (
-                    <CatalogActions
+                    <CatalogRowActions
                       onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                       onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                       onRemove={async () => {
@@ -1391,7 +1554,7 @@ function SiteTypeSection({
 
 const BUILT_IN_PLANS = new Set(['BASIC', 'PROFESSIONAL', 'ENTERPRISE']);
 
-function HintCatalogFields<T extends { id?: number | null; tenantId?: string | null; code: string; label: string; hint?: string | null }>({
+function HintCatalogFields<T extends { id?: number | null; tenantId?: string | null; code: string; label: string; hint?: string | null; description?: string | null }>({
   row,
   shared,
   canEditGlobal,
@@ -1407,20 +1570,44 @@ function HintCatalogFields<T extends { id?: number | null; tenantId?: string | n
   onShared: (shared: boolean) => void;
 }) {
   const locked = row.tenantId == null && builtIn.has(row.code);
+  const { codeTouched, setCodeTouched } = useCodeFromLabelSync(row.id);
   return (
     <>
       <label className="block text-base font-medium">
         Code
-        <input className={inputClass} value={row.code} disabled={locked || row.id != null} onChange={(e) => onChange({ ...row, code: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.code}
+          disabled={locked || row.id != null}
+          onChange={(e) => {
+            setCodeTouched(true);
+            onChange({ ...row, code: e.target.value });
+          }}
+          required
+        />
+        <FieldGuide>Stable id used by the system (e.g. PROFESSIONAL). Auto-filled from Label; edit before save if needed. Cannot change after save.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Label
-        <input className={inputClass} value={row.label} onChange={(e) => onChange({ ...row, label: e.target.value })} required />
+        <input
+          className={inputClass}
+          value={row.label}
+          onChange={(e) => {
+            const label = e.target.value;
+            const next = { ...row, label } as T;
+            if (row.id == null && !codeTouched) (next as { code: string }).code = suggestCatalogCode(label);
+            onChange(next);
+          }}
+          required
+        />
+        <FieldGuide>Name shown in dropdowns and admin lists.</FieldGuide>
       </label>
       <label className="block text-base font-medium">
         Hint
         <input className={inputClass} value={row.hint || ''} onChange={(e) => onChange({ ...row, hint: e.target.value })} />
+        <FieldGuide>Short line under the choice in Get Started / onboarding (max 255). Keep it brief.</FieldGuide>
       </label>
+      <DescriptionField value={row.description} onChange={(description) => onChange({ ...row, description })} />
       <CatalogCheck checked={shared} disabled={!canEditGlobal || row.id != null} onChange={onShared} label="Shared with every tenant" />
     </>
   );
@@ -1534,11 +1721,11 @@ function SubscriptionPlanSection({
                   {pageRows.map((row) => (
                     <tr key={row.id ?? row.code}>
                       <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                      <td className="py-2 pr-4">{row.label}</td>
+                      <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                       <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                       <td className="py-2 text-right">
                         {editable(row, canEditGlobal) ? (
-                          <CatalogActions
+                          <CatalogRowActions
                             onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                             onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                             onRemove={async () => {
@@ -1718,11 +1905,11 @@ function ProfilePackSection({
                   {pageRows.map((row) => (
                     <tr key={row.id ?? row.code}>
                       <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                      <td className="py-2 pr-4">{row.label}</td>
+                      <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                       <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                       <td className="py-2 text-right">
                         {editable(row, canEditGlobal) ? (
-                          <CatalogActions
+                          <CatalogRowActions
                             onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                             onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                             onRemove={async () => {
@@ -1902,11 +2089,11 @@ function DomainOwnershipSection({
                   {pageRows.map((row) => (
                     <tr key={row.id ?? row.code}>
                       <td className="py-2 pr-4 font-mono text-sm">{row.code}</td>
-                      <td className="py-2 pr-4">{row.label}</td>
+                      <td className="py-2 pr-4" title={row.description || undefined}>{row.label}</td>
                       <td className="py-2 pr-4">{row.tenantId ? 'This tenant' : 'Shared'}</td>
                       <td className="py-2 text-right">
                         {editable(row, canEditGlobal) ? (
-                          <CatalogActions
+                          <CatalogRowActions
                             onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
                             onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
                             onRemove={async () => {

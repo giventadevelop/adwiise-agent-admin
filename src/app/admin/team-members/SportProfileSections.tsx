@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   FOOTBALL_MATCH_STATS,
   MATCH_RESULTS,
@@ -256,13 +257,7 @@ export function SportDetailsDialog({
             <h2 className="text-lg font-semibold text-gray-900">Entered details</h2>
             <p className="mt-1 text-sm text-gray-600">Each sport is its own section. Blank parts say “Not entered yet.”</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-shrink-0 h-10 rounded-xl bg-blue-100 px-4 text-sm font-semibold text-blue-700 hover:bg-blue-200"
-          >
-            Close
-          </button>
+          <AdminLabeledIconButton label="Close" intent="cancel" size="sm" onClick={onClose} />
         </div>
         {groups.length === 0 ? (
           <p className="text-sm text-gray-600">Select at least one sport to see its details.</p>

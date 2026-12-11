@@ -15,6 +15,7 @@ import {
   createPublicFacilityBookingServer,
   fetchFacilityAvailabilityServer,
 } from '@/app/admin/facilities/ApiServerActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import type {
   FacilityAmenityCatalogDTO,
   FacilityRatePlanDTO,
@@ -546,13 +547,14 @@ export default function FacilitiesPublicClient() {
                 ) : null}
 
                 <div className="sf-actions">
-                  <button
+                  <AdminLabeledIconButton
+                    label={submitting ? 'Submitting…' : 'Submit request'}
+                    intent="create"
                     type="submit"
+                    size="md"
+                    className="w-full max-w-md"
                     disabled={!selectedSpaceId || submitting || !!conflictMessage}
-                    className="sf-button sf-button--primary sf-submit-button"
-                  >
-                    {submitting ? 'Submitting…' : 'Submit request'}
-                  </button>
+                  />
                 </div>
               </fieldset>
             </div>

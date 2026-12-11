@@ -7,6 +7,7 @@ import { Facebook, Twitter, Linkedin, Youtube, ArrowUp, Mail, Phone, MapPin, Glo
 import React, { useEffect, useState } from "react";
 import type { FooterContactProps } from "@/lib/footerContactTypes";
 import { BRAND_LOGO_TAGLINE_ON_DARK_PATH } from "@/lib/brand";
+import { PlatformCredit } from "@adwiise/site-features/platform-credit";
 
 const DEFAULT_CONTACT: FooterContactProps = {
   formattedAddress: "123 Charity Lane\nHope City, HC 12345\nUnited States",
@@ -362,28 +363,11 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
               </Link>
               . All rights reserved.
             </p>
-            <p className={`${quietText} font-inter text-[11px] md:text-xs text-center md:text-left`}>
-              Powered by{' '}
-              <a
-                href="https://www.giventa.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${softLink} underline-offset-2 hover:underline`}
-              >
-                Giventa Inc., USA
-              </a>
-              .
-            </p>
-            <p className={`${quietText} font-inter text-[11px] md:text-xs text-center md:text-left`}>
-              <a
-                href="https://www.giventa.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${softLink} underline-offset-2 hover:underline`}
-              >
-                www.giventa.com
-              </a>
-            </p>
+            <PlatformCredit
+              variant="onDark"
+              align="start"
+              className="md:items-start md:text-left items-center text-center"
+            />
             </div>
 
             <nav className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-6">

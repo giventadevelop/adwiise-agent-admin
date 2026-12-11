@@ -17,6 +17,7 @@ import {
 } from './ApiServerActions';
 import { uploadSquadMemberProfileImage } from './TeamMemberUploadActions';
 import DragDropImageUpload from '@/components/DragDropImageUpload';
+import { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import { useAdminTenantId } from '../AdminTenantContext';
 import { fetchRosterCatalog } from '../roster-catalogs/ApiServerActions';
 import { selectedSportIds } from '@/lib/sportsCategories';
@@ -790,34 +791,16 @@ export default function TeamMemberForm({
       <HintMark text="Leave this ticked to show the player on the public roster. Untick to hide them without deleting the profile." />
       </div>
 
-      <div className="flex gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-shrink-0 h-14 rounded-xl bg-rose-100 hover:bg-rose-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-rose-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <span className="font-semibold text-rose-700">
-            {saving ? 'Saving…' : member?.id ? 'Update member' : 'Create member'}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </div>
-          <span className="font-semibold text-blue-700">Cancel</span>
-        </button>
-      </div>
+      <AdminFormActionBar
+        className="pt-2 justify-start"
+        onCancel={onCancel}
+        primaryType="submit"
+        primaryIntent={member?.id ? 'save' : 'create'}
+        primaryLabel={
+          saving ? 'Saving…' : member?.id ? 'Update member' : 'Create member'
+        }
+        primaryDisabled={saving}
+      />
       {detailsOpen && <SportDetailsDialog groups={detailGroups} onClose={() => setDetailsOpen(false)} />}
     </form>
   );

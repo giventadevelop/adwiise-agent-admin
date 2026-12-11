@@ -25,6 +25,7 @@ import {
 import EventDirectorPosterUploadDialog from '@/components/directors/EventDirectorPosterUploadDialog';
 import EventDirectorMediaGallery from '@/components/directors/EventDirectorMediaGallery';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 
 export default function EventProgramDirectorsPage() {
@@ -395,104 +396,64 @@ export default function EventProgramDirectorsPage() {
         const currentPosterUrl = director?.photoUrl; // Use photoUrl as current poster URL
 
         return (
-          <div className="flex flex-wrap gap-3 items-start" onClick={(e) => e.stopPropagation()}>
-            <div className="flex flex-col items-center gap-1">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditModal(director);
-                }}
-                className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                data-tooltip="Edit"
-                aria-label="Edit director details"
-                type="button"
-              >
-                <svg className="text-blue-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
-              <span className="text-xs text-gray-600 text-center whitespace-nowrap">Edit</span>
-            </div>
+          <div className="flex flex-wrap gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+            <AdminLabeledIconButton
+              label="Edit"
+              intent="edit"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditModal(director);
+              }}
+            />
             {directorId && (
               <>
-                <div className="flex flex-col items-center gap-1">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedDirectorForPoster({
-                        eventId: eventIdNum,
-                        directorId,
-                        currentPosterUrl,
-                      });
-                      setPosterUploadOpen(true);
-                    }}
-                    className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                    data-tooltip="Upload"
-                    aria-label="Upload banners in this particular event for this director"
-                    type="button"
-                  >
-                    <svg className="text-blue-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                    </svg>
-                  </button>
-                  <span className="text-xs text-gray-600 text-center whitespace-nowrap">Upload</span>
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedDirectorForMedia({
-                        eventId: eventIdNum,
-                        directorId,
-                      });
-                    }}
-                    className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-purple-100 hover:bg-purple-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                    data-tooltip="View Media"
-                    aria-label="View all the media files associated with this director"
-                    type="button"
-                  >
-                    <svg className="text-purple-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                  </button>
-                  <span className="text-xs text-gray-600 text-center whitespace-nowrap">View Media</span>
-                </div>
+                <AdminLabeledIconButton
+                  label="Upload"
+                  intent="upload"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDirectorForPoster({
+                      eventId: eventIdNum,
+                      directorId,
+                      currentPosterUrl,
+                    });
+                    setPosterUploadOpen(true);
+                  }}
+                />
+                <AdminLabeledIconButton
+                  label="View Media"
+                  intent="violet"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDirectorForMedia({
+                      eventId: eventIdNum,
+                      directorId,
+                    });
+                  }}
+                />
               </>
             )}
-            <div className="flex flex-col items-center gap-1">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openDisassociateModal(director);
-                }}
-                className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-yellow-100 hover:bg-yellow-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                data-tooltip="Disassociate"
-                aria-label="Disassociate this director with this event"
-                type="button"
-              >
-                <svg className="text-yellow-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                </svg>
-              </button>
-              <span className="text-xs text-gray-600 text-center whitespace-nowrap">Disassociate</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openDeleteModal(director);
-                }}
-                className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                data-tooltip="Delete"
-                aria-label="Permanently delete this director"
-                type="button"
-              >
-                <svg className="text-red-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-              <span className="text-xs text-gray-600 text-center whitespace-nowrap">Delete</span>
-            </div>
+            <AdminLabeledIconButton
+              label="Disassociate"
+              intent="amber"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDisassociateModal(director);
+              }}
+            />
+            <AdminLabeledIconButton
+              label="Delete"
+              intent="delete"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDeleteModal(director);
+              }}
+            />
           </div>
         );
       }
@@ -772,17 +733,14 @@ export default function EventProgramDirectorsPage() {
                           {director.bio ? (director.bio.length > 50 ? director.bio.substring(0, 50) + '...' : director.bio) : '-'}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
-                          <button
-                            onClick={() => handleAddDirectorToEvent(director)}
-                            className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                            data-tooltip="Add"
-                            aria-label="Add program director to event"
-                            type="button"
-                          >
-                            <svg className="text-blue-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
-                          </button>
+                          <div className="flex flex-wrap gap-2 justify-end">
+                            <AdminLabeledIconButton
+                              label="Add"
+                              intent="create"
+                              size="sm"
+                              onClick={() => handleAddDirectorToEvent(director)}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))}

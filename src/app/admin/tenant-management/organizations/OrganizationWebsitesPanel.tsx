@@ -14,6 +14,7 @@ import {
   type OrganizationFlatFee,
   type OrganizationWebsitesView,
 } from './websiteActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const money = (amount?: number | null) =>
   new Intl.NumberFormat('en-US', {
@@ -188,8 +189,9 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                   placeholder="website_tenant_id"
                   className="block w-full border border-gray-400 rounded-xl px-4 py-3 font-mono"
                 />
-                <button
-                  type="button"
+                <AdminLabeledIconButton
+                  label="Create website"
+                  intent="create"
                   disabled={busy || !newWebsiteTenantId}
                   onClick={() =>
                     void run(async () => {
@@ -197,14 +199,12 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                       setNewWebsiteTenantId('');
                     }, `Website ${newWebsiteTenantId} was added.`)
                   }
-                  className="h-14 rounded-xl bg-green-100 hover:bg-green-200 px-6 font-semibold text-green-700 disabled:opacity-50"
-                >
-                  Create website
-                </button>
+                />
                 <h4 className="font-semibold text-gray-900 pt-2">Link a child organization</h4>
                 <TenantOrganizationSearchSelect value={addTenantId} onChange={setAddTenantId} />
-                <button
-                  type="button"
+                <AdminLabeledIconButton
+                  label="Add website"
+                  intent="create"
                   disabled={busy || !addTenantId.trim()}
                   onClick={() =>
                     void run(async () => {
@@ -212,10 +212,7 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                       setAddTenantId('');
                     }, `Tenant ${addTenantId.trim()} is now a website of ${view.clientName}.`)
                   }
-                  className="h-14 rounded-xl bg-blue-100 hover:bg-blue-200 px-6 font-semibold text-blue-700 disabled:opacity-50"
-                >
-                  Add website
-                </button>
+                />
               </div>
               <div className="space-y-3">
                 <h4 className="font-semibold text-gray-900">Move a website</h4>
@@ -232,8 +229,9 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                   ))}
                 </select>
                 <TenantOrganizationSearchSelect value={moveTenantId} onChange={setMoveTenantId} />
-                <button
-                  type="button"
+                <AdminLabeledIconButton
+                  label="Move website"
+                  intent="indigo"
                   disabled={busy || !moveWebsiteId || !moveTenantId.trim()}
                   onClick={() =>
                     void run(async () => {
@@ -243,10 +241,7 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                       setMoveTenantId('');
                     }, 'The website moved to the selected organization.')
                   }
-                  className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 disabled:opacity-50"
-                >
-                  Move website
-                </button>
+                />
               </div>
             </div>
 
@@ -282,22 +277,18 @@ export default function OrganizationWebsitesPanel({ organizationId }: { organiza
                 />
               </label>
               <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
+                <AdminLabeledIconButton
+                  label="Save monthly charge"
+                  intent="save"
                   disabled={busy}
                   onClick={() => void saveFee(Number.parseFloat(displayAmount) || 0)}
-                  className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 disabled:opacity-50"
-                >
-                  Save monthly charge
-                </button>
-                <button
-                  type="button"
+                />
+                <AdminLabeledIconButton
+                  label="Pay monthly charge"
+                  intent="pay"
                   disabled={busy || !fee?.billingId || !fee.chargeEnabled}
                   onClick={() => void pay()}
-                  className="h-14 rounded-xl bg-green-100 hover:bg-green-200 px-6 font-semibold text-green-700 disabled:opacity-50"
-                >
-                  Pay monthly charge
-                </button>
+                />
               </div>
             </div>
           </>

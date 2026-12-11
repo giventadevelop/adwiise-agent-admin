@@ -9,9 +9,40 @@ alwaysApply: true
 ## **Overview**
 This rule defines the standard pattern for action buttons with icons used in admin pages and sub-pages. These buttons provide consistent styling, hover effects, and icon presentation across all admin interfaces.
 
+## **Default: Icon + Visible Label + Colored**
+
+- **Admin and public action buttons** (Edit, View, Delete, Copy, Upload, Remove, Deactivate, Cancel, Clear, Save, Pay, etc.) must show **icon + visible text**, not icon-only squares.
+- **Every action button is colored** — never `bg-gray-*` / `bg-slate-*` for Cancel, Clear, Reset, Delete, Save, or CTAs.
+- Prefer shared components:
+  - [`AdminLabeledIconButton`](mdc:src/components/admin/AdminLabeledIconButton.tsx) — single action (`cancel` blue, `clear`/`reset` fuchsia, `save` green, `create` indigo, `delete` red, `pay`/`search` teal)
+  - [`AdminFormActionBar`](mdc:src/components/admin/AdminLabeledIconButton.tsx) — Cancel + primary form/dialog footers
+  - [`AdminTableActionButtons`](mdc:src/components/admin/AdminTableActionButtons.tsx) — view/edit/delete (`showLabels` defaults to `true`)
+  - [`CatalogRowActions`](mdc:src/app/admin/catalogChrome.tsx) — catalog Edit / Deactivate / Remove
+- Wrap dense table action groups in `flex flex-wrap gap-2 justify-end`.
+
+### **Action color map (no grey)**
+| Action | Intent / color |
+|--------|----------------|
+| Cancel / Keep / dismiss Close | blue (`cancel`) |
+| Clear filters / Reset | fuchsia (`clear` / `reset`) |
+| Delete / Remove | red |
+| Save / Update | green (`save`) |
+| Create / Add / Submit | indigo (`create`) |
+| Search | teal |
+| Pay / Checkout | teal (`pay`) |
+| Upload | purple |
+
+### **Chrome exceptions (stay icon-only)**
+- Modal / drawer close (×) — if tinted, use **blue** not grey
+- Header hamburger / search toggle / avatar menu trigger
+- Carousel / gallery chevrons
+- Table sort indicators
+- Pagination arrows when “Page X of Y” is already visible
+
 ## **Problem Solved**
 - **Consistent Styling**: Ensures all admin action buttons follow the same visual pattern
 - **Icon Standardization**: Provides consistent icon container and sizing
+- **Visible Labels**: Users can read the action without relying on tooltips alone
 - **Hover Effects**: Standardized hover states and transitions
 - **Color Coding**: Semantic color usage for different action types
 - **Accessibility**: Proper ARIA labels and titles for screen readers
@@ -20,7 +51,7 @@ This rule defines the standard pattern for action buttons with icons used in adm
 
 ### **Button Structure**
 ```tsx
-// ✅ DO: Use the standard admin action button pattern
+// ✅ DO: Full-width sidebar / header actions (icon + label)
 <Link
   href="/admin/path/to/resource"
   className="w-full flex-shrink-0 h-14 rounded-xl bg-{color}-100 hover:bg-{color}-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
@@ -34,6 +65,15 @@ This rule defines the standard pattern for action buttons with icons used in adm
   </div>
   <span className="font-semibold text-{color}-700">Button Label</span>
 </Link>
+
+// ✅ DO: Table / row CRUD — shared labeled components
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+
+<div className="flex flex-wrap gap-2 justify-end">
+  <AdminTableActionButtons viewHref={viewHref} editHref={editHref} onDelete={onDelete} size="compact" />
+  <AdminLabeledIconButton label="Upload" intent="upload" size="sm" onClick={onUpload} />
+</div>
 ```
 
 ## **Key CSS Properties**
@@ -220,16 +260,22 @@ This rule defines the standard pattern for action buttons with icons used in adm
 ## **Best Practices**
 
 ### **DO:**
+- ✅ Show **visible text labels** next to icons for CRUD / ambiguous actions
+- ✅ Prefer `AdminLabeledIconButton` / `AdminTableActionButtons` / `CatalogRowActions`
 - ✅ Use consistent color coding for action types
-- ✅ Always include `title` and `aria-label` attributes
+- ✅ Always include `title` and `aria-label` attributes (match the visible label)
 - ✅ Use full width (`w-full`) for sidebar/panel buttons
-- ✅ Maintain fixed height (`h-14`) for consistency
+- ✅ Maintain fixed height (`h-14` or compact `h-11`) for consistency
 - ✅ Use semantic color choices (green for view, blue for edit, etc.)
 - ✅ Include hover scale effect (`hover:scale-105`)
 - ✅ Use smooth transitions (`transition-all duration-300`)
 - ✅ Match icon container background to button hover state
+- ✅ Wrap action groups in `flex flex-wrap gap-2 justify-end`
 
 ### **DON'T:**
+- ❌ Ship new icon-only `w-14 h-14` / `w-10 h-10` Edit/View/Delete squares (except chrome exceptions)
+- ❌ Use grey/slate (`bg-gray-*`, `bg-slate-*`) for Cancel, Clear, Reset, Delete, or other action buttons
+- ❌ Ship text-only form/dialog footers without an icon box
 - ❌ Mix different button styles on the same page
 - ❌ Use arbitrary colors without semantic meaning
 - ❌ Skip accessibility attributes (`title`, `aria-label`)
@@ -270,8 +316,11 @@ Use `onClick` only when the control cannot be a link, such as `router.push` afte
 
 ## **Reference Implementations**
 
-- **View Organization Button**: [`src/app/admin/tenant-management/settings/[id]/page.tsx`](mdc:src/app/admin/tenant-management/settings/[id]/page.tsx) - Lines 222-234
-- **Edit Settings Button**: [`src/app/admin/tenant-management/settings/[id]/page.tsx`](mdc:src/app/admin/tenant-management/settings/[id]/page.tsx) - Lines 207-220
+- **Labeled action primitive**: [`src/components/admin/AdminLabeledIconButton.tsx`](mdc:src/components/admin/AdminLabeledIconButton.tsx)
+- **Table action group**: [`src/components/admin/AdminTableActionButtons.tsx`](mdc:src/components/admin/AdminTableActionButtons.tsx)
+- **Catalog row actions**: [`src/app/admin/catalogChrome.tsx`](mdc:src/app/admin/catalogChrome.tsx)
+- **View Organization Button**: [`src/app/admin/tenant-management/settings/[id]/page.tsx`](mdc:src/app/admin/tenant-management/settings/[id]/page.tsx)
+- **Edit Settings Button**: [`src/app/admin/tenant-management/settings/[id]/page.tsx`](mdc:src/app/admin/tenant-management/settings/[id]/page.tsx)
 
 ## **Troubleshooting**
 

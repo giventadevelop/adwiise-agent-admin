@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 type Props = {
   eventId: string;
@@ -35,14 +36,15 @@ function CheckoutForm({ returnUrl }: { returnUrl: string }) {
     <div className="space-y-4">
       <PaymentElement />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button
+      <AdminLabeledIconButton
+        label={busy ? 'Processing…' : 'Pay now'}
+        intent="pay"
         type="button"
-        onClick={handlePay}
+        size="md"
+        className="w-full"
+        onClick={() => void handlePay()}
         disabled={!stripe || busy}
-        className="w-full py-3 bg-primary text-primary-foreground font-semibold rounded-xl disabled:opacity-50"
-      >
-        {busy ? 'Processing…' : 'Pay now'}
-      </button>
+      />
     </div>
   );
 }

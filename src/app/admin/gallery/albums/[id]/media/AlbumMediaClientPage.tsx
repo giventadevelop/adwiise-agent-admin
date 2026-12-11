@@ -1350,27 +1350,89 @@ export default function AlbumMediaClientPage({
             <AlertDialogCancel
               onClick={closeMediaConfirm}
               disabled={confirmBusy}
-              className="flex-1 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 text-blue-700 font-semibold"
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              title="Cancel"
+              aria-label="Cancel"
             >
-              Cancel
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Cancel</span>
             </AlertDialogCancel>
             <button
               type="button"
               onClick={() => void handleConfirmMediaAction()}
               disabled={confirmBusy}
-              className={`flex-1 h-14 rounded-xl flex items-center justify-center gap-3 font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
+              title={
+                confirmBusy
+                  ? confirmAction?.type === 'delete'
+                    ? 'Deleting...'
+                    : 'Removing...'
+                  : confirmAction?.type === 'delete'
+                    ? 'Delete media'
+                    : 'Remove from album'
+              }
+              aria-label={
+                confirmBusy
+                  ? confirmAction?.type === 'delete'
+                    ? 'Deleting...'
+                    : 'Removing...'
+                  : confirmAction?.type === 'delete'
+                    ? 'Delete media'
+                    : 'Remove from album'
+              }
+              className={`flex-1 flex-shrink-0 h-14 rounded-xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${
                 confirmAction?.type === 'delete'
-                  ? 'bg-red-100 hover:bg-red-200 text-red-700'
-                  : 'bg-orange-100 hover:bg-orange-200 text-orange-800'
+                  ? 'bg-red-100 hover:bg-red-200'
+                  : 'bg-orange-100 hover:bg-orange-200'
               }`}
             >
-              {confirmBusy
-                ? confirmAction?.type === 'delete'
-                  ? 'Deleting...'
-                  : 'Removing...'
-                : confirmAction?.type === 'delete'
-                  ? 'Delete media'
-                  : 'Remove from album'}
+              <div
+                className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${
+                  confirmAction?.type === 'delete' ? 'bg-red-200' : 'bg-orange-200'
+                }`}
+              >
+                {confirmBusy ? (
+                  <svg
+                    className={`animate-spin w-6 h-6 ${confirmAction?.type === 'delete' ? 'text-red-600' : 'text-orange-600'}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                ) : confirmAction?.type === 'delete' ? (
+                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                )}
+              </div>
+              <span
+                className={`font-semibold ${confirmAction?.type === 'delete' ? 'text-red-700' : 'text-orange-800'}`}
+              >
+                {confirmBusy
+                  ? confirmAction?.type === 'delete'
+                    ? 'Deleting...'
+                    : 'Removing...'
+                  : confirmAction?.type === 'delete'
+                    ? 'Delete media'
+                    : 'Remove from album'}
+              </span>
             </button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1382,8 +1444,20 @@ export default function AlbumMediaClientPage({
             <AlertDialogTitle>{noticeDialog?.title || 'Done'}</AlertDialogTitle>
             <AlertDialogDescription>{noticeDialog?.message || ''}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setNoticeDialog(null)}>OK</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
+            <AlertDialogCancel
+              onClick={() => setNoticeDialog(null)}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+              title="OK"
+              aria-label="OK"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">OK</span>
+            </AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

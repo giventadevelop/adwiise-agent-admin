@@ -210,16 +210,20 @@ This rule defines the standard pattern for dialog buttons (AlertDialog Action an
 
 | Action Type | Background | Hover | Icon Container | Icon Color | Text Color |
 |-------------|------------|-------|----------------|------------|------------|
-| Cancel/Keep | `bg-blue-100` | `hover:bg-blue-200` | `bg-blue-200` | `text-blue-600` | `text-blue-700` |
+| Cancel/Keep/Close | `bg-blue-100` | `hover:bg-blue-200` | `bg-blue-200` | `text-blue-600` | `text-blue-700` |
+| Clear/Reset | `bg-fuchsia-100` | `hover:bg-fuchsia-200` | `bg-fuchsia-200` | `text-fuchsia-600` | `text-fuchsia-700` |
 | Delete/Destructive | `bg-red-100` | `hover:bg-red-200` | `bg-red-200` | `text-red-600` | `text-red-700` |
 | Confirm/Save | `bg-green-100` | `hover:bg-green-200` | `bg-green-200` | `text-green-600` | `text-green-700` |
-| Neutral | `bg-gray-100` | `hover:bg-gray-200` | `bg-gray-200` | `text-gray-600` | `text-gray-700` |
+| Create/Submit | `bg-indigo-100` | `hover:bg-indigo-200` | `bg-indigo-200` | `text-indigo-600` | `text-indigo-700` |
+
+**Never grey:** Cancel, Clear, Reset, Delete, and other action buttons must not use `bg-gray-*` / `bg-slate-*`. Prefer [`AdminLabeledIconButton`](mdc:src/components/admin/AdminLabeledIconButton.tsx) intents `cancel` | `clear` | `reset` | `save` | `create` | `delete` | `pay`, or [`AdminFormActionBar`](mdc:src/components/admin/AdminLabeledIconButton.tsx) for Cancel+primary footers. Default [`AlertDialogCancel`](mdc:src/components/ui/alert-dialog.tsx) is blue-tinted.
 
 ## **Reference Implementations**
 
-- **Cancel Subscription Dialog**: [`src/app/membership/MembershipClient.tsx`](mdc:src/app/membership/MembershipClient.tsx) - Lines 672-690
-- **Cancel Subscription Dialog (Plans)**: [`src/app/membership/plans/MembershipPlansClient.tsx`](mdc:src/app/membership/plans/MembershipPlansClient.tsx) - Lines 691-709
-- **Admin Action Buttons**: See [Admin Action Buttons Pattern](mdc:.cursor/rules/admin_action_buttons_styling.mdc) for button styling reference
+- **Shared delete dialogs**: [`DeleteConfirmationDialog.tsx`](mdc:src/components/DeleteConfirmationDialog.tsx), [`DeletePlanConfirmationDialog.tsx`](mdc:src/components/admin/membership/DeletePlanConfirmationDialog.tsx)
+- **Subscription cancel**: [`SubscriptionActions.tsx`](mdc:src/components/membership/SubscriptionActions.tsx)
+- **Cancel Subscription Dialog**: [`src/app/membership/MembershipClient.tsx`](mdc:src/app/membership/MembershipClient.tsx)
+- **Admin Action Buttons**: See [Admin Action Buttons Pattern](mdc:.cursor/rules/admin_action_buttons_styling.mdc)
 
 ## **Troubleshooting**
 

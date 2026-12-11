@@ -18,6 +18,7 @@ import { fetchAssignableAccessRoles } from '@/app/admin/access-catalogs/ApiServe
 import AdminNavigation from '@/components/AdminNavigation';
 import { rolesOfProfile } from '@/lib/utils';
 import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidance';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const FALLBACK_ACCESS_ROLES = [
   { code: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -162,14 +163,13 @@ function ConfirmUserActionDialog({ action, busy, onConfirm, onCancel }: {
           </p>
         )}
         <div className="flex gap-3 mt-6">
-          <button
-            type="button"
-            onClick={onCancel}
+          <AdminLabeledIconButton
+            label="Cancel"
+            intent="cancel"
             disabled={busy}
-            className="flex-1 h-12 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold transition-colors disabled:opacity-50"
-          >
-            Cancel
-          </button>
+            onClick={onCancel}
+            className="flex-1 w-full min-w-0"
+          />
           <button
             type="button"
             onClick={onConfirm}
@@ -245,9 +245,6 @@ const renderStatusBadge = (status: string | null | undefined) => {
 const MU_TH =
   'px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-r border-gray-300 last:border-r-0 whitespace-nowrap';
 const MU_TD = 'px-3 sm:px-4 py-2.5 text-sm text-gray-900 border-r border-gray-200 last:border-r-0 align-middle whitespace-nowrap';
-const MU_ACTION_BTN =
-  'flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100';
-
 const VIEW_FIELD_LABELS: Record<string, string> = {
   id: 'Profile ID',
   tenantId: 'Tenant ID',
@@ -1217,77 +1214,134 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                 return (
                 <tr key={user.id} className={`group ${rowBg} hover:bg-yellow-100 transition-colors border-b border-gray-300`}>
                   <td className={`${MU_TD} manage-usage-sticky-actions ${rowBg} group-hover:bg-yellow-100 transition-colors`}>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
+                    <div className="flex flex-wrap gap-2 justify-end">
+                      <AdminLabeledIconButton
+                        label="View"
+                        intent="view"
+                        size="sm"
                         onClick={() => setViewUser(user)}
-                        className={`${MU_ACTION_BTN} bg-green-100 hover:bg-green-200`}
-                        aria-label="View user and roles"
-                        title="View user and roles"
-                      >
-                        <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      <Link
+                      />
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
                         href={`/admin/manage-usage/${user.id}/edit`}
-                        className={`${MU_ACTION_BTN} bg-blue-100 hover:bg-blue-200`}
-                        aria-label="Edit user"
-                        title="Edit user"
-                      >
-                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </Link>
-                      <button
-                        type="button"
+                      />
+                      <AdminLabeledIconButton
+                        label="Approve"
+                        intent="teal"
+                        size="sm"
                         onClick={() => setPendingAction({ kind: 'approve', user })}
-                        disabled={approvingId === user.id || user.userStatus === 'ACTIVE' || user.userStatus === 'APPROVED'}
-                        className={`${MU_ACTION_BTN} bg-emerald-100 hover:bg-emerald-200`}
-                        aria-label="Approve user"
-                        title="Approve user"
-                      >
-                        {approvingId === user.id ? (
-                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-emerald-600"></div>
-                        ) : (
-                          <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </button>
-                      <button
-                        type="button"
+                        disabled={
+                          approvingId === user.id ||
+                          user.userStatus === 'ACTIVE' ||
+                          user.userStatus === 'APPROVED'
+                        }
+                        icon={
+                          approvingId === user.id ? (
+                            <svg
+                              className="w-5 h-5 text-teal-600 animate-spin"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              />
+                            </svg>
+                          ) : (
+                            <svg
+                              className="w-5 h-5 text-teal-600"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M5 13l4 4L19 7"
+                              />
+                            </svg>
+                          )
+                        }
+                      />
+                      <AdminLabeledIconButton
+                        label="Reject"
+                        intent="orange"
+                        size="sm"
                         onClick={() => setPendingAction({ kind: 'reject', user })}
                         disabled={rejectingId === user.id || user.userStatus === 'REJECTED'}
-                        className={`${MU_ACTION_BTN} bg-orange-100 hover:bg-orange-200`}
-                        aria-label="Reject user"
-                        title="Reject user"
-                      >
-                        {rejectingId === user.id ? (
-                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-orange-600"></div>
-                        ) : (
-                          <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                          </svg>
-                        )}
-                      </button>
-                      <button
-                        type="button"
+                        icon={
+                          rejectingId === user.id ? (
+                            <svg
+                              className="w-5 h-5 text-orange-600 animate-spin"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              />
+                            </svg>
+                          ) : undefined
+                        }
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
                         onClick={() => setPendingAction({ kind: 'delete', user })}
-                        disabled={deletingId === user.id || (!isPlatformSuperAdmin && isSuperAdminRole(user.userRole))}
-                        className={`${MU_ACTION_BTN} bg-red-100 hover:bg-red-200`}
-                        aria-label="Delete user"
-                        title="Delete user"
-                      >
-                        {deletingId === user.id ? (
-                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600"></div>
-                        ) : (
-                          <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        )}
-                      </button>
+                        disabled={
+                          deletingId === user.id ||
+                          (!isPlatformSuperAdmin && isSuperAdminRole(user.userRole))
+                        }
+                        icon={
+                          deletingId === user.id ? (
+                            <svg
+                              className="w-5 h-5 text-red-600 animate-spin"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              />
+                            </svg>
+                          ) : undefined
+                        }
+                      />
                     </div>
                   </td>
                   <td className={MU_TD} onMouseEnter={(e) => handleMouseEnter(user, e)} onMouseLeave={handleMouseLeave}>

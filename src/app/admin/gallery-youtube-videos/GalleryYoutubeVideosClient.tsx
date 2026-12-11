@@ -7,6 +7,7 @@ import {
   fetchGalleryYoutubeVideosAdmin,
   saveGalleryYoutubeVideo,
 } from './ApiServerActions';
+import { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 
 type VideoRow = {
   key: string;
@@ -260,15 +261,12 @@ export default function GalleryYoutubeVideosClient() {
           Add Another URL
         </button>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving || loading}
-            className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {saving ? 'Saving...' : 'Save gallery videos'}
-          </button>
-        </div>
+        <AdminFormActionBar
+          primaryType="submit"
+          primaryLabel={saving ? 'Saving…' : 'Save gallery videos'}
+          primaryIntent="save"
+          primaryDisabled={saving || loading}
+        />
       </form>
     </div>
   );

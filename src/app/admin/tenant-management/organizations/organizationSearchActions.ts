@@ -13,6 +13,7 @@ const SETTINGS_PAGE_SIZE = 100;
 
 type SettingsRow = {
   tenantId?: string;
+  siteType?: string;
   tenantOrganizationId?: number;
   tenantOrganization?: { id?: number };
 };
@@ -67,6 +68,69 @@ async function organizationIdsForWebsiteTenant(query: string): Promise<number[]>
   return [...ids];
 }
 
+
+async function organizationIdsForSiteType(siteType: string): Promise<number[]> {
+  const ids = new Set<number>();
+  let page = 0;
+  let total = 0;
+  do {
+    const params = new URLSearchParams({
+      'siteType.equals': siteType,
+      page: String(page),
+      size: String(SETTINGS_PAGE_SIZE),
+    });
+    const response = await fetchWithJwtRetry(
+      `${getApiBaseUrl()}/api/tenant-settings?${params.toString()}`,
+      { cache: 'no-store' },
+    );
+    if (!response.ok) {
+      throw new Error('Could not look up organizations by site type.');
+    }
+    const rows = readArray(await response.json()) as SettingsRow[];
+    for (const row of rows) {
+      const id = organizationIdFromSettings(row);
+      if (id != null) ids.add(id);
+    }
+    const headerCount = Number.parseInt(response.headers.get('x-total-count') || '', 10);
+    total = Number.isFinite(headerCount) && headerCount >= 0 ? headerCount : rows.length;
+    page += 1;
+    if (rows.length === 0) break;
+  } while (page * SETTINGS_PAGE_SIZE < total && page < 40);
+
+  return [...ids];
+}
+
+async function enrichOrganizationsWithSiteType(organizations: TenantOrganizationDTO[]): Promise<TenantOrganizationDTO[]> {
+  if (organizations.length === 0) return organizations;
+  const withIds = await attachWebsiteTenantIds(organizations);
+  const tenantIds = [...new Set(withIds.flatMap((org) => org.websiteTenantIds || []).filter(Boolean))];
+  if (tenantIds.length === 0) return withIds;
+
+  const siteTypeByTenant = new Map<string, string>();
+  for (let i = 0; i < tenantIds.length; i += 50) {
+    const chunk = tenantIds.slice(i, i + 50);
+    const params = new URLSearchParams({ size: String(Math.max(chunk.length, 1)) });
+    for (const tenantId of chunk) params.append('tenantId.in', tenantId);
+    const response = await fetchWithJwtRetry(
+      `${getApiBaseUrl()}/api/tenant-settings?${params.toString()}`,
+      { cache: 'no-store' },
+    );
+    if (!response.ok) continue;
+    const rows = readArray(await response.json()) as SettingsRow[];
+    for (const row of rows) {
+      if (row.tenantId && typeof row.siteType === 'string') {
+        siteTypeByTenant.set(row.tenantId, row.siteType);
+      }
+    }
+  }
+
+  return withIds.map((org) => {
+    const firstTenant = (org.websiteTenantIds || []).find(Boolean);
+    const siteType = firstTenant ? siteTypeByTenant.get(firstTenant) : undefined;
+    return siteType ? { ...org, siteType } : org;
+  });
+}
+
 function buildOrganizationParams(
   filters: OrganizationSearchFilters,
   page: number,
@@ -88,8 +152,6 @@ function buildOrganizationParams(
   appendContains(params, 'zipCode', filters.zipCode);
   appendContains(params, 'country', filters.country);
   appendContains(params, 'websiteUrl', filters.websiteUrl);
-  const siteType = filters.siteType.trim();
-  if (siteType) params.append('siteType.equals', siteType);
   const subscriptionStatus = filters.subscriptionStatus.trim();
   if (subscriptionStatus) params.append('subscriptionStatus.equals', subscriptionStatus);
   if (filters.isActive === 'true' || filters.isActive === 'false') {
@@ -107,9 +169,21 @@ async function loadOrganizationPage(
   pageSize: number,
 ): Promise<PaginatedResponse<TenantOrganizationDTO>> {
   const tenantQuery = filters.websiteTenantId.trim();
-  const organizationIds = tenantQuery ? await organizationIdsForWebsiteTenant(tenantQuery) : null;
+  const siteType = filters.siteType.trim();
+  let organizationIds: number[] | null = tenantQuery ? await organizationIdsForWebsiteTenant(tenantQuery) : null;
   if (organizationIds && organizationIds.length === 0) {
     return { data: [], totalCount: 0, page, pageSize, totalPages: 0 };
+  }
+  if (siteType) {
+    const bySiteType = await organizationIdsForSiteType(siteType);
+    if (bySiteType.length === 0) {
+      return { data: [], totalCount: 0, page, pageSize, totalPages: 0 };
+    }
+    const allowed = new Set(bySiteType);
+    organizationIds = organizationIds ? organizationIds.filter((id) => allowed.has(id)) : bySiteType;
+    if (organizationIds.length === 0) {
+      return { data: [], totalCount: 0, page, pageSize, totalPages: 0 };
+    }
   }
 
   const params = buildOrganizationParams(filters, page, pageSize, organizationIds);
@@ -121,7 +195,7 @@ async function loadOrganizationPage(
     const detail = await response.text().catch(() => '');
     throw new Error(detail.trim() || 'Could not search organizations.');
   }
-  const data = readArray(await response.json()) as TenantOrganizationDTO[];
+  const data = await enrichOrganizationsWithSiteType(readArray(await response.json()) as TenantOrganizationDTO[]);
   const headerCount = Number.parseInt(response.headers.get('x-total-count') || '', 10);
   const totalCount = Number.isFinite(headerCount) && headerCount >= 0 ? headerCount : data.length;
   return {

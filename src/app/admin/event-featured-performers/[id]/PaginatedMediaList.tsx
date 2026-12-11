@@ -2,14 +2,15 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FaChevronLeft, FaChevronRight, FaSpinner, FaImage, FaEdit, FaTrashAlt } from 'react-icons/fa';
+import { FaChevronLeft, FaChevronRight, FaSpinner, FaImage } from 'react-icons/fa';
 import Image from 'next/image';
-import { EyeIcon, MediaPreviewModal, toMediaPreviewItem } from '@/components/admin/MediaPreview';
+import { MediaPreviewModal, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import type { EventMediaDTO } from '@/types';
 import { fetchPerformerMediaServer, updateMediaPriorityRankingServer, updateEventMediaServer } from '../ApiServerActions';
 import { deleteEventMediaServer } from '@/app/admin/events/[id]/performers/ApiServerActions';
 import PriorityRankingEditor from '@/components/sponsors/PriorityRankingEditor';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface PaginatedMediaListProps {
   performerId: number;
@@ -254,39 +255,30 @@ export default function PaginatedMediaList({
                   <h4 className="font-medium text-sm text-foreground truncate flex-1" title={media.title || 'Untitled'}>
                     {media.title || 'Untitled'}
                   </h4>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button
-                      type="button"
+                  <div className="flex flex-wrap gap-2 justify-end flex-shrink-0">
+                    <AdminLabeledIconButton
+                      label="Preview"
+                      intent="indigo"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedMedia(media);
                         setLightboxOpen(true);
                       }}
-                      className="icon-btn bg-indigo-700 hover:bg-indigo-800 text-white p-3 shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                      title="Preview"
-                      aria-label={`Preview ${media.title || 'media'}`}
-                    >
-                      <EyeIcon className="h-[1.125rem] w-[1.125rem] text-white" />
-                    </button>
-                    <button
+                    />
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
                       onClick={(e) => handleEditClick(media, e)}
-                      className="icon-btn icon-btn-edit bg-blue-700 hover:bg-blue-800 text-white p-3 shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                      title="Edit media details"
-                    >
-                      <FaEdit className="text-lg text-white" />
-                    </button>
-                    <button
-                      onClick={(e) => handleDeleteClick(media, e)}
+                    />
+                    <AdminLabeledIconButton
+                      label={deletingMediaId === media.id ? 'Deleting…' : 'Delete'}
+                      intent="delete"
+                      size="sm"
                       disabled={deletingMediaId === media.id}
-                      className="icon-btn icon-btn-delete bg-red-700 hover:bg-red-800 text-white p-3 shadow-lg disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                      title="Delete media file"
-                    >
-                      {deletingMediaId === media.id ? (
-                        <FaSpinner className="text-lg text-white animate-spin" />
-                      ) : (
-                        <FaTrashAlt className="text-lg text-white" />
-                      )}
-                    </button>
+                      onClick={(e) => handleDeleteClick(media, e)}
+                    />
                   </div>
                 </div>
                 <div className="text-xs text-muted-foreground mb-1">

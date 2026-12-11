@@ -1,7 +1,7 @@
 /**
- * Site archetype for tenant_organization.site_type
+ * Site archetype for tenant_settings.site_type (per website).
+ * Codes come from the site_type_catalog.
  */
-/** Organization site type. Codes come from the retailer_type catalog. */
 export type TenantSiteType = string;
 
 export type ProfileWritingType = 'ORIGINAL' | 'REPUBLISHED' | 'EXTERNAL_LINK';

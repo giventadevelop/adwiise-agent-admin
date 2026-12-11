@@ -4,6 +4,7 @@ import { stageLargeFilesInFormData } from '@/lib/media/directMediaUpload';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import type {
@@ -1232,14 +1233,13 @@ export default function OfficialDocumentsClient({
               >
                 Search
               </button>
-              <button
-                type="button"
-                onClick={handleClearSearch}
+              <AdminLabeledIconButton
+                label="Clear"
+                intent="clear"
+                size="sm"
                 disabled={!searchTerm && filterIsPublic === '' && searchField === 'title'}
-                className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium transition-all min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Clear
-              </button>
+                onClick={handleClearSearch}
+              />
             </div>
           </div>
         </div>
@@ -1303,31 +1303,21 @@ export default function OfficialDocumentsClient({
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <AdminLabeledIconButton
+                          label="Edit"
+                          intent="edit"
+                          size="sm"
+                          disabled={d.id == null}
                           onClick={() => openEdit(d)}
+                        />
+                        <AdminLabeledIconButton
+                          label="Delete"
+                          intent="delete"
+                          size="sm"
                           disabled={d.id == null}
-                          className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40"
-                          title="Edit"
-                          aria-label="Edit document"
-                        >
-                          <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => setDeleting(d)}
-                          disabled={d.id == null}
-                          className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40"
-                          title="Delete"
-                          aria-label="Delete document"
-                        >
-                          <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>
@@ -1525,23 +1515,14 @@ export default function OfficialDocumentsClient({
           {editError && (
             <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{editError}</div>
           )}
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setEditing(null)}
-              className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={editSaving}
-              onClick={() => void handleSaveEdit()}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium disabled:opacity-50"
-            >
-              {editSaving ? 'Saving…' : 'Save'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="pt-2"
+            onCancel={() => setEditing(null)}
+            onPrimary={() => void handleSaveEdit()}
+            primaryIntent="save"
+            primaryLabel={editSaving ? 'Saving…' : 'Save'}
+            primaryDisabled={editSaving}
+          />
         </div>
       </Modal>
 
@@ -1660,22 +1641,14 @@ export default function OfficialDocumentsClient({
           {qaError && (
             <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{qaError}</div>
           )}
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setQuickAddOpen(false)}
-              className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={qaBusy}
-              className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-medium disabled:opacity-50"
-            >
-              {qaBusy ? 'Uploading…' : 'Upload'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="pt-2"
+            onCancel={() => setQuickAddOpen(false)}
+            primaryType="submit"
+            primaryIntent="upload"
+            primaryLabel={qaBusy ? 'Uploading…' : 'Upload'}
+            primaryDisabled={qaBusy}
+          />
         </form>
       </Modal>
 
@@ -1689,9 +1662,16 @@ export default function OfficialDocumentsClient({
           </AlertDialogHeader>
           <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
             <AlertDialogCancel
-              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
               disabled={deleteBusy}
+              title="Cancel"
+              aria-label="Cancel"
             >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
               <span className="font-semibold text-blue-700">Cancel</span>
             </AlertDialogCancel>
             <AlertDialogAction
@@ -1700,8 +1680,31 @@ export default function OfficialDocumentsClient({
                 void handleConfirmDelete();
               }}
               disabled={deleteBusy}
-              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50"
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              title={deleteBusy ? 'Deleting…' : 'Delete'}
+              aria-label={deleteBusy ? 'Deleting…' : 'Delete'}
             >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
+                {deleteBusy ? (
+                  <svg className="animate-spin w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                )}
+              </div>
               <span className="font-semibold text-red-700">{deleteBusy ? 'Deleting…' : 'Delete'}</span>
             </AlertDialogAction>
           </AlertDialogFooter>

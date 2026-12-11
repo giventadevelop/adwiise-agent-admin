@@ -523,13 +523,13 @@ export default function LeagueAdminClient({
                           <td className="px-4 py-3">
                             <div className="flex justify-end">
                               <AdminTableActionButtons
-                                compact
+                                size="compact"
                                 onDelete={async () => {
                                   if (!club.id) return;
                                   await deleteLeagueClub(club.id, tenantId || league.tenantId);
                                   await openLeague(selectedId);
                                 }}
-                                deleteTitle="Remove club"
+                                deleteLabel="Remove club"
                               />
                             </div>
                           </td>
@@ -620,13 +620,13 @@ export default function LeagueAdminClient({
                           <td className="px-4 py-3">
                             <div className="flex justify-end">
                               <AdminTableActionButtons
-                                compact
+                                size="compact"
                                 onDelete={async () => {
                                   if (!row.id) return;
                                   await deleteLeagueMatch(row.id, tenantId || league.tenantId);
                                   await openLeague(selectedId);
                                 }}
-                                deleteTitle="Remove result"
+                                deleteLabel="Remove result"
                               />
                             </div>
                           </td>
@@ -939,11 +939,11 @@ export default function LeagueAdminClient({
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
                         <AdminTableActionButtons
-                          compact
+                          size="compact"
                           onEdit={() => row.id && openLeague(row.id, row)}
                           onDelete={() => row.id && onDeleteLeague(row.id, row.tenantId)}
-                          editTitle="Edit league"
-                          deleteTitle="Delete league"
+                          editLabel="Edit league"
+                          deleteLabel="Delete league"
                         />
                       </div>
                     </td>

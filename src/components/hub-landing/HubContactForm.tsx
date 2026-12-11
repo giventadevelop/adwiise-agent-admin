@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { buildContactFormPayload } from '@/lib/contactForm';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const SEND_FAILED =
   "We couldn't deliver your message just now. Please try again in a few minutes, or email sales@giventa.com.";
@@ -211,9 +212,13 @@ export default function HubContactForm() {
         </p>
       )}
       <div>
-        <button type="submit" className="aa-submit" disabled={submitting}>
-          {submitting ? 'Sending...' : 'Send Your Message'}
-        </button>
+        <AdminLabeledIconButton
+          label={submitting ? 'Sending...' : 'Send Your Message'}
+          intent="create"
+          type="submit"
+          size="md"
+          disabled={submitting}
+        />
       </div>
     </form>
   );

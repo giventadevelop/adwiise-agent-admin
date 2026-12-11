@@ -6,6 +6,7 @@ import type { TenantTournamentDTO, TenantTournamentStatus } from '@/types';
 import { saveTenantTournamentServer } from './ApiServerActions';
 import { uploadTournamentImage, type TournamentImageKind } from './uploadTournamentImage';
 import SaveStatusDialog, { type SaveStatus } from '@/components/SaveStatusDialog';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 function readableSaveError(raw: string): string {
   const text = raw.trim();
@@ -205,9 +206,10 @@ export default function TournamentForm({
             />
           </label>
           {url && (
-            <button
-              type="button"
-              className="h-11 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold"
+            <AdminLabeledIconButton
+              label="Clear"
+              intent="clear"
+              size="sm"
               onClick={() => {
                 const next = { ...form, [name]: '' };
                 setForm(next);
@@ -218,9 +220,7 @@ export default function TournamentForm({
                   });
                 }
               }}
-            >
-              Clear
-            </button>
+            />
           )}
         </div>
       </div>
@@ -350,9 +350,7 @@ export default function TournamentForm({
         >
           {saving ? 'Saving...' : 'Save tournament'}
         </button>
-        <a href={listHref} className="h-14 rounded-xl bg-gray-100 hover:bg-gray-200 px-6 font-semibold text-gray-700 inline-flex items-center">
-          Cancel
-        </a>
+        <AdminLabeledIconButton label="Cancel" intent="cancel" href={listHref} />
       </div>
     </form>
     <SaveStatusDialog

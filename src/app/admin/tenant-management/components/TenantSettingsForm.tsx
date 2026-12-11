@@ -41,6 +41,7 @@ import {
   type WhatsappIntegrationField,
 } from '@/lib/integrations/validateTenantIntegrationsForSave';
 import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
+import { useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
 
 interface TenantSettingsFormProps {
   initialData?: TenantSettingsDTO & { organizationId?: number };
@@ -68,6 +69,11 @@ export default function TenantSettingsForm({
 }: TenantSettingsFormProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const siteTypeOptions = useRetailerTypeOptions('server');
+  const siteTypeChoices =
+    initialData?.siteType && !siteTypeOptions.some((option) => option.value === initialData.siteType)
+      ? [{ value: initialData.siteType, label: initialData.siteType, hint: '' }, ...siteTypeOptions]
+      : siteTypeOptions;
   const [activeTab, setActiveTab] = useState<TenantSettingsTab>(initialTab);
   const [removeSavedTwilioToken, setRemoveSavedTwilioToken] = useState(false);
   const selectTab = useCallback(
@@ -133,6 +139,7 @@ export default function TenantSettingsForm({
     defaultValues: {
       tenantId: initialData?.tenantId || '',
       organizationId: initialData?.organizationId,
+      siteType: initialData?.siteType || 'EVENT_ORG',
       repositoryUrl: initialData?.repositoryUrl || '',
       repositoryProjectFolder: initialData?.repositoryProjectFolder || '',
       allowUserRegistration: initialData?.allowUserRegistration ?? true,
@@ -879,6 +886,31 @@ export default function TenantSettingsForm({
                 </>
               ) : (
                 'Organization description, organization address, website URL, and subscription are managed by a platform super admin.'
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="siteType">
+                Site type *
+              </label>
+              <select
+                id="siteType"
+                {...register('siteType', { required: 'Site type is required.' })}
+                className="mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-3 text-base"
+              >
+                {siteTypeChoices.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {watch('siteType') ? (
+                <p className="mt-1 text-sm text-gray-500">
+                  {siteTypeChoices.find((option) => option.value === watch('siteType'))?.hint}
+                </p>
+              ) : null}
+              {errors.siteType && (
+                <p className="mt-1 text-sm text-red-600">{errors.siteType.message}</p>
               )}
             </div>
 

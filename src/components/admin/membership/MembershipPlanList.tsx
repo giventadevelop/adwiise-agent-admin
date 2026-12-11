@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { DeletePlanConfirmationDialog } from './DeletePlanConfirmationDialog';
 import { ValidationErrorDialog } from './ValidationErrorDialog';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 type DeleteStatus = 'confirming' | 'deleting' | 'success' | 'error';
 
@@ -307,47 +308,28 @@ export function MembershipPlanList({ plans, onEdit, onPlanUpdate, onPlanDelete }
                 </span>
               </td>
               <td className="py-3 px-4 font-body text-sm">
-                <div className="flex items-center gap-3">
-                  <button
+                <div className="flex flex-wrap gap-2 justify-end">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
                     onClick={() => onEdit(plan)}
-                    className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Edit"
                     disabled={isLoading === plan.id}
-                  >
-                    <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button
+                  />
+                  <AdminLabeledIconButton
+                    label={plan.isActive ? 'Deactivate' : 'Activate'}
+                    intent={plan.isActive ? 'deactivate' : 'toggle'}
+                    size="sm"
                     onClick={() => handleToggleActive(plan.id!, plan.isActive)}
                     disabled={isLoading === plan.id}
-                    className={`flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      plan.isActive
-                        ? 'bg-green-100 hover:bg-green-200'
-                        : 'bg-gray-100 hover:bg-gray-200'
-                    }`}
-                    title={plan.isActive ? 'Deactivate' : 'Activate'}
-                  >
-                    {plan.isActive ? (
-                      <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg className="w-10 h-10 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    )}
-                  </button>
-                  <button
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
                     onClick={() => handleDeleteClick(plan)}
                     disabled={isLoading === plan.id || deleteDialogOpen}
-                    className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Delete"
-                  >
-                    <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                  />
                 </div>
               </td>
             </tr>

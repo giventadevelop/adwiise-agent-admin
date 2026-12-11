@@ -136,7 +136,11 @@ function AlertDialogCancel({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
   return (
     <AlertDialogPrimitive.Cancel
-      className={cn(buttonVariants({ variant: "outline" }), className)}
+      className={cn(
+        // Default: blue Cancel (never grey/outline-neutral). Call sites may override.
+        "inline-flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl bg-blue-100 px-6 font-semibold text-blue-700 transition-all duration-300 hover:scale-105 hover:bg-blue-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2",
+        className
+      )}
       {...props}
     />
   )

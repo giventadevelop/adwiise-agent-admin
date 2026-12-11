@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import type { PaymentSessionResponse } from '@/types';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface ZelleManualPaymentProps {
   paymentSession: PaymentSessionResponse;
@@ -149,32 +150,25 @@ export default function ZelleManualPayment({
         </div>
       )}
 
-      <div className="flex gap-3">
-        <button
-          onClick={handleConfirm}
+      <div className="flex flex-wrap gap-3">
+        <AdminLabeledIconButton
+          label={isConfirming ? 'Confirming...' : 'I Will Send Payment via Zelle'}
+          intent="pay"
+          type="button"
+          size="md"
+          className="flex-1 min-w-[12rem]"
+          onClick={() => void handleConfirm()}
           disabled={isConfirming}
-          className="flex-1 bg-primary text-primary-foreground px-6 py-3 rounded-md hover:bg-primary/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isConfirming ? (
-            <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              <span>Confirming...</span>
-            </>
-          ) : (
-            <>
-              <span>✓</span>
-              <span>I Will Send Payment via Zelle</span>
-            </>
-          )}
-        </button>
+        />
         {onCancel && (
-          <button
+          <AdminLabeledIconButton
+            label="Cancel"
+            intent="cancel"
+            type="button"
+            size="md"
             onClick={onCancel}
             disabled={isConfirming}
-            className="px-6 py-3 border border-border rounded-md hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Cancel
-          </button>
+          />
         )}
       </div>
     </div>

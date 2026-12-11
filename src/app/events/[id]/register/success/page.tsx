@@ -8,6 +8,7 @@ import type { EventDetailsDTO, EventMediaDTO, EventAttendeeDTO, EventAttendeeGue
 import { formatInTimeZone } from 'date-fns-tz';
 import LocationDisplay from '@/components/LocationDisplay';
 import { FaCheckCircle, FaCalendarAlt, FaClock, FaMapMarkerAlt, FaUser, FaUsers, FaEnvelope, FaPhone } from 'react-icons/fa';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 function attendeeStatusBadge(status: string): { label: string; className: string } {
   const normalized = status.trim().toUpperCase();
@@ -341,18 +342,20 @@ export default function RegistrationSuccessPage({
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-200">
-              <Link
+              <AdminLabeledIconButton
+                label="View Event Details"
+                intent="view"
                 href={`/events/${eventId}`}
-                className="flex-1 bg-primary hover:bg-primary/90 text-white font-semibold py-3 px-6 rounded-lg text-center transition-colors"
-              >
-                View Event Details
-              </Link>
-              <Link
+                size="md"
+                className="w-full flex-1 justify-center"
+              />
+              <AdminLabeledIconButton
+                label="Browse More Events"
+                intent="cancel"
                 href="/events"
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg text-center transition-colors"
-              >
-                Browse More Events
-              </Link>
+                size="md"
+                className="w-full flex-1 justify-center"
+              />
             </div>
           </div>
         </div>

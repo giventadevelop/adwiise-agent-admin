@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import Link from 'next/link';
 import { useRouter, useParams } from "next/navigation";
 import { Modal } from "@/components/Modal";
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { getTenantId } from '@/lib/env';
@@ -828,28 +829,25 @@ export default function EventMediaListPage() {
                     <p className="text-gray-600 text-sm h-10 overflow-hidden" title={item.description || ''}>{item.description}</p>
                   </div>
                 </div>
-                <div className="p-4 pt-0 flex justify-end space-x-2">
+                <div className="p-4 pt-0 flex flex-wrap justify-end gap-2">
                   <MediaPreviewButton
                     item={mediaPreviewGallery[index]}
                     gallery={mediaPreviewGallery}
                     onOpen={() => setIsTooltipHovered(false)}
-                    variant="inline"
-                    className="self-center"
+                    variant="action"
                   />
-                  <button
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
                     onClick={() => handleEditClick(item)}
-                    className="text-blue-500 hover:text-blue-700 p-2 rounded-full"
-                    aria-label="Edit Media"
-                  >
-                    <FaEdit size={20} />
-                  </button>
-                  <button
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
                     onClick={() => handleDelete(item)}
-                    className="text-red-500 hover:text-red-700 p-2 rounded-full"
-                    aria-label="Delete Media"
-                  >
-                    <FaTrashAlt size={20} />
-                  </button>
+                  />
                 </div>
               </div>
             );

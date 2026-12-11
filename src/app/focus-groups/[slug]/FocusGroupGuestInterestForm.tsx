@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { submitFocusGroupGuestInterestServer } from './ApiServerActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 type Props = {
   focusGroupId: number;
@@ -135,15 +136,14 @@ export default function FocusGroupGuestInterestForm({ focusGroupId, groupName }:
           />
         </div>
         <div className="sm:col-span-2">
-          <button
+          <AdminLabeledIconButton
+            label={loading ? 'Submitting…' : 'Submit interest'}
+            intent="create"
             type="submit"
+            size="md"
+            className="w-full sm:w-auto"
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition-all duration-300 hover:scale-105 border-2 border-amber-300 hover:border-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Submit interest"
-            aria-label="Submit guest interest"
-          >
-            {loading ? 'Submitting…' : 'Submit interest'}
-          </button>
+          />
         </div>
         {error && (
           <p className="sm:col-span-2 text-sm text-red-700" role="alert">

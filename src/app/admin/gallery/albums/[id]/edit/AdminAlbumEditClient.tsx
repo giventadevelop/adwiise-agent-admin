@@ -13,6 +13,7 @@ import { Modal } from '@/components/Modal';
 import GalleryAlbumCoverImageUpload from '@/components/admin/gallery/GalleryAlbumCoverImageUpload';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import ErrorDialog from '@/components/ErrorDialog';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import { FormApiErrorBanner } from '@/components/FormApiErrorBanner';
 import { formatUnknownError, type FormattedBackendError } from '@/lib/api/formatBackendError';
 
@@ -332,28 +333,21 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
             </p>
           </div>
 
-          <div className="flex justify-between items-center pt-4 border-t border-gray-200">
-            <button
-              type="button"
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-gray-200">
+            <AdminLabeledIconButton
+              label="Delete Album"
+              intent="delete"
+              size="sm"
               onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 text-red-700 bg-red-100 rounded-lg hover:bg-red-200 transition-colors"
-            >
-              Delete Album
-            </button>
-            <div className="flex gap-3">
-              <Link
-                href={albumsListHref}
-                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
-              >
-                Cancel
-              </Link>
-              <button
+            />
+            <div className="flex flex-wrap gap-3 justify-end">
+              <AdminLabeledIconButton label="Cancel" intent="cancel" href={albumsListHref} />
+              <AdminLabeledIconButton
+                label={loading ? 'Saving...' : coverUploading ? 'Uploading cover...' : 'Save Changes'}
+                intent="save"
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={loading || coverUploading}
-              >
-                {loading ? 'Saving...' : coverUploading ? 'Uploading cover...' : 'Save Changes'}
-              </button>
+              />
             </div>
           </div>
         </form>
@@ -372,25 +366,17 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
           <p className="text-sm text-gray-600">
             Media files associated with this album will not be deleted, but they will be removed from the album.
           </p>
-          <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={() => setShowDeleteModal(false)}
-              className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowDeleteModal(false);
-                handleDelete();
-              }}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-            >
-              Delete Album
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="pt-4 border-t border-gray-200 w-full [&>button]:flex-1"
+            onCancel={() => setShowDeleteModal(false)}
+            onPrimary={() => {
+              setShowDeleteModal(false);
+              handleDelete();
+            }}
+            cancelLabel="Keep Album"
+            primaryIntent="delete"
+            primaryLabel="Delete Album"
+          />
         </div>
       </Modal>
 

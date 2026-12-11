@@ -368,13 +368,14 @@ export interface MediaPreviewButtonProps {
   /** Other items on the same page, enabling prev/next inside the preview. */
   gallery?: MediaPreviewItem[];
   /**
-   * overlay: round icon meant to sit on top of a thumbnail (position it with className).
-   * inline: small bordered icon button for table cells / rows.
-   * action: large 56px tile matching the admin card action buttons (Edit / Delete row).
+   * overlay: round icon-only chrome on a thumbnail (position with className).
+   * inline: labeled indigo bar for table cells / dense rows (icon + Preview text).
+   * action: labeled indigo bar matching Edit/Delete card actions (icon + Preview text).
    * custom: no built-in styling; pass className and children (e.g. a labelled button).
    */
   variant?: 'overlay' | 'inline' | 'action' | 'custom';
   className?: string;
+  /** Visible label for action/inline (default "Preview"). Also used for title/aria. */
   label?: string;
   /** Called when the preview opens (e.g. to hide a hover tooltip on the same thumbnail). */
   onOpen?: () => void;
@@ -385,21 +386,23 @@ export interface MediaPreviewButtonProps {
 export function MediaPreviewButton({ item, gallery, variant = 'overlay', className = '', label, onOpen, children }: MediaPreviewButtonProps) {
   const [current, setCurrent] = useState<MediaPreviewItem | null>(null);
   if (!item.url) return null;
+  const visibleLabel = label || 'Preview';
   const aria = label || (item.title ? `Preview ${item.title}` : 'Preview media');
+  const labeled = variant === 'action' || variant === 'inline';
   const base =
     variant === 'custom'
       ? ''
       : variant === 'action'
-      ? 'flex-shrink-0 w-14 h-14 rounded-xl bg-indigo-100 text-indigo-600 hover:bg-indigo-200 flex items-center justify-center transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-indigo-400'
+      ? 'inline-flex flex-shrink-0 h-14 px-4 rounded-xl bg-indigo-100 hover:bg-indigo-200 items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer'
       : variant === 'overlay'
       ? 'flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white'
-      : 'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-all duration-200 hover:scale-110 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-400';
+      : 'inline-flex flex-shrink-0 h-11 px-3 rounded-xl bg-indigo-100 hover:bg-indigo-200 items-center justify-center gap-2 transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer';
   return (
     <>
       <button
         type="button"
         className={`${base} ${className}`}
-        title={label || 'Preview'}
+        title={visibleLabel}
         aria-label={aria}
         onClick={(e) => {
           e.preventDefault();
@@ -409,7 +412,21 @@ export function MediaPreviewButton({ item, gallery, variant = 'overlay', classNa
         }}
         onMouseEnter={(e) => e.stopPropagation()}
       >
-        {children ?? <EyeIcon className={variant === 'action' ? 'w-9 h-9' : 'w-5 h-5'} />}
+        {children ??
+          (labeled ? (
+            <>
+              <div
+                className={`flex-shrink-0 rounded-lg bg-indigo-200 flex items-center justify-center ${
+                  variant === 'action' ? 'w-10 h-10' : 'w-8 h-8'
+                }`}
+              >
+                <EyeIcon className={`${variant === 'action' ? 'w-6 h-6' : 'w-5 h-5'} text-indigo-600`} />
+              </div>
+              <span className="text-sm font-semibold tracking-tight text-indigo-700">{visibleLabel}</span>
+            </>
+          ) : (
+            <EyeIcon className="w-5 h-5" />
+          ))}
       </button>
       <MediaPreviewModal
         item={current}

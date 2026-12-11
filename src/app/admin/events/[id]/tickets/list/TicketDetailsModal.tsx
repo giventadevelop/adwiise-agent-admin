@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/Modal';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import type { EventTicketTransactionDTO } from '@/types';
 
 interface TicketDetailsModalProps {
@@ -427,13 +428,7 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
         )}
 
         <div className="flex justify-end pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-shrink-0 h-12 rounded-xl bg-teal-100 hover:bg-teal-200 px-6 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105"
-          >
-            <span className="font-semibold text-teal-800">Close</span>
-          </button>
+          <AdminLabeledIconButton label="Close" intent="cancel" onClick={onClose} />
         </div>
       </div>
     </Modal>

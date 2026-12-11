@@ -21,6 +21,7 @@ import {
   PaymentErrorType,
 } from '@/lib/payments/errorHandling';
 import { initializePayment as initializePaymentApi } from '@/lib/payments/paymentApi';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 type CartItem = {
   ticketType: { id: number; name: string; price: number; description?: string };
@@ -841,23 +842,15 @@ export default function UniversalPaymentCheckout(props: Props) {
           message={initializationError || "The payment option is not available right now. Please try again later or contact support if the problem persists."}
         />
         <div className="space-y-4">
-        <button
+        <AdminLabeledIconButton
+          label={isOpeningAcp ? 'Opening checkout...' : 'Instant Checkout (Beta)'}
+          intent="pay"
+          type="button"
+          size="md"
+          className="w-full"
           onClick={handleInstantCheckout}
           disabled={isOpeningAcp}
-          className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-md hover:bg-primary/90 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isOpeningAcp ? (
-            <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              <span>Opening checkout...</span>
-            </>
-          ) : (
-            <>
-              <span>⚡</span>
-              <span>Instant Checkout (Beta)</span>
-            </>
-          )}
-        </button>
+        />
         <p className="text-xs text-muted-foreground text-center">
           Powered by Stripe Instant Checkout • One-tap wallet payments
         </p>
@@ -902,16 +895,18 @@ export default function UniversalPaymentCheckout(props: Props) {
           message={initializationError || "The payment option is not available right now. Please try again later or contact support if the problem persists."}
         />
         <div className="space-y-4">
-        <button
+        <AdminLabeledIconButton
+          label="Pay with Revolut"
+          intent="pay"
+          type="button"
+          size="md"
+          className="w-full"
           onClick={() => {
             if (paymentSession.sessionUrl) {
               window.location.href = paymentSession.sessionUrl;
             }
           }}
-          className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-md hover:bg-primary/90 font-semibold"
-        >
-          Pay with Revolut
-        </button>
+        />
         <p className="text-xs text-muted-foreground text-center">
           You will be redirected to Revolut to complete your payment
         </p>
@@ -951,16 +946,18 @@ export default function UniversalPaymentCheckout(props: Props) {
           message={initializationError || "The payment option is not available right now. Please try again later or contact support if the problem persists."}
         />
         <div className="space-y-4">
-        <button
+        <AdminLabeledIconButton
+          label="Pay with Givebutter"
+          intent="pay"
+          type="button"
+          size="md"
+          className="w-full"
           onClick={() => {
             if (paymentSession.sessionUrl) {
               window.location.href = paymentSession.sessionUrl;
             }
           }}
-          className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-md hover:bg-primary/90 font-semibold"
-        >
-          Pay with Givebutter
-        </button>
+        />
         <p className="text-xs text-muted-foreground text-center">
           You will be redirected to Givebutter to complete your payment
         </p>

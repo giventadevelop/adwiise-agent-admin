@@ -640,7 +640,8 @@ export async function toggleTenantOrganizationStatus(id: number, isActive: boole
 
 
 /**
- * List tenant organizations whose site type is one of the given archetypes
+ * List tenant organizations that have at least one website (tenant_settings)
+ * whose site type is one of the given archetypes
  * (e.g. ['GAS_STATION'] or ['PERSONAL_PROFILE', 'HYBRID']).
  * Used by module dashboards to offer a tenant picker for their category.
  */
@@ -648,22 +649,57 @@ export async function fetchTenantOrganizationsBySiteTypes(
   siteTypes: string[]
 ): Promise<TenantOrganizationDTO[]> {
   try {
-    const params = new URLSearchParams({
-      sort: 'organizationName,asc',
+    if (!siteTypes.length) return [];
+    const settingsParams = new URLSearchParams({
+      sort: 'tenantId,asc',
       size: '200',
     });
     for (const siteType of siteTypes) {
-      params.append('siteType.in', siteType);
+      settingsParams.append('siteType.in', siteType);
     }
-
-    const response = await fetchWithJwtRetry(
-      `${API_BASE_URL}/api/tenant-organizations?${params.toString()}`,
+    const settingsResponse = await fetchWithJwtRetry(
+      `${API_BASE_URL}/api/tenant-settings?${settingsParams.toString()}`,
       { cache: 'no-store' }
     );
-    if (!response.ok) return [];
-    const data = await response.json();
-    const rows = Array.isArray(data) ? (data as TenantOrganizationDTO[]) : [];
-    return attachWebsiteTenantIds(rows);
+    if (!settingsResponse.ok) return [];
+    const settingsData = await settingsResponse.json();
+    const settingsRows = Array.isArray(settingsData) ? settingsData : [];
+    const orgIds = new Set<number>();
+    const siteTypeByOrgId = new Map<number, string>();
+    for (const row of settingsRows) {
+      const orgId =
+        typeof row?.tenantOrganization?.id === 'number'
+          ? row.tenantOrganization.id
+          : typeof row?.tenantOrganizationId === 'number'
+            ? row.tenantOrganizationId
+            : null;
+      if (orgId == null) continue;
+      orgIds.add(orgId);
+      if (typeof row?.siteType === 'string' && !siteTypeByOrgId.has(orgId)) {
+        siteTypeByOrgId.set(orgId, row.siteType);
+      }
+    }
+    if (orgIds.size === 0) return [];
+
+    const orgParams = new URLSearchParams({
+      sort: 'organizationName,asc',
+      size: '200',
+    });
+    for (const id of orgIds) {
+      orgParams.append('id.in', String(id));
+    }
+    const orgResponse = await fetchWithJwtRetry(
+      `${API_BASE_URL}/api/tenant-organizations?${orgParams.toString()}`,
+      { cache: 'no-store' }
+    );
+    if (!orgResponse.ok) return [];
+    const orgData = await orgResponse.json();
+    const rows = Array.isArray(orgData) ? (orgData as TenantOrganizationDTO[]) : [];
+    const withSiteType = rows.map((org) => ({
+      ...org,
+      siteType: (org.id != null ? siteTypeByOrgId.get(org.id) : undefined) || org.siteType,
+    }));
+    return attachWebsiteTenantIds(withSiteType);
   } catch (error) {
     console.error('Error fetching tenant organizations by site type:', error);
     return [];

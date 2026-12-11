@@ -14,6 +14,7 @@ import {
   bulkImportProfileAudienceServer,
   sendToProfileAudienceServer,
 } from './ApiServerActions';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 
 const SOURCE_LABELS: Record<ProfileAudienceContactSource, string> = {
   SUBSCRIBE_FORM: 'Subscribe',
@@ -146,9 +147,12 @@ export default function ProfileAudiencePanel({ tenantId, setMessage }: Props) {
           onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           className="border border-gray-400 rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"
         />
-        <button type="button" onClick={() => setForm({ email: '', optInStatus: 'OPTED_IN' })} className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold">
-          Add contact
-        </button>
+        <AdminLabeledIconButton
+          label="Add contact"
+          intent="create"
+          size="sm"
+          onClick={() => setForm({ email: '', optInStatus: 'OPTED_IN' })}
+        />
         <label className="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm font-semibold cursor-pointer">
           Import CSV
           <input type="file" accept=".csv" className="hidden" onChange={handleCsvImport} disabled={saving} />
@@ -201,9 +205,13 @@ export default function ProfileAudiencePanel({ tenantId, setMessage }: Props) {
           <span className="text-xs font-medium">Newsletter template ID</span>
           <input type="number" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="mt-1 block border rounded-lg px-3 py-2 w-32" />
         </label>
-        <button type="button" onClick={handleSend} disabled={saving} className="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold disabled:opacity-50">
-          Send to audience
-        </button>
+        <AdminLabeledIconButton
+          label="Send to audience"
+          intent="save"
+          size="sm"
+          onClick={handleSend}
+          disabled={saving}
+        />
       </div>
       {form && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -212,10 +220,14 @@ export default function ProfileAudiencePanel({ tenantId, setMessage }: Props) {
             <input type="email" placeholder="Email" value={form.email ?? ''} onChange={(e) => setForm((f) => ({ ...f!, email: e.target.value }))} className="w-full border rounded-lg px-3 py-2" />
             <input type="text" placeholder="First name" value={form.firstName ?? ''} onChange={(e) => setForm((f) => ({ ...f!, firstName: e.target.value }))} className="w-full border rounded-lg px-3 py-2" />
             <input type="text" placeholder="Last name" value={form.lastName ?? ''} onChange={(e) => setForm((f) => ({ ...f!, lastName: e.target.value }))} className="w-full border rounded-lg px-3 py-2" />
-            <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setForm(null)}>Cancel</button>
-              <button type="button" onClick={handleSaveContact} disabled={saving} className="px-4 py-2 bg-blue-600 text-white rounded-lg">Save</button>
-            </div>
+            <AdminFormActionBar
+              onCancel={() => setForm(null)}
+              onPrimary={handleSaveContact}
+              primaryLabel={saving ? 'Saving…' : 'Save'}
+              primaryIntent="save"
+              primaryDisabled={saving}
+              size="sm"
+            />
           </div>
         </div>
       )}

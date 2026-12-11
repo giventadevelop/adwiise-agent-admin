@@ -68,7 +68,6 @@ export default function TenantOrganizationForm({
       zipCode: initialData?.zipCode || '',
       country: initialData?.country || '',
       websiteUrl: initialData?.websiteUrl || '',
-      siteType: initialData?.siteType || 'EVENT_ORG',
       retailerTypeCode: initialData?.retailerTypeCode === 'GAS_STATION_ENT' ? 'GAS_STATION' : (initialData?.retailerTypeCode || ''),
       retailerSizeBandCode: initialData?.retailerSizeBandCode || '',
     }
@@ -166,7 +165,6 @@ export default function TenantOrganizationForm({
       const submitData = {
         ...data,
         tenantId: undefined,
-        siteType: data.siteType || 'EVENT_ORG',
         primaryColor: data.primaryColor || '#3B82F6',
         secondaryColor: data.secondaryColor || '#10B981',
       };
@@ -239,8 +237,7 @@ export default function TenantOrganizationForm({
               : 'Edit the company and its domain. Website tenant ids are edited on tenant settings.'}
           </p>
 
-          {/* Preserve site/tenant fields on save without exposing them in the CRM UI */}
-          <input type="hidden" {...register('siteType')} />
+          {/* Preserve retailer/subscription fields on save without exposing them in the CRM UI */}
           <input type="hidden" {...register('retailerTypeCode')} />
           <input type="hidden" {...register('retailerSizeBandCode')} />
           <input type="hidden" {...register('primaryColor')} />

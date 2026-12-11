@@ -10,6 +10,7 @@ import type {
   SuspensionOrganizationOption,
   TenantSuspensionListPage,
 } from '@/types/tenantSuspension';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const PAGE_SIZE = 20;
 
@@ -125,19 +126,15 @@ export default function SuspensionsClient({
                 Search
               </button>
               {search && (
-                <button
-                  type="button"
+                <AdminLabeledIconButton
+                  label="Clear"
+                  intent="clear"
                   onClick={() => {
                     setSearchInput('');
                     setSearch('');
                     setPage(0);
                   }}
-                  className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 px-4 font-semibold text-gray-700"
-                  title="Clear search"
-                  aria-label="Clear search"
-                >
-                  Clear
-                </button>
+                />
               )}
             </form>
           </div>

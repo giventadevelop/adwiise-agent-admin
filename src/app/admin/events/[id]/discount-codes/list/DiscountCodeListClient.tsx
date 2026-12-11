@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { FaTrashAlt, FaTimes } from 'react-icons/fa';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import { Modal } from '@/components/Modal';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   deleteDiscountCodeServer,
   patchDiscountCodeServer,
@@ -265,15 +267,7 @@ export default function DiscountCodeListClient({
             >
               <span className="font-semibold text-teal-700">{searchLoading ? 'Searching…' : 'Search'}</span>
             </button>
-            <button
-              type="button"
-              onClick={handleSearchClear}
-              className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Clear filters"
-              aria-label="Clear filters"
-            >
-              <span className="font-semibold text-gray-700">Clear</span>
-            </button>
+            <AdminLabeledIconButton label="Clear" intent="clear" onClick={handleSearchClear} />
           </form>
         </div>
 
@@ -431,30 +425,13 @@ export default function DiscountCodeListClient({
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-3">
-                      <button
-                        onClick={() => handleEditClick(code)}
-                          className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                          title="Edit Discount Code"
-                          aria-label="Edit Discount Code"
-                          type="button"
-                      >
-                          <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                      </button>
-                      <button
-                        onClick={() => handleDeleteClick(code)}
-                          className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                          title="Delete Discount Code"
-                          aria-label="Delete Discount Code"
-                          type="button"
-                      >
-                          <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                      </button>
-                    </div>
+                    <AdminTableActionButtons
+                      size="compact"
+                      onEdit={() => handleEditClick(code)}
+                      onDelete={() => handleDeleteClick(code)}
+                      editTitle="Edit Discount Code"
+                      deleteTitle="Delete Discount Code"
+                    />
                   </td>
                 </tr>
               ))}

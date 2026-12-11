@@ -1,7 +1,6 @@
 'use server';
 
 import { headersForAdminTenantScope } from '@/app/admin/adminAccessServer';
-import { loadOrganizationForTenantId } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
 import { getApiBaseUrl } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import type { TenantTournamentDTO } from '@/types';
@@ -10,7 +9,17 @@ export async function fetchTenantSiteTypeServer(tenantId: string): Promise<strin
   if (!tenantId) return null;
   try {
     await headersForAdminTenantScope(tenantId);
-    const row = await loadOrganizationForTenantId(tenantId);
+    const params = new URLSearchParams({
+      'tenantId.equals': tenantId,
+      size: '1',
+    });
+    const response = await fetchWithJwtRetry(
+      `${getApiBaseUrl()}/api/tenant-settings?${params.toString()}`,
+      { cache: 'no-store' }
+    );
+    if (!response.ok) return null;
+    const data = await response.json();
+    const row = Array.isArray(data) ? data[0] : data;
     return typeof row?.siteType === 'string' ? row.siteType : null;
   } catch (error) {
     console.error('[fetchTenantSiteTypeServer]', error);

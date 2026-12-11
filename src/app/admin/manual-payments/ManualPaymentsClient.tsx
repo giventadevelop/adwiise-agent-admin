@@ -19,6 +19,7 @@ import {
 import type { ManualPaymentRequestDTO, ManualPaymentSummaryReportDTO } from '@/types';
 import { FaDollarSign, FaSpinner, FaCheckCircle, FaTimesCircle, FaBan, FaDownload, FaEye, FaSync, FaExclamationTriangle } from 'react-icons/fa';
 import Link from 'next/link';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface ManualPaymentsClientProps {
   initialEventId?: string;
@@ -1075,15 +1076,7 @@ export default function ManualPaymentsClient({
                 </div>
                 <span className="font-semibold text-teal-700 hidden sm:inline">Search</span>
               </button>
-              <button
-                type="button"
-                onClick={clearSearchFilters}
-                className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-                title="Clear filters"
-                aria-label="Clear filters"
-              >
-                <span className="font-semibold text-gray-700">Clear</span>
-              </button>
+              <AdminLabeledIconButton label="Clear" intent="clear" onClick={clearSearchFilters} />
             </form>
           </div>
 

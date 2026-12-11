@@ -16,6 +16,7 @@ import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import { getClientTenantId } from '@/lib/env';
 import Modal from '@/components/ui/Modal';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -399,44 +400,24 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
                   <tr key={c.id ?? c.slug}>
                     {isApi && (
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(c)}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <AdminLabeledIconButton
+                            label="Edit"
+                            intent="edit"
+                            size="sm"
                             disabled={listLoading || c.id == null}
-                            className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40 disabled:hover:scale-100"
-                            title="Edit"
-                            aria-label="Edit category"
-                          >
-                            <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                              />
-                            </svg>
-                          </button>
-                          <button
-                            type="button"
+                            onClick={() => openEdit(c)}
+                          />
+                          <AdminLabeledIconButton
+                            label="Delete"
+                            intent="delete"
+                            size="sm"
+                            disabled={listLoading || c.id == null}
                             onClick={() => {
                               setOpError(null);
                               setDeleting(c);
                             }}
-                            disabled={listLoading || c.id == null}
-                            className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-40 disabled:hover:scale-100"
-                            title="Delete"
-                            aria-label="Delete category"
-                          >
-                            <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </button>
+                          />
                         </div>
                       </td>
                     )}
@@ -565,23 +546,15 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
             />
             Active
           </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              className="px-4 py-2 rounded-lg border border-gray-300"
-              onClick={() => setAddOpen(false)}
-              disabled={saveBusy}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-              disabled={saveBusy}
-            >
-              {saveBusy ? 'Saving…' : 'Create'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="pt-2"
+            onCancel={() => setAddOpen(false)}
+            cancelDisabled={saveBusy}
+            primaryType="submit"
+            primaryIntent="create"
+            primaryLabel={saveBusy ? 'Saving…' : 'Create'}
+            primaryDisabled={saveBusy}
+          />
         </form>
       </Modal>
 
@@ -640,23 +613,15 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
             />
             Active
           </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              className="px-4 py-2 rounded-lg border border-gray-300"
-              onClick={() => setEditOpen(false)}
-              disabled={saveBusy}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-              disabled={saveBusy}
-            >
-              {saveBusy ? 'Saving…' : 'Save'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            className="pt-2"
+            onCancel={() => setEditOpen(false)}
+            cancelDisabled={saveBusy}
+            primaryType="submit"
+            primaryIntent="save"
+            primaryLabel={saveBusy ? 'Saving…' : 'Save'}
+            primaryDisabled={saveBusy}
+          />
         </form>
       </Modal>
 

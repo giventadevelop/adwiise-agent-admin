@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { FaUsers, FaUpload, FaSearch, FaPlus, FaTrash, FaCheck } from 'react-icons/fa';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 
 interface RecipientSelectorProps {
   onRecipientsSelected: (recipients: any[]) => void;
@@ -157,21 +158,14 @@ export default function RecipientSelector({ onRecipientsSelected, initialData = 
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setShowAddForm(false)}
-                className="px-3 py-1 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleAddRecipient}
-                disabled={!newRecipient.phone.trim()}
-                className="px-3 py-1 text-sm font-medium text-white bg-green-500 rounded-md hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-              >
-                Add Recipient
-              </button>
-            </div>
+            <AdminFormActionBar
+              onCancel={() => setShowAddForm(false)}
+              onPrimary={handleAddRecipient}
+              primaryLabel="Add Recipient"
+              primaryIntent="create"
+              primaryDisabled={!newRecipient.phone.trim()}
+              size="sm"
+            />
           </div>
         )}
 
@@ -277,24 +271,21 @@ export default function RecipientSelector({ onRecipientsSelected, initialData = 
       )}
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-3">
-        <button
+      <div className="flex flex-wrap justify-end gap-3">
+        <AdminLabeledIconButton
+          label="Clear All"
+          intent="clear"
+          size="sm"
           onClick={() => setRecipients([])}
           disabled={recipients.length === 0}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
-        >
-          Clear All
-        </button>
-        <button
+        />
+        <AdminLabeledIconButton
+          label="Continue to Preview"
+          intent="save"
+          size="sm"
           onClick={handleContinue}
           disabled={recipients.length === 0}
-          className={`px-6 py-2 text-sm font-medium rounded-md ${recipients.length > 0
-              ? 'bg-green-500 hover:bg-green-600 text-white'
-              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
-        >
-          Continue to Preview
-        </button>
+        />
       </div>
     </div>
   );

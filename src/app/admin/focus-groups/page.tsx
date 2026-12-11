@@ -6,7 +6,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import AdminTenantFilterBar from '@/components/admin/AdminTenantFilterBar';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import FocusGroupSearchField from './FocusGroupSearchField';
-import DeleteFocusGroupButton from './DeleteFocusGroupButton';
+import FocusGroupRowActions from './FocusGroupRowActions';
 // Icons removed - using inline SVGs instead
 
 function toInt(v: string | undefined, d: number) {
@@ -191,29 +191,12 @@ export default async function AdminFocusGroupsPage({ searchParams }: { searchPar
                   )}
                 </td>
                 <td className="px-2 sm:px-4 lg:px-6 py-2 sm:py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <div className="flex items-center justify-end gap-1 sm:gap-2">
-                    <a className="flex-shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110" href={`/admin/focus-groups/${g.id}/edit${tenantId ? `?tenant=${encodeURIComponent(tenantId)}` : ''}`} title="Edit Focus Group" aria-label="Edit Focus Group">
-                      <svg className="w-6 h-6 sm:w-10 sm:h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </a>
-                    <a className="flex-shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110" href={`/admin/focus-groups/${g.id}/events${tenantId ? `?tenant=${encodeURIComponent(tenantId)}` : ''}`} title="Manage Events" aria-label="Manage Events">
-                      <svg className="w-6 h-6 sm:w-10 sm:h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </a>
-                    <a className="flex-shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-purple-100 hover:bg-purple-200 flex items-center justify-center transition-all duration-300 hover:scale-110" href={`/admin/focus-groups/${g.id}/members${tenantId ? `?tenant=${encodeURIComponent(tenantId)}` : ''}`} title="Manage Members" aria-label="Manage Members">
-                      <svg className="w-6 h-6 sm:w-10 sm:h-10 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                      </svg>
-                    </a>
-                    <DeleteFocusGroupButton
-                      id={g.id}
-                      name={g.name}
-                      slug={g.slug}
-                      tenantId={tenantId}
-                    />
-                  </div>
+                  <FocusGroupRowActions
+                    id={g.id}
+                    name={g.name}
+                    slug={g.slug}
+                    tenantId={tenantId}
+                  />
                 </td>
               </tr>
             ))}

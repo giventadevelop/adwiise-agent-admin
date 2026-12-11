@@ -12,6 +12,7 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import type { EventContactsDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
@@ -446,58 +447,34 @@ export default function EventContactsPage() {
       key: 'actions',
       label: 'Actions',
       render: (value, contact) => (
-        <div className="flex flex-wrap gap-3 items-start" onClick={(e) => e.stopPropagation()}>
-          <div className="flex flex-col items-center gap-1">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                openEditModal(contact);
-              }}
-              className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-              data-tooltip="Edit"
-              aria-label="Edit contact details"
-              type="button"
-            >
-              <svg className="text-blue-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-            <span className="text-xs text-gray-600 text-center whitespace-nowrap">Edit</span>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                openDisassociateModal(contact);
-              }}
-              className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-yellow-100 hover:bg-yellow-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-              data-tooltip="Disassociate"
-              aria-label="Disassociate contact from event"
-              type="button"
-            >
-              <svg className="text-yellow-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-              </svg>
-            </button>
-            <span className="text-xs text-gray-600 text-center whitespace-nowrap">Disassociate</span>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                openDeleteModal(contact);
-              }}
-              className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-              data-tooltip="Delete"
-              aria-label="Permanently delete contact"
-              type="button"
-            >
-              <svg className="text-red-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-            <span className="text-xs text-gray-600 text-center whitespace-nowrap">Delete</span>
-          </div>
+        <div className="flex flex-wrap gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+          <AdminLabeledIconButton
+            label="Edit"
+            intent="edit"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditModal(contact);
+            }}
+          />
+          <AdminLabeledIconButton
+            label="Disassociate"
+            intent="amber"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              openDisassociateModal(contact);
+            }}
+          />
+          <AdminLabeledIconButton
+            label="Delete"
+            intent="delete"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              openDeleteModal(contact);
+            }}
+          />
         </div>
       )
     },
@@ -738,17 +715,14 @@ export default function EventContactsPage() {
                           {contact.email || '-'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <button
-                            onClick={() => handleAddContactToEvent(contact)}
-                            className="instant-tooltip flex-shrink-0 w-14 h-14 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                            data-tooltip="Add"
-                            aria-label="Add contact to event"
-                            type="button"
-                          >
-                            <svg className="text-blue-600 p-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
-                          </button>
+                          <div className="flex flex-wrap gap-2 justify-end">
+                            <AdminLabeledIconButton
+                              label="Add"
+                              intent="create"
+                              size="sm"
+                              onClick={() => handleAddContactToEvent(contact)}
+                            />
+                          </div>
                         </td>
                       </tr>
                     ))}

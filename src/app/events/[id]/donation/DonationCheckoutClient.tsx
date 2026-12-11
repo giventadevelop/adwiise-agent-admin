@@ -9,6 +9,7 @@ import DonationAmountSelector from '@/components/donation/DonationAmountSelector
 import PrayerIntentionInput from '@/components/donation/PrayerIntentionInput';
 import RecurringDonationToggle from '@/components/donation/RecurringDonationToggle';
 import { initializeDonationPayment } from './ApiServerActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import type { DonationCheckoutData } from './DonationServerData';
 
 interface DonationCheckoutClientProps {
@@ -312,14 +313,17 @@ export default function DonationCheckoutClient({
           )}
 
           {/* Donate Button */}
-          <button
-            onClick={handleDonate}
-            disabled={isProcessing || !donationAmount}
-            className="mt-6 w-full bg-teal-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          <AdminLabeledIconButton
+            label={
+              isProcessing ? 'Processing...' : `Donate${donationAmount ? ` $${donationAmount.toFixed(2)}` : ''}`
+            }
+            intent="pay"
             type="button"
-          >
-            {isProcessing ? 'Processing...' : `Donate ${donationAmount ? `$${donationAmount.toFixed(2)}` : ''}`}
-          </button>
+            size="md"
+            className="mt-6 w-full"
+            onClick={() => void handleDonate()}
+            disabled={isProcessing || !donationAmount}
+          />
 
           {/* Return to Event Link */}
           <div className="mt-4 text-center">

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import ReactDOM from 'react-dom';
 import Image from 'next/image';
 import { isManualPaymentEvent, manualPaymentMethodsPath } from '@/lib/manualPaymentEvent';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface EventListProps {
   events: EventDetailsDTO[];
@@ -345,19 +346,12 @@ export function EventList({
                   )}
                   <div><span className="font-bold">Title:</span> {event.title}</div>
                   <div className="mt-2">
-                    <Link
+                    <AdminLabeledIconButton
+                      label="Copy event"
+                      intent="copy"
+                      size="sm"
                       href={`/admin/events/new?copyFrom=${event.id}`}
-                      className="inline-flex items-center gap-2"
-                      title="Copy this event to create a new one"
-                      aria-label="Copy this event to create a new one"
-                    >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110">
-                        <svg className="w-6 h-6 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                      </div>
-                      <span className="text-xs font-semibold text-blue-700">Copy event</span>
-                    </Link>
+                    />
                   </div>
                 </td>
                 <td
@@ -438,151 +432,131 @@ export function EventList({
                   </div>
                 </td>
                 <td className="p-2 border text-center align-middle">
-                  <div className="flex flex-col items-center justify-center h-full">
-                    <div className="flex items-center justify-center gap-2">
-                      <Link
-                        href={`/admin/events/${event.id}`}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                        title="View event overview"
-                        aria-label="View event overview"
-                      >
-                        <svg className="w-10 h-10 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </Link>
-                      <a
-                        href={`/admin/events/${event.id}/edit`}
-                        className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                        onClick={() => onEdit?.(event)}
-                        title="Edit event details"
-                        aria-label="Edit event details"
-                      >
-                        <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </a>
-                    </div>
-                    <span className="text-[9px] text-gray-700 mt-1 block font-bold leading-tight">View / Edit<br />Event Details</span>
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <AdminLabeledIconButton
+                      label="View"
+                      intent="view"
+                      size="sm"
+                      href={`/admin/events/${event.id}`}
+                    />
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      href={`/admin/events/${event.id}/edit`}
+                      onClick={() => onEdit?.(event)}
+                    />
                   </div>
                 </td>
                 {/* Deactivate Button Cell */}
                 <td className="p-2 border text-center align-middle">
-                  <div className="flex flex-col items-center justify-center h-full">
-                    <button
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-orange-100 hover:bg-orange-200 flex items-center justify-center transition-all duration-300 hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                      onClick={() => onCancel(event)}
-                      disabled={!isActive}
-                      title={isActive ? "Deactivate event (soft delete)" : "Event is already inactive"}
-                      aria-label="Deactivate event"
-                    >
-                      <svg className="w-10 h-10 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                    <span className="text-[9px] text-gray-700 mt-1 block font-bold">Deactivate</span>
-                  </div>
+                  <AdminLabeledIconButton
+                    label="Deactivate"
+                    intent="deactivate"
+                    size="sm"
+                    onClick={() => onCancel(event)}
+                    disabled={!isActive}
+                  />
                 </td>
                 {/* Hard Delete Button Cell */}
                 <td className="p-2 border text-center align-middle">
-                  <div className="flex flex-col items-center justify-center h-full">
-                    {onHardDelete ? (
-                      <>
-                        <button
-                          className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                          onClick={() => onHardDelete(event)}
-                          title="Permanently delete event (hard delete)"
-                          aria-label="Hard delete event"
-                        >
-                          <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                        <span className="text-[9px] text-gray-700 mt-1 block font-bold">Hard Delete</span>
-                      </>
-                    ) : (
-                      <span className="text-gray-400 text-xs">—</span>
-                    )}
-                  </div>
+                  {onHardDelete ? (
+                    <AdminLabeledIconButton
+                      label="Hard delete"
+                      intent="delete"
+                      size="sm"
+                      onClick={() => onHardDelete(event)}
+                    />
+                  ) : (
+                    <span className="text-gray-400 text-xs">—</span>
+                  )}
                 </td>
                 <td className="p-2 border text-center align-middle">
-                  <span className="relative group flex flex-col items-center">
-                    <a href={`/admin/events/${event.id}/media/list`} className="inline-block w-full h-full" title="List Media files" aria-label="List Media files">
-                      <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                        <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                      </div>
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">List Media files</span>
-                    </a>
-                  </span>
-                </td>
-                <td className="p-2 border text-center align-middle">
-                  <a href={`/admin/events/${event.id}/media`} className="inline-block w-full h-full" title="Upload Media Files" aria-label="Upload Media Files">
-                    <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                      <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  <AdminLabeledIconButton
+                    label="List media"
+                    intent="view"
+                    size="sm"
+                    href={`/admin/events/${event.id}/media/list`}
+                    icon={
+                      <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                       </svg>
-                    </div>
-                    <span className="text-[10px] text-gray-600 mt-1 block font-bold">Upload<br />Media Files</span>
-                  </a>
+                    }
+                  />
                 </td>
                 <td className="p-2 border text-center align-middle">
-                  <span className="relative group flex flex-col items-center">
-                    {(() => {
-                      let calendarLink = '';
-                      if (calendarEvent && calendarEvent.calendarLink) {
-                        calendarLink = calendarEvent.calendarLink;
-                      } else {
-                        // Generate Google Calendar URL on the fly
-                        const start = toGoogleCalendarDate(event.startDate, event.startTime);
-                        const end = toGoogleCalendarDate(event.endDate, event.endTime);
-                        const text = encodeURIComponent(event.title);
-                        const details = encodeURIComponent(event.description || '');
-                        const location = encodeURIComponent(event.location || '');
-                        calendarLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${details}&location=${location}`;
-                      }
-                      return (
-                        <a href={calendarLink} target="_blank" rel="noopener noreferrer" className="inline-block w-full h-full" title="View Calendar" aria-label="View Calendar">
-                          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-orange-100 hover:bg-orange-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                            <svg className="w-10 h-10 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                          </div>
-                          <span className="text-[10px] text-gray-600 mt-1 block font-bold">View Calendar</span>
-                        </a>
-                      );
-                    })()}
-                  </span>
+                  <AdminLabeledIconButton
+                    label="Upload media"
+                    intent="upload"
+                    size="sm"
+                    href={`/admin/events/${event.id}/media`}
+                  />
+                </td>
+                <td className="p-2 border text-center align-middle">
+                  {(() => {
+                    let calendarLink = '';
+                    if (calendarEvent && calendarEvent.calendarLink) {
+                      calendarLink = calendarEvent.calendarLink;
+                    } else {
+                      const start = toGoogleCalendarDate(event.startDate, event.startTime);
+                      const end = toGoogleCalendarDate(event.endDate, event.endTime);
+                      const text = encodeURIComponent(event.title);
+                      const details = encodeURIComponent(event.description || '');
+                      const location = encodeURIComponent(event.location || '');
+                      calendarLink = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${details}&location=${location}`;
+                    }
+                    return (
+                      <AdminLabeledIconButton
+                        label="View calendar"
+                        intent="orange"
+                        size="sm"
+                        icon={
+                          <svg className="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        }
+                        onClick={() => window.open(calendarLink, '_blank', 'noopener,noreferrer')}
+                      />
+                    );
+                  })()}
                 </td>
                 <td className="p-2 border text-center align-middle">
                   {event.admissionType?.toLowerCase() === 'ticketed' ? (
-                    <div className="flex flex-col items-center gap-3">
-                      <Link href={`/admin/events/${event.id}/ticket-types/list`} className="inline-block" title="Manage Ticket Types" aria-label="Manage Ticket Types">
-                        <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                          <svg className="w-10 h-10 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex flex-col items-center gap-2">
+                      <AdminLabeledIconButton
+                        label="Ticket types"
+                        intent="teal"
+                        size="sm"
+                        href={`/admin/events/${event.id}/ticket-types/list`}
+                        icon={
+                          <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4v-3a2 2 0 00-2-2H5z" />
                           </svg>
-                        </div>
-                        <span className="text-[10px] text-gray-600 mt-1 block font-bold">Manage<br />Ticket Types</span>
-                      </Link>
-                      <Link href={`/admin/events/${event.id}/tickets/list`} className="inline-block" title="Tickets Sold" aria-label="Tickets Sold">
-                        <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-cyan-100 hover:bg-cyan-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                          <svg className="w-10 h-10 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        }
+                      />
+                      <AdminLabeledIconButton
+                        label="Tickets sold"
+                        intent="cyan"
+                        size="sm"
+                        href={`/admin/events/${event.id}/tickets/list`}
+                        icon={
+                          <svg className="w-5 h-5 text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                           </svg>
-                        </div>
-                        <span className="text-[10px] text-gray-600 mt-1 block font-bold">Tickets<br />Sold</span>
-                      </Link>
+                        }
+                      />
                       {isManualPaymentEvent(event) && event.id != null && (
-                        <Link href={manualPaymentMethodsPath(event.id)} className="inline-block" title="Manual Payment Methods" aria-label="Manual Payment Methods">
-                          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                            <svg className="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <AdminLabeledIconButton
+                          label="Manual pay"
+                          intent="teal"
+                          size="sm"
+                          href={manualPaymentMethodsPath(event.id)}
+                          icon={
+                            <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                             </svg>
-                          </div>
-                          <span className="text-[10px] text-gray-600 mt-1 block font-bold">Manual Payment<br />Methods</span>
-                        </Link>
+                          }
+                        />
                       )}
                     </div>
                   ) : (
@@ -591,14 +565,17 @@ export function EventList({
                 </td>
                 {/* Competitions Button Cell */}
                 <td className="p-2 border text-center align-middle">
-                  <Link href={`/events/${event.id}/competitions`} className="inline-block w-full h-full" title="Manage Competitions" aria-label="Manage Competitions">
-                    <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center transition-all duration-300 hover:scale-110 mx-auto">
-                      <svg className="w-10 h-10 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <AdminLabeledIconButton
+                    label="Competitions"
+                    intent="indigo"
+                    size="sm"
+                    href={`/events/${event.id}/competitions`}
+                    icon={
+                      <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM7 4H5a2 2 0 00-2 2 3 3 0 003 3M17 4h2a2 2 0 012 2 3 3 0 01-3 3" />
                       </svg>
-                    </div>
-                    <span className="text-[10px] text-gray-600 mt-1 block font-bold">Competitions</span>
-                  </Link>
+                    }
+                  />
                 </td>
 
                 {showDetailsOnHover && hoveredEventId === event.id && (

@@ -6,6 +6,7 @@ import AdminBackButton from '@/components/admin/AdminBackButton';
 import { updateFacilityManualPaymentStatusServer } from '../../facilities/ApiServerActions';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import type { FacilityManualPaymentRequestDTO } from '@/types/facility';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 function money(amount: number | null | undefined): string {
   const n = Number(amount);
@@ -103,14 +104,13 @@ export default function FacilityManualPaymentDetailClient({
             >
               Void
             </button>
-            <button
-              type="button"
+            <AdminLabeledIconButton
+              label="Cancel"
+              intent="cancel"
+              size="sm"
               disabled={busy}
               onClick={() => void mark('CANCELLED')}
-              className="h-12 px-5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold disabled:opacity-50"
-            >
-              Cancel
-            </button>
+            />
           </>
         ) : null}
         {row.facilityBookingId != null ? (

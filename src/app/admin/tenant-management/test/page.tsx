@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { FaArrowLeft, FaPlay, FaCheck, FaTimes } from 'react-icons/fa';
 import { testAllCRUDOperations, testOrganizationCRUD, testSettingsCRUD } from '../test-crud-operations';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 export default function TenantManagementTestPage() {
   const [isRunning, setIsRunning] = useState(false);
@@ -190,21 +191,12 @@ export default function TenantManagementTestPage() {
               </div>
               <span className="font-semibold text-purple-700">Test Settings Only</span>
             </button>
-            <button
-              onClick={clearResults}
+            <AdminLabeledIconButton
+              label="Clear Results"
+              intent="clear"
               disabled={isRunning}
-              className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-              title="Clear Results"
-              aria-label="Clear Results"
-              type="button"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <span className="font-semibold text-gray-700">Clear Results</span>
-            </button>
+              onClick={clearResults}
+            />
           </div>
 
           {isRunning && (

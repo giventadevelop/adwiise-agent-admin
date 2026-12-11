@@ -20,6 +20,7 @@ import {
 import ProfileAudiencePanel from './ProfileAudiencePanel';
 import ProfileBookingPanel from './ProfileBookingPanel';
 import ProfileAppointmentsPanel from './ProfileAppointmentsPanel';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 
 /* ------------------------------------------------------------------------ */
 /* Config-driven collection sections                                         */
@@ -373,13 +374,7 @@ function CollectionSection({
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{config.title}</h2>
-        <button
-          type="button"
-          onClick={startCreate}
-          className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-sm font-semibold"
-        >
-          + Add
-        </button>
+        <AdminLabeledIconButton label="Add" intent="create" size="sm" onClick={startCreate} />
       </div>
 
       {form && (
@@ -442,23 +437,14 @@ function CollectionSection({
             ))}
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setForm(null)}
-              className="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-sm font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={submit}
-              className="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-sm font-semibold disabled:opacity-50"
-            >
-              {isPending ? 'Saving…' : editingId ? 'Update' : 'Create'}
-            </button>
-          </div>
+          <AdminFormActionBar
+            onCancel={() => setForm(null)}
+            onPrimary={submit}
+            primaryLabel={isPending ? 'Saving…' : editingId ? 'Update' : 'Create'}
+            primaryIntent={editingId ? 'save' : 'create'}
+            primaryDisabled={isPending}
+            size="sm"
+          />
         </div>
       )}
 
@@ -501,20 +487,20 @@ function CollectionSection({
                   </td>
                 ))}
                 <td className="px-3 py-2 text-sm text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(item)}
-                    className="text-blue-600 hover:text-blue-800 font-medium mr-3"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => remove(item)}
-                    className="text-red-600 hover:text-red-800 font-medium"
-                  >
-                    Delete
-                  </button>
+                  <div className="inline-flex flex-wrap gap-2 justify-end">
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      onClick={() => startEdit(item)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
+                      onClick={() => remove(item)}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -648,14 +634,12 @@ export default function ProfileSiteAdminPage() {
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                   Public Profile — {tenantId}
                 </h2>
-                <button
-                  type="button"
-                  disabled={isPending || !loaded}
+                <AdminLabeledIconButton
+                  label={isPending ? 'Saving…' : 'Save Profile'}
+                  intent="save"
                   onClick={saveProfile}
-                  className="px-4 py-2 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold disabled:opacity-50"
-                >
-                  {isPending ? 'Saving…' : 'Save Profile'}
-                </button>
+                  disabled={isPending || !loaded}
+                />
               </div>
 
               {!loaded && <p className="text-sm text-gray-500">Loading…</p>}

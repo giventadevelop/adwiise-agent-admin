@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Modal } from '@/components/Modal';
+import { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import type { EventTicketTypeDTO } from '@/types';
 import { createManualSoldTicketServer } from './ApiServerActions';
 
@@ -382,24 +383,14 @@ export default function ManualSoldTicketModal({
           <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{saveError}</div>
         )}
 
-        <div className="flex flex-row gap-3 sm:gap-4 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
-          >
-            <span className="font-semibold text-blue-700">Cancel</span>
-          </button>
-          <button
-            type="submit"
-            disabled={saving || ticketTypes.length === 0}
-            className="flex-1 flex-shrink-0 h-14 rounded-xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50"
-          >
-            <span className="font-semibold text-emerald-700">
-              {saving ? 'Creating...' : 'Create Sold Ticket'}
-            </span>
-          </button>
-        </div>
+        <AdminFormActionBar
+          className="w-full gap-3 sm:gap-4 pt-2 [&>button]:flex-1"
+          onCancel={onClose}
+          primaryType="submit"
+          primaryIntent="create"
+          primaryLabel={saving ? 'Creating...' : 'Create Sold Ticket'}
+          primaryDisabled={saving || ticketTypes.length === 0}
+        />
       </form>
     </Modal>
   );

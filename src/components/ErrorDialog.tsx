@@ -31,7 +31,7 @@ export default function ErrorDialog({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-colors"
+            className="w-10 h-10 bg-blue-100 hover:bg-blue-200 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-105 text-blue-600"
             type="button"
             title="Close"
             aria-label="Close"

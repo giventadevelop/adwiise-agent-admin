@@ -18,6 +18,7 @@ import {
 } from '@/lib/payments/tenantPaymentReadiness';
 import { formatInTimeZone } from 'date-fns-tz';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface SearchParams {
   page?: string;
@@ -628,14 +629,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
             </div>
             <span className="font-semibold text-teal-700 hidden sm:inline">Search</span>
           </button>
-          <Link
-            href="?"
-            className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Clear filters"
-            aria-label="Clear filters"
-          >
-            <span className="font-semibold text-gray-700">Clear</span>
-          </Link>
+          <AdminLabeledIconButton label="Clear" intent="clear" href="?" />
         </form>
       </div>
       <div className="bg-white rounded-lg shadow p-4">

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Facebook, Twitter, Linkedin, Youtube, Mail, Phone, MapPin } from 'lucide-react';
 import { SatelliteBranding } from '@/lib/satelliteConfig';
+import { PlatformCredit } from '@adwiise/site-features/platform-credit';
 
 interface SatelliteFooterProps {
   branding: SatelliteBranding;
@@ -237,28 +238,11 @@ export default function SatelliteFooter({ branding, satelliteDomain }: Satellite
               </a>
               . All rights reserved.
             </p>
-            <p className="text-gray-500 font-inter text-[11px] md:text-xs text-center md:text-left">
-              Powered by{' '}
-              <a
-                href="https://www.giventa.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gray-400 hover:text-gray-200 underline-offset-2 hover:underline"
-              >
-                Giventa Inc., USA
-              </a>
-              .
-            </p>
-            <p className="text-gray-500 font-inter text-[11px] md:text-xs text-center md:text-left">
-              <a
-                href="https://www.giventa.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gray-400 hover:text-gray-200 underline-offset-2 hover:underline"
-              >
-                www.giventa.com
-              </a>
-            </p>
+            <PlatformCredit
+              variant="onDark"
+              align="start"
+              className="md:items-start md:text-left items-center text-center"
+            />
             </div>
 
             <nav className="flex items-center space-x-6">

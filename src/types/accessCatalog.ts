@@ -3,6 +3,7 @@ export interface AccessRoleDTO {
   tenantId?: string | null;
   code: string;
   label: string;
+  description?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;
   grantsAdmin?: boolean | null;
@@ -16,6 +17,7 @@ export interface RetailerTypeDTO {
   code: string;
   label: string;
   hint?: string | null;
+  description?: string | null;
   moduleKey?: string | null;
   siteTypeCode?: string | null;
   sortOrder?: number | null;
@@ -28,6 +30,7 @@ export interface DomainOwnershipCatalogDTO {
   code: string;
   label: string;
   hint?: string | null;
+  description?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;
 }
@@ -38,6 +41,7 @@ export interface SubscriptionPlanCatalogDTO {
   code: string;
   label: string;
   hint?: string | null;
+  description?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;
 }
@@ -48,6 +52,7 @@ export interface SiteTypeCatalogDTO {
   code: string;
   label: string;
   hint?: string | null;
+  description?: string | null;
   moduleKey?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;
@@ -59,6 +64,7 @@ export interface RetailerSizeBandDTO {
   retailerTypeCode: string;
   code: string;
   label: string;
+  description?: string | null;
   minLocations?: number | null;
   maxLocations?: number | null;
   sortOrder?: number | null;
@@ -70,6 +76,7 @@ export interface RecommendationCategoryDTO {
   tenantId?: string | null;
   code: string;
   label: string;
+  description?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;
 }
@@ -81,6 +88,7 @@ export interface ProfilePackCatalogDTO {
   code: string;
   label: string;
   hint?: string | null;
+  description?: string | null;
   siteTypeCode?: string | null;
   sortOrder?: number | null;
   isActive?: boolean | null;

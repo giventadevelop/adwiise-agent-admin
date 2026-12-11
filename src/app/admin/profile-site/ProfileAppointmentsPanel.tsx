@@ -8,6 +8,7 @@ import {
   updateProfileAppointmentServer,
   type ManualAppointmentInput,
 } from './BookingApiServerActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const inputClass =
   'mt-1 block w-full border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 px-4 py-2 text-sm';
@@ -216,22 +217,15 @@ export default function ProfileAppointmentsPanel({ tenantId, reloadKey }: Props)
               className={inputClass}
             />
           </div>
-          <div className="md:col-span-3 flex gap-2">
-            <button
-              type="button"
+          <div className="md:col-span-3 flex flex-wrap gap-2">
+            <AdminLabeledIconButton
+              label={isPending ? 'Saving…' : 'Save appointment'}
+              intent="save"
+              size="sm"
               onClick={addManual}
               disabled={isPending}
-              className="px-4 py-2 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-sm disabled:opacity-50"
-            >
-              Save appointment
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdding(null)}
-              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm"
-            >
-              Cancel
-            </button>
+            />
+            <AdminLabeledIconButton label="Cancel" intent="cancel" size="sm" onClick={() => setAdding(null)} />
           </div>
         </div>
       )}
@@ -339,14 +333,13 @@ export default function ProfileAppointmentsPanel({ tenantId, reloadKey }: Props)
                             />
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              className={smallButtonClass}
+                            <AdminLabeledIconButton
+                              label={isPending ? 'Saving…' : 'Save notes'}
+                              intent="save"
+                              size="sm"
                               onClick={() => update(id, { ownerNotes: notes })}
-                            >
-                              Save notes
-                            </button>
+                              disabled={isPending}
+                            />
                             {st !== 'COMPLETED' && (
                               <button
                                 type="button"

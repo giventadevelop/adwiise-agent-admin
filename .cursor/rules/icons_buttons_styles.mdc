@@ -39,60 +39,53 @@ This guide defines the standard patterns for displaying icons across the applica
 </div>
 ```
 
-### **Medium Action Icons (Buttons, Action Items)**
-- **Container:** `w-10 h-10` (40px × 40px)
+### **Labeled Action Buttons (DEFAULT for CRUD / ambiguous actions)**
+
+**Rule:** Admin and public **action** buttons (Edit, View, Delete, Copy, Upload, Remove, Deactivate, Cancel, Clear, Save, Pay, etc.) show **icon + visible text label** by default — not icon-only squares. **All action buttons are colored** (no grey Cancel/Clear/Reset/Delete). Prefer shared components:
+
+- [`AdminLabeledIconButton`](mdc:src/components/admin/AdminLabeledIconButton.tsx) — single labeled action (`intent`, `label`, `size?: 'sm'|'md'`)
+- [`AdminFormActionBar`](mdc:src/components/admin/AdminLabeledIconButton.tsx) — Cancel + Save/Create/Delete footers
+- [`AdminTableActionButtons`](mdc:src/components/admin/AdminTableActionButtons.tsx) — view/edit/delete groups (`showLabels` defaults to `true`; use `size="compact"` in dense tables)
+- [`CatalogRowActions`](mdc:src/app/admin/catalogChrome.tsx) — catalog Edit / Deactivate / Remove
+
+**Color map:** Cancel→blue; Clear/Reset→fuchsia; Delete→red; Save→green; Create/Submit→indigo; Search/Pay→teal; Upload→purple. Deprecated `gray` intent maps to blue.
+
+**Premium shape:** `h-11`–`h-14` bar, `rounded-xl`, tinted fill (`*-100` / hover `*-200`), inner icon box `w-9 h-9` or `w-10 h-10` `rounded-lg` `*-200`, label `text-sm font-semibold tracking-tight`, `hover:scale-105`, `flex flex-wrap gap-2 justify-end` for action groups.
+
+```tsx
+// ✅ DO: Labeled action (shared component)
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+
+<AdminLabeledIconButton label="Edit" intent="edit" size="sm" onClick={onEdit} />
+<AdminLabeledIconButton label="Cancel" intent="cancel" onClick={onCancel} />
+<AdminLabeledIconButton label="Clear" intent="clear" onClick={onClear} />
+<AdminFormActionBar onCancel={onCancel} onPrimary={onSave} primaryLabel="Save" primaryIntent="save" />
+<AdminTableActionButtons viewHref={viewHref} editHref={editHref} onDelete={onDelete} size="compact" />
+```
+
+**Media gallery tiles:** use `AdminLabeledIconButton` with `size="sm"` for Edit/Delete so tiles stay compact.
+
+### **Stay icon-only (chrome exceptions)**
+
+Do **not** force visible text on:
+
+- Modal / drawer close (×) — tint **blue**, not grey
+- Header hamburger / search toggle / avatar menu trigger
+- Carousel / gallery chevrons
+- Table sort indicators (column header is the label)
+- Pagination arrows when “Page X of Y” is already visible
+- Decorative event-card icons next to already-visible Date/Time/Location text
+
+### **Medium Action Icons (legacy icon-only — chrome / decorative only)**
+- **Container:** `w-10 h-10` (40px × 40px) — use only for chrome exceptions above
 - **Icon:** `w-6 h-6` (24px × 24px) - **CRITICAL: Always use inline SVG, never react-icons**
 - **Container Style:** `rounded-lg` (8px border radius)
 - **Background:** Colored backgrounds with hover states
 - **Icon Color:** Matching colored text (e.g., `text-blue-600` for edit, `text-red-600` for delete)
 - **SVG Attributes:** `fill="none" stroke="currentColor" viewBox="0 0 24 24"` with `strokeWidth={2}`
 - **Hover Effect:** `hover:scale-110 transition-all duration-300`
-
-**Example:**
-```tsx
-// ✅ DO: Use medium action icon pattern with inline SVG
-<button
-  className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-  title="Edit Item"
-  aria-label="Edit Item"
-  type="button"
->
-  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-  </svg>
-</button>
-```
-
-**Media Gallery Grid Buttons (Medium Action Icons):**
-```tsx
-// ✅ DO: Use inline SVG icons in media gallery grid tiles
-<div className="p-4 pt-0 flex justify-end gap-2">
-  {/* Edit Button */}
-  <button
-    onClick={() => handleEditClick(item)}
-    className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-    title="Edit Media"
-    aria-label="Edit Media"
-    type="button"
-  >
-    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-    </svg>
-  </button>
-  {/* Delete Button */}
-  <button
-    onClick={() => handleDelete(item)}
-    className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-    title="Delete Media"
-    aria-label="Delete Media"
-    type="button"
-  >
-    <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-    </svg>
-  </button>
-</div>
-```
+- ❌ **DON'T** use bare `w-10`/`w-14` squares for Edit/View/Delete — use labeled components instead
 
 ### **Small Inline Icons (Text, Lists)**
 - **Icon:** `w-4 h-4` (16px × 16px) or `w-5 h-5` (20px × 20px)
@@ -156,59 +149,26 @@ This guide defines the standard patterns for displaying icons across the applica
 </div>
 ```
 
-### **Action Button Icons (Admin Tables)**
+### **Action Button Icons (Admin Tables) — labeled by default**
 ```tsx
-// Edit icon (Table Action Button)
-<Link
-  href={`/admin/tenant-management/settings/${id}/edit`}
-  className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-  title="Edit settings"
-  aria-label="Edit settings"
->
-  <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-  </svg>
-</Link>
+// ✅ DO: Prefer shared labeled components
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
-// View icon (Table Action Button)
-<Link
-  href={`/admin/tenant-management/settings/${id}`}
-  className="flex-shrink-0 w-14 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-  title="View details"
-  aria-label="View details"
->
-  <svg className="w-10 h-10 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-  </svg>
-</Link>
-
-// Delete icon (Table Action Button)
-<button
-  onClick={() => handleDelete(id)}
-  className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-  title="Delete settings"
-  aria-label="Delete settings"
->
-  <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-  </svg>
-</button>
-
-// Toggle active icon
-<button className={`flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-110 ${
-  isActive ? 'bg-green-100 hover:bg-green-200' : 'bg-gray-100 hover:bg-gray-200'
-}`}>
-  {isActive ? (
-    <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-    </svg>
-  ) : (
-    <svg className="w-10 h-10 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-    </svg>
-  )}
-</button>
+<div className="flex flex-wrap gap-2 justify-end">
+  <AdminTableActionButtons
+    viewHref={`/admin/tenant-management/settings/${id}`}
+    editHref={`/admin/tenant-management/settings/${id}/edit`}
+    onDelete={() => handleDelete(id)}
+    size="compact"
+  />
+  <AdminLabeledIconButton
+    label={isActive ? 'Deactivate' : 'Activate'}
+    intent={isActive ? 'deactivate' : 'toggle'}
+    size="sm"
+    onClick={onToggle}
+  />
+</div>
 ```
 
 ### **Full-Width Admin Action Buttons (With Icon + Text)**
@@ -385,14 +345,14 @@ This guide defines the standard patterns for displaying icons across the applica
 
 ## **Admin Page Button Patterns**
 
-### **Table Action Buttons (Square Icon-Only)**
-- **Container**: `w-14 h-14` (56px × 56px) - Square button
-- **Border Radius**: `rounded-xl` (12px)
-- **Background**: `bg-{color}-100 hover:bg-{color}-200`
-- **Icon Size**: `w-10 h-10` (40px × 40px)
-- **Icon Color**: `text-{color}-500` or `text-{color}-700` (depending on action)
-- **Hover Effect**: `hover:scale-110 transition-all duration-300`
-- **Use Cases**: Edit, View, Delete actions in admin tables
+### **Table / Row Action Buttons (Icon + Visible Label — DEFAULT)**
+- Use [`AdminLabeledIconButton`](mdc:src/components/admin/AdminLabeledIconButton.tsx) or [`AdminTableActionButtons`](mdc:src/components/admin/AdminTableActionButtons.tsx)
+- **Shape**: `h-11`/`h-14` bar, `rounded-xl`, tinted `*-100` fill, inner icon box `*-200`
+- **Label**: Visible `<span>` with `text-sm font-semibold` (same string as `title` / `aria-label`)
+- **Layout**: `flex flex-wrap gap-2 justify-end` so labels wrap on mobile
+- **Sizes**: `size="sm"` / `size="compact"` for dense tables and media tiles; `md` for roomier toolbars
+- **Escape hatch**: `showLabels={false}` on `AdminTableActionButtons` only for documented chrome exceptions
+- ❌ **Deprecated**: Square icon-only `w-14 h-14` Edit/View/Delete in tables
 
 ### **Full-Width Action Buttons (Icon + Text)**
 - **Height**: `h-14` (56px) - Fixed height
@@ -409,9 +369,11 @@ This guide defines the standard patterns for displaying icons across the applica
 
 ## **References**
 
-- Events page: [`src/app/events/page.tsx`](mdc:src/app/events/page.tsx) - Lines 979-1044 for event card icons
-- Membership plans: [`src/components/admin/membership/MembershipPlanList.tsx`](mdc:src/components/admin/membership/MembershipPlanList.tsx) - Action button icons
-- Tenant Settings Page: [`src/app/admin/tenant-management/settings/page.tsx`](mdc:src/app/admin/tenant-management/settings/page.tsx) - Lines 94-106 for full-width button, Lines 278-308 for table action buttons
-- Tenant Settings List: [`src/app/admin/tenant-management/components/TenantSettingsList.tsx`](mdc:src/app/admin/tenant-management/components/TenantSettingsList.tsx) - Lines 278-308 for table action buttons
-- Admin Media Page: [`src/app/admin/media/page.tsx`](mdc:src/app/admin/media/page.tsx) - Lines 810-832 for media gallery grid buttons with inline SVG icons
+- Labeled action primitive: [`src/components/admin/AdminLabeledIconButton.tsx`](mdc:src/components/admin/AdminLabeledIconButton.tsx)
+- Table action group: [`src/components/admin/AdminTableActionButtons.tsx`](mdc:src/components/admin/AdminTableActionButtons.tsx)
+- Catalog row actions: [`src/app/admin/catalogChrome.tsx`](mdc:src/app/admin/catalogChrome.tsx) (`CatalogRowActions`)
+- Events page: [`src/app/events/page.tsx`](mdc:src/app/events/page.tsx) - event card decorative icons
+- Membership plans: [`src/components/admin/membership/MembershipPlanList.tsx`](mdc:src/components/admin/membership/MembershipPlanList.tsx)
+- Tenant Settings List: [`src/app/admin/tenant-management/components/TenantSettingsList.tsx`](mdc:src/app/admin/tenant-management/components/TenantSettingsList.tsx)
+- Admin Media Page: [`src/app/admin/media/page.tsx`](mdc:src/app/admin/media/page.tsx)
 - Heroicons: https://heroicons.com/ (source for SVG paths)

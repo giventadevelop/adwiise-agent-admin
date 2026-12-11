@@ -105,8 +105,8 @@ export default function TenantSiteTypePicker({ siteTypes, title }: TenantSiteTyp
             {!loading && rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-sm text-gray-500 text-center">
-                  No tenants with site type {siteTypes.join(' / ')} yet. Set an organization&apos;s
-                  Site Type under Tenant Organizations → Edit.
+                  No tenants with site type {siteTypes.join(' / ')} yet. Set Site Type under
+                  Tenant Settings → Edit (General tab).
                 </td>
               </tr>
             )}

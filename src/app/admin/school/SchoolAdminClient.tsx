@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import {
   deleteSchoolRecordServer,
   fetchSchoolRecordsServer,
@@ -413,9 +414,12 @@ export default function SchoolAdminClient() {
                       <button type="button" onClick={() => openEdit(row)} className="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 font-semibold" title="Edit" aria-label="Edit">
                         Edit
                       </button>
-                      <button type="button" onClick={() => void onDelete(row)} className="px-3 py-2 rounded-lg bg-red-100 text-red-700 font-semibold" title="Delete" aria-label="Delete">
-                        Delete
-                      </button>
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
+                        onClick={() => void onDelete(row)}
+                      />
                     </div>
                   </div>
                 );
@@ -533,14 +537,14 @@ export default function SchoolAdminClient() {
                 </label>
               );
             })}
-            <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setEditing(null)} className="flex-1 h-14 rounded-xl bg-blue-100 text-blue-700 font-semibold">
-                Cancel
-              </button>
-              <button type="submit" disabled={saving} className="flex-1 h-14 rounded-xl bg-green-100 text-green-700 font-semibold disabled:opacity-50">
-                {saving ? 'Saving…' : 'Save'}
-              </button>
-            </div>
+            <AdminFormActionBar
+              className="pt-2"
+              onCancel={() => setEditing(null)}
+              primaryType="submit"
+              primaryLabel={saving ? 'Saving…' : 'Save'}
+              primaryIntent="save"
+              primaryDisabled={saving}
+            />
           </form>
         </div>
       )}

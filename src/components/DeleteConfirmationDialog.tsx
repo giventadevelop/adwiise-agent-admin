@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { FaExclamationTriangle, FaTimes, FaTrashAlt, FaCheckCircle } from 'react-icons/fa';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 export type DeleteStatus = 'idle' | 'confirming' | 'deleting' | 'activating' | 'success' | 'error';
 export type DeleteMode = 'soft' | 'hard' | 'activate';
@@ -199,10 +200,12 @@ export default function DeleteConfirmationDialog({
         {(status === 'error' || status === 'success') && onClose && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+            className="absolute top-4 right-4 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-105"
+            title="Close"
             aria-label="Close"
+            type="button"
           >
-            <FaTimes className="w-5 h-5" />
+            <FaTimes className="w-5 h-5 text-blue-600" />
           </button>
         )}
 
@@ -243,19 +246,28 @@ export default function DeleteConfirmationDialog({
 
           {/* Action Buttons */}
           {content.showButtons ? (
-            <div className="flex gap-4 mt-6 w-full">
-              <button
+            <div className="flex flex-wrap gap-3 mt-6 w-full justify-stretch">
+              <AdminLabeledIconButton
+                label="Cancel"
+                intent="cancel"
+                className="flex-1"
                 onClick={(e) => {
                   console.log('[DeleteConfirmationDialog] Cancel button clicked');
                   e.preventDefault();
                   e.stopPropagation();
                   onCancel();
                 }}
-                className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
+              />
+              <AdminLabeledIconButton
+                label={
+                  deleteMode === 'activate'
+                    ? 'Activate'
+                    : deleteMode === 'hard'
+                      ? 'Permanently Delete'
+                      : 'Deactivate'
+                }
+                intent={deleteMode === 'activate' ? 'save' : deleteMode === 'hard' ? 'delete' : 'deactivate'}
+                className="flex-1"
                 onClick={async (e) => {
                   console.log('[DeleteConfirmationDialog] Confirm button clicked, deleteMode:', deleteMode, 'status:', status);
                   e.preventDefault();
@@ -268,16 +280,7 @@ export default function DeleteConfirmationDialog({
                     console.error('[DeleteConfirmationDialog] Error calling onConfirm:', error);
                   }
                 }}
-                className={`flex-1 px-4 py-2 ${
-                  deleteMode === 'activate'
-                    ? 'bg-green-600 hover:bg-green-700'
-                    : deleteMode === 'hard'
-                      ? 'bg-red-700 hover:bg-red-800'
-                      : 'bg-red-600 hover:bg-red-700'
-                } text-white rounded-lg font-semibold transition-colors`}
-              >
-                {deleteMode === 'activate' ? 'Activate' : deleteMode === 'hard' ? 'Permanently Delete' : 'Deactivate'}
-              </button>
+              />
             </div>
           ) : (
             <div className="mt-4 text-xs text-gray-500">
@@ -287,12 +290,7 @@ export default function DeleteConfirmationDialog({
 
           {/* Close button for success/error */}
           {(status === 'success' || status === 'error') && onClose && (
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-            >
-              Close
-            </button>
+            <AdminLabeledIconButton label="Close" intent="cancel" className="mt-4" onClick={onClose} />
           )}
         </div>
       </div>

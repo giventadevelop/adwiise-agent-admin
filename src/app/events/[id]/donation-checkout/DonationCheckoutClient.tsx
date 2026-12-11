@@ -15,6 +15,7 @@ import RecurringDonationToggle from '@/components/donation/RecurringDonationTogg
 import { initializeDonationPayment } from '../donation/ApiServerActions';
 import { initializeTicketedFundraiserPayment } from './ApiServerActions';
 import type { DonationCheckoutData } from './DonationCheckoutServerData';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 interface DonationCheckoutClientProps {
   initialData: DonationCheckoutData;
@@ -464,14 +465,15 @@ function TicketedFundraiserCheckout({ initialData, eventId }: { initialData: Don
 
           {/* Checkout Button */}
           {hasTickets && emailIsValid && (
-            <button
-              onClick={handleCheckout}
-              disabled={isProcessing || !hasTickets || !emailIsValid}
-              className="mt-6 w-full bg-teal-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            <AdminLabeledIconButton
+              label={isProcessing ? 'Processing...' : `Checkout - $${totalAmount.toFixed(2)}`}
+              intent="pay"
               type="button"
-            >
-              {isProcessing ? 'Processing...' : `Checkout - $${totalAmount.toFixed(2)}`}
-            </button>
+              size="md"
+              className="mt-6 w-full"
+              onClick={() => void handleCheckout()}
+              disabled={isProcessing || !hasTickets || !emailIsValid}
+            />
           )}
 
           {/* Return to Event Link */}
@@ -797,14 +799,19 @@ function DonationFormCheckout({
           )}
 
           {/* Donate Button */}
-          <button
-            onClick={handleDonate}
-            disabled={isProcessing || !donationAmount}
-            className="mt-6 w-full bg-teal-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          <AdminLabeledIconButton
+            label={
+              isProcessing
+                ? 'Processing...'
+                : `${isOffering ? 'Make Offering' : 'Donate'}${donationAmount ? ` $${donationAmount.toFixed(2)}` : ''}`
+            }
+            intent="pay"
             type="button"
-          >
-            {isProcessing ? 'Processing...' : `${isOffering ? 'Make Offering' : 'Donate'} ${donationAmount ? `$${donationAmount.toFixed(2)}` : ''}`}
-          </button>
+            size="md"
+            className="mt-6 w-full"
+            onClick={() => void handleDonate()}
+            disabled={isProcessing || !donationAmount}
+          />
 
           {/* Return to Event Link */}
           <div className="mt-4 text-center">

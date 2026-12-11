@@ -8,6 +8,7 @@ import { FaEdit, FaTrashAlt, FaUpload, FaFolderOpen, FaSpinner, FaUsers, FaPhoto
 import { deleteMediaServer, editMediaServer } from './ApiServerActions';
 import { createPortal } from "react-dom";
 import Link from 'next/link';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 
 interface MediaClientPageProps {
@@ -1246,26 +1247,24 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                         )}
                       </td>
                       <td className="p-2 border align-middle">{media.createdAt ? new Date(media.createdAt).toLocaleString() : ''}</td>
-                      <td className="p-2 border align-middle flex gap-2 items-center justify-center">
-                        <button
-                          className="icon-btn icon-btn-edit flex flex-col items-center"
-                          title="Edit"
-                          onClick={() => {
-                            console.log('Edit icon clicked', media);
-                            setEditMedia(media);
-                          }}
-                        >
-                          <FaEdit />
-                          <span className="text-[10px] text-gray-600 mt-1">Edit</span>
-                        </button>
-                        <button
-                          className="icon-btn icon-btn-delete flex flex-col items-center"
-                          onClick={() => handleDelete(media.id!)}
-                          title="Delete"
-                        >
-                          <FaTrashAlt />
-                          <span className="text-[10px] text-gray-600 mt-1">Delete</span>
-                        </button>
+                      <td className="p-2 border align-middle">
+                        <div className="flex flex-wrap gap-2 items-center justify-center">
+                          <AdminLabeledIconButton
+                            label="Edit"
+                            intent="edit"
+                            size="sm"
+                            onClick={() => {
+                              console.log('Edit icon clicked', media);
+                              setEditMedia(media);
+                            }}
+                          />
+                          <AdminLabeledIconButton
+                            label="Delete"
+                            intent="delete"
+                            size="sm"
+                            onClick={() => handleDelete(media.id!)}
+                          />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1358,31 +1357,28 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                         </div>
                       </div>
                     </div>
-                    <div className="p-4 pt-0 flex justify-end space-x-2">
+                    <div className="p-4 pt-0 flex flex-wrap justify-end gap-2">
                       <MediaPreviewButton
                         item={mediaPreviewGallery[mediaPage * mediaPageSize + index]}
                         gallery={mediaPreviewGallery}
                         onOpen={() => setIsTooltipHovered(false)}
-                        variant="inline"
-                        className="self-center"
+                        variant="action"
                       />
-                      <button
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
                         onClick={() => {
                           console.log('Edit icon clicked', media);
                           setEditMedia(media);
                         }}
-                        className="text-blue-500 hover:text-blue-700 p-2 rounded-full"
-                        title="Edit Media"
-                      >
-                        <FaEdit size={20} />
-                      </button>
-                      <button
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
                         onClick={() => handleDelete(media.id!)}
-                        className="text-red-500 hover:text-red-700 p-2 rounded-full"
-                        title="Delete Media"
-                      >
-                        <FaTrashAlt size={20} />
-                      </button>
+                      />
                     </div>
                   </div>
                 );

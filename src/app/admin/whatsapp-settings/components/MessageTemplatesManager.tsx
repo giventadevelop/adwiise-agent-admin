@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 // import {
 //   FaPlus,
 //   FaEdit,
@@ -171,13 +172,11 @@ export default function MessageTemplatesManager() {
               Manage your WhatsApp message templates
             </p>
           </div>
-          <button
+          <AdminLabeledIconButton
+            label="Create Template"
+            intent="create"
             onClick={() => setShowCreateForm(true)}
-            className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2"
-          >
-            <span>➕</span>
-            Create Template
-          </button>
+          />
         </div>
       </div>
 
@@ -248,12 +247,11 @@ export default function MessageTemplatesManager() {
               }
             </p>
             {templates.length === 0 && (
-              <button
+              <AdminLabeledIconButton
+                label="Create Your First Template"
+                intent="create"
                 onClick={() => setShowCreateForm(true)}
-                className="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-md font-medium"
-              >
-                Create Your First Template
-              </button>
+              />
             )}
           </div>
         ) : (
@@ -415,20 +413,14 @@ export default function MessageTemplatesManager() {
               <p className="text-sm text-gray-600 mb-4">
                 Template creation form will be implemented in a future task.
               </p>
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => setShowCreateForm(false)}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => setShowCreateForm(false)}
-                  className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600"
-                >
-                  Close
-                </button>
-              </div>
+              <AdminFormActionBar
+                onCancel={() => setShowCreateForm(false)}
+                onPrimary={() => setShowCreateForm(false)}
+                cancelLabel="Cancel"
+                primaryLabel="Close"
+                primaryIntent="save"
+                size="sm"
+              />
             </div>
           </div>
         </div>
@@ -514,18 +506,13 @@ export default function MessageTemplatesManager() {
               )}
 
               {/* Actions */}
-              <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                >
-                  ✏️ Edit Template
-                </button>
-                <button
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-gray-200">
+                <AdminLabeledIconButton label="Edit Template" intent="edit" />
+                <AdminLabeledIconButton
+                  label="Close"
+                  intent="cancel"
                   onClick={() => setSelectedTemplate(null)}
-                  className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-                >
-                  Close
-                </button>
+                />
               </div>
             </div>
           </div>
