@@ -54,14 +54,14 @@ export function MonthView({ events, year, month }: { events: CalendarEvent[]; ye
   };
 
   return (
-    <div className="bg-white rounded-lg overflow-hidden">
-      {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-px bg-gray-200">
+    <div className="bg-white rounded-lg overflow-hidden w-full max-w-full min-w-0">
+      {/* Calendar Grid — short day labels below md so 7 columns fit ~360–700px */}
+      <div className="grid grid-cols-7 gap-px bg-gray-200 w-full min-w-0">
         {/* Day Headers */}
         {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(h => (
-          <div key={h} className="bg-gradient-to-br from-indigo-50 to-indigo-100 text-xs sm:text-sm font-bold text-indigo-700 text-center py-3 px-1">
-            <span className="hidden sm:inline">{h}</span>
-            <span className="sm:hidden">{h.slice(0, 3)}</span>
+          <div key={h} className="bg-gradient-to-br from-indigo-50 to-indigo-100 text-[10px] sm:text-xs md:text-sm font-bold text-indigo-700 text-center py-2 md:py-3 px-0.5 md:px-1 min-w-0 overflow-hidden">
+            <span className="hidden md:inline">{h}</span>
+            <span className="md:hidden">{h.slice(0, 3)}</span>
           </div>
         ))}
 
@@ -74,7 +74,7 @@ export function MonthView({ events, year, month }: { events: CalendarEvent[]; ye
           return (
             <div
               key={idx}
-              className={`min-h-[100px] sm:min-h-[120px] p-2 bg-white ${
+              className={`min-h-[88px] sm:min-h-[100px] md:min-h-[120px] p-1 sm:p-2 bg-white min-w-0 overflow-hidden ${
                 !c.day ? 'bg-gray-50' : ''
               } ${isTodayCell ? 'bg-gradient-to-br from-blue-50 to-purple-50' : ''} hover:bg-gray-50 transition-colors`}
             >
@@ -95,7 +95,7 @@ export function MonthView({ events, year, month }: { events: CalendarEvent[]; ye
                       <Link
                         key={event.id}
                         href={eventPath(event)}
-                        className="group text-xs truncate px-2 py-1.5 rounded-lg bg-gradient-to-br from-teal-50 to-teal-100 hover:from-teal-100 hover:to-teal-200 text-teal-800 transition-all duration-300 hover:scale-105 cursor-pointer shadow-sm"
+                        className="group text-[10px] sm:text-xs truncate px-1 sm:px-2 py-1 sm:py-1.5 rounded-lg bg-gradient-to-br from-teal-50 to-teal-100 hover:from-teal-100 hover:to-teal-200 text-teal-800 transition-colors cursor-pointer shadow-sm max-w-full"
                         onMouseEnter={(e) => handleEventMouseEnter(event, e)}
                         onMouseLeave={handleEventMouseLeave}
                       >

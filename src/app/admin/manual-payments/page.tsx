@@ -3,6 +3,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import ManualPaymentsTicketsGuidance from '@/components/admin/ManualPaymentsTicketsGuidance';
 import ManualPaymentsClient from './ManualPaymentsClient';
 import { fetchManualPaymentsServer, fetchManualPaymentSummaryServer } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 // Increase route timeout to 120 seconds for complex calculations
 export const maxDuration = 120;
@@ -44,7 +45,7 @@ export default async function ManualPaymentsPage({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation contextLine="Manual / offline payment requests for events in this tenant." />
       <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
@@ -66,6 +67,6 @@ export default async function ManualPaymentsPage({
           />
         </Suspense>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

@@ -1,11 +1,23 @@
-/* 50px inset on both sides at every width. */
+/* Responsive side inset — 16px phone, 24px tablet, 50px desktop. */
 .aa-wrap {
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  padding-left: 50px;
-  padding-right: 50px;
+  padding-left: 1rem;
+  padding-right: 1rem;
   box-sizing: border-box;
+}
+@media (min-width: 640px) {
+  .aa-wrap {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .aa-wrap {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
 }
 
 /* Animations and breakpoints for the hub landing page (src/components/hub-landing). */
@@ -54,7 +66,31 @@ html { scroll-behavior: smooth; }
 @keyframes aa-caret { 0% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 1180px) { .aa-stage { margin: 0 auto; } }
-@media (max-width: 720px) { .aa-stage { zoom: 0.52; } }
+/* Scale the fixed-design stage with the viewport — no CSS zoom. */
+.aa-stage {
+  position: relative;
+  width: min(100%, 660px);
+  max-width: 100%;
+  aspect-ratio: 660 / 570;
+  height: auto;
+  overflow: hidden;
+  container-type: inline-size;
+  flex: 0 0 auto;
+}
+.aa-stage-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 660px;
+  height: 570px;
+  transform-origin: top left;
+  transform: scale(0.55);
+}
+@supports (width: 1cqw) {
+  .aa-stage-inner {
+    transform: scale(min(1, calc(100cqw / 660)));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .aa-spin, .aa-spin-rev, .aa-unspin, .aa-unspin-rev, .aa-pulse, .aa-bob, .aa-halo, .aa-twinkle, .aa-caret { animation: none; }
 }

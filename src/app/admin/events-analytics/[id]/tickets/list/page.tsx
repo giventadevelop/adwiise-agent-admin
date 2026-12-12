@@ -9,6 +9,7 @@ import { ClearNativeFieldButton } from '@/components/admin/SearchFieldClearButto
 import { fetchEventDetailsServer } from '@/app/admin/ApiServerActions';
 import { formatInTimeZone } from 'date-fns-tz';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface SearchParams {
   page?: string;
@@ -180,7 +181,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const endItemControl = (currentPage - 1) * pageSize + rows.length;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="6xl">
       <AdminRecordTenantLabel />
       {/* Concise Event Summary */}
       {eventDetails && (
@@ -494,40 +495,25 @@ export default async function TicketListPage({ params, searchParams }: { params:
             )}
           </div>
         )}
-        <div className="text-xs text-gray-500 mb-2">Hover over the <b>ID</b> or <b>Name</b> columns to see full ticket details.</div>
-        <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">ID</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Name</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Email</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Quantity</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-300 bg-white">
-            <TicketTableClient rows={rows} />
-          </tbody>
-        </table>
+        <div className="text-xs text-gray-500 mb-2 hidden md:block">Hover over the <b>ID</b> or <b>Name</b> columns to see full ticket details.</div>
+        <TicketTableClient rows={rows} />
         {/* Pagination Controls */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <Link
               href={`?${buildQueryString({ ...sp, page: page - 1 })}`}
-              className={`px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors${!hasPrevPage ? ' pointer-events-none opacity-50' : ''}`}
+              className={`px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors w-full sm:w-auto min-h-11${!hasPrevPage ? ' pointer-events-none opacity-50' : ''}`}
               aria-disabled={!hasPrevPage}
               tabIndex={!hasPrevPage ? -1 : 0}
             >
               <FaChevronLeft /> Previous
             </Link>
-            <div className="text-sm font-semibold text-gray-700">
+            <div className="text-sm font-semibold text-gray-700 text-center">
               Page {currentPage} of {totalPages}
             </div>
             <Link
               href={`?${buildQueryString({ ...sp, page: page + 1 })}`}
-              className={`px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors${!hasNextPage ? ' pointer-events-none opacity-50' : ''}`}
+              className={`px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors w-full sm:w-auto min-h-11${!hasNextPage ? ' pointer-events-none opacity-50' : ''}`}
               aria-disabled={!hasNextPage}
               tabIndex={!hasNextPage ? -1 : 0}
             >
@@ -546,6 +532,6 @@ export default async function TicketListPage({ params, searchParams }: { params:
           </div>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

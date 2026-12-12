@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FaBuilding, FaEnvelope, FaIdBadge } from 'react-icons/fa';
 import OrganizationBillingScopeCard from '@/app/admin/tenant-management/organizations/OrganizationBillingScopeCard';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import BillingPagination from '../BillingPagination';
 import { billingStatusClass, billingStatusLabel, billingStatusMeaning } from '@/lib/platformBilling/statusLabel';
 
@@ -102,7 +103,26 @@ export default function OrganizationBillingClient({
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
           <FaIdBadge className="text-teal-600" /> Websites
         </h3>
-        <div className="overflow-x-auto">
+        {visible.length === 0 ? (
+          <div className="md:hidden py-6 text-center text-sm text-gray-600">No websites are linked to this organization.</div>
+        ) : (
+          <AdminMobileCardList className="mb-4">
+            {visible.map((tenantId) => (
+              <article key={tenantId} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+                <p className="text-sm font-semibold font-mono text-gray-900 break-all mb-3">{tenantId}</p>
+                <Link
+                  href={`/admin/platform-billing/${encodeURIComponent(tenantId)}`}
+                  className="inline-flex min-h-[44px] h-12 sm:h-14 items-center gap-3 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-4 sm:px-6 font-semibold text-indigo-700 transition-all duration-300 hover:scale-105"
+                  title={`Open billing for ${tenantId}`}
+                  aria-label={`Open billing for ${tenantId}`}
+                >
+                  Open charge switch
+                </Link>
+              </article>
+            ))}
+          </AdminMobileCardList>
+        )}
+        <div className="hidden md:block overflow-x-auto">
           <table className="min-w-full border border-blue-200">
             <thead>
               <tr className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">

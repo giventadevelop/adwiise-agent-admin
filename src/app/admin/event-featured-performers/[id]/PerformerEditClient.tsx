@@ -11,6 +11,7 @@ import { updateEventFeaturedPerformerServer } from '../ApiServerActions';
 import PaginatedMediaList from './PaginatedMediaList';
 import Modal from '@/components/ui/Modal';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface PerformerEditClientProps {
   performer: EventFeaturedPerformersDTO;
@@ -81,7 +82,7 @@ export default function PerformerEditClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -447,7 +448,7 @@ export default function PerformerEditClient({
           </div>
         </div>
       </Modal>
-    </div>
+    </AdminPageShell>
   );
 }
 

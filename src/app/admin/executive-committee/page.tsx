@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import ExecutiveCommitteeClient from './ExecutiveCommitteeClient';
 import { fetchExecutiveCommitteeMembersPage } from './ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function ExecutiveCommitteePage() {
   // Fix for Next.js 15+: await auth() before using
@@ -34,13 +35,13 @@ export default async function ExecutiveCommitteePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Admin Navigation */}
       <AdminNavigation currentPage="executive-committee" />
 
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">
           Executive Committee Management
         </h1>
         <div className="bg-gray-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
@@ -56,9 +57,6 @@ export default async function ExecutiveCommitteePage() {
         initialTotalCount={totalCount}
         initialPageSize={PAGE_SIZE}
       />
-    </div>
+    </AdminPageShell>
   );
 }
-
-
-

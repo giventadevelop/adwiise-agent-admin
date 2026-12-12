@@ -212,7 +212,7 @@ function AddCatalogButton({
       title={label}
       aria-label={label}
       onClick={onClick}
-      className={`mb-6 flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl px-6 transition-all duration-300 hover:scale-105 ${colors.button}`}
+      className={`mb-6 flex h-14 min-h-[44px] w-full sm:w-auto flex-shrink-0 items-center justify-center gap-3 rounded-xl px-6 transition-all duration-300 hover:scale-105 ${colors.button}`}
     >
       <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${colors.iconBox}`}>
         <svg className={`h-6 w-6 ${colors.icon}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -454,6 +454,47 @@ function AccessRoleSection({
         rows={rows}
         itemLabel="access roles"
         searchText={(row) => `${row.code} ${row.label} ${row.locationScope || ''} ${row.tenantId ? 'this tenant' : 'shared'} ${row.grantsAdmin ? 'admin' : ''}`}
+        rowKey={(row) => row.id ?? row.code}
+        renderCard={(row) => (
+          <article className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+            <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+            <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Admin menu</dt>
+                <dd>{row.grantsAdmin ? 'Yes' : 'No'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Locations</dt>
+                <dd>{row.locationScope || 'NONE'}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Scope</dt>
+                <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+              </div>
+            </dl>
+            {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteAccessRole(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+          </article>
+        )}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -719,6 +760,43 @@ function RetailerSection({
         rows={rows}
         itemLabel="retailer packs"
         searchText={(row) => `${row.code} ${row.label} ${row.siteTypeCode || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+        rowKey={(row) => row.id ?? row.code}
+        renderCard={(row) => (
+          <article className="rounded-xl border-2 border-emerald-200 bg-white shadow-sm p-4">
+            <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+            <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+              <div>
+              <dt className="text-xs font-semibold text-emerald-800 uppercase">Site type</dt>
+              <dd>{row.siteTypeCode || 'RETAIL'}</dd>
+              </div>
+              <div>
+              <dt className="text-xs font-semibold text-emerald-800 uppercase">Scope</dt>
+              <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+              </div>
+            </dl>
+            {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteRetailerType(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+          </article>
+        )}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -976,6 +1054,43 @@ function SizeBandSection({
         rows={rows}
         itemLabel="size bands"
         searchText={(row) => `${row.retailerTypeCode} ${row.code} ${row.label} ${row.minLocations} ${row.maxLocations ?? ''}`}
+        rowKey={(row) => row.id ?? `${row.retailerTypeCode}-${row.code}`}
+        renderCard={(row) => (
+          <article className="rounded-xl border-2 border-amber-200 bg-white shadow-sm p-4">
+            <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+            <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+              <div className="col-span-2">
+              <dt className="text-xs font-semibold text-amber-800 uppercase">Retailer</dt>
+              <dd className="font-mono text-xs">{row.retailerTypeCode}</dd>
+              </div>
+              <div className="col-span-2">
+              <dt className="text-xs font-semibold text-amber-800 uppercase">Locations</dt>
+              <dd>{row.minLocations}–{row.maxLocations ?? 'no limit'}</dd>
+              </div>
+            </dl>
+            {canEditGlobal ? (
+              <CatalogRowActions
+                onEdit={() => setEditing(row)}
+                onDeactivate={() => persist({ ...row, isActive: false })}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteRetailerSizeBand(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Read-only</span>
+            )}
+          </article>
+        )}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -1198,6 +1313,39 @@ function CategorySection({
         rows={rows}
         itemLabel="recommendation categories"
         searchText={(row) => `${row.code} ${row.label} ${row.isActive === false ? 'inactive' : 'active'}`}
+        rowKey={(row) => row.id ?? row.code}
+        renderCard={(row) => (
+          <article className="rounded-xl border-2 border-violet-200 bg-white shadow-sm p-4">
+            <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+            <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+              <div className="col-span-2">
+              <dt className="text-xs font-semibold text-violet-800 uppercase">Active</dt>
+              <dd>{row.isActive === false ? 'No' : 'Yes'}</dd>
+              </div>
+            </dl>
+            {canEditGlobal ? (
+              <CatalogRowActions
+                onEdit={() => setEditing(row)}
+                onDeactivate={() => persist({ ...row, isActive: false })}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteRecommendationCategory(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Read-only</span>
+            )}
+          </article>
+        )}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -1460,6 +1608,43 @@ function SiteTypeSection({
         rows={rows}
         itemLabel="site types"
         searchText={(row) => `${row.code} ${row.label} ${row.moduleKey || ''} ${row.hint || ''} ${row.description || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+        rowKey={(row) => row.id ?? row.code}
+        renderCard={(row) => (
+          <article className="rounded-xl border-2 border-sky-200 bg-white shadow-sm p-4">
+            <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+            <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+              <div>
+              <dt className="text-xs font-semibold text-sky-800 uppercase">Module</dt>
+              <dd>{row.moduleKey || 'EVENT'}</dd>
+              </div>
+              <div>
+              <dt className="text-xs font-semibold text-sky-800 uppercase">Scope</dt>
+              <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+              </div>
+            </dl>
+            {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteSiteType(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+          </article>
+        )}
       >
         {(pageRows) => (
       <div className="overflow-x-auto">
@@ -1705,6 +1890,39 @@ function SubscriptionPlanSection({
           rows={rows}
           itemLabel="subscription plans"
           searchText={(row) => `${row.code} ${row.label} ${row.hint || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+          rowKey={(row) => row.id ?? row.code}
+          renderCard={(row) => (
+            <article className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4">
+              <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+              <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                <div className="col-span-2">
+                <dt className="text-xs font-semibold text-blue-800 uppercase">Scope</dt>
+                <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+                </div>
+              </dl>
+              {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteSubscriptionPlan(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+            </article>
+          )}
         >
           {(pageRows) => (
             <div className="overflow-x-auto">
@@ -1889,6 +2107,39 @@ function ProfilePackSection({
           rows={rows}
           itemLabel="profile types"
           searchText={(row) => `${row.code} ${row.label} ${row.hint || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+          rowKey={(row) => row.id ?? row.code}
+          renderCard={(row) => (
+            <article className="rounded-xl border-2 border-fuchsia-200 bg-white shadow-sm p-4">
+              <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+              <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                <div className="col-span-2">
+                <dt className="text-xs font-semibold text-fuchsia-800 uppercase">Scope</dt>
+                <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+                </div>
+              </dl>
+              {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteProfilePack(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+            </article>
+          )}
         >
           {(pageRows) => (
             <div className="overflow-x-auto">
@@ -2073,6 +2324,39 @@ function DomainOwnershipSection({
           rows={rows}
           itemLabel="domain ownership choices"
           searchText={(row) => `${row.code} ${row.label} ${row.hint || ''} ${row.tenantId ? 'this tenant' : 'shared'}`}
+          rowKey={(row) => row.id ?? row.code}
+          renderCard={(row) => (
+            <article className="rounded-xl border-2 border-teal-200 bg-white shadow-sm p-4">
+              <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+              <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                <div className="col-span-2">
+                <dt className="text-xs font-semibold text-teal-800 uppercase">Scope</dt>
+                <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+                </div>
+              </dl>
+              {editable(row, canEditGlobal) ? (
+              <CatalogRowActions
+                onEdit={() => { setEditing(row); setEditShared(!row.tenantId); }}
+                onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                onRemove={async () => {
+                  setSaving(true);
+                  setError('');
+                  try {
+                    await deleteDomainOwnership(row);
+                    await reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Remove failed');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            ) : (
+              <span className="font-medium text-sm text-gray-600">Shared</span>
+            )}
+            </article>
+          )}
         >
           {(pageRows) => (
             <div className="overflow-x-auto">

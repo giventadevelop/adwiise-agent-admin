@@ -19,6 +19,7 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
 import { formatDateLocal } from '@/lib/date';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default function EventOverviewPage() {
   const { userId } = useAuth();
@@ -76,7 +77,7 @@ export default function EventOverviewPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-6">
@@ -235,6 +236,6 @@ export default function EventOverviewPage() {
           </div>
         </div>
       )}
-    </div>
+    </AdminPageShell>
   );
 }

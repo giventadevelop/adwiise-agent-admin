@@ -33,6 +33,7 @@ import {
   testWhatsAppConnectionServer,
   uploadWhatsAppImageServer,
 } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 const MAX_BODY = 1600;
 
@@ -360,7 +361,7 @@ export default function WhatsAppSendClient() {
   const progressTotal = campaignId ? Math.max(bulkRecipients.length - bulkRejected.length, progressDone) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 font-['Plus_Jakarta_Sans'] text-lg text-teal-950" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="6xl">
       <AdminNavigation contextLine="Send WhatsApp messages and images for this tenant." />
 
       <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -791,6 +792,6 @@ export default function WhatsAppSendClient() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AdminPageShell>
   );
 }

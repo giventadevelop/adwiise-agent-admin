@@ -8,6 +8,7 @@ import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
 import FocusGroupCoverImageUpload from '@/components/FocusGroupCoverImageUpload';
 import { createFocusGroupServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface FormData {
   name: string;
@@ -242,7 +243,7 @@ export default function NewFocusGroupPage() {
   };
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation contextLine="Create a new focus group for this tenant." />
       </div>
@@ -479,6 +480,6 @@ export default function NewFocusGroupPage() {
           </form>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

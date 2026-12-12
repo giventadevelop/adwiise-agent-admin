@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import AdminNavigation from '@/components/AdminNavigation';
 import { FaQrcode, FaCheckCircle, FaTimesCircle, FaSpinner } from 'react-icons/fa';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 // Dynamically import QrScanner to avoid SSR issues
 const QrScanner = dynamic(() => import('@/components/qr/QrScanner'), {
@@ -121,7 +122,7 @@ export default function AdminQrScannerPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminNavigation contextLine="Scan ticket QR codes to verify and check in attendees for this tenant." />
       <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8">
         {/* Header */}
@@ -301,6 +302,6 @@ export default function AdminQrScannerPage() {
           </ul>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

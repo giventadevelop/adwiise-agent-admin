@@ -151,7 +151,7 @@ export default function UserProfileAccessRolesClient() {
         dangerouslySetInnerHTML={{
           __html: `
     .table-scroll-container {
-      overflow-x: scroll !important;
+      overflow-x: auto !important;
       overflow-y: visible !important;
       scrollbar-width: thin !important;
       scrollbar-color: #EC4899 #FCE7F3 !important;
@@ -182,14 +182,6 @@ export default function UserProfileAccessRolesClient() {
     }
     .table-scroll-container::-webkit-scrollbar-button { display: none !important; }
     .table-scroll-container::-webkit-scrollbar-corner { background: #E0E7FF !important; }
-    .table-scroll-container::after {
-      content: '';
-      display: block;
-      width: 100vw;
-      height: 1px;
-      flex-shrink: 0;
-    }
-    .table-scroll-container { display: flex !important; }
   `,
         }}
       />
@@ -337,26 +329,23 @@ export default function UserProfileAccessRolesClient() {
         <div
           className="w-full table-scroll-container"
           style={{
-            overflowX: 'scroll',
+            overflowX: 'auto',
             overflowY: 'visible',
             WebkitOverflowScrolling: 'touch',
             maxWidth: '100%',
-            display: 'flex',
             position: 'relative',
             width: '100%',
             minHeight: '1px',
-            scrollbarGutter: 'stable',
             background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
             borderRadius: '8px',
-            padding: '20px',
+            padding: '12px',
           }}
         >
           <table
-            className="divide-y divide-gray-300"
+            className="divide-y divide-gray-300 w-full"
             style={{
-              width: 'max-content',
-              minWidth: 'fit-content',
-              flexShrink: 0,
+              width: '100%',
+              minWidth: 'max-content',
               background: 'rgba(255, 255, 255, 0.95)',
               borderRadius: '8px',
               overflow: 'hidden',

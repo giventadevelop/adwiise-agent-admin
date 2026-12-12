@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import TeamGroupsClient from './TeamGroupsClient';
 import { fetchTeamGroupsPage } from './ApiServerActions';
 
@@ -30,10 +31,10 @@ export default async function TeamGroupsAdminPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation currentPage="admin" />
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Team groups</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Team groups</h1>
         <div className="bg-gray-50 border-l-4 border-violet-500 p-4 rounded-r-lg">
           <p className="text-gray-700">
             Manage squads and bands shown on the homepage carousel. Each group has its own roster
@@ -47,6 +48,6 @@ export default async function TeamGroupsAdminPage() {
         initialTotalCount={totalCount}
         initialPageSize={PAGE_SIZE}
       />
-    </div>
+    </AdminPageShell>
   );
 }

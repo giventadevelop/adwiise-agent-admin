@@ -19,6 +19,7 @@ import {
 import { formatInTimeZone } from 'date-fns-tz';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface SearchParams {
   page?: string;
@@ -219,7 +220,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const endItemControl = (currentPage - 1) * pageSize + rows.length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       {/* Page Header */}
       <div className="mb-4 sm:mb-6 md:mb-8">
@@ -666,40 +667,21 @@ export default async function TicketListPage({ params, searchParams }: { params:
           </div>
         )}
 
-        <div className="w-full overflow-x-auto rounded-lg border border-gray-300">
-          <table className="w-full min-w-0 table-fixed divide-y divide-gray-300">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">ID</th>
-                <th className="w-[18%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Name</th>
-                <th className="w-[20%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Email</th>
-                <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Qty</th>
-                <th className="w-24 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
-                <th className="w-[16%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
-                <th className="w-28 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
-                <th className="w-[14%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Comments</th>
-                <th className="w-52 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-300 bg-white">
-              <TicketTableClient
-                rows={rows}
-                eventId={eventId}
-                paymentFlowMode={eventDetails?.paymentFlowMode}
-                manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
-                isPlatformSuperAdmin={isPlatformSuperAdmin}
-              />
-            </tbody>
-          </table>
-        </div>
+        <TicketTableClient
+          rows={rows}
+          eventId={eventId}
+          paymentFlowMode={eventDetails?.paymentFlowMode}
+          manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
+          isPlatformSuperAdmin={isPlatformSuperAdmin}
+        />
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             {/* Previous Button */}
             {hasPrevPage ? (
             <Link
                 href={`?${buildQueryString({ ...sp, page: prevPage })}`}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
                 title="Previous Page"
                 aria-label="Previous Page"
               >
@@ -711,7 +693,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
             ) : (
               <button
                 disabled
-                className="px-5 py-2.5 bg-blue-100 border-2 border-blue-300 text-blue-500 font-semibold rounded-lg shadow-sm flex items-center gap-2 transition-all duration-300 disabled:cursor-not-allowed"
+                className="px-5 py-2.5 bg-blue-100 border-2 border-blue-300 text-blue-500 font-semibold rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all duration-300 disabled:cursor-not-allowed w-full sm:w-auto min-h-11"
                 title="Previous Page"
                 aria-label="Previous Page"
                 type="button"
@@ -724,7 +706,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
             )}
 
             {/* Page Info */}
-            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
               <span className="text-sm font-bold text-blue-700">
                 Page <span className="text-blue-600">{currentPage}</span> of <span className="text-blue-600">{totalPages}</span>
               </span>
@@ -734,7 +716,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
             {hasNextPage ? (
             <Link
                 href={`?${buildQueryString({ ...sp, page: nextPage })}`}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
                 title="Next Page"
                 aria-label="Next Page"
               >
@@ -746,7 +728,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
             ) : (
               <button
                 disabled
-                className="px-5 py-2.5 bg-blue-100 border-2 border-blue-300 text-blue-500 font-semibold rounded-lg shadow-sm flex items-center gap-2 transition-all duration-300 disabled:cursor-not-allowed"
+                className="px-5 py-2.5 bg-blue-100 border-2 border-blue-300 text-blue-500 font-semibold rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all duration-300 disabled:cursor-not-allowed w-full sm:w-auto min-h-11"
                 title="Next Page"
                 aria-label="Next Page"
                 type="button"
@@ -779,6 +761,6 @@ export default async function TicketListPage({ params, searchParams }: { params:
           </div>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

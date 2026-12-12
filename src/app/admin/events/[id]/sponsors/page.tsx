@@ -30,6 +30,8 @@ import {
   deleteEventSponsorJoinServer,
   deleteEventSponsorServer,
 } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 export default function EventSponsorsPage() {
   const { userId } = useAuth();
@@ -896,7 +898,7 @@ export default function EventSponsorsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -998,7 +1000,93 @@ export default function EventSponsorsPage() {
             </div>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading sponsors…
+            </div>
+          ) : (paginatedSponsors || []).length > 0 ? (
+            (paginatedSponsors || []).map((row) => {
+              const sponsorId = row?.sponsor?.id;
+              const eventIdNum = parseInt(eventId);
+              const currentPosterUrl = row?.customPosterUrl;
+              return (
+                <article
+                  key={row.id}
+                  className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                >
+                  <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                    {row?.sponsor?.name || 'Unnamed sponsor'}
+                  </h3>
+                  <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                      <dd className="break-words">{row?.sponsor?.type || '-'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Company</dt>
+                      <dd className="break-words">{row?.sponsor?.companyName || '-'}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap gap-2">
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      onClick={() => openEditModal(row)}
+                    />
+                    {sponsorId ? (
+                      <>
+                        <AdminLabeledIconButton
+                          label="Upload"
+                          intent="upload"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedSponsorForPoster({
+                              eventId: eventIdNum,
+                              sponsorId,
+                              eventSponsorsJoinId: row?.id || 0,
+                              currentPosterUrl,
+                            });
+                            setPosterUploadOpen(true);
+                          }}
+                        />
+                        <AdminLabeledIconButton
+                          label="View Media"
+                          intent="violet"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedSponsorForMedia({
+                              eventId: eventIdNum,
+                              sponsorId,
+                            });
+                          }}
+                        />
+                      </>
+                    ) : null}
+                    <AdminLabeledIconButton
+                      label="Disassociate"
+                      intent="amber"
+                      size="sm"
+                      onClick={() => openDisassociateModal(row)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
+                      onClick={() => openDeleteModal(row)}
+                    />
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No sponsors assigned to this event yet. Assign sponsors from the available sponsors below.
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block overflow-x-auto">
           <DataTable
             data={paginatedSponsors || []}
             columns={columns}
@@ -1130,7 +1218,43 @@ export default function EventSponsorsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <AdminMobileCardList>
+                {availableSponsors.map((sponsor) => (
+                  <article
+                    key={sponsor.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                      {sponsor.name || 'Unnamed sponsor'}
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                        <dd className="break-words">{sponsor.type || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Company</dt>
+                        <dd className="break-words">{sponsor.companyName || '-'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => openEditSponsorModal(sponsor)}
+                      />
+                      <AdminLabeledIconButton
+                        label="Assign"
+                        intent="create"
+                        size="sm"
+                        onClick={() => openAssignModal(sponsor)}
+                      />
+                    </div>
+                  </article>
+                ))}
+              </AdminMobileCardList>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
@@ -1468,7 +1592,7 @@ export default function EventSponsorsPage() {
           />
         </Modal>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

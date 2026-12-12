@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { fetchAdminAccessForClerkUser } from '@/app/admin/adminAccessServer';
 import { fetchPlatformBillingPlans } from '@/app/admin/platform-billing/ApiServerActions';
 import AdminBackButton from '@/components/admin/AdminBackButton';
-import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import ChargeSearchClient from './ChargeSearchClient';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +16,11 @@ export default async function PlatformChargeSearchPage() {
   if (!access.isPlatformSuperAdmin) redirect('/admin');
   const plans = await fetchPlatformBillingPlans().catch(() => []);
   return (
-    <div className="w-full min-w-0 px-2 sm:px-4 py-4 space-y-4">
-      <div className="bg-white rounded-lg shadow-md p-6 flex flex-wrap items-center gap-4" style={adminPageTopStyle}>
+    <AdminPageShell maxWidth="7xl" className="space-y-4">
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 flex flex-wrap items-center gap-4">
         <AdminBackButton href="/admin/platform-billing" label="Back to Platform billing" />
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Charge search</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Charge search</h1>
           <p className="text-sm text-gray-600 mt-1">
             Find platform charges and billing changes across every organization. Click a charge to see all of its details.
           </p>
@@ -29,6 +29,6 @@ export default async function PlatformChargeSearchPage() {
       <ChargeSearchClient
         plans={plans.map((plan) => ({ id: plan.id ?? null, code: plan.code, name: plan.name }))}
       />
-    </div>
+    </AdminPageShell>
   );
 }

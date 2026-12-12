@@ -1,6 +1,7 @@
 import { fetchAlbumsServer } from './ApiServerActions';
 import AdminAlbumListClient from './AdminAlbumListClient';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function AdminAlbumsPage({
   searchParams,
@@ -22,16 +23,14 @@ export default async function AdminAlbumsPage({
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 xl:px-16" style={{ paddingTop: '180px', paddingBottom: '48px' }}>
-        <AdminNavigation currentPage="gallery-albums" />
-        <AdminAlbumListClient
-          initialAlbums={albums}
-          initialTotalCount={totalCount}
-          initialPage={page}
-          initialSearchTerm={searchTerm}
-        />
-      </div>
-    </div>
+    <AdminPageShell maxWidth="7xl">
+      <AdminNavigation currentPage="gallery-albums" />
+      <AdminAlbumListClient
+        initialAlbums={albums}
+        initialTotalCount={totalCount}
+        initialPage={page}
+        initialSearchTerm={searchTerm}
+      />
+    </AdminPageShell>
   );
 }

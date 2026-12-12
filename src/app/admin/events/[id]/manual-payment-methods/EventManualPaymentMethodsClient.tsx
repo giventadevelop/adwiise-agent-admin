@@ -5,6 +5,7 @@ import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import type { EventDetailsDTO, EventManualPaymentMethodDTO, ManualPaymentMethodType } from '@/types';
 import { saveEventManualPaymentMethodsServer } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 /** Every manual method, with the field labels an organizer fills in for it. */
 const METHOD_FIELDS: Array<{
@@ -156,7 +157,7 @@ export default function EventManualPaymentMethodsClient({
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="5xl">
       <div className="flex flex-wrap gap-3 mb-6">
         <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
       </div>
@@ -298,6 +299,6 @@ export default function EventManualPaymentMethodsClient({
           <span className="font-semibold text-green-700">{saving ? 'Saving…' : 'Save payment methods'}</span>
         </button>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

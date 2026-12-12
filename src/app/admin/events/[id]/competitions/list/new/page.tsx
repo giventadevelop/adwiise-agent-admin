@@ -4,6 +4,7 @@ import EventCompetitionForm from '@/components/admin/competitions/EventCompetiti
 import { fetchCompetitionDaysForEventServer } from '../../ApiServerActions';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function NewCompetitionPage(props: {
   params: Promise<{ id: string }> | { id: string };
@@ -15,12 +16,12 @@ export default async function NewCompetitionPage(props: {
   const days = await fetchCompetitionDaysForEventServer(eventId);
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
       <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to list" />
       <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-6">Add competition</h1>
       <CompetitionAdminNav eventId={eventId} />
       <EventCompetitionForm eventId={eventId} days={days} />
-    </div>
+    </AdminPageShell>
   );
 }

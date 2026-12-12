@@ -307,10 +307,10 @@ export function AdminTenantLayoutClient({
       {/* Clears sticky site header so filter + tenant banner are never cut off */}
       <div style={{ paddingTop: '110px' }}>
         {showTopTenantBar && (
-          <div className="flex items-center gap-3 px-4 py-2 bg-blue-50 border-b border-blue-200 text-sm">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 px-4 py-2 bg-blue-50 border-b border-blue-200 text-sm">
             {isPlatformSuperAdmin ? (
               <>
-                <span className="font-medium text-blue-800 whitespace-nowrap">
+                <span className="font-medium text-blue-800 sm:whitespace-nowrap">
                   {canQueryAllTenants
                     ? 'Tenant ID (optional – leave empty for all):'
                     : 'Tenant ID (your organizations only):'}
@@ -318,17 +318,17 @@ export function AdminTenantLayoutClient({
                 <AdminTenantFilterField
                   variant="compact"
                   inputId="admin-tenant-id"
-                  className="flex-1 min-w-0 max-w-md"
+                  className="flex-1 min-w-0 w-full sm:max-w-md"
                 />
                 <a
                   href="/admin"
-                  className="whitespace-nowrap font-semibold text-indigo-700 hover:text-indigo-900 underline"
+                  className="font-semibold text-indigo-700 hover:text-indigo-900 underline sm:whitespace-nowrap"
                 >
                   Change workspace
                 </a>
               </>
             ) : (
-              <span className="font-medium text-blue-800">
+              <span className="font-medium text-blue-800 break-all">
                 Tenant ID:{' '}
                 <span className="font-mono font-semibold">{tenantId || defaultTenantId || '—'}</span>
               </span>

@@ -641,7 +641,7 @@ export function MembershipSuccessClient({ session_id, payment_intent }: Membersh
       }} />
 
       {/* Main content container */}
-      <div className="max-w-5xl mx-auto px-8 py-8" style={{ marginTop: '80px' }}>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ marginTop: '80px' }}>
         {/* Success Message */}
         <div className="max-w-2xl mx-auto mb-8">
           <div className="bg-white rounded-lg shadow-md p-8 text-center">

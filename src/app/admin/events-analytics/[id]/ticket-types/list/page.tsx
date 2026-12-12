@@ -6,6 +6,7 @@ import TicketTypeListClient from './TicketTypeListClient';
 import type { EventDetailsDTO, EventTicketTypeDTO } from '@/types';
 import { fetchEventDetailsForTicketListPage, fetchTicketTypesForTicketListPage } from './ApiServerActions';
 import { formatInTimeZone } from 'date-fns-tz';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface PageProps {
   params: Promise<{ id: string }> | { id: string };
@@ -29,7 +30,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
     const ticketTypes = await fetchTicketTypesForTicketListPage(parseInt(eventId));
 
     return (
-      <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="6xl">
         <AdminRecordTenantLabel />
         {/* Concise Event Summary */}
         {eventDetails && (
@@ -51,12 +52,11 @@ export default async function TicketTypeListPage({ params }: PageProps) {
           eventDetails={eventDetails}
           ticketTypes={ticketTypes || []}
         />
-      </div>
-    );
-  } catch (error) {
+      </AdminPageShell>
+    ); } catch (error) {
     console.error('Error fetching data for ticket types list:', error);
     return (
-      <div className="max-w-6xl mx-auto px-4 pb-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="6xl">
         <AdminRecordTenantLabel />
         <EventSectionTiles eventId={eventId} current="ticket-types" showTickets showDiscounts  />
 
@@ -72,7 +72,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
             </div>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { EventCompetitionRegistrationDTO } from '@/types';
 import { formatCurrency } from '@/lib/formatCurrency';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import CompetitionPaginationFooter, {
   COMPETITION_LIST_PAGE_SIZE,
 } from '@/components/admin/competitions/CompetitionPaginationFooter';
@@ -77,13 +78,60 @@ export default function CompetitionRegistrationAdminTable({ registrations }: Pro
 
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
-      <div className="p-4 flex justify-between items-center border-b">
+      <div className="p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b">
         <h3 className="font-semibold">Registrations ({registrations.length})</h3>
-        <button type="button" onClick={exportCsv} className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold">
+        <button
+          type="button"
+          onClick={exportCsv}
+          className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold hover:bg-blue-200"
+          title="Export CSV"
+          aria-label="Export CSV"
+        >
           Export CSV
         </button>
       </div>
-      <div className="overflow-x-auto">
+
+      {totalCount === 0 ? (
+        <div className="md:hidden px-4 py-8 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+            <span className="text-sm font-medium text-orange-700">No registrations</span>
+          </div>
+        </div>
+      ) : (
+        <AdminMobileCardList className="p-4">
+          {paged.map((r) => (
+            <article key={r.id} className="rounded-xl border-2 border-teal-200 bg-white shadow-sm p-4">
+              <h4 className="text-base font-bold text-gray-900 break-words mb-2">
+                {r.competition?.name ?? '—'}
+              </h4>
+              <dl className="grid grid-cols-1 gap-2 text-sm">
+                <div>
+                  <dt className="text-gray-500">Participant</dt>
+                  <dd className="text-gray-900">{participantLabel(r)}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Team</dt>
+                  <dd className="text-gray-900">{r.teamDisplayName || r.teamName || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Status</dt>
+                  <dd className="text-gray-900">{statusLabel(r)}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Fee</dt>
+                  <dd className="font-semibold text-blue-700">{formatCurrency(Number(r.feeAmount) || 0)}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Created</dt>
+                  <dd className="text-gray-900">{r.createdAt ? new Date(r.createdAt).toLocaleString() : '—'}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </AdminMobileCardList>
+      )}
+
+      <div className="hidden md:block overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead className="bg-blue-600 text-white">
             <tr>

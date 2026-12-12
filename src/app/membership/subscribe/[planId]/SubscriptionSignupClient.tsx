@@ -217,7 +217,7 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
 
   if (error || !plan) {
     return (
-      <div className="max-w-5xl mx-auto px-8 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-md">
           {error || 'Plan not found'}
         </div>
@@ -228,7 +228,7 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
   // Show loading state while creating profile
   if (isCreatingProfile) {
     return (
-      <div className="max-w-5xl mx-auto px-8 pt-24 pb-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-8">
         <div className="text-center mb-8">
           <h1 className="font-heading font-semibold text-3xl text-foreground mb-4">Complete Your Subscription</h1>
           <p className="font-body text-lg text-muted-foreground mb-6">
@@ -268,7 +268,7 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
                         user?.primaryEmailAddress?.emailAddress);
 
     return (
-      <div className="max-w-5xl mx-auto px-8 pt-24 pb-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-8">
         <div className="text-center mb-8">
           <h1 className="font-heading font-semibold text-3xl text-foreground mb-4">Complete Your Subscription</h1>
           <p className="font-body text-lg text-muted-foreground mb-6">
@@ -363,7 +363,7 @@ export function SubscriptionSignupClient({ plan, error, userProfile: initialUser
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-8 pt-24 pb-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-8">
       <div className="text-center mb-8">
         <h1 className="font-heading font-semibold text-3xl text-foreground mb-4">Complete Your Subscription</h1>
         <p className="font-body text-lg text-muted-foreground mb-6">

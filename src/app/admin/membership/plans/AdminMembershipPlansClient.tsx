@@ -16,6 +16,7 @@ import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import { CreateTestPlansButton } from './create-test-plans-button';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface AdminMembershipPlansClientProps {
   plans: MembershipPlanDTO[];
@@ -242,21 +243,21 @@ export function AdminMembershipPlansClient({
 
   if (error) {
     return (
-      <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="5xl">
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-md">
           {error}
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       {/* Header with back button */}
-      <div className="flex items-center mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center mb-8">
         <AdminBackButton href="/admin" label="Back to Admin" />
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Membership Plans</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Membership Plans</h1>
           <p className="text-gray-600">
             Create, edit, and manage all membership plans in the system.
           </p>
@@ -332,12 +333,12 @@ export function AdminMembershipPlansClient({
 
       {/* Pagination Controls - Always visible, matching admin page style */}
       <div className="mt-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           {/* Previous Button */}
           <button
             onClick={handlePrevPage}
             disabled={currentPage === 0 || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -349,7 +350,7 @@ export function AdminMembershipPlansClient({
           </button>
 
           {/* Page Info */}
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{currentPage + 1}</span> of <span className="text-blue-600">{Math.ceil(totalCount / pageSize) || 1}</span>
             </span>
@@ -359,7 +360,7 @@ export function AdminMembershipPlansClient({
           <button
             onClick={handleNextPage}
             disabled={currentPage >= Math.ceil(totalCount / pageSize) - 1 || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Next Page"
             aria-label="Next Page"
             type="button"
@@ -412,7 +413,7 @@ export function AdminMembershipPlansClient({
           </div>
         </div>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

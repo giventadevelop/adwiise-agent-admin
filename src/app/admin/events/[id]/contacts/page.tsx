@@ -15,6 +15,8 @@ import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import {
   fetchEventContactsServer,
   createEventContactServer,
@@ -497,7 +499,7 @@ export default function EventContactsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -569,24 +571,78 @@ export default function EventContactsPage() {
         <h2 className="text-xl font-semibold mb-4">
           Event Contacts ({filteredContacts.length})
         </h2>
-        <DataTable
-          data={paginatedContacts}
-          columns={columns}
-          loading={loading}
-          onSort={handleSort}
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          emptyMessage="No contacts found for this event"
-        />
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading contacts…
+            </div>
+          ) : paginatedContacts.length > 0 ? (
+            paginatedContacts.map((contact) => (
+              <article
+                key={contact.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                  {contact.name || 'Unnamed contact'}
+                </h3>
+                <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Phone</dt>
+                    <dd className="break-words">{contact.phone || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                    <dd className="break-words">{contact.email || '-'}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(contact)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Disassociate"
+                    intent="amber"
+                    size="sm"
+                    onClick={() => openDisassociateModal(contact)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(contact)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No contacts found for this event
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block">
+          <DataTable
+            data={paginatedContacts}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            emptyMessage="No contacts found for this event"
+          />
+        </div>
 
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             {/* Previous Button */}
             <button
               onClick={() => setContactsPage(prev => Math.max(0, prev - 1))}
               disabled={contactsPage === 0 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Previous Page"
               aria-label="Previous Page"
               type="button"
@@ -608,7 +664,7 @@ export default function EventContactsPage() {
             <button
               onClick={() => setContactsPage(prev => Math.min(contactsTotalPages - 1, prev + 1))}
               disabled={contactsPage >= contactsTotalPages - 1 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Next Page"
               aria-label="Next Page"
               type="button"
@@ -684,7 +740,37 @@ export default function EventContactsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <AdminMobileCardList>
+                {availableContacts.map((contact) => (
+                  <article
+                    key={contact.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                      {contact.name || 'Unnamed contact'}
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Phone</dt>
+                        <dd className="break-words">{contact.phone || '-'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                        <dd className="break-words">{contact.email || '-'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Add"
+                        intent="create"
+                        size="sm"
+                        onClick={() => handleAddContactToEvent(contact)}
+                      />
+                    </div>
+                  </article>
+                ))}
+              </AdminMobileCardList>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
@@ -732,11 +818,11 @@ export default function EventContactsPage() {
 
               {/* Pagination for Available Contacts - Always show */}
               <div className="mt-8">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
                   <button
                     onClick={() => handleAvailableContactsPageChange(availableContactsPage - 1)}
                     disabled={availableContactsPage === 0 || loading}
-                    className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Previous Page"
                     aria-label="Previous Page"
                     type="button"
@@ -756,7 +842,7 @@ export default function EventContactsPage() {
                   <button
                     onClick={() => handleAvailableContactsPageChange(availableContactsPage + 1)}
                     disabled={availableContactsPage >= availableContactsTotalPages - 1 || loading}
-                    className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Next Page"
                     aria-label="Next Page"
                     type="button"
@@ -857,7 +943,7 @@ export default function EventContactsPage() {
         confirmText="Delete Permanently"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

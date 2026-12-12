@@ -1,4 +1,5 @@
 "use client";
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import React, { useRef, useState, useEffect, useCallback, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -758,7 +759,7 @@ export default function AdminMediaPage() {
   }
 
   return (
-    <div ref={pageTopRef} className="w-[80%] mx-auto py-8" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full">
       <div className="mb-8">
         <div className="bg-white rounded-lg shadow-md p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 justify-items-center mx-auto max-w-6xl">
@@ -1103,6 +1104,6 @@ export default function AdminMediaPage() {
         tooltipType={activeTooltip?.type || null}
         serialNumber={activeTooltip?.serialNumber}
       />
-    </div>
+    </div></AdminPageShell>
   );
 }

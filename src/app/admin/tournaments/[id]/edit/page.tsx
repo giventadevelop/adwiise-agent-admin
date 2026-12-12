@@ -2,6 +2,7 @@ import { getAppUrl } from '@/lib/env';
 import AdminNavigation from '@/components/AdminNavigation';
 import TournamentForm from '../../TournamentForm';
 import type { TenantTournamentDTO } from '@/types';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function EditTournamentPage({
   params,
@@ -24,7 +25,7 @@ export default async function EditTournamentPage({
   }
 
   return (
-    <div className="w-full" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="w-full px-4 mb-6">
         <AdminNavigation />
       </div>
@@ -36,6 +37,6 @@ export default async function EditTournamentPage({
           <p className="text-sm text-gray-700">Tournament not found.</p>
         )}
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

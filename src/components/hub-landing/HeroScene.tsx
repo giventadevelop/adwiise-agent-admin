@@ -43,7 +43,8 @@ export default function HeroScene() {
   return (
     <>
 {/* 3D scene */}
-<div className="aa-stage" role="img" aria-label="Animated 3D view of the Adwiise Agent admin hub with tenant sites orbiting around it" style={{ "--dur": "44s", position: "relative", flex: "0 0 auto", width: "660px", height: "570px" } as CSSProperties}>
+<div className="aa-stage" role="img" aria-label="Animated 3D view of the Adwiise Agent admin hub with tenant sites orbiting around it" style={{ "--dur": "44s" } as CSSProperties}>
+<div className="aa-stage-inner">
 <div className="aa-halo" style={{ position: "absolute", left: "110px", top: "150px", width: "300px", height: "300px", borderRadius: "50%", background: "radial-gradient(circle, rgba(25,230,255,0.38), rgba(25,230,255,0) 68%)" }}></div>
 <div className="aa-halo" style={{ position: "absolute", left: "290px", top: "190px", width: "300px", height: "300px", borderRadius: "50%", background: "radial-gradient(circle, rgba(255,61,166,0.26), rgba(255,61,166,0) 68%)", animationDelay: "-2s" }}></div>
 <svg className="aa-twinkle" style={{ position: "absolute", left: "70px", top: "70px" }} width="34" height="34" viewBox="0 0 24 24" fill="#19E6FF" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"></path></svg>
@@ -117,6 +118,7 @@ export default function HeroScene() {
 ))}
 </div>
 
+</div>
 </div>
 </div>
 </div>

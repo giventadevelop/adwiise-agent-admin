@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -661,14 +662,13 @@ export default function OnboardingRequestReviewClient({
   const folderHint = suggestFolderFromHostname(wwwHost);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AdminPageShell maxWidth="5xl">
         <AdminNavigation
           currentPage="onboarding-requests"
           contextLine="Review and provision this tenant onboarding request."
         />
 
-        <div className="mt-8 space-y-6">
+        <div className="mt-6 sm:mt-8 space-y-6">
           <div className="bg-white rounded-lg shadow p-6">
             <AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mt-2">
@@ -1032,7 +1032,6 @@ NEXT_PUBLIC_API_BASE_URL=<leave as template / set per environment>`}
             </div>
           )}
         </div>
-      </div>
 
       <AlertDialog open={approveOpen} onOpenChange={(open) => busy !== 'approve' && setApproveOpen(open)}>
         <AlertDialogContent>
@@ -1163,6 +1162,6 @@ NEXT_PUBLIC_API_BASE_URL=<leave as template / set per environment>`}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AdminPageShell>
   );
 }

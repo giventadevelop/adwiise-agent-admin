@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import type { EventDashboardData } from './ApiServerActions';
 // Icons removed - using inline SVGs instead
 import Link from 'next/link';
@@ -56,7 +58,7 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8">
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation
         tenantId={eventDetails?.tenantId}
         contextLine="Registration and attendance overview for this event."
@@ -259,7 +261,7 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
         <style dangerouslySetInnerHTML={{
           __html: `
             .table-scroll-container {
-              overflow-x: scroll !important;
+              overflow-x: auto !important;
               overflow-y: visible !important;
               scrollbar-width: thin !important;
               scrollbar-color: #EC4899 #FCE7F3 !important;
@@ -300,16 +302,6 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
             .table-scroll-container::-webkit-scrollbar-corner {
               background: #E0E7FF !important;
             }
-            .table-scroll-container::after {
-              content: '';
-              display: block;
-              width: 100vw;
-              height: 1px;
-              flex-shrink: 0;
-            }
-            .table-scroll-container {
-              display: flex !important;
-            }
           `
         }} />
         <div className="flex items-center justify-between mb-4">
@@ -321,60 +313,75 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
             Export CSV
           </button>
         </div>
-        <div className="rounded-lg overflow-hidden" style={{
-          background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-          padding: '4px'
-        }}>
-        <div
-          className="w-full table-scroll-container"
-          style={{
-            overflowX: 'scroll',
-            overflowY: 'visible',
-            WebkitOverflowScrolling: 'touch',
-            maxWidth: '100%',
-            display: 'flex',
-            position: 'relative',
-            width: '100%',
-            minHeight: '1px',
-            scrollbarGutter: 'stable',
-            background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
-            borderRadius: '8px',
-            padding: '20px'
-          }}
-        >
-          <table className="divide-y divide-gray-200" style={{
-            width: 'max-content',
-            minWidth: 'fit-content',
-            flexShrink: 0,
-            background: 'rgba(255, 255, 255, 0.95)',
-            borderRadius: '8px',
-            overflow: 'hidden'
-          }}>
-            <thead className="bg-gray-50">
+        <AdminMobileCardList>
+          {paginatedRegistrations.length > 0 ? paginatedRegistrations.map((attendee, index) => (
+            <article
+              key={attendee.id || index}
+              className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+            >
+              <h3 className="text-base font-bold text-gray-900 mb-2">
+                {attendee.firstName} {attendee.lastName}
+              </h3>
+              <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700">
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                  <dd className="break-all">{attendee.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Event</dt>
+                  <dd>{eventDetails?.title || 'Event'}</dd>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Registered</dt>
+                    <dd>
+                      {attendee.registrationDate
+                        ? new Date(attendee.registrationDate).toLocaleDateString()
+                        : 'N/A'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Guests</dt>
+                    <dd>{attendee.totalNumberOfGuests || 0}</dd>
+                  </div>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Status</dt>
+                  <dd>
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${attendee.registrationStatus === 'REGISTERED'
+                      ? 'bg-green-100 text-green-800'
+                      : attendee.registrationStatus === 'PENDING'
+                        ? 'bg-yellow-100 text-yellow-800'
+                        : 'bg-gray-100 text-gray-800'
+                      }`}>
+                      {attendee.registrationStatus}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          )) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No registrations found
+            </div>
+          )}
+        </AdminMobileCardList>
+
+        <div className="hidden md:block w-full max-w-full rounded-xl border-2 border-indigo-200 bg-white shadow-sm overflow-x-auto">
+          <table className="min-w-full divide-y divide-indigo-100">
+            <thead className="bg-indigo-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Email
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Event
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Registration Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Guests
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Name</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Event</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Registration Date</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wider">Guests</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-indigo-50">
               {paginatedRegistrations.map((attendee, index) => (
-                <tr key={attendee.id || index}>
+                <tr key={attendee.id || index} className="hover:bg-indigo-50/60">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {attendee.firstName} {attendee.lastName}
                   </td>
@@ -387,8 +394,7 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {attendee.registrationDate
                       ? new Date(attendee.registrationDate).toLocaleDateString()
-                      : 'N/A'
-                    }
+                      : 'N/A'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${attendee.registrationStatus === 'REGISTERED'
@@ -408,17 +414,16 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
             </tbody>
           </table>
         </div>
-        </div>
 
         {/* Pagination Controls - Always visible, matching admin page style */}
         {totalCount > 0 && (
           <div className="mt-8">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
               {/* Previous Button */}
               <button
                 onClick={handlePrevPage}
                 disabled={isPrevDisabled}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
                 title="Previous Page"
                 aria-label="Previous Page"
                 type="button"
@@ -430,7 +435,7 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
               </button>
 
               {/* Page Info */}
-              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
                 <span className="text-sm font-bold text-blue-700">
                   Page <span className="text-blue-600">{displayPage}</span> of <span className="text-blue-600">{totalPages}</span>
                 </span>
@@ -440,7 +445,7 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
               <button
                 onClick={handleNextPage}
                 disabled={isNextDisabled}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
                 title="Next Page"
                 aria-label="Next Page"
                 type="button"
@@ -503,6 +508,6 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
           <span className="font-semibold text-green-700">View All Registrations</span>
         </Link>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

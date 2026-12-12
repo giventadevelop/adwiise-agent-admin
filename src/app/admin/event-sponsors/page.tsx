@@ -27,6 +27,10 @@ import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminHoverDetailsCard, { useAdminHoverDetails } from '@/components/admin/AdminHoverDetailsCard';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+
 export default function EventSponsorsPage() {
   const { userId } = useAuth();
   const router = useRouter();
@@ -408,7 +412,7 @@ export default function EventSponsorsPage() {
   }
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Navigation Section - Full Width, Separate Responsive Container */}
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation currentPage="event-sponsors" />
@@ -494,18 +498,79 @@ export default function EventSponsorsPage() {
           </div>
         )}
 
-        <DataTable
-          data={sortedSponsors}
-          columns={columns}
-          loading={loading}
-          onSort={handleSort}
-          onEdit={openEditModal}
-          onDelete={openDeleteModal}
-          onView={openEditModal} // Use onView for row clicks to navigate
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          emptyMessage="No sponsors found"
-        />
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading sponsors…
+            </div>
+          ) : sortedSponsors.length > 0 ? (
+            sortedSponsors.map((sponsor) => (
+              <article
+                key={sponsor.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                    {sponsor.name || 'Unnamed sponsor'}
+                  </h3>
+                  <span
+                    className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                      sponsor.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {sponsor.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                    <dd className="break-words">{sponsor.type || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Company</dt>
+                    <dd className="break-words">{sponsor.companyName || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Priority</dt>
+                    <dd>{sponsor.priorityRanking ?? '—'}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(sponsor)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(sponsor)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No sponsors found
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block">
+          <DataTable
+            data={sortedSponsors}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            onEdit={openEditModal}
+            onDelete={openDeleteModal}
+            onView={openEditModal} // Use onView for row clicks to navigate
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            emptyMessage="No sponsors found"
+          />
+        </div>
         <AdminHoverDetailsCard
           title={sponsorTooltip.item?.name || 'Sponsor Details'}
           anchorRect={sponsorTooltip.item ? sponsorTooltip.anchorRect : null}
@@ -713,7 +778,7 @@ export default function EventSponsorsPage() {
           />
         </>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

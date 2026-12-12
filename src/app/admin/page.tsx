@@ -6,6 +6,7 @@ import { useAdminAccess } from './AdminTenantContext';
 import AdminTenantWorkspacePicker from './AdminTenantWorkspacePicker';
 import { tileMatchesSearch } from '@/components/admin/FeatureTileGrid';
 import { fetchTenantSiteTypeServer } from './tournaments/ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 const BUTTON_GUIDES: Record<string, string> = {
   'admin-home': 'Returns to this dashboard so you can open another admin area. It does not edit tenant data.',
@@ -1050,20 +1051,20 @@ export default function AdminPage() {
   // Clerk has finished loading and there is no session: leave admin instead of spinning.
   if (isLoaded && !userId) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+      <AdminPageShell maxWidth="7xl">
         <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 lg:p-8">
           <div className="text-center py-8">
             <p className="text-gray-600">Signing you out of admin…</p>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   // Session is still loading on the client.
   if (!userId) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+      <AdminPageShell maxWidth="7xl">
         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-indigo-800 mb-4 sm:mb-8 flex flex-wrap items-center justify-center gap-2 text-center">
           Admin [
           <span className="flex items-center gap-1 text-blue-600">
@@ -1079,7 +1080,7 @@ export default function AdminPage() {
             <p className="text-gray-600">Loading admin dashboard...</p>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
@@ -1090,7 +1091,7 @@ export default function AdminPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-indigo-800 mb-4 sm:mb-8 flex flex-wrap items-center justify-center gap-2 text-center">
         Admin [
         <span className="flex items-center gap-1 text-blue-600">
@@ -1267,6 +1268,6 @@ export default function AdminPage() {
           {cursorTip.text}
         </div>
       )}
-    </div>
+    </AdminPageShell>
   );
 }

@@ -37,7 +37,7 @@ export function PollDetailsPage({ poll, options, userId }: PollDetailsPageProps)
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="w-full box-border px-4 sm:px-6 lg:px-[4.5rem] py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+      <div className="w-full box-border px-4 sm:px-6 lg:px-[4.5rem] py-4 sm:py-8">
         {/* Page Header */}
         <div className="mb-4 sm:mb-6 md:mb-8">
           <button

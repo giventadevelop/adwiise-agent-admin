@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import EventFormHelpTooltip from '@/components/EventFormHelpTooltip';
 import { validateOnboardingSubmit, onboardingInputClass } from '@/lib/onboarding/onboardingShared';
 import {
@@ -290,10 +291,9 @@ export default function NewOnboardingRequestClient({
   const errorCount = Object.keys(errors).length;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AdminPageShell maxWidth="5xl">
         <AdminNavigation currentPage="onboarding-requests" />
-        <form onSubmit={handleSubmit} noValidate className="bg-white rounded-lg shadow mt-8 p-6 space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="bg-white rounded-lg shadow mt-6 sm:mt-8 p-4 sm:p-6 space-y-6">
           <div>
             <AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />
             <div className="flex items-start justify-between gap-3 mt-2">
@@ -535,7 +535,6 @@ export default function NewOnboardingRequestClient({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminPageShell>
   );
 }

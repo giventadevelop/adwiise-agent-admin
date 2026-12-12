@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import TeamMembersClient from './TeamMembersClient';
 import { fetchTeamMembersPage } from './ApiServerActions';
 import { fetchTeamGroups } from '../team-groups/ApiServerActions';
@@ -44,10 +45,10 @@ export default async function TeamMembersAdminPage({ searchParams }: PageProps) 
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation currentPage="admin" />
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Team roster members</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Team roster members</h1>
         <div className="bg-gray-50 border-l-4 border-rose-500 p-4 rounded-r-lg">
           <p className="text-gray-700">
             Add players or band members with portraits, jersey numbers, and skills. Members belong
@@ -63,6 +64,6 @@ export default async function TeamMembersAdminPage({ searchParams }: PageProps) 
         initialPageSize={PAGE_SIZE}
         filterGroupId={Number.isFinite(groupId) ? groupId : undefined}
       />
-    </div>
+    </AdminPageShell>
   );
 }

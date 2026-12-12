@@ -28,6 +28,8 @@ import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface RegistrationManagementClientProps {
   data: RegistrationManagementData;
@@ -365,16 +367,14 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
   const cancelledCount = Math.round(totalCount * cancelledRatio);
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
-      {/* Navigation Section - Full Width, Separate Responsive Container */}
-      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
+    <AdminPageShell maxWidth="7xl">
+      <div className="mb-6 sm:mb-8">
         <AdminNavigation
           currentPage="event-registrations"
           contextLine="Event registrations for this tenant — search by event to manage attendees."
         />
       </div>
-      {/* Main Content Section - Constrained Width */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
+      <div>
         {/* Header with back button - Moved to top, single line on mobile */}
         <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
           <AdminBackButton href="/admin" label="Back to Admin" />
@@ -791,7 +791,41 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
         {/* Registrations Table - Only show when event is selected */}
         {hasSelectedEvent && (
           <>
-            <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg overflow-hidden">
+            <AdminMobileCardList>
+              {attendees.length > 0 ? attendees.map((attendee) => (
+                <article key={attendee.id} className="rounded-xl border-2 border-indigo-200 bg-white dark:bg-gray-800 shadow-sm p-4">
+                  <div className="flex items-start gap-3 mb-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedAttendees.includes(attendee.id!)}
+                      onChange={() => handleSelectAttendee(attendee.id!)}
+                      className="w-5 h-5 mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500 touch-manipulation"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-bold text-gray-900 dark:text-white break-words">
+                        {attendee.firstName} {attendee.lastName}
+                      </h3>
+                      <p className="text-sm text-gray-500 break-all">{attendee.email}</p>
+                      {attendee.phone && <p className="text-sm text-gray-500">{attendee.phone}</p>}
+                    </div>
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full shrink-0 ${getStatusColor(attendee.registrationStatus || '')}`}>
+                      {attendee.registrationStatus || 'Unknown'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <AdminLabeledIconButton label="View" intent="view" size="sm" onClick={() => handleViewAttendee(attendee)} />
+                    <AdminLabeledIconButton label="Edit" intent="edit" size="sm" onClick={() => handleEditAttendee(attendee)} />
+                    <AdminLabeledIconButton label="Delete" intent="delete" size="sm" onClick={() => handleDeleteAttendee(attendee)} />
+                  </div>
+                </article>
+              )) : (
+                <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
+                  No registrations found
+                </div>
+              )}
+            </AdminMobileCardList>
+
+            <div className="hidden md:block bg-white dark:bg-gray-800 shadow-md rounded-lg overflow-hidden">
               <div className="user-table-scroll-container">
                 <table className="min-w-full divide-y divide-gray-300 dark:divide-gray-600 border border-gray-300 dark:border-gray-600" style={{ minWidth: '800px', width: '100%' }}>
                   <thead className="bg-gray-50 dark:bg-gray-700">
@@ -908,12 +942,12 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
 
             {/* Pagination Controls - Always visible, matching admin page style */}
             <div className="mt-6 sm:mt-8">
-              <div className="flex justify-between items-center gap-2">
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
                 {/* Previous Button */}
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1 || isPending}
-                  className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 text-blue-700 dark:text-blue-300 font-semibold rounded-lg shadow-sm border-2 border-blue-400 dark:border-blue-600 hover:border-blue-500 dark:hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                  className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 text-blue-700 dark:text-blue-300 font-semibold rounded-lg shadow-sm border-2 border-blue-400 dark:border-blue-600 hover:border-blue-500 dark:hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
                   title="Previous Page"
                   aria-label="Previous Page"
                   type="button"
@@ -921,11 +955,11 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
                   </svg>
-                  <span className="hidden sm:inline">Previous</span>
+                  <span>Previous</span>
                 </button>
 
                 {/* Page Info */}
-                <div className="px-2 sm:px-4 py-2 bg-blue-50 dark:bg-blue-900/30 border-2 border-blue-300 dark:border-blue-600 rounded-lg shadow-sm">
+                <div className="px-2 sm:px-4 py-2 bg-blue-50 dark:bg-blue-900/30 border-2 border-blue-300 dark:border-blue-600 rounded-lg shadow-sm text-center">
                   <span className="text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-300">
                     Page <span className="text-blue-600 dark:text-blue-400">{currentPage}</span> of <span className="text-blue-600 dark:text-blue-400">{totalPages}</span>
                   </span>
@@ -935,12 +969,12 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages || isPending}
-                  className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 text-blue-700 dark:text-blue-300 font-semibold rounded-lg shadow-sm border-2 border-blue-400 dark:border-blue-600 hover:border-blue-500 dark:hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                  className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 text-blue-700 dark:text-blue-300 font-semibold rounded-lg shadow-sm border-2 border-blue-400 dark:border-blue-600 hover:border-blue-500 dark:hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
                   title="Next Page"
                   aria-label="Next Page"
                   type="button"
                 >
-                  <span className="hidden sm:inline">Next</span>
+                  <span>Next</span>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                   </svg>
@@ -1387,6 +1421,6 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
           </div>
         </div>
       )}
-    </div>
+    </AdminPageShell>
   );
 }

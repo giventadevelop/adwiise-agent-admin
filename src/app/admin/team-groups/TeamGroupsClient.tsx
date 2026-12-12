@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { TeamGroupDTO } from '@/types/teamGroup';
 import TeamGroupForm from './TeamGroupForm';
 import { Modal } from '@/components/Modal';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import {
@@ -189,7 +190,7 @@ export default function TeamGroupsClient({
         </div>
       </div>
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <h2 className="text-xl font-semibold text-gray-900">
           Squads / bands ({totalCount})
           {listLoading && <span className="ml-2 text-sm text-gray-500 font-normal">Refreshing…</span>}
@@ -197,7 +198,7 @@ export default function TeamGroupsClient({
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="flex-shrink-0 h-14 rounded-xl bg-violet-100 hover:bg-violet-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+          className="flex-shrink-0 h-14 rounded-xl bg-violet-100 hover:bg-violet-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 min-h-[44px] w-full sm:w-auto"
           title="Add group"
           aria-label="Add group"
         >
@@ -210,7 +211,70 @@ export default function TeamGroupsClient({
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      {groups.length > 0 ? (
+        <AdminMobileCardList>
+          {groups.map((g) => (
+            <article
+              key={g.id}
+              className="rounded-xl border-2 border-violet-200 bg-white shadow-sm p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-gray-900 break-words">{g.name}</h3>
+                  <p className="text-sm text-gray-500 font-mono break-all">{g.slug || '—'}</p>
+                </div>
+                <span
+                  className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                    g.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  {g.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                <div>
+                  <dt className="text-xs font-semibold text-violet-800 uppercase">Type</dt>
+                  <dd>{g.teamType}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-violet-800 uppercase">Order</dt>
+                  <dd>{g.displayOrder ?? 0}</dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-3">
+                {g.id != null && (
+                  <Link
+                    href={`/admin/team-members?groupId=${g.id}`}
+                    className="min-h-[44px] px-4 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold flex items-center"
+                  >
+                    Members
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setEditing(g)}
+                  className="min-h-[44px] px-4 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-800 font-semibold"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleting(g)}
+                  className="min-h-[44px] px-4 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 font-semibold"
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))}
+        </AdminMobileCardList>
+      ) : (
+        <div className="md:hidden rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800 mb-4">
+          {listLoading ? 'Loading…' : 'No team groups found. Create one or adjust filters.'}
+        </div>
+      )}
+
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gradient-to-r from-blue-600 to-blue-800 text-white">
             <tr>
@@ -272,11 +336,11 @@ export default function TeamGroupsClient({
       </div>
 
       <div className="mt-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           <button
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={isPrevDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -287,7 +351,7 @@ export default function TeamGroupsClient({
             <span>Previous</span>
           </button>
 
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{page + 1}</span> of{' '}
               <span className="text-blue-600">{totalPages}</span>
@@ -297,7 +361,7 @@ export default function TeamGroupsClient({
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={isNextDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Next Page"
             aria-label="Next Page"
             type="button"

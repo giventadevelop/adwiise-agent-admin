@@ -7,6 +7,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import Modal from '@/components/ui/Modal';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import { useAdminHoverTooltip } from '@/lib/admin/useAdminHoverTooltip';
 import TenantEmailAddressDetailsTooltip from './TenantEmailAddressDetailsTooltip';
@@ -439,8 +440,70 @@ export default function TenantEmailAddressesPage() {
           </div>
         </div>
 
-        <div className="bg-white shadow-md rounded-lg overflow-hidden">
-          <div className="user-table-scroll-container">
+        <AdminMobileCardList>
+          {loading && filteredAndSortedItems.length === 0 ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading...
+            </div>
+          ) : filteredAndSortedItems.length === 0 ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              {searchTerm.trim()
+                ? 'No email addresses match your search.'
+                : 'No tenant email addresses configured yet.'}
+            </div>
+          ) : (
+            filteredAndSortedItems.map((item) => (
+              <article
+                key={item.id ?? `${item.emailType}-${item.emailAddress}`}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                    {item.emailAddress || 'Unnamed address'}
+                  </h3>
+                  <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800 shrink-0">
+                    {item.emailType}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Display name</dt>
+                    <dd className="break-words">{item.displayName || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Copy-to</dt>
+                    <dd className="break-words">{item.copyToEmailAddress || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Reply-to</dt>
+                    <dd className="break-words">{item.replyToEmailAddress || '—'}</dd>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Active</dt>
+                      <dd>{item.isActive ? 'Yes' : 'No'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Default</dt>
+                      <dd>{item.isDefault ? 'Yes' : 'No'}</dd>
+                    </div>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminTableActionButtons
+                    size="compact"
+                    onEdit={() => openEditModal(item)}
+                    onDelete={() => openDeleteModal(item)}
+                    editTitle="Edit email address"
+                    deleteTitle="Delete email address"
+                  />
+                </div>
+              </article>
+            ))
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block bg-white shadow-md rounded-lg overflow-hidden">
+          <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-300 border border-gray-300" style={{ minWidth: '720px', width: '100%' }}>
               <thead className="bg-gray-50">
                 <tr>

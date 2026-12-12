@@ -37,8 +37,8 @@ export default async function CalendarPage({
   const initialEvents = await fetchEventsForMonthServer(year, month, focusGroup);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50" style={{ paddingTop: '120px' }}>
-      <div className="w-full box-border px-4 sm:px-6 lg:px-[4.5rem] py-4 sm:py-8">
+    <div className="min-h-screen max-w-full overflow-x-hidden bg-gradient-to-br from-indigo-50 via-white to-purple-50 py-6 sm:py-8">
+      <div className="w-full max-w-full box-border px-3 sm:px-6 lg:px-[4.5rem] py-4 sm:py-8">
         {/* Page Header */}
         <div className="mb-4 sm:mb-6 md:mb-8">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2 text-center sm:text-left">
@@ -49,7 +49,7 @@ export default async function CalendarPage({
           </p>
         </div>
 
-        <div className="bg-white rounded-xl shadow-md p-6">
+        <div className="bg-white rounded-xl shadow-md p-3 sm:p-6 max-w-full min-w-0 overflow-x-hidden">
           <CalendarClient
             initialEvents={initialEvents}
             initialYear={year}

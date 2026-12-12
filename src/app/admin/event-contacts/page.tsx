@@ -21,6 +21,9 @@ import {
   deleteEventContactServer,
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 export default function EventContactsPage() {
   const { userId } = useAuth();
@@ -285,7 +288,7 @@ export default function EventContactsPage() {
   }
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Navigation Section - Full Width, Separate Responsive Container */}
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation />
@@ -360,17 +363,80 @@ export default function EventContactsPage() {
           </div>
         )}
 
-        <DataTable
-          data={paginatedContacts}
-          columns={columns}
-          loading={loading}
-          onSort={handleSort}
-          onEdit={openEditModal}
-          onDelete={openDeleteModal}
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          emptyMessage="No contacts found"
-        />
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading contacts…
+            </div>
+          ) : paginatedContacts.length > 0 ? (
+            paginatedContacts.map((contact) => (
+              <article
+                key={contact.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                  {contact.name || 'Unnamed contact'}
+                </h3>
+                <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Phone</dt>
+                    <dd className="break-words">{contact.phone || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                    <dd className="break-words">{contact.email || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Event</dt>
+                    <dd className="break-words">
+                      {contact.event?.id && contact.event?.title ? (
+                        <a
+                          href={`/admin/events/${contact.event.id}`}
+                          className="text-blue-600 hover:text-blue-800 underline"
+                        >
+                          {contact.event.title}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(contact)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(contact)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No contacts found
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block">
+          <DataTable
+            data={paginatedContacts}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            onEdit={openEditModal}
+            onDelete={openDeleteModal}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            emptyMessage="No contacts found"
+          />
+        </div>
         <AdminHoverDetailsCard
           title={contactTooltip.item?.name || 'Contact Details'}
           anchorRect={contactTooltip.item ? contactTooltip.anchorRect : null}
@@ -499,7 +565,7 @@ export default function EventContactsPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

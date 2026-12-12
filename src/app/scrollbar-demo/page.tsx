@@ -4,7 +4,7 @@ import HorizontalScrollTest from '@/components/HorizontalScrollTest';
 
 export default function ScrollbarDemoPage() {
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8" style={{ paddingTop: '120px' }}>
+    <div className="max-w-7xl mx-auto px-4 py-8">
       <h1 className="text-4xl font-bold text-gray-900 mb-8">
         Horizontal Scrollbar Demo
       </h1>

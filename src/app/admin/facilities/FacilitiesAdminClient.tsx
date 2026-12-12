@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AdminHelpDialog from '@/components/admin/AdminHelpDialog';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import SuccessDialog from '@/components/SuccessDialog';
@@ -634,27 +635,32 @@ const tdClass =
 function AdminListTable({
   headers,
   children,
+  mobileCards,
 }: {
   headers: string[];
   children: ReactNode;
+  mobileCards?: ReactNode;
 }) {
   return (
-    <div className="w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300">
-      <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-full table-auto divide-y divide-gray-300">
-          <thead className="bg-gray-50">
-            <tr>
-              {headers.map((h) => (
-                <th key={h} className={thClass}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-300">{children}</tbody>
-        </table>
+    <>
+      {mobileCards ? <AdminMobileCardList>{mobileCards}</AdminMobileCardList> : null}
+      <div className="w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300 hidden md:block">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-full table-auto divide-y divide-gray-300">
+            <thead className="bg-gray-50">
+              <tr>
+                {headers.map((h) => (
+                  <th key={h} className={thClass}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-300">{children}</tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -893,24 +899,24 @@ function FacilitiesPaginationFooter({
 
   return (
     <div className="mt-8">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <button
           onClick={onPrev}
           disabled={isPrevDisabled}
-          className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+          className="w-full sm:w-auto justify-center h-14 sm:h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
           title="Previous Page"
           aria-label="Previous Page"
           type="button"
         >
-          <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+            <svg className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
             </svg>
           </div>
           <span>Previous</span>
         </button>
 
-        <div className="px-5 py-3 bg-blue-50 border-2 border-blue-300 rounded-xl shadow-sm">
+        <div className="px-5 py-3 bg-blue-50 border-2 border-blue-300 rounded-xl shadow-sm text-center">
           <span className="text-base font-bold text-blue-700">
             Page <span className="text-blue-600">{page + 1}</span> of{' '}
             <span className="text-blue-600">{totalPages}</span>
@@ -920,14 +926,14 @@ function FacilitiesPaginationFooter({
         <button
           onClick={onNext}
           disabled={isNextDisabled}
-          className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+          className="w-full sm:w-auto justify-center h-14 sm:h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
           title="Next Page"
           aria-label="Next Page"
           type="button"
         >
           <span>Next</span>
-          <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+            <svg className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
             </svg>
           </div>
@@ -2369,6 +2375,153 @@ export default function FacilitiesAdminClient() {
     </div>
   );
 
+  const renderBookingListActions = (b: FacilityBookingDTO, compact = false) => (
+    <div className="flex flex-col gap-2">
+      {b.status === 'REQUESTED' && (
+        <div className="flex flex-wrap gap-3">
+          <FacilityActionButton
+            color="green"
+            title="Approve booking"
+            iconPath={ICONS.check}
+            onClick={async () => {
+              if (!b.id) return;
+              try {
+                await approveFacilityBookingServer(b.id);
+                showSuccess('Booking approved', `Booking #${b.id} was approved successfully.`);
+                await reloadActiveTab();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : String(err));
+              }
+            }}
+          >
+            Approve
+          </FacilityActionButton>
+          <FacilityActionButton
+            color="orange"
+            title="Deny booking"
+            iconPath={ICONS.x}
+            onClick={async () => {
+              if (!b.id) return;
+              try {
+                await denyFacilityBookingServer(b.id);
+                showSuccess('Booking denied', `Booking #${b.id} was denied.`);
+                await reloadActiveTab();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : String(err));
+              }
+            }}
+          >
+            Deny
+          </FacilityActionButton>
+        </div>
+      )}
+      {b.status === 'DEPOSIT_PENDING' &&
+        (() => {
+          const space = spaces.find((s) => Number(s.id) === Number(b.facilitySpaceId));
+          const mode = space?.paymentFlowMode || 'OFF';
+          const manualLike =
+            mode === 'MANUAL_ONLY' ||
+            mode === 'HYBRID' ||
+            !!space?.manualPaymentEnabled ||
+            !space;
+          return manualLike ? (
+            <FacilityActionButton
+              color="emerald"
+              title="Mark deposit received"
+              iconPath={ICONS.check}
+              onClick={async () => {
+                if (!b.id) return;
+                try {
+                  const result = await markFacilityDepositReceivedServer(b.id, adminTenantId);
+                  showSuccess(
+                    'Deposit marked received',
+                    result.paymentsUpdated > 0
+                      ? `Updated ${result.paymentsUpdated} manual payment(s); booking #${b.id} confirmed.`
+                      : `Booking #${b.id} confirmed (no open manual payment rows).`
+                  );
+                  await reloadActiveTab();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            >
+              Mark deposit received
+            </FacilityActionButton>
+          ) : null;
+        })()}
+      <FacilityActionButton
+        color="teal"
+        title="View on calendar"
+        iconPath={ICONS.calendar}
+        href={buildFacilitiesHref('calendar', b.facilitySpaceId)}
+        onClick={() => {
+          if (b.facilitySpaceId != null) setCalendarSpaceId(Number(b.facilitySpaceId));
+        }}
+      >
+        View on calendar
+      </FacilityActionButton>
+      <AdminTableActionButtons
+        showLabels
+        size={compact ? 'compact' : 'large'}
+        onView={() => openBookingDetails(b)}
+        onEdit={() => openBookingDetails(b)}
+        onDelete={() => b.id && requestDelete('facility-bookings', b.id, 'booking')}
+        viewTitle="View booking details"
+        editTitle="Edit booking status"
+        deleteTitle="Delete booking"
+      />
+    </div>
+  );
+
+  const renderBookingMobileCard = (b: FacilityBookingDTO) => (
+    <article
+      key={b.id}
+      className="rounded-xl border-2 border-cyan-200 bg-white shadow-sm p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+        <div className="min-w-0 flex-1">
+          <h4 className="text-base font-bold text-gray-900 break-words">{b.requesterName}</h4>
+          <p className="text-sm text-gray-500 break-all">{b.requesterEmail}</p>
+        </div>
+        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-cyan-50 text-cyan-800 shrink-0">
+          {b.status}
+        </span>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+        <div className="col-span-2">
+          <dt className="text-xs font-semibold text-cyan-800 uppercase">Space</dt>
+          <dd>{spaceLabel(b.facilitySpaceId)}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-xs font-semibold text-cyan-800 uppercase">Organization</dt>
+          <dd>{b.organizationName || '—'}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-xs font-semibold text-cyan-800 uppercase">Schedule</dt>
+          <dd>
+            {new Date(b.startAt).toLocaleString()}
+            <span className="block text-xs text-gray-500">→ {new Date(b.endAt).toLocaleString()}</span>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-cyan-800 uppercase">Quote</dt>
+          <dd>{formatMoney(Number(b.quotedAmount), b.currency || 'USD')}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-cyan-800 uppercase">Deposit</dt>
+          <dd>{formatMoney(Number(b.depositAmount), b.currency || 'USD')}</dd>
+        </div>
+        {b.purpose ? (
+          <div className="col-span-2">
+            <dt className="text-xs font-semibold text-cyan-800 uppercase">Purpose</dt>
+            <dd className="line-clamp-2">{b.purpose}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {renderBookingListActions(b, true)}
+    </article>
+  );
+
   return (
     <div>
       {facilityBannerCard}
@@ -3074,6 +3227,74 @@ export default function FacilitiesAdminClient() {
             {spaces.length > 0 && (
               <AdminListTable
                 headers={['Name', 'Slug', 'Capacity', 'Timezone', 'Status', 'Description', 'Actions']}
+                mobileCards={spaces.map((s) => (
+                  <article
+                    key={s.id}
+                    className="rounded-xl border-2 border-teal-200 bg-white shadow-sm p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-base font-bold text-gray-900 break-words">{s.name}</h4>
+                        <p className="text-sm text-gray-500 font-mono break-all">{s.slug}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-1 shrink-0">
+                        <span
+                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            s.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
+                          }`}
+                        >
+                          {s.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                        <span
+                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            s.isPublic ? 'bg-cyan-100 text-cyan-800' : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {s.isPublic ? 'Public' : 'Private'}
+                        </span>
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                      <div>
+                        <dt className="text-xs font-semibold text-teal-800 uppercase">Capacity</dt>
+                        <dd>{s.capacity ?? '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-teal-800 uppercase">Timezone</dt>
+                        <dd>{normalizeFacilityTimezone(s.timezone)}</dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-xs font-semibold text-teal-800 uppercase">Description</dt>
+                        <dd className="line-clamp-3">{s.description || '—'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-col gap-2">
+                      <AdminTableActionButtons
+                        showLabels
+                        size="compact"
+                        onView={() => openSpaceDetails(s)}
+                        onEdit={() => startEditSpace(s)}
+                        onDelete={() => s.id && requestDelete('facility-spaces', s.id, 'space')}
+                        viewTitle="View space details"
+                        editTitle="Edit space"
+                        deleteTitle="Delete space"
+                      />
+                      {s.id != null &&
+                        (s.paymentFlowMode === 'MANUAL_ONLY' ||
+                          s.paymentFlowMode === 'HYBRID' ||
+                          s.manualPaymentEnabled) && (
+                          <FacilityActionButton
+                            color="teal"
+                            title="Configure Payment Methods"
+                            iconPath={ICONS.currency}
+                            href={`/admin/facilities/spaces/${s.id}/manual-payment-methods${queryString ? `?${queryString}` : ''}`}
+                          >
+                            Configure Payment Methods
+                          </FacilityActionButton>
+                        )}
+                    </div>
+                  </article>
+                ))}
               >
                 {spaces.map((s, index) => (
                   <tr
@@ -3344,6 +3565,56 @@ export default function FacilitiesAdminClient() {
             {rates.length > 0 && (
               <AdminListTable
                 headers={['Space', 'Type', 'Amount', 'Deposit', 'Label', 'Status', 'Actions']}
+                mobileCards={rates.map((r) => (
+                  <article
+                    key={r.id}
+                    className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-base font-bold text-gray-900 break-words">
+                          {spaceLabel(r.facilitySpaceId)}
+                        </h4>
+                        <p className="text-sm text-gray-500">{r.label || r.rateType}</p>
+                      </div>
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                          r.isActive === false
+                            ? 'bg-gray-100 text-gray-700'
+                            : 'bg-green-100 text-green-800'
+                        }`}
+                      >
+                        {r.isActive === false ? 'Inactive' : 'Active'}
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                      <div>
+                        <dt className="text-xs font-semibold text-blue-800 uppercase">Type</dt>
+                        <dd>{r.rateType}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-blue-800 uppercase">Amount</dt>
+                        <dd>{formatMoney(Number(r.amount), r.currency || 'USD')}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-blue-800 uppercase">Deposit</dt>
+                        <dd>{formatMoney(Number(r.depositAmount), r.currency || 'USD')}</dd>
+                      </div>
+                    </dl>
+                    <AdminTableActionButtons
+                      showLabels
+                      size="compact"
+                      onView={() => openRateDetails(r)}
+                      onEdit={() => startEditRate(r)}
+                      onDelete={() =>
+                        r.id && requestDelete('facility-rate-plans', r.id, 'rate plan')
+                      }
+                      viewTitle="View rate plan details"
+                      editTitle="Edit rate plan"
+                      deleteTitle="Delete rate plan"
+                    />
+                  </article>
+                ))}
               >
                 {rates.map((r, index) => (
                   <tr
@@ -3634,7 +3905,57 @@ export default function FacilitiesAdminClient() {
           <div>
             <h3 className="font-semibold text-gray-800 mb-3">Blackouts list</h3>
             {blackouts.length > 0 && (
-              <AdminListTable headers={['Space', 'Status', 'Start', 'End', 'Reason', 'Actions']}>
+              <AdminListTable
+                headers={['Space', 'Status', 'Start', 'End', 'Reason', 'Actions']}
+                mobileCards={blackouts.map((b) => {
+                  const range = formatBlackoutRange(b);
+                  const status = blackoutStatus(b);
+                  return (
+                    <article
+                      key={b.id}
+                      data-testid="blackout-card"
+                      className="rounded-xl border-2 border-amber-200 bg-white shadow-sm p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                        <h4 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                          {spaceLabel(b.facilitySpaceId)}
+                        </h4>
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold shrink-0 ${status.className}`}
+                        >
+                          {status.label}
+                        </span>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                        <div>
+                          <dt className="text-xs font-semibold text-amber-800 uppercase">Start</dt>
+                          <dd>{range.start}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-semibold text-amber-800 uppercase">End</dt>
+                          <dd>{range.end}</dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-xs font-semibold text-amber-800 uppercase">Reason</dt>
+                          <dd>{b.reason || '—'}</dd>
+                        </div>
+                      </dl>
+                      <AdminTableActionButtons
+                        showLabels
+                        size="compact"
+                        onView={() => openBlackoutDetails(b)}
+                        onEdit={() => startEditBlackout(b)}
+                        onDelete={() =>
+                          b.id && requestDelete('facility-blackouts', b.id, 'blackout')
+                        }
+                        viewTitle="View blackout details"
+                        editTitle="Edit blackout"
+                        deleteTitle="Delete blackout"
+                      />
+                    </article>
+                  );
+                })}
+              >
                 {blackouts.map((b, index) => {
                   const range = formatBlackoutRange(b);
                   const status = blackoutStatus(b);
@@ -3862,6 +4183,7 @@ export default function FacilitiesAdminClient() {
                 'Status',
                 'Actions',
               ]}
+              mobileCards={bookings.map((b) => renderBookingMobileCard(b))}
             >
               {bookings.map((b, index) => (
                 <tr
@@ -3893,110 +4215,7 @@ export default function FacilitiesAdminClient() {
                     </span>
                   </td>
                   <td className={`${tdClass} min-w-[16rem]`}>
-                    <div className="flex flex-col gap-2">
-                      {b.status === 'REQUESTED' && (
-                        <div className="flex flex-wrap gap-3">
-                          <FacilityActionButton
-                            color="green"
-                            title="Approve booking"
-                            iconPath={ICONS.check}
-                            onClick={async () => {
-                              if (!b.id) return;
-                              try {
-                                await approveFacilityBookingServer(b.id);
-                                showSuccess(
-                                  'Booking approved',
-                                  `Booking #${b.id} was approved successfully.`
-                                );
-                                await reloadActiveTab();
-                              } catch (err) {
-                                setError(err instanceof Error ? err.message : String(err));
-                              }
-                            }}
-                          >
-                            Approve
-                          </FacilityActionButton>
-                          <FacilityActionButton
-                            color="orange"
-                            title="Deny booking"
-                            iconPath={ICONS.x}
-                            onClick={async () => {
-                              if (!b.id) return;
-                              try {
-                                await denyFacilityBookingServer(b.id);
-                                showSuccess(
-                                  'Booking denied',
-                                  `Booking #${b.id} was denied.`
-                                );
-                                await reloadActiveTab();
-                              } catch (err) {
-                                setError(err instanceof Error ? err.message : String(err));
-                              }
-                            }}
-                          >
-                            Deny
-                          </FacilityActionButton>
-                        </div>
-                      )}
-                      {b.status === 'DEPOSIT_PENDING' &&
-                        (() => {
-                          const space = spaces.find((s) => Number(s.id) === Number(b.facilitySpaceId));
-                          const mode = space?.paymentFlowMode || 'OFF';
-                          const manualLike =
-                            mode === 'MANUAL_ONLY' ||
-                            mode === 'HYBRID' ||
-                            !!space?.manualPaymentEnabled ||
-                            // If space not on current page, still allow mark for operators
-                            !space;
-                          return manualLike ? (
-                            <FacilityActionButton
-                              color="emerald"
-                              title="Mark deposit received"
-                              iconPath={ICONS.check}
-                              onClick={async () => {
-                                if (!b.id) return;
-                                try {
-                                  const result = await markFacilityDepositReceivedServer(b.id, adminTenantId);
-                                  showSuccess(
-                                    'Deposit marked received',
-                                    result.paymentsUpdated > 0
-                                      ? `Updated ${result.paymentsUpdated} manual payment(s); booking #${b.id} confirmed.`
-                                      : `Booking #${b.id} confirmed (no open manual payment rows).`
-                                  );
-                                  await reloadActiveTab();
-                                } catch (err) {
-                                  setError(err instanceof Error ? err.message : String(err));
-                                }
-                              }}
-                            >
-                              Mark deposit received
-                            </FacilityActionButton>
-                          ) : null;
-                        })()}
-                      <FacilityActionButton
-                        color="teal"
-                        title="View on calendar"
-                        iconPath={ICONS.calendar}
-                        href={buildFacilitiesHref('calendar', b.facilitySpaceId)}
-                        onClick={() => {
-                          if (b.facilitySpaceId != null) setCalendarSpaceId(Number(b.facilitySpaceId));
-                        }}
-                      >
-                        View on calendar
-                      </FacilityActionButton>
-                      <AdminTableActionButtons
-                          showLabels
-                        size="large"
-                        onView={() => openBookingDetails(b)}
-                        onEdit={() => openBookingDetails(b)}
-                        onDelete={() =>
-                          b.id && requestDelete('facility-bookings', b.id, 'booking')
-                        }
-                        viewTitle="View booking details"
-                        editTitle="Edit booking status"
-                        deleteTitle="Delete booking"
-                      />
-                    </div>
+                    {renderBookingListActions(b)}
                   </td>
                 </tr>
               ))}
@@ -4249,6 +4468,7 @@ export default function FacilitiesAdminClient() {
                 'Status',
                 'Actions',
               ]}
+              mobileCards={bookingsList.map((b) => renderBookingMobileCard(b))}
             >
               {bookingsList.map((b, index) => (
                 <tr
@@ -4284,108 +4504,7 @@ export default function FacilitiesAdminClient() {
                     </span>
                   </td>
                   <td className={`${tdClass} min-w-[16rem]`}>
-                    <div className="flex flex-col gap-2">
-                      {b.status === 'REQUESTED' && (
-                        <div className="flex flex-wrap gap-3">
-                          <FacilityActionButton
-                            color="green"
-                            title="Approve booking"
-                            iconPath={ICONS.check}
-                            onClick={async () => {
-                              if (!b.id) return;
-                              try {
-                                await approveFacilityBookingServer(b.id);
-                                showSuccess(
-                                  'Booking approved',
-                                  `Booking #${b.id} was approved successfully.`
-                                );
-                                await reloadActiveTab();
-                              } catch (err) {
-                                setError(err instanceof Error ? err.message : String(err));
-                              }
-                            }}
-                          >
-                            Approve
-                          </FacilityActionButton>
-                          <FacilityActionButton
-                            color="orange"
-                            title="Deny booking"
-                            iconPath={ICONS.x}
-                            onClick={async () => {
-                              if (!b.id) return;
-                              try {
-                                await denyFacilityBookingServer(b.id);
-                                showSuccess('Booking denied', `Booking #${b.id} was denied.`);
-                                await reloadActiveTab();
-                              } catch (err) {
-                                setError(err instanceof Error ? err.message : String(err));
-                              }
-                            }}
-                          >
-                            Deny
-                          </FacilityActionButton>
-                        </div>
-                      )}
-                      {b.status === 'DEPOSIT_PENDING' &&
-                        (() => {
-                          const space = spaces.find((s) => Number(s.id) === Number(b.facilitySpaceId));
-                          const mode = space?.paymentFlowMode || 'OFF';
-                          const manualLike =
-                            mode === 'MANUAL_ONLY' ||
-                            mode === 'HYBRID' ||
-                            !!space?.manualPaymentEnabled ||
-                            !space;
-                          return manualLike ? (
-                            <FacilityActionButton
-                              color="emerald"
-                              title="Mark deposit received"
-                              iconPath={ICONS.check}
-                              onClick={async () => {
-                                if (!b.id) return;
-                                try {
-                                  const result = await markFacilityDepositReceivedServer(b.id, adminTenantId);
-                                  showSuccess(
-                                    'Deposit marked received',
-                                    result.paymentsUpdated > 0
-                                      ? `Updated ${result.paymentsUpdated} manual payment(s); booking #${b.id} confirmed.`
-                                      : `Booking #${b.id} confirmed (no open manual payment rows).`
-                                  );
-                                  await reloadActiveTab();
-                                } catch (err) {
-                                  setError(err instanceof Error ? err.message : String(err));
-                                }
-                              }}
-                            >
-                              Mark deposit received
-                            </FacilityActionButton>
-                          ) : null;
-                        })()}
-                      <FacilityActionButton
-                        color="teal"
-                        title="View on calendar"
-                        iconPath={ICONS.calendar}
-                        href={buildFacilitiesHref('calendar', b.facilitySpaceId)}
-                        onClick={() => {
-                          if (b.facilitySpaceId != null) {
-                            setCalendarSpaceId(Number(b.facilitySpaceId));
-                          }
-                        }}
-                      >
-                        View on calendar
-                      </FacilityActionButton>
-                      <AdminTableActionButtons
-                          showLabels
-                        size="large"
-                        onView={() => openBookingDetails(b)}
-                        onEdit={() => openBookingDetails(b)}
-                        onDelete={() =>
-                          b.id && requestDelete('facility-bookings', b.id, 'booking')
-                        }
-                        viewTitle="View booking details"
-                        editTitle="Edit booking status"
-                        deleteTitle="Delete booking"
-                      />
-                    </div>
+                    {renderBookingListActions(b)}
                   </td>
                 </tr>
               ))}

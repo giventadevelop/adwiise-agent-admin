@@ -7,8 +7,10 @@ import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminListSearchCombobox, {
   type AdminListSearchSuggestion,
 } from '@/components/admin/AdminListSearchCombobox';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { ONBOARDING_STATUS_STYLES } from '@/lib/onboarding/onboardingShared';
-import { useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
+import { siteTypeOptionsWithCurrent, useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
 import type { OnboardingRequestStatus, TenantOnboardingRequestDTO } from '@/types';
 import { fetchOnboardingRequestsServer } from './ApiServerActions';
 
@@ -90,188 +92,257 @@ export default function OnboardingRequestsListClient() {
   const endItem = totalCount > 0 ? Math.min((page + 1) * PAGE_SIZE, totalCount) : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AdminNavigation currentPage="onboarding-requests" />
+    <AdminPageShell maxWidth="7xl">
+      <AdminNavigation currentPage="onboarding-requests" />
 
-        <div className="bg-white rounded-lg shadow mt-8">
-          <div className="px-6 py-4 border-b border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Onboarding Requests</h1>
-              <p className="text-gray-600 mt-1">
-                New customers request a site at <span className="font-mono">/get-started</span>. Review, edit and approve to create the
-                tenant, settings, email addresses, satellite domain and admin access in one step.
-              </p>
-            </div>
-            <Link
-              href="/admin/onboarding-requests/new"
-              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Add Request Manually"
-              aria-label="Add Request Manually"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-              <span className="font-semibold text-blue-700">Add Request Manually</span>
-            </Link>
-          </div>
-
-          <div className="px-6 py-4 flex flex-col md:flex-row md:items-center gap-4 border-b border-gray-200">
-            <div className="flex flex-wrap gap-2">
-              {STATUS_FILTERS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setStatus(s);
-                    setPage(0);
-                  }}
-                  className={`px-4 py-2 rounded-lg border-2 text-sm font-semibold transition-all duration-300 ${
-                    status === s ? 'bg-blue-200 border-blue-400 text-blue-800' : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
-                  }`}
-                >
-                  {s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()}
-                </button>
-              ))}
-            </div>
-            <div className="md:ml-auto w-full md:w-auto md:min-w-[22rem]">
-              <AdminListSearchCombobox
-                committedValue={search}
-                onCommit={(value) => {
-                  setSearch(value);
-                  setPage(0);
-                }}
-                fetchSuggestions={fetchSuggestions}
-                placeholder="Organization, email, domain, tenant id, organization id, or ONB- code"
-                inputId="onboarding-list-search"
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="mx-6 mt-4 p-3 bg-red-50 border border-red-300 rounded-lg">
-              <p className="text-sm font-medium text-red-700">{error}</p>
-            </div>
-          )}
-
-          <div className="mx-6 mt-4 mb-2 px-4 py-3 bg-amber-50 border-2 border-amber-400 rounded-lg shadow-sm" role="note">
-            <p className="text-sm font-semibold text-amber-900">
-              Tenant IDs land in tenant_settings only after approval.
+      <div className="bg-white rounded-lg shadow mt-6 sm:mt-8">
+        <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Onboarding Requests</h1>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">
+              New customers request a site at <span className="font-mono">/get-started</span>. Review, edit and approve to create the
+              tenant, settings, email addresses, satellite domain and admin access in one step.
             </p>
           </div>
+          <Link
+            href="/admin/onboarding-requests/new"
+            className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-4 sm:px-6 min-h-[44px]"
+            title="Add Request Manually"
+            aria-label="Add Request Manually"
+          >
+            <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+              <svg className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <span className="font-semibold text-blue-700 text-sm sm:text-base">Add Request Manually</span>
+          </Link>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gradient-to-r from-blue-600 to-blue-700">
-                <tr>
-                  {['Request', 'Organization', 'Domain', 'Site type', 'Contact', 'Status', 'Submitted', ''].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {loading ? (
-                  <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-gray-500">Loading...</td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-gray-500">No requests match this filter.</td>
-                  </tr>
-                ) : (
-                  items.map((r) => (
-                    <tr key={r.id} className="hover:bg-blue-50">
-                      <td className="px-4 py-3 font-mono text-sm text-gray-800">
-                        {r.requestCode}
-                        {r.source === 'ADMIN_MANUAL' && <span className="ml-2 text-xs text-gray-500">(manual)</span>}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">{r.organizationName}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{r.requestedHostname}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{siteTypeLabel(r.siteType, siteTypeOptions)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{r.contactEmail}</td>
-                      <td className="px-4 py-3">
-                        {r.status && (
-                          <span className={`inline-flex px-2 py-1 rounded-full border text-xs font-semibold ${ONBOARDING_STATUS_STYLES[r.status]}`}>
-                            {r.status}
-                          </span>
-                        )}
-                        {r.assignedTenantId && <div className="text-xs text-gray-500 mt-1 font-mono">{r.assignedTenantId}</div>}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{formatDate(r.createdAt)}</td>
-                      <td className="px-4 py-3">
-                        <AdminLabeledIconButton
-                          label="View"
-                          intent="view"
-                          size="sm"
-                          href={`/admin/onboarding-requests/${r.id}`}
-                        />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+        <div className="px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center gap-4 border-b border-gray-200">
+          <div className="flex flex-wrap gap-2">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  setStatus(s);
+                  setPage(0);
+                }}
+                className={`min-h-[44px] px-4 py-2 rounded-lg border-2 text-sm font-semibold transition-all duration-300 ${
+                  status === s ? 'bg-blue-200 border-blue-400 text-blue-800' : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
+                }`}
+              >
+                {s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()}
+              </button>
+            ))}
           </div>
+          <div className="md:ml-auto w-full md:w-auto md:min-w-[22rem]">
+            <AdminListSearchCombobox
+              committedValue={search}
+              onCommit={(value) => {
+                setSearch(value);
+                setPage(0);
+              }}
+              fetchSuggestions={fetchSuggestions}
+              placeholder="Organization, email, domain, tenant id, organization id, or ONB- code"
+              inputId="onboarding-list-search"
+            />
+          </div>
+        </div>
 
-          <div className="px-6 pb-6">
-            <div className="mt-8">
-              <div className="flex justify-between items-center">
-                <button
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  disabled={isPrevDisabled}
-                  className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
-                  title="Previous Page"
-                  aria-label="Previous Page"
-                  type="button"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  <span>Previous</span>
-                </button>
-                <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
-                  <span className="text-sm font-bold text-blue-700">
-                    Page <span className="text-blue-600">{page + 1}</span> of <span className="text-blue-600">{totalPages}</span>
+        {error && (
+          <div className="mx-4 sm:mx-6 mt-4 p-3 bg-red-50 border border-red-300 rounded-lg">
+            <p className="text-sm font-medium text-red-700">{error}</p>
+          </div>
+        )}
+
+        <div className="mx-4 sm:mx-6 mt-4 mb-2 px-4 py-3 bg-amber-50 border-2 border-amber-400 rounded-lg shadow-sm" role="note">
+          <p className="text-sm font-semibold text-amber-900">
+            Tenant IDs land in tenant_settings only after approval.
+          </p>
+        </div>
+
+        {loading ? (
+          <p className="px-4 sm:px-6 py-10 text-center text-gray-500 md:hidden">Loading...</p>
+        ) : items.length === 0 ? (
+          <div className="md:hidden px-4 sm:px-6 py-6 text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+              <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="text-sm font-medium text-orange-700">No requests match this filter</span>
+            </div>
+          </div>
+        ) : (
+          <AdminMobileCardList className="px-4 sm:px-6 pb-4">
+            {items.map((r) => (
+              <article
+                key={r.id}
+                className="rounded-xl border-2 border-sky-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold text-gray-900 break-words">{r.organizationName}</h3>
+                    <p className="text-sm text-gray-500 font-mono break-all">
+                      {r.requestCode}
+                      {r.source === 'ADMIN_MANUAL' && <span className="ml-2 text-xs text-gray-500">(manual)</span>}
+                    </p>
+                  </div>
+                  {r.status && (
+                    <span className={`inline-flex px-2 py-1 rounded-full border text-xs font-semibold shrink-0 ${ONBOARDING_STATUS_STYLES[r.status]}`}>
+                      {r.status}
+                    </span>
+                  )}
+                </div>
+                <dl className="grid grid-cols-1 gap-2 text-sm mb-4">
+                  <div>
+                    <dt className="text-gray-500">Domain</dt>
+                    <dd className="text-gray-900 break-all">{r.requestedHostname || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Site type</dt>
+                    <dd className="text-gray-900">
+                      {siteTypeLabel(r.siteType, siteTypeOptionsWithCurrent(siteTypeOptions, r.siteType))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Contact</dt>
+                    <dd className="text-gray-900 break-all">{r.contactEmail || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Submitted</dt>
+                    <dd className="text-gray-900">{formatDate(r.createdAt)}</dd>
+                  </div>
+                  {r.assignedTenantId && (
+                    <div>
+                      <dt className="text-gray-500">Tenant ID</dt>
+                      <dd className="text-gray-900 font-mono break-all">{r.assignedTenantId}</dd>
+                    </div>
+                  )}
+                </dl>
+                <AdminLabeledIconButton
+                  label="View"
+                  intent="view"
+                  size="sm"
+                  href={`/admin/onboarding-requests/${r.id}`}
+                />
+              </article>
+            ))}
+          </AdminMobileCardList>
+        )}
+
+        <div className="hidden md:block overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gradient-to-r from-blue-600 to-blue-700">
+              <tr>
+                {['Request', 'Organization', 'Domain', 'Site type', 'Contact', 'Status', 'Submitted', ''].map((h) => (
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-500">Loading...</td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-500">No requests match this filter.</td>
+                </tr>
+              ) : (
+                items.map((r) => (
+                  <tr key={r.id} className="hover:bg-blue-50">
+                    <td className="px-4 py-3 font-mono text-sm text-gray-800">
+                      {r.requestCode}
+                      {r.source === 'ADMIN_MANUAL' && <span className="ml-2 text-xs text-gray-500">(manual)</span>}
+                    </td>
+                    <td className="px-4 py-3 text-sm font-semibold text-gray-900">{r.organizationName}</td>
+                    <td className="px-4 py-3 text-sm text-gray-700">{r.requestedHostname}</td>
+                    <td className="px-4 py-3 text-sm text-gray-700">
+                      {siteTypeLabel(r.siteType, siteTypeOptionsWithCurrent(siteTypeOptions, r.siteType))}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-700">{r.contactEmail}</td>
+                    <td className="px-4 py-3">
+                      {r.status && (
+                        <span className={`inline-flex px-2 py-1 rounded-full border text-xs font-semibold ${ONBOARDING_STATUS_STYLES[r.status]}`}>
+                          {r.status}
+                        </span>
+                      )}
+                      {r.assignedTenantId && <div className="text-xs text-gray-500 mt-1 font-mono">{r.assignedTenantId}</div>}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{formatDate(r.createdAt)}</td>
+                    <td className="px-4 py-3">
+                      <AdminLabeledIconButton
+                        label="View"
+                        intent="view"
+                        size="sm"
+                        href={`/admin/onboarding-requests/${r.id}`}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="px-4 sm:px-6 pb-6">
+          <div className="mt-8">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={isPrevDisabled}
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
+                title="Previous Page"
+                aria-label="Previous Page"
+                type="button"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Previous</span>
+              </button>
+              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
+                <span className="text-sm font-bold text-blue-700">
+                  Page <span className="text-blue-600">{page + 1}</span> of <span className="text-blue-600">{totalPages}</span>
+                </span>
+              </div>
+              <button
+                onClick={() => setPage((p) => p + 1)}
+                disabled={isNextDisabled}
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
+                title="Next Page"
+                aria-label="Next Page"
+                type="button"
+              >
+                <span>Next</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <div className="text-center mt-3">
+              {totalCount > 0 ? (
+                <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                  <span className="text-sm text-gray-700">
+                    Showing <span className="font-bold text-blue-600">{startItem}</span> to{' '}
+                    <span className="font-bold text-blue-600">{endItem}</span> of{' '}
+                    <span className="font-bold text-blue-600">{totalCount}</span> requests
                   </span>
                 </div>
-                <button
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={isNextDisabled}
-                  className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
-                  title="Next Page"
-                  aria-label="Next Page"
-                  type="button"
-                >
-                  <span>Next</span>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+              ) : (
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+                  <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                </button>
-              </div>
-              <div className="text-center mt-3">
-                {totalCount > 0 ? (
-                  <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
-                    <span className="text-sm text-gray-700">
-                      Showing <span className="font-bold text-blue-600">{startItem}</span> to{' '}
-                      <span className="font-bold text-blue-600">{endItem}</span> of{' '}
-                      <span className="font-bold text-blue-600">{totalCount}</span> requests
-                    </span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
-                    <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="text-sm font-medium text-orange-700">No requests found</span>
-                  </div>
-                )}
-              </div>
+                  <span className="text-sm font-medium text-orange-700">No requests found</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

@@ -30,8 +30,9 @@ export function ViewSwitcher({ view, onChange }: { view: CalendarView; onChange:
   ];
 
   return (
-    <div className="border-b border-gray-200 mb-6">
-      <nav className="-mb-px flex">
+    <div className="border-b border-gray-200 mb-6 w-full max-w-full">
+      {/* Equal-width tabs; compact icons on narrow viewports so Month/Week/Day fit ~360px */}
+      <nav className="-mb-px flex w-full min-w-0" role="tablist" aria-label="Calendar view">
         {viewConfigs.map((config) => {
           const isActive = view === config.value;
           const colorClasses = {
@@ -73,27 +74,30 @@ export function ViewSwitcher({ view, onChange }: { view: CalendarView; onChange:
             <button
               key={config.value}
               onClick={() => onChange(config.value)}
-              className={`py-3 px-3 sm:px-4 border-b-2 border-r border-r-gray-200 last:border-r-0 font-semibold text-sm sm:text-base flex items-center gap-2 sm:gap-3 rounded-t-lg transition-all duration-300 ${
+              role="tab"
+              aria-selected={isActive}
+              className={`flex-1 min-w-0 py-2 px-1 md:py-3 md:px-4 border-b-2 border-r border-r-gray-200 last:border-r-0 font-semibold text-xs md:text-base flex flex-col md:flex-row items-center justify-center gap-1 md:gap-3 rounded-t-lg transition-all duration-300 ${
                 isActive ? colors.active : colors.inactive
               }`}
               title={config.label}
               aria-label={config.label}
               type="button"
             >
-              <div className={`flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-110 ${
+              <div className={`flex-shrink-0 w-9 h-9 md:w-14 md:h-14 rounded-lg md:rounded-xl flex items-center justify-center transition-all duration-300 md:hover:scale-110 ${
                 isActive ? colors.iconBgActive : colors.iconBgInactive
               }`}>
                 <svg
-                  className={`w-10 h-10 ${isActive ? colors.iconTextActive : colors.iconTextInactive}`}
+                  className={`w-5 h-5 md:w-10 md:h-10 ${isActive ? colors.iconTextActive : colors.iconTextInactive}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                   strokeWidth={2}
+                  aria-hidden="true"
                 >
                   {config.icon}
                 </svg>
               </div>
-              <span className={isActive ? colors.textActive : colors.textInactive}>
+              <span className={`truncate max-w-full ${isActive ? colors.textActive : colors.textInactive}`}>
                 {config.label}
               </span>
             </button>

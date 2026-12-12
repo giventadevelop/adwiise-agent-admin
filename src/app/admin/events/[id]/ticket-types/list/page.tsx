@@ -6,6 +6,7 @@ import TicketTypeListClient from './TicketTypeListClient';
 import type { EventDetailsDTO, EventTicketTypeDTO } from '@/types';
 import { fetchEventDetailsForTicketListPage, fetchTicketTypesForTicketListPage } from './ApiServerActions';
 import { formatInTimeZone } from 'date-fns-tz';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface PageProps {
   params: Promise<{ id: string }> | { id: string };
@@ -45,7 +46,7 @@ export default async function TicketTypeListPage({ params }: PageProps) {
   // If there's an error, display error message
   if (errorMessage) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="7xl">
         <EventSectionTiles eventId={eventId} current="ticket-types" showTickets showDiscounts  />
 
       {/* Error Message */}
@@ -67,13 +68,13 @@ export default async function TicketTypeListPage({ params }: PageProps) {
             </div>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   // Normal render with data
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       {/* Concise Event Summary */}
       {eventDetails && (
@@ -95,6 +96,6 @@ export default async function TicketTypeListPage({ params }: PageProps) {
         eventDetails={eventDetails}
         ticketTypes={ticketTypes || []}
       />
-    </div>
+    </AdminPageShell>
   );
 }

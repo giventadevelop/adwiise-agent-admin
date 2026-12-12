@@ -13,6 +13,8 @@ import DeleteConfirmationDialog, { type DeleteStatus } from '@/components/Delete
 import { useAdminTenantId } from '../AdminTenantContext';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import {
   fetchEventsFilteredServer,
   fetchEventTypesServer,
@@ -441,9 +443,9 @@ export default function ManageEventsPage() {
 
   // Layout already verifies auth; no need to block on userId (avoids stuck "Loading events..." when useAuth lags).
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8">
+    <AdminPageShell maxWidth="5xl">
       {/* Header with back button — layout already clears sticky header + tenant banner */}
-      <div className="flex items-center mb-8 gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center mb-8 sm:gap-4">
         <AdminBackButton href="/admin" label="Back to Admin" />
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Manage Events</h1>
@@ -460,10 +462,10 @@ export default function ManageEventsPage() {
       />
 
       {/* Create Event Button */}
-      <div className="flex justify-end mb-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-end mb-6">
         <Link
           href="/admin/events/new"
-          className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+          className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 w-full sm:w-auto"
           title="Create Event"
           aria-label="Create Event"
         >
@@ -479,11 +481,11 @@ export default function ManageEventsPage() {
       <EventSectionTiles kind="manage-quick" />
 
       <div className="mb-6">
-        <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6">
           <div className="text-lg font-semibold text-blue-800 mb-4">Search Events</div>
-          <div className="flex flex-wrap gap-4 items-end">
+          <AdminFilterToolbar>
             <AdminTenantFilterField />
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1" htmlFor="manage-events-event-id">
                 Event ID
               </label>
@@ -492,26 +494,26 @@ export default function ManageEventsPage() {
                 type="number"
                 inputMode="numeric"
                 min={1}
-                className="border px-3 py-2 rounded w-36"
+                className="border px-3 py-2 rounded w-full"
                 value={searchId}
                 onChange={(e) => setSearchId(e.target.value)}
                 placeholder="Event ID"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">Search By</label>
-              <select className="border px-3 py-2 rounded w-40" value={searchField} onChange={e => setSearchField(e.target.value as 'all' | 'title' | 'caption')}>
+              <select className="border px-3 py-2 rounded w-full" value={searchField} onChange={e => setSearchField(e.target.value as 'all' | 'title' | 'caption')}>
                 <option value="all">All fields</option>
                 <option value="title">Title</option>
                 <option value="caption">Caption</option>
               </select>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">{searchField === 'all' ? 'Title or caption' : searchField.charAt(0).toUpperCase() + searchField.slice(1)}</label>
               <div className="relative">
                 <input
                   type="text"
-                  className="border px-3 py-2 pr-8 rounded w-48"
+                  className="border px-3 py-2 pr-8 rounded w-full"
                   value={searchField === 'caption' ? searchCaption : searchTitle}
                   onChange={e => {
                     if (searchField === 'caption') setSearchCaption(e.target.value);
@@ -530,25 +532,25 @@ export default function ManageEventsPage() {
                 ) : null}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">Start Date</label>
-              <input type="date" className="border px-3 py-2 rounded" value={searchStartDate} onChange={e => setSearchStartDate(e.target.value)} />
+              <input type="date" className="border px-3 py-2 rounded w-full" value={searchStartDate} onChange={e => setSearchStartDate(e.target.value)} />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">End Date</label>
-              <input type="date" className="border px-3 py-2 rounded" value={searchEndDate} onChange={e => setSearchEndDate(e.target.value)} />
+              <input type="date" className="border px-3 py-2 rounded w-full" value={searchEndDate} onChange={e => setSearchEndDate(e.target.value)} />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">Admission</label>
-              <select className="border px-3 py-2 rounded w-32" value={searchAdmissionType} onChange={e => setSearchAdmissionType(e.target.value)}>
+              <select className="border px-3 py-2 rounded w-full" value={searchAdmissionType} onChange={e => setSearchAdmissionType(e.target.value)}>
                 <option value="">All</option>
                 <option value="Free">Free</option>
                 <option value="Paid">Paid</option>
               </select>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold mb-1">Sort</label>
-              <select className="border px-3 py-2 rounded w-40" value={sort} onChange={e => setSort(e.target.value)}>
+              <select className="border px-3 py-2 rounded w-full" value={sort} onChange={e => setSort(e.target.value)}>
                 <option value="startDate,asc">Date (Earliest)</option>
                 <option value="startDate,desc">Date (Latest)</option>
                 <option value="title,asc">Title (A-Z)</option>
@@ -561,7 +563,7 @@ export default function ManageEventsPage() {
               type="button"
               onClick={handleClearSearchForm}
               disabled={!hasSearchFilters}
-              className="flex-shrink-0 h-14 rounded-xl bg-orange-100 hover:bg-orange-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              className="flex-shrink-0 h-14 rounded-xl bg-orange-100 hover:bg-orange-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 w-full sm:w-auto"
               title="Clear search form"
               aria-label="Clear search form"
             >
@@ -572,7 +574,7 @@ export default function ManageEventsPage() {
               </div>
               <span className="font-semibold text-orange-700">Clear</span>
             </button>
-          </div>
+          </AdminFilterToolbar>
 
           {/* Event Filter Toggle */}
           <div className="flex justify-center items-center gap-4 mt-6">
@@ -746,7 +748,7 @@ export default function ManageEventsPage() {
         onCancel={handleCancelActivate}
         onClose={handleCloseActivateDialog}
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import type { EventCompetitionDTO } from '@/types';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { deleteCompetitionServer } from '@/app/admin/events/[id]/competitions/ApiServerActions';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,87 +52,115 @@ export default function EventCompetitionList({ eventId, competitions }: Props) {
     });
   };
 
+  const actions = (c: EventCompetitionDTO) => (
+    <div className="flex flex-wrap gap-2 justify-end">
+      <AdminLabeledIconButton
+        label="Edit"
+        intent="edit"
+        size="sm"
+        href={`/admin/events/${eventId}/competitions/${c.id}/edit`}
+      />
+      <AdminLabeledIconButton
+        label="Delete"
+        intent="delete"
+        size="sm"
+        onClick={() => {
+          setError(null);
+          setToDelete(c);
+        }}
+      />
+    </div>
+  );
+
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
-      <div className="p-4 flex justify-between items-center border-b">
+      <div className="p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b">
         <h3 className="font-semibold text-lg">Competition catalog</h3>
         <Link
           href={`/admin/events/${eventId}/competitions/list/new`}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
+          className="inline-flex min-h-[44px] h-12 sm:h-14 items-center justify-center gap-2 rounded-xl bg-blue-100 hover:bg-blue-200 px-4 sm:px-6 font-semibold text-blue-700 transition-all duration-300 hover:scale-105"
+          title="Add competition"
+          aria-label="Add competition"
         >
           Add competition
         </Link>
       </div>
       {error && <div className="mx-4 mt-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
-      <table className="min-w-full text-sm">
-        <thead className="bg-blue-600 text-white">
-          <tr>
-            <th className="px-4 py-3 text-left">Name</th>
-            <th className="px-4 py-3 text-left">Type</th>
-            <th className="px-4 py-3 text-left">Audience</th>
-            <th className="px-4 py-3 text-left">Fee</th>
-            <th className="px-4 py-3 text-left">Active</th>
-            <th className="px-4 py-3">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {totalCount === 0 ? (
+
+      {totalCount === 0 ? (
+        <div className="md:hidden px-4 py-8 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+            <span className="text-sm font-medium text-orange-700">No competitions yet</span>
+          </div>
+        </div>
+      ) : (
+        <AdminMobileCardList className="p-4">
+          {paged.map((c) => (
+            <article key={c.id} className="rounded-xl border-2 border-violet-200 bg-white shadow-sm p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <h4 className="text-base font-bold text-gray-900 break-words">{c.name}</h4>
+                <span
+                  className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                    c.isActive ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'
+                  }`}
+                >
+                  {c.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-1 gap-2 text-sm mb-4">
+                <div>
+                  <dt className="text-gray-500">Type</dt>
+                  <dd className="text-gray-900">{c.competitionType}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Audience</dt>
+                  <dd className="text-gray-900">{c.eligibleAudience}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Fee</dt>
+                  <dd className="font-semibold text-blue-700">{formatCurrency(Number(c.feeAmount) || 0)}</dd>
+                </div>
+              </dl>
+              {actions(c)}
+            </article>
+          ))}
+        </AdminMobileCardList>
+      )}
+
+      <div className="hidden md:block overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead className="bg-blue-600 text-white">
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                No competitions yet.
-              </td>
+              <th className="px-4 py-3 text-left">Name</th>
+              <th className="px-4 py-3 text-left">Type</th>
+              <th className="px-4 py-3 text-left">Audience</th>
+              <th className="px-4 py-3 text-left">Fee</th>
+              <th className="px-4 py-3 text-left">Active</th>
+              <th className="px-4 py-3">Actions</th>
             </tr>
-          ) : (
-            paged.map((c) => (
-              <tr key={c.id} className="border-b border-gray-100">
-                <td className="px-4 py-3 font-medium">{c.name}</td>
-                <td className="px-4 py-3">{c.competitionType}</td>
-                <td className="px-4 py-3">{c.eligibleAudience}</td>
-                <td className="px-4 py-3">{formatCurrency(Number(c.feeAmount) || 0)}</td>
-                <td className="px-4 py-3">{c.isActive ? 'Yes' : 'No'}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-center gap-2">
-                    <Link
-                      href={`/admin/events/${eventId}/competitions/${c.id}/edit`}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="Edit competition"
-                      aria-label="Edit competition"
-                    >
-                      <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                        />
-                      </svg>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError(null);
-                        setToDelete(c);
-                      }}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                      title="Delete competition"
-                      aria-label="Delete competition"
-                    >
-                      <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        />
-                      </svg>
-                    </button>
-                  </div>
+          </thead>
+          <tbody>
+            {totalCount === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  No competitions yet.
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              paged.map((c) => (
+                <tr key={c.id} className="border-b border-gray-100">
+                  <td className="px-4 py-3 font-medium">{c.name}</td>
+                  <td className="px-4 py-3">{c.competitionType}</td>
+                  <td className="px-4 py-3">{c.eligibleAudience}</td>
+                  <td className="px-4 py-3">{formatCurrency(Number(c.feeAmount) || 0)}</td>
+                  <td className="px-4 py-3">{c.isActive ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-3">{actions(c)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <div className="px-4 pb-4">
         <CompetitionPaginationFooter

@@ -2,6 +2,7 @@ import { safeAuth } from '@/lib/safe-auth';
 import CompetitionAdminNav from '@/components/admin/competitions/CompetitionAdminNav';
 import CompetitionAdminHelpStrip from '@/components/admin/competitions/CompetitionAdminHelpStrip';
 import CompetitionResultsEntryGrid from '@/components/admin/competitions/CompetitionResultsEntryGrid';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import {
   fetchCompetitionResultsForEventServer,
   fetchCompetitionRegistrationsForEventServer,
@@ -45,7 +46,7 @@ export default async function CompetitionResultsPage(props: {
   const podiumDrafts = parseResultsPodiumFromBlocks(blocks);
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
       <Link href={`/admin/events/${eventId}/competitions/list`} className="text-blue-600 text-sm hover:underline">
         ← Competitions catalog
@@ -66,6 +67,6 @@ export default async function CompetitionResultsPage(props: {
         podiumDrafts={podiumDrafts}
         fetchError={fetchError}
       />
-    </div>
+    </AdminPageShell>
   );
 }

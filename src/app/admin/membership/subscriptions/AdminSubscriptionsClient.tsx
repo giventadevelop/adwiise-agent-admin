@@ -12,6 +12,8 @@ import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 interface AdminSubscriptionsClientProps {
   subscriptions: MembershipSubscriptionDTO[];
@@ -134,23 +136,56 @@ export function AdminSubscriptionsClient({
     }
   };
 
+  const statusBadgeClass = (status: string) =>
+    status === 'ACTIVE'
+      ? 'bg-green-100 text-green-800'
+      : status === 'TRIAL'
+        ? 'bg-blue-100 text-blue-800'
+        : 'bg-gray-100 text-gray-800';
+
+  const renderSubscriptionActions = (subscription: MembershipSubscriptionDTO) => (
+    <div className="flex flex-wrap gap-2">
+      <AdminLabeledIconButton
+        label="View"
+        intent="view"
+        size="sm"
+        disabled={isLoading === subscription.id}
+        onClick={() => subscription.id && handleViewDetails(subscription.id)}
+      />
+      {subscription.subscriptionStatus === 'ACTIVE' || subscription.subscriptionStatus === 'TRIAL' ? (
+        <AdminLabeledIconButton
+          label="Cancel"
+          intent="delete"
+          size="sm"
+          disabled={isLoading === subscription.id}
+          onClick={() => subscription.id && handleCancelClick(subscription.id)}
+          icon={
+            <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          }
+        />
+      ) : null}
+    </div>
+  );
+
   if (error) {
     return (
-      <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="5xl">
         <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-md">
           {error}
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       {/* Header with back button */}
-      <div className="flex items-center mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center mb-8">
         <AdminBackButton href="/admin" label="Back to Admin" />
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">User Subscriptions</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">User Subscriptions</h1>
           <p className="text-gray-600">
             View and manage all user subscriptions in the system.
           </p>
@@ -168,12 +203,12 @@ export function AdminSubscriptionsClient({
       </div>
 
       {/* Status Filter */}
-      <div className="mb-4 flex items-center gap-4">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
         <label className="text-sm font-medium text-gray-700">Filter by Status:</label>
         <select
           value={currentStatus}
           onChange={(e) => handleStatusFilter(e.target.value)}
-          className="border border-gray-400 rounded-xl px-4 py-2 text-base focus:border-blue-500 focus:ring-blue-500"
+          className="border border-gray-400 rounded-xl px-4 py-2 text-base focus:border-blue-500 focus:ring-blue-500 w-full sm:w-auto min-h-[44px]"
         >
           <option value="">All Statuses</option>
           <option value="ACTIVE">Active</option>
@@ -191,115 +226,150 @@ export function AdminSubscriptionsClient({
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-lg shadow-md p-6 overflow-x-auto mb-4">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">User</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Email</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Status</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Period Start</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Period End</th>
-                  <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {subscriptions.map((subscription) => (
-                  <tr key={subscription.id} className="border-b hover:bg-gray-50">
-                    <td className="py-3 px-4 font-body text-sm text-foreground">
-                      {subscription.userProfile?.firstName} {subscription.userProfile?.lastName}
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm text-muted-foreground">
-                      {subscription.userProfile?.email || 'N/A'}
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm text-foreground">
-                      {subscription.membershipPlan?.planName || 'N/A'}
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm">
-                      <span
-                        className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
-                          subscription.subscriptionStatus === 'ACTIVE'
-                            ? 'bg-green-100 text-green-800'
-                            : subscription.subscriptionStatus === 'TRIAL'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-800'
-                        }`}
-                      >
-                        {subscription.subscriptionStatus}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm text-foreground">
-                      {formatDate(subscription.currentPeriodStart)}
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm text-foreground">
-                      {formatDate(subscription.currentPeriodEnd)}
-                    </td>
-                    <td className="py-3 px-4 font-body text-sm">
-                      <div className="flex items-center gap-3">
-                        <AdminLabeledIconButton
-                          label="View"
-                          intent="view"
-                          size="sm"
-                          disabled={isLoading === subscription.id}
-                          onClick={() => subscription.id && handleViewDetails(subscription.id)}
-                        />
-                        {subscription.subscriptionStatus === 'ACTIVE' || subscription.subscriptionStatus === 'TRIAL' ? (
-                          <AdminLabeledIconButton
-                            label="Cancel"
-                            intent="delete"
-                            size="sm"
-                            disabled={isLoading === subscription.id}
-                            onClick={() => subscription.id && handleCancelClick(subscription.id)}
-                            icon={
-                              <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            }
-                          />
-                        ) : null}
-                      </div>
-                    </td>
+          <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-4">
+            <AdminMobileCardList>
+              {subscriptions.map((subscription) => (
+                <article key={subscription.id} className="rounded-xl border-2 border-rose-200 bg-white shadow-sm p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-bold text-gray-900 break-words">
+                        {subscription.userProfile?.firstName} {subscription.userProfile?.lastName}
+                      </h3>
+                      <p className="text-sm text-gray-500 break-all">
+                        {subscription.userProfile?.email || 'N/A'}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-block px-2 py-1 rounded text-xs font-semibold shrink-0 ${statusBadgeClass(
+                        subscription.subscriptionStatus
+                      )}`}
+                    >
+                      {subscription.subscriptionStatus}
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                    <div className="col-span-2">
+                      <dt className="text-xs font-semibold text-rose-800 uppercase">Plan</dt>
+                      <dd>{subscription.membershipPlan?.planName || 'N/A'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-rose-800 uppercase">Period Start</dt>
+                      <dd>{formatDate(subscription.currentPeriodStart)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-rose-800 uppercase">Period End</dt>
+                      <dd>{formatDate(subscription.currentPeriodEnd)}</dd>
+                    </div>
+                  </dl>
+                  {renderSubscriptionActions(subscription)}
+                </article>
+              ))}
+            </AdminMobileCardList>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">User</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Email</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Status</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Period Start</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Period End</th>
+                    <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {subscriptions.map((subscription) => (
+                    <tr key={subscription.id} className="border-b hover:bg-gray-50">
+                      <td className="py-3 px-4 font-body text-sm text-foreground">
+                        {subscription.userProfile?.firstName} {subscription.userProfile?.lastName}
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm text-muted-foreground">
+                        {subscription.userProfile?.email || 'N/A'}
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm text-foreground">
+                        {subscription.membershipPlan?.planName || 'N/A'}
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm">
+                        <span
+                          className={`inline-block px-2 py-1 rounded text-xs font-semibold ${statusBadgeClass(
+                            subscription.subscriptionStatus
+                          )}`}
+                        >
+                          {subscription.subscriptionStatus}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm text-foreground">
+                        {formatDate(subscription.currentPeriodStart)}
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm text-foreground">
+                        {formatDate(subscription.currentPeriodEnd)}
+                      </td>
+                      <td className="py-3 px-4 font-body text-sm">
+                        {renderSubscriptionActions(subscription)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {totalPages > 1 && (
-            <div className="mt-4">
-              <div className="flex justify-between items-center">
-                <button
-                  disabled={!hasPrevPage}
-                  onClick={() => router.push(buildSubscriptionsHref(currentPage - 1))}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Previous page"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  <span>Previous</span>
-                </button>
-                <div className="text-sm font-semibold">
-                  Page {currentPage} of {totalPages}
-                </div>
-                <button
-                  disabled={!hasNextPage}
-                  onClick={() => router.push(buildSubscriptionsHref(currentPage + 1))}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Next page"
-                >
-                  <span>Next</span>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
+          <div className="mt-8">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <button
+                disabled={!hasPrevPage}
+                onClick={() => router.push(buildSubscriptionsHref(currentPage - 1))}
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
+                title="Previous Page"
+                aria-label="Previous Page"
+                type="button"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Previous</span>
+              </button>
+              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
+                <span className="text-sm font-bold text-blue-700">
+                  Page <span className="text-blue-600">{currentPage}</span> of{' '}
+                  <span className="text-blue-600">{totalPages || 1}</span>
+                </span>
               </div>
-              <div className="text-center text-sm text-gray-600 mt-2">
-                Showing {startItem} to {endItem} of {totalCount} items
-              </div>
+              <button
+                disabled={!hasNextPage}
+                onClick={() => router.push(buildSubscriptionsHref(currentPage + 1))}
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
+                title="Next Page"
+                aria-label="Next Page"
+                type="button"
+              >
+                <span>Next</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
-          )}
+            <div className="text-center mt-3">
+              {totalCount > 0 ? (
+                <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                  <span className="text-sm text-gray-700">
+                    Showing <span className="font-bold text-blue-600">{startItem}</span> to{' '}
+                    <span className="font-bold text-blue-600">{endItem}</span> of{' '}
+                    <span className="font-bold text-blue-600">{totalCount}</span> subscriptions
+                  </span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+                  <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span className="text-sm font-medium text-orange-700">No subscriptions found</span>
+                </div>
+              )}
+            </div>
+          </div>
         </>
       )}
 
@@ -570,7 +640,7 @@ export function AdminSubscriptionsClient({
           )}
         </div>
       </Modal>
-    </div>
+    </AdminPageShell>
   );
 }
 

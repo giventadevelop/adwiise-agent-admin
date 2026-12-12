@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import Link from 'next/link';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface MediaClientPageProps {
   eventId: string;
@@ -678,7 +679,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto bg-white rounded shadow" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="5xl"><div className="bg-white rounded shadow p-4 sm:p-8">
       <AdminRecordTenantLabel tenantId={eventTenantId} />
       <div className="mb-8">
         <div className="bg-white rounded-lg shadow-md p-4">
@@ -1425,6 +1426,6 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
           onSave={handleEditSave}
         />
       )}
-    </div>
+    </div></AdminPageShell>
   );
 }

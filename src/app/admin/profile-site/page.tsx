@@ -21,6 +21,7 @@ import ProfileAudiencePanel from './ProfileAudiencePanel';
 import ProfileBookingPanel from './ProfileBookingPanel';
 import ProfileAppointmentsPanel from './ProfileAppointmentsPanel';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 /* ------------------------------------------------------------------------ */
 /* Config-driven collection sections                                         */
@@ -604,7 +605,7 @@ export default function ProfileSiteAdminPage() {
   };
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation />
       </div>
@@ -730,6 +731,6 @@ export default function ProfileSiteAdminPage() {
           </>
         )}
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

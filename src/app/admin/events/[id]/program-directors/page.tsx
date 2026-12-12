@@ -13,6 +13,8 @@ import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import ImageUpload from '@/components/ui/ImageUpload';
 import type { EventProgramDirectorsDTO, EventDetailsDTO } from '@/types';
 import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import {
   fetchEventProgramDirectorsServer,
   createEventProgramDirectorServer,
@@ -477,7 +479,7 @@ export default function EventProgramDirectorsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -591,7 +593,91 @@ export default function EventProgramDirectorsPage() {
             </div>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading program directors…
+            </div>
+          ) : paginatedDirectors.length > 0 ? (
+            paginatedDirectors.map((director) => {
+              const directorId = director?.id;
+              const eventIdNum = parseInt(eventId);
+              const currentPosterUrl = director?.photoUrl;
+              const bioPreview = director.bio
+                ? (director.bio.length > 50 ? director.bio.substring(0, 50) + '...' : director.bio)
+                : '-';
+              return (
+                <article
+                  key={director.id}
+                  className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                >
+                  <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                    {director.name || 'Unnamed director'}
+                  </h3>
+                  <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Bio</dt>
+                      <dd className="break-words">{bioPreview}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap gap-2">
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      onClick={() => openEditModal(director)}
+                    />
+                    {directorId ? (
+                      <>
+                        <AdminLabeledIconButton
+                          label="Upload"
+                          intent="upload"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedDirectorForPoster({
+                              eventId: eventIdNum,
+                              directorId,
+                              currentPosterUrl,
+                            });
+                            setPosterUploadOpen(true);
+                          }}
+                        />
+                        <AdminLabeledIconButton
+                          label="View Media"
+                          intent="violet"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedDirectorForMedia({
+                              eventId: eventIdNum,
+                              directorId,
+                            });
+                          }}
+                        />
+                      </>
+                    ) : null}
+                    <AdminLabeledIconButton
+                      label="Disassociate"
+                      intent="amber"
+                      size="sm"
+                      onClick={() => openDisassociateModal(director)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
+                      onClick={() => openDeleteModal(director)}
+                    />
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No program directors found for this event
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block overflow-x-auto">
           <DataTable
             data={paginatedDirectors}
             columns={columns}
@@ -605,12 +691,12 @@ export default function EventProgramDirectorsPage() {
 
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             {/* Previous Button */}
             <button
               onClick={() => setDirectorsPage(prev => Math.max(0, prev - 1))}
               disabled={directorsPage === 0 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Previous Page"
               aria-label="Previous Page"
               type="button"
@@ -632,7 +718,7 @@ export default function EventProgramDirectorsPage() {
             <button
               onClick={() => setDirectorsPage(prev => Math.min(directorsTotalPages - 1, prev + 1))}
               disabled={directorsPage >= directorsTotalPages - 1 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Next Page"
               aria-label="Next Page"
               type="button"
@@ -708,7 +794,35 @@ export default function EventProgramDirectorsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <AdminMobileCardList>
+                {availableDirectors.map((director) => (
+                  <article
+                    key={director.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                      {director.name || '-'}
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Bio</dt>
+                        <dd className="break-words">
+                          {director.bio ? (director.bio.length > 50 ? director.bio.substring(0, 50) + '...' : director.bio) : '-'}
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Add"
+                        intent="create"
+                        size="sm"
+                        onClick={() => handleAddDirectorToEvent(director)}
+                      />
+                    </div>
+                  </article>
+                ))}
+              </AdminMobileCardList>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
@@ -750,11 +864,11 @@ export default function EventProgramDirectorsPage() {
 
               {/* Pagination for Available Program Directors - Always show */}
               <div className="mt-8">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
                   <button
                     onClick={() => handleAvailableDirectorsPageChange(availableDirectorsPage - 1)}
                     disabled={availableDirectorsPage === 0 || loading}
-                    className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Previous Page"
                     aria-label="Previous Page"
                     type="button"
@@ -772,7 +886,7 @@ export default function EventProgramDirectorsPage() {
                   <button
                     onClick={() => handleAvailableDirectorsPageChange(availableDirectorsPage + 1)}
                     disabled={availableDirectorsPage >= availableDirectorsTotalPages - 1 || loading}
-                    className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Next Page"
                     aria-label="Next Page"
                     type="button"
@@ -929,7 +1043,7 @@ export default function EventProgramDirectorsPage() {
           />
         </Modal>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

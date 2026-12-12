@@ -13,6 +13,9 @@ import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import type { EventEmailsDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   fetchEventEmailsServer,
   createEventEmailServer,
@@ -208,7 +211,7 @@ export default function EventEmailsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -268,17 +271,55 @@ export default function EventEmailsPage() {
         </div>
       )}
 
-      <DataTable
-        data={filteredEmails}
-        columns={columns}
-        loading={loading}
-        onSort={handleSort}
-        onEdit={openEditModal}
-        onDelete={openDeleteModal}
-        sortKey={sortKey}
-        sortDirection={sortDirection}
-        emptyMessage="No emails found for this event"
-      />
+      <AdminMobileCardList>
+        {loading ? (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            Loading emails…
+          </div>
+        ) : filteredEmails.length > 0 ? (
+          filteredEmails.map((email) => (
+            <article
+              key={email.id}
+              className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+            >
+              <h3 className="text-base font-bold text-gray-900 break-all mb-4">
+                {email.email || 'No email'}
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                <AdminLabeledIconButton
+                  label="Edit"
+                  intent="edit"
+                  size="sm"
+                  onClick={() => openEditModal(email)}
+                />
+                <AdminLabeledIconButton
+                  label="Delete"
+                  intent="delete"
+                  size="sm"
+                  onClick={() => openDeleteModal(email)}
+                />
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            No emails found for this event
+          </div>
+        )}
+      </AdminMobileCardList>
+      <div className="hidden md:block">
+        <DataTable
+          data={filteredEmails}
+          columns={columns}
+          loading={loading}
+          onSort={handleSort}
+          onEdit={openEditModal}
+          onDelete={openDeleteModal}
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          emptyMessage="No emails found for this event"
+        />
+      </div>
 
       {/* Create Modal */}
       <Modal
@@ -332,7 +373,7 @@ export default function EventEmailsPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

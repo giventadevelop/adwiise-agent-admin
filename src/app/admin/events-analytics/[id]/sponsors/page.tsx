@@ -15,6 +15,9 @@ import ImageUpload from '@/components/ui/ImageUpload';
 import type { EventSponsorsDTO, EventSponsorsJoinDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   fetchEventSponsorsServer,
   fetchEventSponsorsJoinServer,
@@ -556,7 +559,7 @@ export default function EventSponsorsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -616,17 +619,73 @@ export default function EventSponsorsPage() {
         <h2 className="text-xl font-semibold mb-4">
           Event Sponsors for this Event Event ID {eventId} ({filteredEventSponsors.length})
         </h2>
-        <DataTable
-          data={filteredEventSponsors || []}
-          columns={columns}
-          loading={loading}
-          onSort={handleSort}
-          onEdit={openEditModal}
-          onDelete={openDeleteModal}
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          emptyMessage="No sponsors assigned to this event yet. Assign sponsors from the available sponsors below."
-        />
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading sponsors…
+            </div>
+          ) : (filteredEventSponsors || []).length > 0 ? (
+            (filteredEventSponsors || []).map((row) => (
+              <article
+                key={row.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                  {row?.sponsor?.name || 'Unnamed sponsor'}
+                </h3>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                    <dd className="break-words">{row?.sponsor?.type || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Company</dt>
+                    <dd className="break-words">{row?.sponsor?.companyName || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                    <dd className="break-words">{row?.sponsor?.contactEmail || '-'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Active</dt>
+                    <dd>{row?.sponsor?.isActive ? 'Yes' : 'No'}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(row)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(row)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No sponsors assigned to this event yet. Assign sponsors from the available sponsors below.
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block">
+          <DataTable
+            data={filteredEventSponsors || []}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            onEdit={openEditModal}
+            onDelete={openDeleteModal}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            emptyMessage="No sponsors assigned to this event yet. Assign sponsors from the available sponsors below."
+          />
+        </div>
       </div>
 
       {/* Available Sponsors Section */}
@@ -887,7 +946,7 @@ export default function EventSponsorsPage() {
           eventId={eventId}
         />
       </Modal>
-    </div>
+    </AdminPageShell>
   );
 }
 

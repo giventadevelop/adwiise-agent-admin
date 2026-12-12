@@ -22,6 +22,8 @@ import {
   deleteEventProgramDirectorServer,
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 export default function GlobalEventProgramDirectorsPage() {
   const { userId } = useAuth();
@@ -286,7 +288,7 @@ export default function GlobalEventProgramDirectorsPage() {
 
   if (loading && directors.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
+      <AdminPageShell maxWidth="7xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <AdminNavigation currentPage="event-program-directors" />
           <div className="flex justify-center items-center h-64">
@@ -296,12 +298,12 @@ export default function GlobalEventProgramDirectorsPage() {
             </div>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AdminNavigation currentPage="event-program-directors" />
 
@@ -361,18 +363,62 @@ export default function GlobalEventProgramDirectorsPage() {
             </AdminFilterToolbar>
 
             {/* Data Table */}
-            <DataTable
-              data={sortedDirectors}
-              columns={columns}
-              onEdit={openEditModal}
-              onDelete={openDeleteModal}
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              onSort={(key, direction) => {
-                setSortKey(key);
-                setSortDirection(direction);
-              }}
-            />
+            <AdminMobileCardList>
+              {sortedDirectors.length > 0 ? (
+                sortedDirectors.map((director) => (
+                  <article
+                    key={director.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                      {director.name || 'Unnamed director'}
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Bio</dt>
+                        <dd className="break-words line-clamp-3">{director.bio || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Event</dt>
+                        <dd className="break-words">{director.event?.title || '—'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => openEditModal(director)}
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
+                        onClick={() => openDeleteModal(director)}
+                      />
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                  No directors found
+                </div>
+              )}
+            </AdminMobileCardList>
+            <div className="hidden md:block">
+              <DataTable
+                data={sortedDirectors}
+                columns={columns}
+                onEdit={openEditModal}
+                onDelete={openDeleteModal}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={(key, direction) => {
+                  setSortKey(key);
+                  setSortDirection(direction);
+                }}
+              />
+            </div>
             <AdminHoverDetailsCard
               title={directorTooltip.item?.name || 'Director Details'}
               anchorRect={directorTooltip.item ? directorTooltip.anchorRect : null}
@@ -526,7 +572,7 @@ export default function GlobalEventProgramDirectorsPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

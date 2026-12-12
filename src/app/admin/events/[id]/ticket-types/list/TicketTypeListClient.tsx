@@ -8,6 +8,7 @@ import { Modal } from '@/components/Modal';
 import SaveStatusDialog, { SaveStatus } from '@/components/SaveStatusDialog';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import {
   createTicketTypeServer,
@@ -769,7 +770,56 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
         </div>
       </div>
 
-      <div className="w-full max-w-full rounded-xl border-2 border-indigo-200 bg-white shadow-sm">
+      <AdminMobileCardList>
+        {paginatedTicketTypes && paginatedTicketTypes.length > 0 ? paginatedTicketTypes.map((ticketType) => (
+          <article
+            key={ticketType.id}
+            className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4 cursor-default"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">{ticketType.name}</h3>
+              <span className={`inline-flex px-3 py-1.5 text-sm font-semibold rounded-full shrink-0 ${ticketType.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                {ticketType.isActive ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Price</dt>
+                <dd>
+                  {Number(ticketType.price) === 0 ? (
+                    <span className="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Free</span>
+                  ) : (
+                    `$${Number(ticketType.price).toFixed(2)}`
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Service fee</dt>
+                <dd>${(ticketType.serviceFee || 0).toFixed(2)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Available</dt>
+                <dd>{ticketType.availableQuantity}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap gap-2">
+              <AdminTableActionButtons
+                size="compact"
+                onEdit={() => handleEditClick(ticketType)}
+                onDelete={() => handleDeleteClick(ticketType)}
+                editTitle="Edit Ticket Type"
+                deleteTitle="Delete Ticket Type"
+              />
+            </div>
+          </article>
+        )) : (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            No ticket types found. Click &quot;Add Ticket Type&quot; to create one.
+          </div>
+        )}
+      </AdminMobileCardList>
+
+      <div className="hidden md:block w-full max-w-full rounded-xl border-2 border-indigo-200 bg-white shadow-sm overflow-x-auto">
         <table className="w-full max-w-full table-fixed divide-y divide-indigo-100">
           <thead className="bg-indigo-50">
             <tr>
@@ -831,12 +881,12 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
 
       {/* Pagination Controls - Always visible, matching admin page style */}
       <div className="mt-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           {/* Previous Button */}
           <button
             onClick={() => setPage(prevPage)}
             disabled={isPrevDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -848,7 +898,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
           </button>
 
           {/* Page Info */}
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{currentPage}</span> of <span className="text-blue-600">{totalPages}</span>
             </span>
@@ -858,7 +908,7 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
           <button
             onClick={() => setPage(nextPage)}
             disabled={isNextDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Next Page"
             aria-label="Next Page"
             type="button"

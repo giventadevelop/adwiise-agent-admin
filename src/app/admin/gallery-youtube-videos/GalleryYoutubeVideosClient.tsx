@@ -173,7 +173,7 @@ export default function GalleryYoutubeVideosClient() {
     }`;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <>
       <AdminNavigation contextLine="Gallery YouTube video thumbnails for this tenant." />
       <div className="mb-6">
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-indigo-800">Gallery YouTube videos</h1>
@@ -191,13 +191,13 @@ export default function GalleryYoutubeVideosClient() {
         ) : null}
 
         {rows.map((row, index) => (
-          <div key={row.key} className="bg-white rounded-xl shadow-lg p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3">
+          <div key={row.key} className="bg-white rounded-xl shadow-lg p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-lg font-semibold text-gray-800">Video {index + 1}</h2>
               <button
                 type="button"
                 onClick={() => removeRow(row)}
-                className="text-sm font-semibold text-red-700 hover:text-red-900"
+                className="min-h-[44px] w-full sm:w-auto px-4 rounded-xl bg-red-100 hover:bg-red-200 text-sm font-semibold text-red-700"
               >
                 Remove
               </button>
@@ -256,7 +256,7 @@ export default function GalleryYoutubeVideosClient() {
         <button
           type="button"
           onClick={addRow}
-          className="h-14 w-full rounded-xl bg-blue-100 hover:bg-blue-200 px-6 font-semibold text-blue-700"
+          className="h-14 min-h-[44px] w-full rounded-xl bg-blue-100 hover:bg-blue-200 px-6 font-semibold text-blue-700"
         >
           Add Another URL
         </button>
@@ -268,6 +268,6 @@ export default function GalleryYoutubeVideosClient() {
           primaryDisabled={saving || loading}
         />
       </form>
-    </div>
+    </>
   );
 }

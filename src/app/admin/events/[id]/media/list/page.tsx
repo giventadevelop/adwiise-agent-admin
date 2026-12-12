@@ -1,4 +1,5 @@
 "use client";
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import React, { useRef, useState, useEffect, useCallback, useTransition } from "react";
 import { EventMediaDTO, EventDetailsDTO } from "@/types";
@@ -718,7 +719,7 @@ export default function EventMediaListPage() {
   const endItem = Math.min((page + 1) * pageSize, totalCount);
 
   return (
-    <div ref={pageTopRef} className="w-[80%] mx-auto py-8" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       <EventSectionTiles eventId={eventId} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts={false} />
 
@@ -1171,6 +1172,6 @@ export default function EventMediaListPage() {
         tooltipType={activeTooltip?.type || null}
         serialNumber={activeTooltip?.serialNumber}
       />
-    </div>
+    </div></AdminPageShell>
   );
 }

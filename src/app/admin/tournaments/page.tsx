@@ -6,6 +6,9 @@ import DeleteTournamentButton from './DeleteTournamentButton';
 import TournamentListFilters from './TournamentListFilters';
 import { fetchTenantSiteTypeServer } from './ApiServerActions';
 import type { TenantTournamentDTO } from '@/types';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 function one(value: string | string[] | undefined) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -64,7 +67,7 @@ export default async function AdminTournamentsPage({
   const tenantQuery = tenantId ? `?tenant=${encodeURIComponent(tenantId)}` : '';
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6">
         <AdminNavigation />
       </div>
@@ -99,55 +102,99 @@ export default async function AdminTournamentsPage({
           </p>
         )}
         {sports && (
-          <div className="mt-6 bg-white shadow-md rounded-lg overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-300">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Menu label</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Year</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">In menu</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-t">
-                    <td className="px-4 py-3 text-sm font-medium">{row.shortLabel}</td>
-                    <td className="px-4 py-3 text-sm">{row.title}</td>
-                    <td className="px-4 py-3 text-sm">{row.editionYear ?? ''}</td>
-                    <td className="px-4 py-3 text-sm">{row.status}</td>
-                    <td className="px-4 py-3 text-sm">{row.showInHeader ? 'Yes' : 'No'}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <a
-                          href={`/admin/tournaments/${row.id}/edit${tenantQuery}`}
-                          className="flex-shrink-0 w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center"
-                          title="Edit tournament"
-                          aria-label="Edit tournament"
-                        >
-                          <svg className="w-6 h-6 sm:w-10 sm:h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </a>
-                        {row.id != null && <DeleteTournamentButton id={row.id} label={row.shortLabel || row.title} tenantId={tenantId} />}
+          <div className="mt-6">
+            <AdminMobileCardList>
+              {rows.length > 0 ? (
+                rows.map((row) => (
+                  <article
+                    key={row.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-1">
+                      {row.shortLabel || row.title || 'Untitled'}
+                    </h3>
+                    <p className="text-sm text-gray-600 break-words mb-3">{row.title}</p>
+                    <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Year</dt>
+                        <dd>{row.editionYear ?? '—'}</dd>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-                {rows.length === 0 && (
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Status</dt>
+                        <dd>{row.status || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">In menu</dt>
+                        <dd>{row.showInHeader ? 'Yes' : 'No'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        href={`/admin/tournaments/${row.id}/edit${tenantQuery}`}
+                      />
+                      {row.id != null && (
+                        <DeleteTournamentButton id={row.id} label={row.shortLabel || row.title} tenantId={tenantId} />
+                      )}
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                  No tournaments yet.
+                </div>
+              )}
+            </AdminMobileCardList>
+            <div className="hidden md:block bg-white shadow-md rounded-lg overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-300">
+                <thead className="bg-gray-50">
                   <tr>
-                    <td colSpan={6} className="px-4 py-6 text-sm text-gray-500 text-center">
-                      No tournaments yet.
-                    </td>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Menu label</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Year</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">In menu</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id} className="border-t">
+                      <td className="px-4 py-3 text-sm font-medium">{row.shortLabel}</td>
+                      <td className="px-4 py-3 text-sm">{row.title}</td>
+                      <td className="px-4 py-3 text-sm">{row.editionYear ?? ''}</td>
+                      <td className="px-4 py-3 text-sm">{row.status}</td>
+                      <td className="px-4 py-3 text-sm">{row.showInHeader ? 'Yes' : 'No'}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex flex-wrap gap-2 justify-end">
+                          <AdminLabeledIconButton
+                            label="Edit"
+                            intent="edit"
+                            size="sm"
+                            href={`/admin/tournaments/${row.id}/edit${tenantQuery}`}
+                          />
+                          {row.id != null && (
+                            <DeleteTournamentButton id={row.id} label={row.shortLabel || row.title} tenantId={tenantId} />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {rows.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-6 text-sm text-gray-500 text-center">
+                        No tournaments yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

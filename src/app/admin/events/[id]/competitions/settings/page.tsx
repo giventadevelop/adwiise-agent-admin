@@ -7,6 +7,7 @@ import { fetchCompetitionSettingsForEventServer } from '../ApiServerActions';
 import Link from 'next/link';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function CompetitionSettingsPage(props: {
   params: Promise<{ id: string }> | { id: string };
@@ -22,7 +23,7 @@ export default async function CompetitionSettingsPage(props: {
   ]);
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       <div className="mb-6">
         <div className="flex flex-wrap gap-4 text-sm">
@@ -42,6 +43,6 @@ export default async function CompetitionSettingsPage(props: {
       />
       <CompetitionAdminNav eventId={eventId} />
       <EventCompetitionSettingsForm eventId={eventId} initialSettings={settings} />
-    </div>
+    </AdminPageShell>
   );
 }

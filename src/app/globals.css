@@ -934,7 +934,8 @@ body {
   } */
 
   .hero-section .hero-image-container {
-    left: 120px !important;
+    left: 0 !important;
+    max-width: 100%;
   }
 }
 

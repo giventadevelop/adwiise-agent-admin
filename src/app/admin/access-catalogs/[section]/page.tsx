@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { notFound, redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { getCurrentAdminAccess } from '../../adminAccessServer';
 import AccessCatalogsClient, { type AccessCatalogSection } from '../AccessCatalogsClient';
 import {
@@ -51,14 +52,14 @@ export default async function AccessCatalogSectionPage({
   ]);
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation
         currentPage="admin"
         contextLine={`${title} catalog entries used across tenants.`}
       />
-      <div className="mb-8 flex flex-wrap items-center gap-4">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <AdminBackButton href="/admin/access-catalogs" label="Back to Access catalogs" />
-        <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{title}</h1>
       </div>
       <AccessCatalogsClient
         initialRoles={roles}
@@ -72,6 +73,6 @@ export default async function AccessCatalogSectionPage({
         canEditGlobal={access.isPlatformSuperAdmin}
         only={section as AccessCatalogSection}
       />
-    </div>
+    </AdminPageShell>
   );
 }

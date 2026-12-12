@@ -21,6 +21,9 @@ import AgendaFlyerPanel from './AgendaFlyerPanel';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 
 const emptyForm: Partial<EventAgendaItemDTO> = {
   title: '',
@@ -750,7 +753,7 @@ export default function EventAgendaPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       <div className="flex items-center gap-4 mb-6">
         <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
@@ -842,17 +845,93 @@ export default function EventAgendaPage() {
         </button>
       </div>
 
-      <DataTable
-        data={items}
-        columns={columns}
-        loading={loading}
-        onEdit={openEdit}
-        onDelete={(item) => {
-          setSelectedItem(item);
-          setIsDeleteModalOpen(true);
-        }}
-        emptyMessage="No agenda items yet. Add the day’s program (Pookkalam, Sadya, cultural sets…)."
-      />
+      <AdminMobileCardList>
+        {loading ? (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            Loading agenda…
+          </div>
+        ) : items.length > 0 ? (
+          items.map((item) => {
+            const src = item.imageUrl && String(item.imageUrl).trim();
+            return (
+              <article
+                key={item.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                    {item.title}
+                  </h3>
+                  <span
+                    className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                      item.isPublished ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
+                    {item.isPublished ? 'Published' : 'Draft'}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Order</dt>
+                    <dd>{item.sortOrder}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Date</dt>
+                    <dd>{item.scheduleDate || 'Event day'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Time</dt>
+                    <dd>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-100 text-cyan-800 text-sm font-semibold">
+                        {formatTimeRange(item)}
+                      </span>
+                    </dd>
+                  </div>
+                  {item.description ? (
+                    <div className="col-span-2">
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Description</dt>
+                      <dd className="break-words line-clamp-3">{item.description}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" className="w-full max-h-40 object-contain rounded-lg bg-gray-50 mb-4" />
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <AdminTableActionButtons
+                    size="compact"
+                    onEdit={() => openEdit(item)}
+                    onDelete={() => {
+                      setSelectedItem(item);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    editTitle="Edit Agenda Item"
+                    deleteTitle="Delete Agenda Item"
+                  />
+                </div>
+              </article>
+            );
+          })
+        ) : (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            No agenda items yet. Add the day’s program (Pookkalam, Sadya, cultural sets…).
+          </div>
+        )}
+      </AdminMobileCardList>
+      <div className="hidden md:block">
+        <DataTable
+          data={items}
+          columns={columns}
+          loading={loading}
+          onEdit={openEdit}
+          onDelete={(item) => {
+            setSelectedItem(item);
+            setIsDeleteModalOpen(true);
+          }}
+          emptyMessage="No agenda items yet. Add the day’s program (Pookkalam, Sadya, cultural sets…)."
+        />
+      </div>
 
       <Modal isOpen={isCreateModalOpen} onClose={closeCreateModal} title="Add Agenda Item" size="lg">
         {isCreateModalOpen ? renderForm('create') : null}
@@ -869,6 +948,6 @@ export default function EventAgendaPage() {
         confirmText={saving ? 'Deleting…' : 'Delete'}
         cancelText="Keep"
       />
-    </div>
+    </AdminPageShell>
   );
 }

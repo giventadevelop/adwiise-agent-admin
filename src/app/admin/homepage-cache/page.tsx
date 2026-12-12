@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
 import HomepageCacheClient from './HomepageCacheClient';
 import { fetchHomepageCacheSettingsPage } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function HomepageCachePage() {
   const { userId } = await auth();
@@ -29,7 +30,7 @@ export default async function HomepageCachePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation currentPage="admin" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">Cache records</h1>
@@ -47,6 +48,6 @@ export default async function HomepageCachePage() {
         initialTotalCount={totalCount}
         initialPageSize={PAGE_SIZE}
       />
-    </div>
+    </AdminPageShell>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import AdminTenantFilterBar from '@/components/admin/AdminTenantFilterBar';
 import { useAdminTenantId } from '../AdminTenantContext';
@@ -323,12 +324,10 @@ export default function LeagueAdminClient({
 
   if (mode !== 'list') {
     return (
-      <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
-        <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
-          <AdminNavigation />
-        </div>
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 space-y-8">
-          <div className="flex flex-wrap items-center gap-4">
+      <>
+        <AdminNavigation />
+        <div className="space-y-8 mt-2">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
             <AdminBackButton onClick={backToList} label="Back to leagues" />
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
@@ -856,35 +855,26 @@ export default function LeagueAdminClient({
             </>
           )}
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
-      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
-        <AdminNavigation />
-      </div>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
+    <>
+      <AdminNavigation />
+      <div className="space-y-6 mt-2">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
             <AdminBackButton href="/admin" label="Back to Admin" />
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Leagues</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Leagues</h1>
               <p className="mt-1 text-sm text-gray-600">Manage league seasons, clubs, results, and standings</p>
             </div>
           </div>
-        </div>
-
-        <AdminTenantFilterBar />
-
-        {error && <p className="text-red-600 text-sm whitespace-pre-wrap">{error}</p>}
-
-        <div className="flex justify-end">
           <button
             type="button"
             onClick={startCreate}
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
             title="Create New League"
             aria-label="Create New League"
           >
@@ -897,7 +887,58 @@ export default function LeagueAdminClient({
           </button>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-x-auto">
+        <AdminTenantFilterBar />
+
+        {error && <p className="text-red-600 text-sm whitespace-pre-wrap">{error}</p>}
+
+        {!loading && leagues.length > 0 ? (
+          <AdminMobileCardList>
+            {leagues.map((row) => (
+              <article
+                key={row.id}
+                className="rounded-xl border-2 border-orange-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.name}</h3>
+                <p className="text-sm text-gray-600 mb-3">{row.seasonLabel || 'No season label'}</p>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                  <div>
+                    <dt className="text-xs font-semibold text-orange-800 uppercase">Status</dt>
+                    <dd>{row.status || 'DRAFT'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-orange-800 uppercase">Standings</dt>
+                    <dd>{row.standingsSource || 'CALCULATED'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-orange-800 uppercase">Published</dt>
+                    <dd>{row.isPublished ? 'Yes' : 'No'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-orange-800 uppercase">Homepage</dt>
+                    <dd>{row.showOnHomepage ? 'Yes' : 'No'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-orange-800 uppercase">Tenant</dt>
+                    <dd className="font-mono text-xs break-all">{row.tenantId || '—'}</dd>
+                  </div>
+                </dl>
+                <AdminTableActionButtons
+                  size="compact"
+                  onEdit={() => row.id && openLeague(row.id, row)}
+                  onDelete={() => row.id && onDeleteLeague(row.id, row.tenantId)}
+                  editLabel="Edit league"
+                  deleteLabel="Delete league"
+                />
+              </article>
+            ))}
+          </AdminMobileCardList>
+        ) : (
+          <div className="md:hidden rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800">
+            {loading ? 'Loading leagues…' : 'No leagues found. Create a league to get started.'}
+          </div>
+        )}
+
+        <div className="hidden md:block bg-white border border-gray-200 rounded-xl shadow-sm overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-blue-50 border-b border-blue-100">
               <tr className="text-left text-blue-900">
@@ -953,6 +994,6 @@ export default function LeagueAdminClient({
           </table>
         </div>
       </div>
-    </div>
+    </>
   );
 }

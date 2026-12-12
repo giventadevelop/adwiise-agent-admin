@@ -9,6 +9,8 @@ import {
   type NewsAdSlotRow,
   type NewsAdVisibility,
 } from './newsAdSlots';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 function Switch({
   on,
@@ -114,7 +116,7 @@ export default function NewsAdvertisementsClient() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="5xl">
       <div className="mb-6">
         <AdminBackButton href={tenantId ? `/admin?tenant=${encodeURIComponent(tenantId)}` : '/admin'} label="Back to admin home" />
         <AdminTenantIdBanner
@@ -172,57 +174,107 @@ export default function NewsAdvertisementsClient() {
               {slots.length === 0 ? (
                 <p className="px-6 py-6 text-sm text-gray-600">No advertisements are published on this tenant&apos;s news page.</p>
               ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gradient-to-r from-blue-600 to-blue-800 text-white">
-                    <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">ID</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Position</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Status</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Visibility</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200 bg-white">
+                <>
+                  <AdminMobileCardList className="px-4 py-4">
                     {slots.map((slot) => {
                       const key = String(slot.id);
                       const shown = settings.slots[key] !== false;
                       return (
-                        <tr key={key} className="hover:bg-sky-50/60">
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-gray-900">{slot.id}</td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-800">
-                            <span className="font-medium">{slot.label}</span>
-                            <span className="ml-2 text-gray-500">{slot.position}</span>
-                          </td>
-                          <td className="whitespace-nowrap px-6 py-4">
+                        <article
+                          key={key}
+                          className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                            <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                              {slot.label}
+                            </h3>
                             <span
-                              className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                              className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold shrink-0 ${
                                 shown ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
                               }`}
                             >
                               {shown ? 'Shown' : 'Hidden'}
                             </span>
-                          </td>
-                          <td className="whitespace-nowrap px-6 py-4">
-                            <Switch
-                              compact
-                              on={shown}
-                              disabled={saving}
-                              offLabel="Hidden"
-                              onLabel="Shown"
-                              onToggle={() =>
-                                persist({
-                                  ...settings,
-                                  slots: { ...settings.slots, [key]: !shown },
-                                })
-                              }
-                            />
-                          </td>
-                        </tr>
+                          </div>
+                          <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                            <div>
+                              <dt className="text-xs font-semibold text-indigo-800 uppercase">ID</dt>
+                              <dd>{slot.id}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs font-semibold text-indigo-800 uppercase">Position</dt>
+                              <dd className="break-words">{slot.position}</dd>
+                            </div>
+                          </dl>
+                          <Switch
+                            compact
+                            on={shown}
+                            disabled={saving}
+                            offLabel="Hidden"
+                            onLabel="Shown"
+                            onToggle={() =>
+                              persist({
+                                ...settings,
+                                slots: { ...settings.slots, [key]: !shown },
+                              })
+                            }
+                          />
+                        </article>
                       );
                     })}
-                  </tbody>
-                </table>
-              </div>
+                  </AdminMobileCardList>
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-800 text-white">
+                        <tr>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">ID</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Position</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Status</th>
+                          <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Visibility</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 bg-white">
+                        {slots.map((slot) => {
+                          const key = String(slot.id);
+                          const shown = settings.slots[key] !== false;
+                          return (
+                            <tr key={key} className="hover:bg-sky-50/60">
+                              <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-gray-900">{slot.id}</td>
+                              <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-800">
+                                <span className="font-medium">{slot.label}</span>
+                                <span className="ml-2 text-gray-500">{slot.position}</span>
+                              </td>
+                              <td className="whitespace-nowrap px-6 py-4">
+                                <span
+                                  className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                                    shown ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
+                                  }`}
+                                >
+                                  {shown ? 'Shown' : 'Hidden'}
+                                </span>
+                              </td>
+                              <td className="whitespace-nowrap px-6 py-4">
+                                <Switch
+                                  compact
+                                  on={shown}
+                                  disabled={saving}
+                                  offLabel="Hidden"
+                                  onLabel="Shown"
+                                  onToggle={() =>
+                                    persist({
+                                      ...settings,
+                                      slots: { ...settings.slots, [key]: !shown },
+                                    })
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </section>
           )}
@@ -235,6 +287,6 @@ export default function NewsAdvertisementsClient() {
           {saving ? 'Saving...' : status}
         </p>
       )}
-    </div>
+    </AdminPageShell>
   );
 }

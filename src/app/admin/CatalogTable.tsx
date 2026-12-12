@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 const PAGE_SIZE = 10;
 
@@ -10,11 +11,16 @@ export function CatalogTable<T>({
   itemLabel,
   searchText,
   children,
+  renderCard,
+  rowKey,
 }: {
   rows: T[];
   itemLabel: string;
   searchText: (row: T) => string;
   children: (pageRows: T[]) => ReactNode;
+  /** When set, shows stacked cards below `md` and hides the desktop table until `md`. */
+  renderCard?: (row: T) => ReactNode;
+  rowKey?: (row: T, index: number) => string | number;
 }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -34,7 +40,7 @@ export function CatalogTable<T>({
   const isNextDisabled = currentPage >= totalPages - 1;
 
   const pageButtonClass =
-    'px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md';
+    'w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]';
 
   return (
     <div>
@@ -49,7 +55,7 @@ export function CatalogTable<T>({
               setPage(0);
             }}
             placeholder={`Search by name or code`}
-            className="w-full rounded-xl border border-gray-400 px-4 pr-10 py-3 text-base"
+            className="w-full rounded-xl border border-gray-400 px-4 pr-10 py-3 text-base min-h-[44px]"
             aria-label={`Search ${itemLabel}`}
           />
           {query ? (
@@ -63,9 +69,25 @@ export function CatalogTable<T>({
           ) : null}
         </div>
       </label>
-      {children(pageRows)}
+
+      {renderCard ? (
+        pageRows.length > 0 ? (
+          <AdminMobileCardList>
+            {pageRows.map((row, index) => (
+              <div key={rowKey ? rowKey(row, index) : index}>{renderCard(row)}</div>
+            ))}
+          </AdminMobileCardList>
+        ) : (
+          <div className="md:hidden rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800 mb-4">
+            No {itemLabel} on this page.
+          </div>
+        )
+      ) : null}
+
+      <div className={renderCard ? 'hidden md:block' : undefined}>{children(pageRows)}</div>
+
       <div className="mt-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={() => setPage(currentPage - 1)}
@@ -79,9 +101,10 @@ export function CatalogTable<T>({
             </svg>
             <span>Previous</span>
           </button>
-          <div className="rounded-lg border-2 border-blue-300 bg-blue-50 px-4 py-2 shadow-sm">
+          <div className="rounded-lg border-2 border-blue-300 bg-blue-50 px-4 py-2 shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
-              Page <span className="text-blue-600">{currentPage + 1}</span> of <span className="text-blue-600">{totalPages}</span>
+              Page <span className="text-blue-600">{currentPage + 1}</span> of{' '}
+              <span className="text-blue-600">{totalPages}</span>
             </span>
           </div>
           <button

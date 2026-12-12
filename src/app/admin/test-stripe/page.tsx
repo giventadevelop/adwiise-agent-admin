@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import TestStripeClient from './TestStripeClient';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function TestStripePage() {
   const { userId } = await auth();
@@ -11,7 +12,7 @@ export default async function TestStripePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="max-w-4xl mx-auto px-4">
         {/* Admin Navigation */}
         <AdminNavigation currentPage="test-stripe" />
@@ -21,6 +22,6 @@ export default async function TestStripePage() {
           <TestStripeClient />
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

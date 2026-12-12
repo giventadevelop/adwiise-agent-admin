@@ -4,6 +4,7 @@ import AdminNavigation from '@/components/AdminNavigation';
 import BatchJobsClient from './BatchJobsClient';
 import RetailSampleRunPanel from './RetailSampleRunPanel';
 import { fetchBatchJobsDashboardServer } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function BatchJobsPage() {
   const { userId } = await auth();
@@ -48,7 +49,7 @@ export default async function BatchJobsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation currentPage="admin" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">Batch Job Dashboard</h1>
@@ -73,6 +74,6 @@ export default async function BatchJobsPage() {
         initialBackendReachable={backendReachable}
         initialPageSize={PAGE_SIZE}
       />
-    </div>
+    </AdminPageShell>
   );
 }

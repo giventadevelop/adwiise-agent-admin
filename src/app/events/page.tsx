@@ -410,7 +410,6 @@ export default function EventsPage() {
     <div className="w-full overflow-x-hidden">
       <style dangerouslySetInnerHTML={{
         __html: `
-          /* Line clamp utilities */
           .line-clamp-1 {
             overflow: hidden;
             display: -webkit-box;
@@ -423,326 +422,40 @@ export default function EventsPage() {
             -webkit-box-orient: vertical;
             -webkit-line-clamp: 2;
           }
-
-          /* Mobile-specific hero adjustments */
-          @media (max-width: 767px) {
-            .hero-section {
-              min-height: 180px !important;
-              height: 180px !important;
-              padding-top: 80px !important;
-              background-color: #000 !important;
-              margin: 0 !important;
-              padding: 80px 0 0 0 !important;
-            }
-            /* Prevent horizontal overflow */
-            body {
-              overflow-x: hidden !important;
-            }
-            /* Prevent image cutoff */
-            .event-image-container {
-              overflow: hidden !important;
-              max-width: 100% !important;
-              padding: 0 10px !important;
-            }
-            .event-image-container img {
-              max-width: 100% !important;
-              height: auto !important;
-              object-fit: contain !important;
-            }
-            /* Ensure content fits mobile viewport */
-            .container {
-              max-width: 100vw !important;
-              padding-left: 15px !important;
-              padding-right: 15px !important;
-            }
-            /* Ensure mobile text doesn't duplicate */
-            .hero-title {
-              display: none !important;
-            }
-            /* Ensure mobile text stays within hero bounds */
-            .hero-section h1 {
-              margin-bottom: 0 !important;
-              padding-bottom: 0 !important;
-            }
-            /* Mobile feature box spacing - increased significantly */
-            .feature-boxes-container {
-              margin-top: 180px !important;
-            }
-            /* Ensure mobile hero has solid black background */
-            .flex.md\\:hidden {
-              background-color: #000 !important;
-              padding: 0 !important;
-              margin: 0 !important;
-              border: none !important;
-              outline: none !important;
-            }
-            /* Force all mobile hero elements to have black background */
-            .flex.md\\:hidden * {
-              background-color: #000 !important;
-            }
-            /* Ensure no white spaces in mobile hero */
-            .flex.md\\:hidden img {
-              margin: 0 !important;
-              padding: 0 !important;
-            }
-            .flex.md\\:hidden div {
-              margin: 0 !important;
-              padding: 0 !important;
-              border: none !important;
-            }
-            .flex.md\\:hidden h1 {
-              margin: 0 !important;
-              padding: 0 !important;
-              background-color: #000 !important;
-            }
-          }
-          /* Desktop-specific adjustments */
-          @media (min-width: 768px) {
-            .hero-section {
-              min-height: 320px !important;
-              height: 320px !important;
-              padding-top: 100px !important;
-            }
-            .feature-boxes-container {
-              margin-top: 120px !important;
-            }
-            /* Ensure desktop doesn't show mobile elements */
-            .flex.md\\:hidden {
-              display: none !important;
-            }
-          }
         `
       }} />
-      <section className="hero-section events-hero-section" style={{
-        height: '320px',
-        minHeight: '320px',
-        position: 'relative',
-        overflow: 'visible',
-        backgroundColor: '#000',
-        marginBottom: 0,
-        paddingBottom: 0,
-        paddingTop: '100px',
-        marginTop: 0
-      }}>
-        {/* Desktop Layout */}
-        <div className="hidden md:flex hero-content" style={{
-          position: 'relative',
-          zIndex: 3,
-          padding: '0 20px',
-          maxWidth: 1200,
-          margin: '0 auto',
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          height: '100%',
-          minHeight: 200,
-          gap: '40px',
-          paddingTop: '50px',
-          paddingBottom: '70px'
-        }}>
-          <img src="/images/mcefee_logo_black_border_transparent.png" className="hero-mcafee-logo" alt="MCEFEE Logo" style={{ width: 240, height: 'auto', opacity: 0.6, marginLeft: -200 }} />
-          <h1 className="hero-title" style={{
-            fontSize: 26,
-            lineHeight: 1.4,
-            color: 'white',
-            maxWidth: 450,
-            fontFamily: 'Sora, sans-serif',
-            marginLeft: -20,
-            marginRight: 40,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px'
-          }}>
+      <section
+        className="events-hero-section relative overflow-hidden bg-black pt-20 md:pt-24"
+        aria-label="Events hero"
+      >
+        <div className="relative z-[3] mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-8 text-center md:flex-row md:items-center md:gap-10 md:px-6 md:py-12 md:text-left lg:px-8">
+          <img
+            src="/images/mcefee_logo_black_border_transparent.png"
+            className="hero-mcafee-logo h-auto w-40 max-w-full opacity-90 md:w-56 md:opacity-60"
+            alt="MCEFEE Logo"
+          />
+          <h1 className="hero-title flex max-w-md flex-col gap-1 font-[family-name:Sora,sans-serif] text-lg font-medium leading-snug text-white sm:text-xl md:text-[26px] md:leading-[1.4]">
             <span>Connecting Cultures,</span>
             <span>Empowering Generations –</span>
-            <span style={{ color: '#ffce59', fontSize: 26 }}>Celebrating Malayali Roots in the USA</span>
+            <span className="font-semibold text-[#ffce59]">Celebrating Malayali Roots in the USA</span>
           </h1>
         </div>
-        {/* Mobile Layout */}
-        <div className="flex md:hidden" style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px 0px',
-          minHeight: '160px',
-          backgroundColor: '#000',
-          position: 'relative',
-          zIndex: 3,
-          width: '100%',
-          maxWidth: '100vw',
-          height: '100%',
-          margin: '0px',
-          border: 'none',
-          outline: 'none'
-        }}>
-          {/* Mobile Logo */}
-          <img src="/images/mcefee_logo_black_border_transparent.png" alt="MCEFEE Logo" style={{
-            width: '200px',
-            height: 'auto',
-            opacity: 0.9,
-            display: 'block',
-            margin: '20px auto 10px auto',
-            padding: '0px'
-          }} />
-
-          {/* Mobile Main Text - Single instance only */}
-          <div style={{
-            backgroundColor: '#000',
-            padding: '0px',
-            margin: '0px',
-            width: '100%',
-            border: 'none',
-            outline: 'none',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center'
-          }}>
-            <h1 style={{
-              fontSize: '18px',
-              lineHeight: 1.3,
-              color: 'white',
-              maxWidth: '300px',
-              fontFamily: 'Sora, sans-serif',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '3px',
-              textAlign: 'center',
-              margin: '0px auto',
-              padding: '0px',
-              fontWeight: '500',
-              backgroundColor: '#000',
-              justifyContent: 'center',
-              alignItems: 'center'
-            }}>
-              <span>Connecting Cultures,</span>
-              <span>Empowering Generations –</span>
-              <span style={{ color: '#ffce59', fontSize: '18px', fontWeight: '600' }}>Celebrating Malayali Roots in the USA</span>
-            </h1>
-          </div>
-        </div>
-        {/* Desktop Background */}
-        <div className="hidden md:block hero-background" style={{
-          position: 'absolute',
-          top: '25%',
-          right: '10px',
-          left: 'auto',
-          width: '30%',
-          height: '75%',
-          backgroundImage: "url('/images/kathakali_with_back_light_hero_ai.png')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          opacity: 0.8,
-          filter: 'blur(0.5px)',
-          WebkitMaskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 35%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.7) 65%, rgba(0,0,0,0.3) 85%, rgba(0,0,0,0) 100%)',
-          maskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 35%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.7) 65%, rgba(0,0,0,0.3) 85%, rgba(0,0,0,0) 100%)',
-          zIndex: 2,
-          pointerEvents: 'none',
-        }}>
-          {/* Top gradient overlay */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '15%',
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0.3) 70%, rgba(0,0,0,0.1) 100%)',
-            zIndex: 1,
-            filter: 'blur(1px)'
-          }}></div>
-          {/* Bottom gradient overlay */}
-          <div style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: '15%',
-            background: 'linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0.3) 70%, rgba(0,0,0,0.1) 100%)',
-            zIndex: 1,
-            filter: 'blur(1px)'
-          }}></div>
-          {/* Left gradient overlay - enhanced for better fade */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '20%',
-            height: '100%',
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.6) 20%, rgba(0,0,0,0.4) 40%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.1) 80%, rgba(0,0,0,0) 100%)',
-            zIndex: 1,
-            filter: 'blur(1px)'
-          }}></div>
-
-          {/* Additional left fade gradient for smoother transition */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '35%',
-            height: '100%',
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.2) 30%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0.05) 80%, rgba(0,0,0,0) 100%)',
-            zIndex: 1,
-            filter: 'blur(1.5px)'
-          }}></div>
-          {/* Right gradient overlay */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: '25%',
-            height: '100%',
-            background: 'linear-gradient(270deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0.3) 70%, rgba(0,0,0,0.1) 100%)',
-            zIndex: 1,
-            filter: 'blur(1px)'
-          }}></div>
-          {/* Corner gradient overlays for smoother blending */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '20%',
-            height: '20%',
-            background: 'radial-gradient(ellipse at top left, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0) 100%)',
-            zIndex: 2
-          }}></div>
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: '30%',
-            height: '30%',
-            background: 'radial-gradient(ellipse at top right, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%)',
-            zIndex: 2
-          }}></div>
-          <div style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            width: '30%',
-            height: '30%',
-            background: 'radial-gradient(ellipse at bottom left, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%)',
-            zIndex: 2
-          }}></div>
-          <div style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            width: '30%',
-            height: '30%',
-            background: 'radial-gradient(ellipse at bottom right, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%)',
-            zIndex: 2
-          }}></div>
-        </div>
-        {/* Hero overlay removed to match events page brightness */}
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] bg-cover bg-center opacity-80 md:block"
+          style={{
+            backgroundImage: "url('/images/kathakali_with_back_light_hero_ai.png')",
+            WebkitMaskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 35%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.7) 65%, rgba(0,0,0,0.3) 85%, rgba(0,0,0,0) 100%)',
+            maskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 35%, rgba(0,0,0,0.9) 50%, rgba(0,0,0,0.7) 65%, rgba(0,0,0,0.3) 85%, rgba(0,0,0,0) 100%)',
+          }}
+          aria-hidden="true"
+        />
       </section>
 
-      {/* Mobile Spacer Div - Creates space between hero and events list on mobile only */}
-      <div className="block md:hidden" style={{ height: '150px', width: '100%', backgroundColor: 'transparent' }}></div>
 
       {/* Event List */}
-      <div className="w-full box-border px-8 py-12 md:px-16 lg:px-[4.5rem]" style={{ paddingTop: '60px' }}>
+      <div className="w-full box-border px-4 py-8 sm:px-6 md:px-16 lg:px-[4.5rem] md:py-12 md:pt-[60px]">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-6">All Events</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mb-6">All Events</h1>
 
           {/* Event Filter Toggle */}
           <div className="flex justify-center items-center gap-4 mt-6 mb-6">

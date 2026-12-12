@@ -45,9 +45,9 @@ export function WeekView({ events, anchorDate }: { events: CalendarEvent[]; anch
   };
 
   return (
-    <div className="bg-white rounded-lg overflow-hidden">
+    <div className="bg-white rounded-lg overflow-hidden w-full max-w-full min-w-0">
       {/* Week Grid */}
-      <div className="grid grid-cols-7 gap-px bg-gray-200">
+      <div className="grid grid-cols-7 gap-px bg-gray-200 w-full min-w-0">
         {days.map((d, idx) => {
           const day = d.getDate();
           const evs = eventsByDay.get(day) || [];
@@ -57,7 +57,7 @@ export function WeekView({ events, anchorDate }: { events: CalendarEvent[]; anch
           return (
             <div
               key={idx}
-              className={`min-h-[140px] sm:min-h-[160px] p-2 sm:p-3 bg-white ${
+              className={`min-h-[120px] sm:min-h-[140px] md:min-h-[160px] p-1 sm:p-2 md:p-3 bg-white min-w-0 overflow-hidden ${
                 isTodayCell ? 'bg-gradient-to-br from-green-50 to-green-100' : ''
               } hover:bg-gray-50 transition-colors`}
             >

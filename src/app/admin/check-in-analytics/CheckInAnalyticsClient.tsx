@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import DateRangeSelector, { DateRange } from '@/components/admin/DateRangeSelector';
 import EventSearchSelector from '@/components/admin/EventSearchSelector';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
@@ -384,7 +385,64 @@ export default function CheckInAnalyticsClient({
             </div>
           ) : (
             <>
-              <div className="w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300">
+              {filteredHistory.length > 0 ? (
+                <AdminMobileCardList>
+                  {filteredHistory.map((transaction) => {
+                    const fullName =
+                      `${transaction.firstName || ''} ${transaction.lastName || ''}`.trim() || '—';
+                    return (
+                      <article
+                        key={transaction.id}
+                        className="rounded-xl border-2 border-teal-200 bg-white shadow-sm p-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-base font-bold text-gray-900 break-words">
+                              {fullName}
+                            </h3>
+                            <p className="text-sm text-gray-500 break-all">
+                              {transaction.email || '—'}
+                            </p>
+                          </div>
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-teal-50 text-teal-800 shrink-0 font-mono">
+                            #{transaction.id}
+                          </span>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700">
+                          <div>
+                            <dt className="text-xs font-semibold text-teal-800 uppercase">
+                              Quantity
+                            </dt>
+                            <dd>{transaction.quantity || 0}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs font-semibold text-teal-800 uppercase">
+                              Guests in
+                            </dt>
+                            <dd>{transaction.numberOfGuestsCheckedIn || 0}</dd>
+                          </div>
+                          <div className="col-span-2">
+                            <dt className="text-xs font-semibold text-teal-800 uppercase">
+                              Check-in time
+                            </dt>
+                            <dd>
+                              {transaction.checkInTime
+                                ? new Date(transaction.checkInTime).toLocaleString()
+                                : '—'}
+                            </dd>
+                          </div>
+                        </dl>
+                      </article>
+                    );
+                  })}
+                </AdminMobileCardList>
+              ) : (
+                <div className="md:hidden rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800">
+                  No check-ins found for this event.
+                </div>
+              )}
+
+              <div className="hidden md:block w-full bg-white shadow-md rounded-lg overflow-hidden border border-gray-300">
                 <div className="w-full overflow-x-auto">
                   <table className="w-full min-w-full table-auto divide-y divide-gray-300">
                     <thead className="bg-gray-50">
@@ -439,18 +497,18 @@ export default function CheckInAnalyticsClient({
 
               {/* Pagination footer — always visible */}
               <div className="mt-8">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
                   <button
                     onClick={() => setPage(Math.max(0, page - 1))}
                     disabled={isPrevDisabled}
-                    className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center h-14 sm:h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Previous Page"
                     aria-label="Previous Page"
                     type="button"
                   >
-                    <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+                    <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-200 flex items-center justify-center">
                       <svg
-                        className="w-7 h-7 text-blue-600"
+                        className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -466,7 +524,7 @@ export default function CheckInAnalyticsClient({
                     <span>Previous</span>
                   </button>
 
-                  <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                  <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
                     <span className="text-sm font-bold text-blue-700">
                       Page <span className="text-blue-600">{displayPage}</span> of{' '}
                       <span className="text-blue-600">{totalPages}</span>
@@ -476,15 +534,15 @@ export default function CheckInAnalyticsClient({
                   <button
                     onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
                     disabled={isNextDisabled}
-                    className="h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                    className="w-full sm:w-auto justify-center h-14 sm:h-16 px-6 sm:px-8 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-base sm:text-lg rounded-xl shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-3 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                     title="Next Page"
                     aria-label="Next Page"
                     type="button"
                   >
                     <span>Next</span>
-                    <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-blue-200 flex items-center justify-center">
+                    <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-200 flex items-center justify-center">
                       <svg
-                        className="w-7 h-7 text-blue-600"
+                        className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"

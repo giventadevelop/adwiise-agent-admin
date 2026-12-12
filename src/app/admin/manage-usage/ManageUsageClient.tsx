@@ -19,6 +19,8 @@ import AdminNavigation from '@/components/AdminNavigation';
 import { rolesOfProfile } from '@/lib/utils';
 import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidance';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 const FALLBACK_ACCESS_ROLES = [
   { code: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -914,7 +916,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const totalPages = Math.ceil(totalUsers / pageSize) || 1;
 
   return (
-    <div className="w-full max-w-none mx-auto px-[clamp(0.75rem,1.5vw,1.25rem)] py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="none">
       <AdminNavigation
         contextLine={
           listingAllTenants
@@ -1080,10 +1082,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         <style dangerouslySetInnerHTML={{
           __html: `
             .table-scroll-container {
-              overflow-x: scroll !important;
+              overflow-x: auto !important;
               overflow-y: visible !important;
               scrollbar-width: thin !important;
-              scrollbar-color: #EC4899 #FCE7F3 !important; /* Pink thumb, pink track (Firefox) */
+              scrollbar-color: #EC4899 #FCE7F3 !important;
               -ms-overflow-style: -ms-autohiding-scrollbar !important;
             }
 
@@ -1140,8 +1142,92 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
           `
         }} />
 
-        {/* Outer wrapper with gradient border */}
-        <div className="rounded-lg shadow w-full overflow-hidden" style={{
+        <AdminMobileCardList>
+          {loading && Array.from({ length: Math.min(pageSize, 5) }).map((_, i) => (
+            <div key={`m-skel-${i}`} className="rounded-xl border-2 border-indigo-200 bg-white p-4 animate-pulse space-y-3">
+              <div className="h-4 bg-gray-200 rounded w-2/3" />
+              <div className="h-3 bg-gray-200 rounded w-1/2" />
+              <div className="h-10 bg-gray-200 rounded w-full" />
+            </div>
+          ))}
+          {!loading && users.map((user) => {
+            const userRolesList = rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole];
+            return (
+              <article key={user.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+                <div className="flex items-start gap-3 mb-3">
+                  <img
+                    className="h-10 w-10 flex-shrink-0 rounded-full object-cover"
+                    src={user.profileImageUrl || `https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}&background=random`}
+                    alt={`${user.firstName} ${user.lastName}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold text-gray-900 break-words">{user.firstName} {user.lastName}</h3>
+                    <p className="text-sm text-gray-500 break-all">{user.email}</p>
+                  </div>
+                  <div className="shrink-0">{renderStatusBadge(user.userStatus)}</div>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Phone</dt>
+                    <dd>{user.phone || '—'}</dd>
+                  </div>
+                  {listingAllTenants && (
+                    <div>
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Tenant</dt>
+                      <dd className="font-mono text-xs break-all">{user.tenantId || 'N/A'}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Joined</dt>
+                    <dd>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Environment</dt>
+                    <dd>{renderEnvironmentBadge(user.clerkEnvironment)}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-1 mb-3">
+                  {userRolesList.map((r, i) => (
+                    <span key={`${r}-${i}`}>{renderRoleBadge(r)}</span>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton label="View" intent="view" size="sm" onClick={() => setViewUser(user)} />
+                  <AdminLabeledIconButton label="Edit" intent="edit" size="sm" href={`/admin/manage-usage/${user.id}/edit`} />
+                  <AdminLabeledIconButton
+                    label="Approve"
+                    intent="teal"
+                    size="sm"
+                    onClick={() => setPendingAction({ kind: 'approve', user })}
+                    disabled={approvingId === user.id || user.userStatus === 'ACTIVE' || user.userStatus === 'APPROVED'}
+                  />
+                  <AdminLabeledIconButton
+                    label="Reject"
+                    intent="orange"
+                    size="sm"
+                    onClick={() => setPendingAction({ kind: 'reject', user })}
+                    disabled={rejectingId === user.id || user.userStatus === 'REJECTED'}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => setPendingAction({ kind: 'delete', user })}
+                    disabled={deletingId === user.id || (!isPlatformSuperAdmin && isSuperAdminRole(user.userRole))}
+                  />
+                </div>
+              </article>
+            );
+          })}
+          {!loading && users.length === 0 && (
+            <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
+              {tenantId ? `No users for this tenant` : 'No users found'}
+            </div>
+          )}
+        </AdminMobileCardList>
+
+        {/* Outer wrapper with gradient border — desktop table */}
+        <div className="hidden md:block rounded-lg shadow w-full overflow-hidden" style={{
           background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
           padding: '4px'
         }}>
@@ -1149,17 +1235,16 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
           <div
             className="w-full table-scroll-container"
             style={{
-              overflowX: 'scroll',
+              overflowX: 'auto',
               overflowY: 'visible',
               WebkitOverflowScrolling: 'touch',
               maxWidth: '100%',
               position: 'relative',
               width: '100%',
               minHeight: '1px',
-              scrollbarGutter: 'stable',
               background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
               borderRadius: '8px',
-              padding: '8px'
+              padding: '8px',
             }}
           >
             {/* Table with semi-transparent white background */}
@@ -1378,12 +1463,12 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
         </div>
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             {/* Previous Button */}
             <button
               onClick={handlePrevPage}
               disabled={page <= 1 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
               title="Previous Page"
               aria-label="Previous Page"
               type="button"
@@ -1395,7 +1480,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             </button>
 
             {/* Page Info */}
-            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
               <span className="text-sm font-bold text-blue-700">
                 Page <span className="text-blue-600">{page}</span> of <span className="text-blue-600">{totalPages}</span>
               </span>
@@ -1405,7 +1490,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             <button
               onClick={handleNextPage}
               disabled={page >= totalPages || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
               title="Next Page"
               aria-label="Next Page"
               type="button"
@@ -1473,6 +1558,6 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
           onCancel={() => setPendingAction(null)}
         />
       )}
-    </div>
+    </AdminPageShell>
   );
 }

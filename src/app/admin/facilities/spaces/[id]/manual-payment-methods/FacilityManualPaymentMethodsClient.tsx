@@ -7,6 +7,7 @@ import type { ManualPaymentMethodType } from '@/types';
 import type { FacilityManualPaymentMethodDTO, FacilitySpaceDTO } from '@/types/facility';
 import { facilityManualPaymentApiError } from '@/lib/facilityManualPaymentApiError';
 import { saveFacilityManualPaymentMethodsServer } from '../../../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 const METHOD_FIELDS: Array<{
   type: ManualPaymentMethodType;
@@ -168,7 +169,7 @@ export default function FacilityManualPaymentMethodsClient({
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="5xl">
       <div className="flex flex-wrap gap-3 mb-6">
         <AdminBackButton href="/admin/facilities?tab=spaces" label="Back to Spaces" />
       </div>
@@ -327,6 +328,6 @@ export default function FacilityManualPaymentMethodsClient({
           </span>
         </button>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

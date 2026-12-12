@@ -347,7 +347,7 @@ function AdminAlbumListClientInner({
           </div>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
             title="Create New Album"
             aria-label="Create New Album"
             type="button"
@@ -558,7 +558,7 @@ function AdminAlbumListClientInner({
                       )}
                     </div>
 
-                    <div className="mt-auto pt-3 flex justify-end gap-2">
+                    <div className="mt-auto pt-3 flex flex-wrap justify-end gap-2">
                       {album.coverImageUrl && (
                         <MediaPreviewButton
                           item={{ url: album.coverImageUrl, title: album.title, description: album.description }}
@@ -616,11 +616,11 @@ function AdminAlbumListClientInner({
       )}
 
       <div className="mt-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={!hasPrevPage || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -631,7 +631,7 @@ function AdminAlbumListClientInner({
             <span>Previous</span>
           </button>
 
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{currentPage + 1}</span> of <span className="text-blue-600">{totalPages}</span>
             </span>
@@ -640,7 +640,7 @@ function AdminAlbumListClientInner({
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={!hasNextPage || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
             title="Next Page"
             aria-label="Next Page"
             type="button"

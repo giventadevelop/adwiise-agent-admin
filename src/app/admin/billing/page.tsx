@@ -4,7 +4,7 @@ import { fetchAdminAccessForClerkUser, readAdminSessionTenantCookie, resolveSess
 import { isAdminSessionAllTenants } from '@/lib/adminSessionTenant';
 import { loadOrganizationForTenantId } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
 import AdminNavigation from '@/components/AdminNavigation';
-import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import BillingTenantList from './BillingTenantList';
 
 export default async function TenantBillingIndexPage({
@@ -34,26 +34,24 @@ export default async function TenantBillingIndexPage({
   const locked = resolved?.reason === 'locked';
 
   return (
-    <div className="w-full overflow-x-hidden box-border px-2 sm:px-3" style={adminPageTopStyle}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation showTenantBanner={false} />
-      <div className="max-w-7xl mx-auto py-4">
-        <h1 className="text-3xl font-bold text-gray-900">Platform billing</h1>
-        <div className="mt-4 inline-flex flex-col gap-1 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 shadow-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Organization</span>
-          <span className="text-lg font-bold text-indigo-950">{organization?.organizationName || 'Organization'}</span>
-          <span className="text-sm font-semibold text-indigo-800">
-            Database ID {organization?.id != null ? `#${organization.id}` : '—'}
-          </span>
-        </div>
-        {locked ? (
-          <p className="mt-4 text-sm text-red-700">Paid admin tools are locked until a platform fee is paid. Open a tenant to see its bill.</p>
-        ) : null}
-        {organization?.id != null ? (
-          <BillingTenantList organizationId={organization.id} />
-        ) : (
-          <p className="mt-6 text-sm text-gray-600">Select an organization on Admin Home to list its tenant IDs.</p>
-        )}
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-4">Platform billing</h1>
+      <div className="mt-4 inline-flex flex-col gap-1 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 shadow-sm">
+        <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Organization</span>
+        <span className="text-lg font-bold text-indigo-950">{organization?.organizationName || 'Organization'}</span>
+        <span className="text-sm font-semibold text-indigo-800">
+          Database ID {organization?.id != null ? `#${organization.id}` : '—'}
+        </span>
       </div>
-    </div>
+      {locked ? (
+        <p className="mt-4 text-sm text-red-700">Paid admin tools are locked until a platform fee is paid. Open a tenant to see its bill.</p>
+      ) : null}
+      {organization?.id != null ? (
+        <BillingTenantList organizationId={organization.id} />
+      ) : (
+        <p className="mt-6 text-sm text-gray-600">Select an organization on Admin Home to list its tenant IDs.</p>
+      )}
+    </AdminPageShell>
   );
 }

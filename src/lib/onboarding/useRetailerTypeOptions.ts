@@ -23,7 +23,15 @@ export function siteTypeOptionsWithCurrent(
 ): RetailerTypeOption[] {
   const code = current?.trim();
   if (!code || options.some((option) => option.value === code)) return options;
-  return [{ value: code, label: code, hint: 'Saved on this request' }, ...options];
+  const fallback = ONBOARDING_SITE_TYPE_OPTIONS.find((option) => option.value === code);
+  return [
+    {
+      value: code,
+      label: fallback?.label || code,
+      hint: fallback?.hint || 'Saved on this request',
+    },
+    ...options,
+  ];
 }
 
 /**

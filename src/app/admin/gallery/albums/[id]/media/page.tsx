@@ -2,6 +2,7 @@ import { fetchAlbumServer, fetchAlbumMediaServer } from '../../ApiServerActions'
 import { fetchUserProfileServer } from '@/app/admin/events/[id]/media/ApiServerActions';
 import { auth } from '@clerk/nextjs/server';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import AlbumMediaClientPage from './AlbumMediaClientPage';
 import { notFound } from 'next/navigation';
 import { effectiveTenantId } from '@/lib/env';
@@ -43,17 +44,15 @@ export default async function AlbumMediaPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 xl:px-16" style={{ paddingTop: '180px', paddingBottom: '48px' }}>
-        <AdminNavigation currentPage="gallery-albums" />
-        <AlbumMediaClientPage
-          albumId={albumId}
-          album={album}
-          initialMediaList={media}
-          userProfileId={userProfileId}
-        />
-      </div>
-    </div>
+    <AdminPageShell maxWidth="7xl">
+      <AdminNavigation currentPage="gallery-albums" />
+      <AlbumMediaClientPage
+        albumId={albumId}
+        album={album}
+        initialMediaList={media}
+        userProfileId={userProfileId}
+      />
+    </AdminPageShell>
   );
 }
 

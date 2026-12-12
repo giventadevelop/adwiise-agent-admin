@@ -22,6 +22,9 @@ import {
   deleteEventFeaturedPerformerServer,
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 export default function EventFeaturedPerformersPage() {
   const { userId } = useAuth();
@@ -308,14 +311,12 @@ export default function EventFeaturedPerformersPage() {
   }
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Navigation Section - Full Width, Separate Responsive Container */}
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation />
       </div>
-      {/* Main Content Section - Constrained Width */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
-        {/* Page Header */}
+      {/* Page Header — AdminPageShell already provides max-w-7xl + padding */}
         <div className="mb-4 sm:mb-6 md:mb-8">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white text-center sm:text-left mb-2">Global Performers</h1>
           <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center sm:text-left">(You can add or disassociate these items with any events. Please go to the corresponding event page to manage these associated entities.)</p>
@@ -373,17 +374,77 @@ export default function EventFeaturedPerformersPage() {
           </div>
         )}
 
-        <DataTable
-          data={performers}
-          columns={columns}
-          loading={loading}
-          onSort={handleSort}
-          onEdit={openEditModal}
-          onDelete={openDeleteModal}
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          emptyMessage="No performers found"
-        />
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading performers…
+            </div>
+          ) : performers.length > 0 ? (
+            performers.map((performer) => (
+              <article
+                key={performer.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                  {performer.name || performer.stageName || 'Unnamed performer'}
+                </h3>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Stage</dt>
+                    <dd className="break-words">{performer.stageName || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Role</dt>
+                    <dd className="break-words">{performer.role || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Headliner</dt>
+                    <dd>{performer.isHeadliner ? 'Yes' : 'No'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Order</dt>
+                    <dd>{performer.performanceOrder ?? '—'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Event</dt>
+                    <dd className="break-words">{performer.event?.title || '—'}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(performer)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(performer)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No performers found
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block">
+          <DataTable
+            data={performers}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            onEdit={openEditModal}
+            onDelete={openDeleteModal}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            emptyMessage="No performers found"
+          />
+        </div>
         <AdminHoverDetailsCard
           title={performerTooltip.item?.name || performerTooltip.item?.stageName || 'Performer Details'}
           anchorRect={performerTooltip.item ? performerTooltip.anchorRect : null}
@@ -463,7 +524,6 @@ export default function EventFeaturedPerformersPage() {
             )}
           </div>
         </div>
-      </div>
 
       {/* Create Modal */}
       <Modal
@@ -541,7 +601,7 @@ export default function EventFeaturedPerformersPage() {
           ))}
         </div>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

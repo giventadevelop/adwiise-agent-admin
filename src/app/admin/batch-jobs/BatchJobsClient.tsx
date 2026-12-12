@@ -12,6 +12,8 @@ import {
   type BatchJobSummaryDTO,
   type ConfiguredBatchJobDTO,
 } from './ApiServerActions';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
 const STATUS_OPTIONS = ['', 'COMPLETED', 'FAILED', 'STARTED', 'STARTING', 'STOPPING', 'STOPPED', 'ABANDONED', 'UNKNOWN'] as const;
 
@@ -287,7 +289,60 @@ export default function BatchJobsClient({
       {/* Executions table */}
       <div>
         <h2 className="text-xl font-bold text-gray-900 mb-3">Job executions</h2>
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <AdminMobileCardList>
+          {executions.length > 0 ? (
+            executions.map((row) => (
+              <article
+                key={String(row.id)}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                    {row.jobName || 'Unnamed job'}
+                  </h3>
+                  <span
+                    className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${statusBadgeClass(
+                      row.status
+                    )}`}
+                  >
+                    {row.status || 'UNKNOWN'}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">ID</dt>
+                    <dd className="font-mono text-xs break-all">{row.id}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Exit</dt>
+                    <dd className="font-mono text-xs">{row.exitCode || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Started</dt>
+                    <dd className="break-words">{formatDateTime(row.startTime)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Ended</dt>
+                    <dd className="break-words">{formatDateTime(row.endTime)}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="View"
+                    intent="view"
+                    size="sm"
+                    onClick={() => openDetail(row)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No job executions found
+            </div>
+          )}
+        </AdminMobileCardList>
+        <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gradient-to-r from-blue-600 to-blue-800 text-white">
               <tr>
@@ -318,15 +373,12 @@ export default function BatchJobsClient({
                   <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(row.endTime)}</td>
                   <td className="px-4 py-3 font-mono text-xs">{row.exitCode || '—'}</td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
+                    <AdminLabeledIconButton
+                      label="View"
+                      intent="view"
+                      size="sm"
                       onClick={() => openDetail(row)}
-                      className="inline-flex h-10 px-4 rounded-lg bg-green-100 hover:bg-green-200 text-green-700 font-semibold text-sm items-center justify-center gap-2 transition-all duration-300 hover:scale-105"
-                      title="View execution detail"
-                      aria-label="View execution detail"
-                    >
-                      View
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}

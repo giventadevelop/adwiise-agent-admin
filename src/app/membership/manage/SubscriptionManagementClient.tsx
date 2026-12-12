@@ -16,7 +16,7 @@ export function SubscriptionManagementClient({ subscription, error }: Subscripti
   if (error) {
     return (
       <div className="min-h-screen bg-background pt-20">
-        <div className="max-w-5xl mx-auto px-8 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-md">
             {error}
           </div>
@@ -28,7 +28,7 @@ export function SubscriptionManagementClient({ subscription, error }: Subscripti
   if (!subscription) {
     return (
       <div className="min-h-screen bg-background pt-20">
-        <div className="max-w-5xl mx-auto px-8 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Header Section */}
           <div className="text-center mb-12">
             <h1 className="text-4xl font-heading font-bold text-foreground mb-4">
@@ -57,7 +57,7 @@ export function SubscriptionManagementClient({ subscription, error }: Subscripti
 
   return (
     <div className="min-h-screen bg-background pt-20">
-      <div className="max-w-5xl mx-auto px-8 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header Section */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-heading font-bold text-foreground mb-4">

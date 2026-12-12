@@ -5,6 +5,7 @@ import CompetitionRegistrationAdminTable from '@/components/admin/competitions/C
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { fetchCompetitionRegistrationsForEventServer } from '../ApiServerActions';
 import Link from 'next/link';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function CompetitionRegistrationsPage(props: {
   params: Promise<{ id: string }> | { id: string };
@@ -16,7 +17,7 @@ export default async function CompetitionRegistrationsPage(props: {
   const registrations = await fetchCompetitionRegistrationsForEventServer(eventId);
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
       <Link href={`/admin/events/${eventId}/competitions/list`} className="text-blue-600 text-sm hover:underline">
         ← Competitions catalog
@@ -29,6 +30,6 @@ export default async function CompetitionRegistrationsPage(props: {
       />
       <CompetitionAdminNav eventId={eventId} />
       <CompetitionRegistrationAdminTable registrations={registrations} />
-    </div>
+    </AdminPageShell>
   );
 }

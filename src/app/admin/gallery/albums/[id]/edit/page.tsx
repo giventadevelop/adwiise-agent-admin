@@ -1,6 +1,7 @@
 import { fetchAlbumServer } from '../../ApiServerActions';
 import AdminAlbumEditClient from './AdminAlbumEditClient';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { notFound } from 'next/navigation';
 import { effectiveTenantId } from '@/lib/env';
 
@@ -31,11 +32,9 @@ export default async function AdminAlbumEditPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 xl:px-16" style={{ paddingTop: '180px', paddingBottom: '48px' }}>
-        <AdminNavigation currentPage="gallery-albums" />
-        <AdminAlbumEditClient initialAlbum={album} />
-      </div>
-    </div>
+    <AdminPageShell maxWidth="7xl">
+      <AdminNavigation currentPage="gallery-albums" />
+      <AdminAlbumEditClient initialAlbum={album} />
+    </AdminPageShell>
   );
 }

@@ -21,6 +21,7 @@ import {
   sendBulkNewsletterEmailToSubscribedMembersServer,
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '@/app/admin/ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 type ViewMode = 'list' | 'form' | 'history';
 
@@ -261,7 +262,7 @@ export default function NewsletterEmailsPage() {
 
   if (loading) {
     return (
-      <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+      <AdminPageShell maxWidth="7xl">
         {/* Navigation Section Skeleton */}
         <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
           <div className="bg-white rounded-xl shadow-lg p-3 sm:p-4 md:p-6 lg:p-8">
@@ -278,12 +279,12 @@ export default function NewsletterEmailsPage() {
             <div className="text-gray-500">Loading...</div>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="w-full overflow-x-hidden box-border" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Navigation Section - Full Width, Separate Responsive Container */}
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
         <AdminNavigation />
@@ -463,7 +464,7 @@ export default function NewsletterEmailsPage() {
         }}
       />
       </div>
-    </div>
+    </AdminPageShell>
   );
 }
 

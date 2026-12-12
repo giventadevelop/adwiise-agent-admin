@@ -7,7 +7,19 @@
   color: #15132e;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   margin-bottom: -5rem;
-  padding: calc(4.5rem + 36px) 50px 5rem;
+  padding: calc(4.5rem + 36px) 1rem 5rem;
+}
+@media (min-width: 640px) {
+  .aa-page {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .aa-page {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
 }
 
 .aa-page-inner {

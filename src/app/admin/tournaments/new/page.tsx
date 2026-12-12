@@ -2,6 +2,7 @@ import { scopedAdminTenantId } from '@/app/admin/adminAccessServer';
 import AdminNavigation from '@/components/AdminNavigation';
 import TournamentForm from '../TournamentForm';
 import { fetchTenantSiteTypeServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default async function NewTournamentPage({
   searchParams,
@@ -15,7 +16,7 @@ export default async function NewTournamentPage({
   const listHref = tenantId ? `/admin/tournaments?tenant=${encodeURIComponent(tenantId)}` : '/admin/tournaments';
 
   return (
-    <div className="w-full" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="w-full px-4 mb-6">
         <AdminNavigation />
       </div>
@@ -27,6 +28,6 @@ export default async function NewTournamentPage({
           <TournamentForm tenantId={tenantId} listHref={listHref} />
         )}
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

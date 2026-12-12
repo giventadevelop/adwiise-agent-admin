@@ -155,9 +155,9 @@ export default function CalendarClient({
   const displayView = urlView || nav.view;
 
   return (
-    <div>
+    <div className="w-full max-w-full min-w-0">
       {/* Header with Month/Date Display and Navigation Buttons */}
-      <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4">
+      <div className="flex flex-col sm:flex-row items-center justify-between mb-6 gap-4 min-w-0">
         <div className="text-lg sm:text-xl font-bold text-gray-900">
           {displayView === 'day'
             ? currentDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
@@ -179,12 +179,12 @@ export default function CalendarClient({
           }
         </div>
 
-        {/* Navigation Button Group - Each button has unique color */}
-        <div className="flex gap-2 sm:gap-3">
+        {/* Navigation Button Group - icon-only below md so the row fits narrow widths */}
+        <div className="flex flex-wrap justify-center gap-2 md:gap-3 max-w-full">
           {/* Previous Button - Purple */}
           <button
             onClick={handlePrev}
-            className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
+            className="flex items-center justify-center gap-2 px-2 md:px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
             title="Previous"
             aria-label="Previous"
             type="button"
@@ -194,13 +194,13 @@ export default function CalendarClient({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </div>
-            <span className="hidden sm:inline font-semibold">Previous</span>
+            <span className="hidden md:inline font-semibold">Previous</span>
           </button>
 
           {/* Today Button - Teal */}
           <button
             onClick={handleToday}
-            className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
+            className="flex items-center justify-center gap-2 px-2 md:px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
             title={displayView === 'week' ? 'This Week' : displayView === 'day' ? 'Today' : 'This Month'}
             aria-label={displayView === 'week' ? 'This Week' : displayView === 'day' ? 'Today' : 'This Month'}
             type="button"
@@ -210,7 +210,7 @@ export default function CalendarClient({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
-            <span className="hidden sm:inline font-semibold">
+            <span className="hidden md:inline font-semibold">
               {displayView === 'week' ? 'This Week' : displayView === 'day' ? 'Today' : 'Today'}
             </span>
           </button>
@@ -218,7 +218,7 @@ export default function CalendarClient({
           {/* Next Button - Orange */}
           <button
             onClick={handleNext}
-            className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
+            className="flex items-center justify-center gap-2 px-2 md:px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-lg shadow-md transition-all duration-300 hover:scale-105"
             title="Next"
             aria-label="Next"
             type="button"
@@ -228,7 +228,7 @@ export default function CalendarClient({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
             </div>
-            <span className="hidden sm:inline font-semibold">Next</span>
+            <span className="hidden md:inline font-semibold">Next</span>
           </button>
         </div>
       </div>

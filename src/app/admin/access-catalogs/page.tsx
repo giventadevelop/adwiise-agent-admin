@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { getCurrentAdminAccess } from '../adminAccessServer';
 import AccessCatalogsClient from './AccessCatalogsClient';
 import { fetchAccessRoles, fetchDomainOwnerships, fetchRecommendationCategories, fetchRetailerSizeBands, fetchRetailerTypes, fetchSiteTypes, fetchSubscriptionPlans, fetchProfilePacks } from './ApiServerActions';
@@ -22,10 +23,10 @@ export default async function AccessCatalogsPage() {
   ]);
 
   return (
-    <div className="container mx-auto px-4 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation currentPage="admin" />
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Access and retailer catalogs</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Access and retailer catalogs</h1>
         <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-4">
           <h2 className="mb-1 text-lg font-semibold text-sky-900">What these catalogs control</h2>
           <p className="text-sky-950">
@@ -44,6 +45,6 @@ export default async function AccessCatalogsPage() {
         initialPacks={packs}
         canEditGlobal={access.isPlatformSuperAdmin}
       />
-    </div>
+    </AdminPageShell>
   );
 }

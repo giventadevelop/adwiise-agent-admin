@@ -14,6 +14,8 @@ import type {
 } from '@/types';
 import { getClientTenantId } from '@/lib/env';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import {
@@ -749,7 +751,7 @@ export default function OfficialDocumentsClient({
     listLoading || totalElements === 0 || currentPage >= totalPagesForNav - 1;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation contextLine="Official documents library for this tenant — upload, categorize, and publish." />
       <nav className="mb-8 flex flex-wrap items-center gap-4 text-sm">
         <Link
@@ -1244,7 +1246,86 @@ export default function OfficialDocumentsClient({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {documents.length > 0 ? (
+          <AdminMobileCardList className="px-4 pb-4">
+            {documents.map((d) => (
+              <article
+                key={d.id != null ? `doc-m-${d.id}` : `doc-m-${d.title}-${d.createdAt}`}
+                className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-2" title={d.title}>
+                  {d.title}
+                </h3>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                  <div>
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Year</dt>
+                    <dd>{d.officialDocumentYear ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Public</dt>
+                    <dd>{d.isPublic ? 'Yes' : 'No'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Category</dt>
+                    <dd>
+                      {d.officialDocumentCategoryId != null
+                        ? categoryNameById.get(d.officialDocumentCategoryId) ?? `#${d.officialDocumentCategoryId}`
+                        : '—'}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {d.id != null ? (
+                    <>
+                      <MediaPreviewButton
+                        variant="inline"
+                        item={toDocumentPreviewItem(d)}
+                        gallery={documents.filter((x) => x.id != null).map(toDocumentPreviewItem)}
+                        className="h-10 w-10 min-h-[44px] min-w-[44px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleOpenOrDownload(d)}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm font-semibold text-green-700"
+                        title="Open or download document"
+                        aria-label={`Open or download ${d.title || `document ${d.id}`}`}
+                      >
+                        <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Open / Download</span>
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    disabled={d.id == null}
+                    onClick={() => openEdit(d)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    disabled={d.id == null}
+                    onClick={() => setDeleting(d)}
+                  />
+                </div>
+              </article>
+            ))}
+          </AdminMobileCardList>
+        ) : (
+          <div className="md:hidden px-4 pb-4">
+            <div className="rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800">
+              No documents found. Upload above or adjust filters.
+            </div>
+          </div>
+        )}
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -1327,13 +1408,13 @@ export default function OfficialDocumentsClient({
           </table>
         </div>
 
-        <div className="mt-8 px-6 pb-6">
-          <div className="flex justify-between items-center">
+        <div className="mt-8 px-4 sm:px-6 pb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <button
               type="button"
               onClick={() => void reloadDocuments(Math.max(0, currentPage - 1))}
               disabled={isPrevDisabled}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Previous Page"
               aria-label="Previous Page"
             >
@@ -1342,7 +1423,7 @@ export default function OfficialDocumentsClient({
               </svg>
               <span>Previous</span>
             </button>
-            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
               <span className="text-sm font-bold text-blue-700">
                 Page <span className="text-blue-600">{displayPage}</span> of{' '}
                 <span className="text-blue-600">{totalPagesForNav}</span>
@@ -1352,7 +1433,7 @@ export default function OfficialDocumentsClient({
               type="button"
               onClick={() => void reloadDocuments(Math.min(totalPagesForNav - 1, currentPage + 1))}
               disabled={isNextDisabled}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
               title="Next Page"
               aria-label="Next Page"
             >
@@ -1710,6 +1791,6 @@ export default function OfficialDocumentsClient({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AdminPageShell>
   );
 }

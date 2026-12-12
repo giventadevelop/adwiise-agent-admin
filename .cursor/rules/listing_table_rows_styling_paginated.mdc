@@ -163,6 +163,8 @@ const tdClass =
   'px-4 sm:px-6 py-4 text-sm text-gray-900 border-r border-gray-200 last:border-r-0 align-middle';
 ```
 
+**Shared DataTable:** Catalog/list pages that use [`src/components/ui/DataTable.tsx`](mdc:src/components/ui/DataTable.tsx) get an EventList-compatible grid — `border-collapse: collapse`, table `border border-gray-300`, and every `th`/`td` uses full cell `border border-gray-300` (same salience as manage-events [`EventList`](mdc:src/components/EventList.tsx) `p-2 border`). Do not rely on `divide-y` alone for those tables.
+
 ### Rows
 
 - Alternating: `index % 2 === 0 ? 'bg-white' : 'bg-blue-50'`

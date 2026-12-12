@@ -14,6 +14,9 @@ import ImageUpload from '@/components/ui/ImageUpload';
 import type { EventFeaturedPerformersDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import {
   fetchEventFeaturedPerformersServer,
   createEventFeaturedPerformerServer,
@@ -281,7 +284,7 @@ export default function EventPerformersPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -341,17 +344,86 @@ export default function EventPerformersPage() {
         </div>
       )}
 
-      <DataTable
-        data={filteredPerformers}
-        columns={columns}
-        loading={loading}
-        onSort={handleSort}
-        onEdit={openEditModal}
-        onDelete={openDeleteModal}
-        sortKey={sortKey}
-        sortDirection={sortDirection}
-        emptyMessage="No performers found for this event"
-      />
+      <AdminMobileCardList>
+        {loading ? (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            Loading performers…
+          </div>
+        ) : filteredPerformers.length > 0 ? (
+          filteredPerformers.map((performer) => (
+            <article
+              key={performer.id}
+              className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                  {performer.name || performer.stageName || 'Unnamed performer'}
+                </h3>
+                <span
+                  className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                    performer.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {performer.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Stage</dt>
+                  <dd className="break-words">{performer.stageName || '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Role</dt>
+                  <dd className="break-words">{performer.role || '-'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Headliner</dt>
+                  <dd>{performer.isHeadliner ? 'Yes' : 'No'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Order</dt>
+                  <dd>{performer.performanceOrder || 0}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Email</dt>
+                  <dd className="break-all">{performer.email || '-'}</dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2">
+                <AdminLabeledIconButton
+                  label="Edit"
+                  intent="edit"
+                  size="sm"
+                  onClick={() => openEditModal(performer)}
+                />
+                <AdminLabeledIconButton
+                  label="Delete"
+                  intent="delete"
+                  size="sm"
+                  onClick={() => openDeleteModal(performer)}
+                />
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            No performers found for this event
+          </div>
+        )}
+      </AdminMobileCardList>
+      <div className="hidden md:block">
+        <DataTable
+          data={filteredPerformers}
+          columns={columns}
+          loading={loading}
+          onSort={handleSort}
+          onEdit={openEditModal}
+          onDelete={openDeleteModal}
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          emptyMessage="No performers found for this event"
+        />
+      </div>
 
       {/* Create Modal */}
       <Modal
@@ -407,7 +479,7 @@ export default function EventPerformersPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

@@ -11,6 +11,7 @@ import {
   fetchUserProfileByIdServer,
   type UserProfileSummary,
 } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -73,7 +74,7 @@ export default async function ManageGroupMembersPage(
   const nextHref = `/admin/focus-groups/${params.id}/members?page=${Math.min(totalPages - 1, page + 1)}&size=${pageSize}`;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation
         tenantId={group?.tenantId}
         contextLine="Members of this focus group — roles and status."
@@ -207,6 +208,6 @@ export default async function ManageGroupMembersPage(
           </div>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

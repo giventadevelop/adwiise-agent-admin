@@ -4,7 +4,7 @@ import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { useRef, useState } from 'react';
 import { onboardingInputClass, REGISTRAR_NOTES_OWNERSHIP, REGISTRAR_NOTES_PROMPT } from '@/lib/onboarding/onboardingShared';
 import { ownershipOptionsWithCurrent, useDomainOwnershipOptions } from '@/lib/onboarding/useDomainOwnershipOptions';
-import { useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
+import { siteTypeOptionsWithCurrent, useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { uploadTenantLogoClient } from '@/app/admin/tenant-management/settings/ApiServerActions';
 import OnboardingOrganizationNameCombobox from './OnboardingOrganizationNameCombobox';
@@ -139,7 +139,7 @@ export default function OnboardingRequestFields({
   selectExistingOnly = false,
   tenantIdForLogoUpload,
 }: Props) {
-  const siteTypeOptions = useRetailerTypeOptions('server');
+  const siteTypeOptions = siteTypeOptionsWithCurrent(useRetailerTypeOptions('server'), values.siteType);
   const ownershipOptions = ownershipOptionsWithCurrent(useDomainOwnershipOptions('server'), values.domainOwnership);
   const showRegistrarNotes = REGISTRAR_NOTES_OWNERSHIP.has(values.domainOwnership);
   const logoFileInputRef = useRef<HTMLInputElement>(null);

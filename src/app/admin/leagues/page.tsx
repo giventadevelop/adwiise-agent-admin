@@ -1,4 +1,5 @@
 import type { LeagueDTO } from '@/types/league';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { listLeagues } from './ApiServerActions';
 import LeagueAdminClient from './LeagueAdminClient';
 
@@ -22,5 +23,9 @@ export default async function LeaguesAdminPage(props: {
     console.error('[LeaguesAdminPage] Failed to load leagues:', error);
   }
 
-  return <LeagueAdminClient initialLeagues={initialLeagues} />;
+  return (
+    <AdminPageShell maxWidth="6xl">
+      <LeagueAdminClient initialLeagues={initialLeagues} />
+    </AdminPageShell>
+  );
 }

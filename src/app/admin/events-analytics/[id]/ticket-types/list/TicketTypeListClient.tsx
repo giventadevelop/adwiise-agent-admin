@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { FaUsers, FaCalendarAlt, FaEdit, FaTrashAlt, FaPlus, FaSave, FaTimes, FaBan, FaPhotoVideo, FaTicketAlt, FaTags } from 'react-icons/fa';
 import type { EventDetailsDTO, EventTicketTypeDTO, EventTicketTypeFormDTO } from '@/types';
 import { Modal } from '@/components/Modal';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import { createTicketTypeServer, updateTicketTypeServer, deleteTicketTypeServer } from './ApiServerActions';
 
 interface ValidationErrors {
@@ -392,7 +394,50 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <AdminMobileCardList>
+        {ticketTypes && ticketTypes.length > 0 ? ticketTypes.map((ticketType) => (
+          <article
+            key={ticketType.id}
+            className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">{ticketType.name}</h3>
+              <span className={`inline-flex px-3 py-1.5 text-sm font-semibold rounded-full shrink-0 ${ticketType.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                {ticketType.isActive ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Price</dt>
+                <dd>{Number(ticketType.price) === 0 ? 'Free' : `$${Number(ticketType.price).toFixed(2)}`}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Service fee</dt>
+                <dd>${(ticketType.serviceFee || 0).toFixed(2)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Available</dt>
+                <dd>{ticketType.availableQuantity}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap gap-2">
+              <AdminTableActionButtons
+                size="compact"
+                onEdit={() => handleEditClick(ticketType)}
+                onDelete={() => handleDeleteClick(ticketType)}
+                editTitle="Edit Ticket Type"
+                deleteTitle="Delete Ticket Type"
+              />
+            </div>
+          </article>
+        )) : (
+          <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+            No ticket types found. Click &quot;Add Ticket Type&quot; to create one.
+          </div>
+        )}
+      </AdminMobileCardList>
+
+      <div className="hidden md:block overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -428,22 +473,21 @@ export default function TicketTypeListClient({ eventId, eventDetails, ticketType
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-4">
-                    <button onClick={() => handleEditClick(ticketType)} className="flex flex-col items-center text-blue-600 hover:text-blue-800 focus:outline-none">
-                      <FaEdit className="w-7 h-7" />
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">Edit</span>
-                    </button>
-                    <button onClick={() => handleDeleteClick(ticketType)} className="flex flex-col items-center text-red-600 hover:text-red-800 focus:outline-none">
-                      <FaTrashAlt className="w-7 h-7" />
-                      <span className="text-[10px] text-gray-600 mt-1 block font-bold">Delete</span>
-                    </button>
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    <AdminTableActionButtons
+                      size="compact"
+                      onEdit={() => handleEditClick(ticketType)}
+                      onDelete={() => handleDeleteClick(ticketType)}
+                      editTitle="Edit Ticket Type"
+                      deleteTitle="Delete Ticket Type"
+                    />
                   </div>
                 </td>
               </tr>
             )) : (
               <tr>
                 <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
-                  No ticket types found. Click "Add Ticket Type" to create one.
+                  No ticket types found. Click &quot;Add Ticket Type&quot; to create one.
                 </td>
               </tr>
             )}

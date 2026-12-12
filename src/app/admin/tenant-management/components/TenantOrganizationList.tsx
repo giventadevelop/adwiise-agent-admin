@@ -6,6 +6,7 @@ import { FaSearch, FaSort } from 'react-icons/fa';
 import type { TenantOrganizationDTO, TenantOrganizationFilters } from '@/app/admin/tenant-management/types';
 import TenantOrganizationDetailsTooltip from '@/app/admin/tenant-management/components/TenantOrganizationDetailsTooltip';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import { useAdminHoverTooltip } from '@/lib/admin/useAdminHoverTooltip';
 import { useAdminAccess } from '@/app/admin/AdminTenantContext';
 import OrganizationActiveStatusButton from '@/app/admin/tenant-management/organizations/OrganizationActiveStatusButton';
@@ -217,8 +218,96 @@ export default function TenantOrganizationList({
         </div>
       )}
 
+      <AdminMobileCardList>
+        {organizations.map((org) => {
+          const amount = org.monthlyFeeUsd != null ? Number(org.monthlyFeeUsd) : 0;
+          const enabled = Number.isFinite(amount) && amount > 0;
+          const formatted = new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }).format(enabled ? amount : 0);
+          return (
+            <article key={org.id} className="rounded-xl border-2 border-indigo-200 bg-white dark:bg-gray-800 shadow-sm p-4">
+              <div className="flex items-start gap-3 mb-3">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(org.id!)}
+                  onChange={(e) => handleSelectOne(org.id!, e.target.checked)}
+                  className="custom-checkbox mt-1"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white break-words">{org.organizationName}</h3>
+                  <p className="text-sm text-gray-500 break-all">{org.contactEmail}</p>
+                </div>
+                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                  org.subscriptionStatus === 'ACTIVE'
+                    ? 'bg-green-100 text-green-800'
+                    : org.subscriptionStatus === 'SUSPENDED'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-gray-100 text-gray-800'
+                }`}>
+                  {org.subscriptionStatus || 'Unknown'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-300 mb-4">
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Domain</dt>
+                  <dd className="break-all">{org.domain || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Charge</dt>
+                  <dd>{enabled ? formatted : '—'}</dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2 mb-2">
+                <AdminTableActionButtons
+                  viewHref={`/admin/tenant-management/organizations/${org.id}`}
+                  editHref={`/admin/tenant-management/organizations/${org.id}/edit`}
+                  viewTitle="View Organization"
+                  editTitle="Edit Organization"
+                  size="compact"
+                />
+                <Link
+                  href={`/admin/tenant-management/organizations/${org.id}#tenant-ids`}
+                  className="inline-flex items-center h-10 px-3 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold text-sm"
+                >
+                  Tenant IDs
+                </Link>
+              </div>
+              {isPlatformSuperAdmin && org.id != null && (
+                <div className="flex flex-wrap gap-2">
+                  <OrganizationActiveStatusButton
+                    organizationId={org.id}
+                    organizationName={org.organizationName}
+                    isActive={org.isActive !== false}
+                    fullWidth={false}
+                    onChanged={reloadList}
+                  />
+                  <CascadeDeleteOrganizationButton
+                    organizationId={org.id}
+                    organizationName={org.organizationName}
+                    isActive={org.isActive !== false}
+                    fullWidth={false}
+                    onDeleted={reloadList}
+                    onChanged={reloadList}
+                  />
+                </div>
+              )}
+            </article>
+          );
+        })}
+        {organizations.length === 0 && !loading && (
+          <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
+            No organizations found
+          </div>
+        )}
+      </AdminMobileCardList>
+
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg overflow-hidden">
+      <div className="hidden md:block bg-white dark:bg-gray-800 shadow-md rounded-lg overflow-hidden">
         <div className="user-table-scroll-container">
           <table className="min-w-full divide-y divide-gray-300 dark:divide-gray-600 border border-gray-300 dark:border-gray-600" style={{ minWidth: '680px', width: '100%' }}>
             <thead className="bg-gray-50 dark:bg-gray-700">
@@ -413,12 +502,12 @@ export default function TenantOrganizationList({
 
       {/* Pagination Controls - Always visible, matching admin page style */}
       <div className="mt-8">
-        <div className="flex justify-between items-center gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           {/* Previous Button */}
           <button
             onClick={() => setCurrentPage(prev => prev - 1)}
             disabled={!hasPrevPage || loading}
-            className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -426,11 +515,11 @@ export default function TenantOrganizationList({
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
             </svg>
-            <span className="hidden sm:inline">Previous</span>
+            <span>Previous</span>
           </button>
 
           {/* Page Info */}
-          <div className="px-2 sm:px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm flex-shrink-0">
+          <div className="px-2 sm:px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-xs sm:text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{currentPage + 1}</span> of <span className="text-blue-600">{totalPages || 1}</span>
             </span>
@@ -440,12 +529,12 @@ export default function TenantOrganizationList({
           <button
             onClick={() => setCurrentPage(prev => prev + 1)}
             disabled={!hasNextPage || loading}
-            className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-3 sm:px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Next Page"
             aria-label="Next Page"
             type="button"
           >
-            <span className="hidden sm:inline">Next</span>
+            <span>Next</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
             </svg>

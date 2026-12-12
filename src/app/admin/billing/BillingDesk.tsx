@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { FaBan, FaCreditCard, FaSave, FaSyncAlt, FaUniversity } from 'react-icons/fa';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -454,12 +455,12 @@ export default function BillingDesk({
       : '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation
         showTenantBanner={false}
       />
-      <div className="bg-white rounded-lg shadow-md p-6">
-        <h1 className="text-3xl font-bold text-gray-900">Platform billing</h1>
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Platform billing</h1>
         <p className="text-gray-600 mt-2">Tenant {tenantId}. Cards and US bank accounts. Complimentary until the charge switch is on.</p>
       </div>
       {lockedNotice && (
@@ -824,6 +825,6 @@ export default function BillingDesk({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AdminPageShell>
   );
 }

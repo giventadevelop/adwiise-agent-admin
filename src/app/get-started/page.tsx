@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function GetStartedPage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-white">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12" style={{ paddingTop: '120px' }}>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">Request your website</h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">

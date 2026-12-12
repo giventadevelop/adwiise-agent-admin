@@ -1,6 +1,8 @@
 'use client';
 
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import React, { useState, useTransition } from 'react';
 import type { DiscountCodeDTO, EventDetailsDTO } from '@/types';
@@ -124,7 +126,7 @@ export default function DiscountCodeListClient({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-8" style={{ paddingTop: '118px', paddingBottom: '32px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel />
       {/* Concise Event Summary */}
       {eventDetails && (
@@ -142,16 +144,16 @@ export default function DiscountCodeListClient({
 
 
       <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-6">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-gray-800 break-words">
               Discount Codes for {eventDetails?.title}
             </h1>
             <p className="text-gray-600 mt-1">Manage discount codes for this event</p>
           </div>
           <button
             onClick={handleAddNewClick}
-            className="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg flex items-center gap-3 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105"
+            className="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg flex items-center justify-center gap-3 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 w-full sm:w-auto min-h-11"
           >
             <FaPlus className="text-lg" /> Add New Discount Code
           </button>
@@ -181,7 +183,49 @@ export default function DiscountCodeListClient({
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        <AdminMobileCardList>
+          {discountCodes.length > 0 ? discountCodes.map((code) => (
+            <article key={code.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-gray-900 break-words">{code.code}</h3>
+                  {code.description ? <p className="text-sm text-gray-500 break-words">{code.description}</p> : null}
+                </div>
+                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full shrink-0 ${code.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                  {code.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                  <dd>{code.discountType}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Value</dt>
+                  <dd>{code.discountValue}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Uses</dt>
+                  <dd>{code.usesCount} / {code.maxUses || '∞'}</dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => handleEditClick(code)} className="text-indigo-600 hover:text-indigo-900 inline-flex items-center gap-1 min-h-11 px-3" type="button" title="Edit" aria-label="Edit">
+                  <FaEdit className="w-5 h-5" /> Edit
+                </button>
+                <button onClick={() => handleDeleteClick(code)} className="text-red-600 hover:text-red-900 inline-flex items-center gap-1 min-h-11 px-3" type="button" title="Delete" aria-label="Delete">
+                  <FaTrashAlt className="w-5 h-5" /> Delete
+                </button>
+              </div>
+            </article>
+          )) : (
+            <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
+              No discount codes found for this event.
+            </div>
+          )}
+        </AdminMobileCardList>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -217,10 +261,6 @@ export default function DiscountCodeListClient({
             </tbody>
           </table>
         </div>
-
-        {discountCodes.length === 0 && (
-          <p className="mt-4 text-center text-gray-500">No discount codes found for this event.</p>
-        )}
       </div>
 
       <DiscountCodeModal
@@ -259,7 +299,7 @@ export default function DiscountCodeListClient({
           </div>
         </Modal>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

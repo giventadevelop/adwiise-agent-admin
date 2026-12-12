@@ -303,7 +303,7 @@ function CatalogSection({
             setEditing(null);
             setAdding(true);
           }}
-          className={`mb-6 flex h-14 flex-shrink-0 items-center justify-center gap-3 rounded-xl px-6 transition-all duration-300 hover:scale-105 ${saveTones[tone].button}`}
+          className={`mb-6 flex h-14 min-h-[44px] w-full sm:w-auto flex-shrink-0 items-center justify-center gap-3 rounded-xl px-6 transition-all duration-300 hover:scale-105 ${saveTones[tone].button}`}
         >
           <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${saveTones[tone].iconBox}`}>
             <svg className={`h-6 w-6 ${saveTones[tone].icon}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -318,6 +318,47 @@ function CatalogSection({
           searchText={(row) =>
             `${row.code} ${row.label} ${row.tenantId ? 'this tenant' : 'shared'} ${row.isActive === false ? 'inactive' : 'active'}`
           }
+          rowKey={(row) => row.id ?? row.code}
+          renderCard={(row) => (
+            <article className="rounded-xl border-2 border-cyan-200 bg-white shadow-sm p-4">
+              <h3 className="text-base font-bold text-gray-900 break-words mb-1">{row.label}</h3>
+              <p className="text-sm font-mono text-gray-700 mb-3 break-all">{row.code}</p>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                <div>
+                  <dt className="text-xs font-semibold text-cyan-800 uppercase">Order</dt>
+                  <dd>{row.sortOrder ?? 0}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-cyan-800 uppercase">Active</dt>
+                  <dd>{row.isActive === false ? 'No' : 'Yes'}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-xs font-semibold text-cyan-800 uppercase">Scope</dt>
+                  <dd>{row.tenantId ? 'This tenant' : 'Shared'}</dd>
+                </div>
+              </dl>
+              {editable(row) ? (
+                <CatalogRowActions
+                  onEdit={() => startEdit(row)}
+                  onDeactivate={() => persist({ ...row, isActive: false }, !row.tenantId)}
+                  onRemove={async () => {
+                    setSaving(true);
+                    setError('');
+                    try {
+                      await deleteRosterCatalog(resource, row);
+                      onChange(await fetchRosterCatalog(resource, tenantId));
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : 'Remove failed');
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                />
+              ) : (
+                <span className="font-medium text-sm text-gray-600">Shared</span>
+              )}
+            </article>
+          )}
         >
           {(pageRows) => (
         <div className="overflow-x-auto">

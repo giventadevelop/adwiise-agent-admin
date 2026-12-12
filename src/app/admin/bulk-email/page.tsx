@@ -4,10 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
 import { FaEnvelope, FaNewspaper, FaArrowRight } from 'react-icons/fa';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default function BulkEmailPage() {
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminNavigation currentPage="bulk-email" />
 
       <div className="mb-8">
@@ -78,7 +79,7 @@ export default function BulkEmailPage() {
           </div>
         </Link>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }
 

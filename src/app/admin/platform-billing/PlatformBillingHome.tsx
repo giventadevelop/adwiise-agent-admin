@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { FaFileExcel, FaSearch } from 'react-icons/fa';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import BillingPagination from './BillingPagination';
 import type { PlatformBillingPortfolioRow, PlatformBillingReport } from './reportActions';
 import { billingStatusLabel, billingStatusMeaning } from '@/lib/platformBilling/statusLabel';
@@ -171,61 +172,116 @@ export default function PlatformBillingHome({
           Search charges and history
         </Link>
       </div>
-      <div className="bg-white rounded-lg shadow-md p-6 overflow-x-auto">
-        <table className="min-w-full border border-blue-200">
-          <thead>
-            <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
-              {HEADERS.map((heading) => (
-                <th key={heading.label} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide">
-                  <span className="inline-flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={heading.path} />
-                    </svg>
-                    {heading.label}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {report.rows.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-600">No billing records match this search.</td></tr>
-            ) : report.rows.map((row: PlatformBillingPortfolioRow) => (
-              <tr key={row.id} className="border-t border-blue-100 hover:bg-blue-50">
-                <td className="px-4 py-3 text-sm font-semibold">
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+        {report.rows.length === 0 ? (
+          <div className="md:hidden py-6 text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+              <span className="text-sm font-medium text-orange-700">No billing records match this search</span>
+            </div>
+          </div>
+        ) : (
+          <AdminMobileCardList className="mb-4">
+            {report.rows.map((row: PlatformBillingPortfolioRow) => (
+              <article key={row.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                   <Link
                     href={`/admin/platform-billing/organization/${row.id}`}
-                    className="text-indigo-700 hover:text-indigo-900 underline"
+                    className="text-base font-bold text-indigo-700 hover:text-indigo-900 underline break-words"
                     title={`Open ${row.name}`}
                     aria-label={`Open ${row.name}`}
                   >
                     {row.name}
                   </Link>
-                </td>
-                <td className="px-4 py-3 text-sm">
-                  <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${row.billingScope === 'ORGANIZATION' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
-                    {row.billingScope === 'ORGANIZATION' ? 'Organization' : 'Per website'}
+                  <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${statusClass(row.status)}`}>
+                    {billingStatusLabel(row.status)}
                   </span>
-                </td>
-                <td className="px-4 py-3 text-sm">{row.amountUsd != null && row.amountUsd > 0 ? money.format(row.amountUsd) : '—'}</td>
-                <td className="px-4 py-3 text-sm">
-                  <div className="flex flex-col gap-1">
-                    <span className={`inline-flex w-fit px-2 py-1 rounded-full text-xs font-semibold ${statusClass(row.status)}`}>
-                      {billingStatusLabel(row.status)}
-                    </span>
-                    {billingStatusMeaning(row.status) && (
-                      <span className="text-xs text-gray-600">{billingStatusMeaning(row.status)}</span>
-                    )}
+                </div>
+                <dl className="grid grid-cols-1 gap-2 text-sm">
+                  <div>
+                    <dt className="text-gray-500">Scope</dt>
+                    <dd>
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${row.billingScope === 'ORGANIZATION' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
+                        {row.billingScope === 'ORGANIZATION' ? 'Organization' : 'Per website'}
+                      </span>
+                    </dd>
                   </div>
-                </td>
-                <td className="px-4 py-3 text-sm">{row.stripeCustomerId || '—'}</td>
-                <td className="px-4 py-3 text-sm">{when(row.lastPayment)}</td>
-                <td className="px-4 py-3 text-sm">{when(row.nextPeriod)}</td>
-                <td className="px-4 py-3 text-sm font-semibold text-blue-700">{row.coveredCount}</td>
-              </tr>
+                  <div>
+                    <dt className="text-gray-500">Amount</dt>
+                    <dd className="text-gray-900">{row.amountUsd != null && row.amountUsd > 0 ? money.format(row.amountUsd) : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Covered websites</dt>
+                    <dd className="font-semibold text-blue-700">{row.coveredCount}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Last payment</dt>
+                    <dd className="text-gray-900">{when(row.lastPayment)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Next period</dt>
+                    <dd className="text-gray-900">{when(row.nextPeriod)}</dd>
+                  </div>
+                </dl>
+              </article>
             ))}
-          </tbody>
-        </table>
+          </AdminMobileCardList>
+        )}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="min-w-full border border-blue-200">
+            <thead>
+              <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
+                {HEADERS.map((heading) => (
+                  <th key={heading.label} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={heading.path} />
+                      </svg>
+                      {heading.label}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {report.rows.length === 0 ? (
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-600">No billing records match this search.</td></tr>
+              ) : report.rows.map((row: PlatformBillingPortfolioRow) => (
+                <tr key={row.id} className="border-t border-blue-100 hover:bg-blue-50">
+                  <td className="px-4 py-3 text-sm font-semibold">
+                    <Link
+                      href={`/admin/platform-billing/organization/${row.id}`}
+                      className="text-indigo-700 hover:text-indigo-900 underline"
+                      title={`Open ${row.name}`}
+                      aria-label={`Open ${row.name}`}
+                    >
+                      {row.name}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 text-sm">
+                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${row.billingScope === 'ORGANIZATION' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
+                      {row.billingScope === 'ORGANIZATION' ? 'Organization' : 'Per website'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm">{row.amountUsd != null && row.amountUsd > 0 ? money.format(row.amountUsd) : '—'}</td>
+                  <td className="px-4 py-3 text-sm">
+                    <div className="flex flex-col gap-1">
+                      <span className={`inline-flex w-fit px-2 py-1 rounded-full text-xs font-semibold ${statusClass(row.status)}`}>
+                        {billingStatusLabel(row.status)}
+                      </span>
+                      {billingStatusMeaning(row.status) && (
+                        <span className="text-xs text-gray-600">{billingStatusMeaning(row.status)}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-sm">{row.stripeCustomerId || '—'}</td>
+                  <td className="px-4 py-3 text-sm">{when(row.lastPayment)}</td>
+                  <td className="px-4 py-3 text-sm">{when(row.nextPeriod)}</td>
+                  <td className="px-4 py-3 text-sm font-semibold text-blue-700">{row.coveredCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <BillingPagination
           page={report.page}
           totalCount={report.totalCount}

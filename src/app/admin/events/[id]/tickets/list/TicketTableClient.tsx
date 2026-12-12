@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import TicketDetailsModal from './TicketDetailsModal';
 import TicketEditModal from './TicketEditModal';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import {
   deleteEventTicketTransactionServer,
   markTicketPaymentReceivedServer,
@@ -316,250 +317,325 @@ export default function TicketTableClient({
       maximumFractionDigits: 2,
     }).format(Number(amount) || 0);
 
+  const renderTicketActions = (ticket: EventTicketTransactionDTO) => {
+    const resolvedEventId = eventIdProp ?? ticket.eventId;
+    const showMarkReceived =
+      isPendingLike(ticket.status) &&
+      isManualLikeTicket(ticket, paymentFlowMode, manualPaymentEnabled);
+    const emailActionLabel = isIssuedTicketStatus(ticket.status)
+      ? 'Send tickets and QR code'
+      : 'Resend payment request';
+    const showRefund =
+      Boolean(ticket.stripePaymentIntentId) &&
+      (ticket.status || '').toUpperCase() !== 'REFUNDED';
+    const isRefunded = (ticket.status || '').toUpperCase() === 'REFUNDED';
+
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedTicket(ticket);
+            setTicketDetailsModalOpen(true);
+          }}
+          className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+          title="View ticket"
+          aria-label="View ticket"
+        >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-100 hover:bg-green-200 flex items-center justify-center">
+            <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </div>
+          <span className="text-[10px] font-bold text-green-700">View</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setEditTicket(ticket);
+            setEditOpen(true);
+          }}
+          className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+          title="Edit ticket"
+          aria-label="Edit ticket"
+        >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center">
+            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </div>
+          <span className="text-[10px] font-bold text-blue-700">Edit</span>
+        </button>
+        {resolvedEventId && ticket.id != null && (
+          <>
+            <Link
+              href={checkInPath(resolvedEventId, ticket.id)}
+              className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+              title="Open check-in"
+              aria-label="Open check-in"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-100 hover:bg-purple-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-purple-700">Check-in</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const path = checkInPath(resolvedEventId, ticket.id!);
+                const absolute =
+                  typeof window !== 'undefined' ? `${window.location.origin}${path}` : path;
+                void navigator.clipboard.writeText(absolute).then(() => {
+                  setCopiedCheckInId(ticket.id!);
+                  setTimeout(() => setCopiedCheckInId(null), 2000);
+                });
+              }}
+              className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+              title={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
+              aria-label={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-orange-100 hover:bg-orange-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-orange-700">
+                {copiedCheckInId === ticket.id ? 'Copied' : 'Copy link'}
+              </span>
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => handleSendEmail(ticket)}
+          disabled={sendingEmailId === ticket.id}
+          className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110 disabled:opacity-50"
+          title={emailActionLabel}
+          aria-label={emailActionLabel}
+        >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center">
+            <svg
+              className={`w-6 h-6 text-indigo-600 ${sendingEmailId === ticket.id ? 'animate-spin' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <span className="text-[10px] font-bold text-indigo-700">
+            {emailSentId === ticket.id ? 'Sent' : 'Email'}
+          </span>
+        </button>
+        {showMarkReceived && (
+          <button
+            type="button"
+            onClick={() => handleMarkReceived(ticket)}
+            disabled={markingId === ticket.id}
+            className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110 disabled:opacity-50"
+            title="Mark payment received"
+            aria-label="Mark payment received"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center">
+              <svg
+                className={`w-6 h-6 text-emerald-600 ${markingId === ticket.id ? 'animate-spin' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-700">Paid</span>
+          </button>
+        )}
+        {showRefund && (
+          <button
+            type="button"
+            onClick={() => {
+              setRefundTicket(ticket);
+              setRefundModalOpen(true);
+              setRefundError(null);
+            }}
+            className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+            title="Refund (Stripe)"
+            aria-label="Refund (Stripe)"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-rose-100 hover:bg-rose-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <span className="text-[10px] font-bold text-rose-700">Refund</span>
+          </button>
+        )}
+        {isRefunded && (
+          <span className="text-xs font-semibold text-gray-500 px-2" title="Already refunded">
+            Refunded
+          </span>
+        )}
+        {isPlatformSuperAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteTicket(ticket);
+              setDeleteError(null);
+              setDeleteOpen(true);
+            }}
+            className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
+            title="Permanently delete ticket"
+            aria-label="Permanently delete ticket"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </div>
+            <span className="text-[10px] font-bold text-red-700">Delete</span>
+          </button>
+        )}
+        {emailErrorId === ticket.id && (
+          <span className="text-xs text-red-600" title={emailErrorMessage || 'Email failed'}>
+            Email err
+          </span>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
-      {rows.length === 0 ? (
-        <tr className="bg-blue-50 border-b border-gray-300">
-          <td colSpan={9} className="text-center py-8 text-gray-500">
+      <AdminMobileCardList>
+        {rows.length === 0 ? (
+          <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
             No tickets found.
-          </td>
-        </tr>
-      ) : (
-        rows.map((ticket, index) => {
-          const resolvedEventId = eventIdProp ?? ticket.eventId;
-          const showMarkReceived =
-            isPendingLike(ticket.status) &&
-            isManualLikeTicket(ticket, paymentFlowMode, manualPaymentEnabled);
-          const emailActionLabel = isIssuedTicketStatus(ticket.status)
-            ? 'Send tickets and QR code'
-            : 'Resend payment request';
-          const showRefund =
-            Boolean(ticket.stripePaymentIntentId) &&
-            (ticket.status || '').toUpperCase() !== 'REFUNDED';
-          const isRefunded = (ticket.status || '').toUpperCase() === 'REFUNDED';
-          const commentPreview = truncateComment(ticket.adminComments);
-
-          return (
-            <tr
-              key={ticket.id}
-              className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-50 border-b border-gray-300`}
-            >
-              <td className="px-3 py-2 border-r border-gray-200 text-sm">{ticket.id}</td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm">
-                {ticket.firstName} {ticket.lastName}
-              </td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm break-all">{ticket.email}</td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm">{ticket.quantity}</td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm">
-                {formatCurrency(ticket.finalAmount)}
-              </td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm whitespace-nowrap">
-                {ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : ''}
-              </td>
-              <td className="px-3 py-2 border-r border-gray-200 text-sm font-medium">
-                <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${statusBadgeClass(ticket.status)}`}
-                >
-                  {ticket.status || '—'}
-                </span>
-              </td>
-              <td
-                className="px-3 py-2 border-r border-gray-200 text-xs text-gray-600 max-w-[9rem]"
-                title={ticket.adminComments || undefined}
-              >
-                {commentPreview ? (
-                  <span className="block truncate whitespace-nowrap">{commentPreview}</span>
-                ) : (
-                  <span className="text-gray-400">—</span>
-                )}
-              </td>
-              <td className="px-3 py-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTicket(ticket);
-                      setTicketDetailsModalOpen(true);
-                    }}
-                    className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                    title="View ticket"
-                    aria-label="View ticket"
+          </div>
+        ) : (
+          rows.map((ticket) => {
+            const commentPreview = truncateComment(ticket.adminComments);
+            return (
+              <article key={ticket.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold text-gray-900 break-words">
+                      {ticket.firstName} {ticket.lastName}
+                    </h3>
+                    <p className="text-sm text-gray-500 break-all">{ticket.email}</p>
+                    <p className="text-xs text-gray-400 mt-1">ID {ticket.id}</p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border shrink-0 ${statusBadgeClass(ticket.status)}`}
                   >
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-100 hover:bg-green-200 flex items-center justify-center">
-                      <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </div>
-                    <span className="text-[10px] font-bold text-green-700">View</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditTicket(ticket);
-                      setEditOpen(true);
-                    }}
-                    className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                    title="Edit ticket"
-                    aria-label="Edit ticket"
-                  >
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 hover:bg-blue-200 flex items-center justify-center">
-                      <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </div>
-                    <span className="text-[10px] font-bold text-blue-700">Edit</span>
-                  </button>
-                  {resolvedEventId && ticket.id != null && (
-                    <>
-                      <Link
-                        href={checkInPath(resolvedEventId, ticket.id)}
-                        className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                        title="Open check-in"
-                        aria-label="Open check-in"
-                      >
-                        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-100 hover:bg-purple-200 flex items-center justify-center">
-                          <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                          </svg>
-                        </div>
-                        <span className="text-[10px] font-bold text-purple-700">Check-in</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const path = checkInPath(resolvedEventId, ticket.id!);
-                          const absolute =
-                            typeof window !== 'undefined'
-                              ? `${window.location.origin}${path}`
-                              : path;
-                          void navigator.clipboard.writeText(absolute).then(() => {
-                            setCopiedCheckInId(ticket.id!);
-                            setTimeout(() => setCopiedCheckInId(null), 2000);
-                          });
-                        }}
-                        className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                        title={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
-                        aria-label={copiedCheckInId === ticket.id ? 'Copied!' : 'Copy check-in link'}
-                      >
-                        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-orange-100 hover:bg-orange-200 flex items-center justify-center">
-                          <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                          </svg>
-                        </div>
-                        <span className="text-[10px] font-bold text-orange-700">
-                          {copiedCheckInId === ticket.id ? 'Copied' : 'Copy link'}
-                        </span>
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleSendEmail(ticket)}
-                    disabled={sendingEmailId === ticket.id}
-                    className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110 disabled:opacity-50"
-                    title={emailActionLabel}
-                    aria-label={emailActionLabel}
-                  >
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center">
-                      <svg
-                        className={`w-6 h-6 text-indigo-600 ${sendingEmailId === ticket.id ? 'animate-spin' : ''}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <span className="text-[10px] font-bold text-indigo-700">
-                      {emailSentId === ticket.id ? 'Sent' : 'Email'}
-                    </span>
-                  </button>
-                  {showMarkReceived && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkReceived(ticket)}
-                      disabled={markingId === ticket.id}
-                      className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110 disabled:opacity-50"
-                      title="Mark payment received"
-                      aria-label="Mark payment received"
-                    >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center">
-                        <svg
-                          className={`w-6 h-6 text-emerald-600 ${markingId === ticket.id ? 'animate-spin' : ''}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-700">Paid</span>
-                    </button>
-                  )}
-                  {showRefund && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRefundTicket(ticket);
-                        setRefundModalOpen(true);
-                        setRefundError(null);
-                      }}
-                      className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                      title="Refund (Stripe)"
-                      aria-label="Refund (Stripe)"
-                    >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-rose-100 hover:bg-rose-200 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                      </div>
-                      <span className="text-[10px] font-bold text-rose-700">Refund</span>
-                    </button>
-                  )}
-                  {isRefunded && (
-                    <span className="text-xs font-semibold text-gray-500 px-2" title="Already refunded">
-                      Refunded
-                    </span>
-                  )}
-                  {isPlatformSuperAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteTicket(ticket);
-                        setDeleteError(null);
-                        setDeleteOpen(true);
-                      }}
-                      className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110"
-                      title="Permanently delete ticket"
-                      aria-label="Permanently delete ticket"
-                    >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-100 hover:bg-red-200 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </div>
-                      <span className="text-[10px] font-bold text-red-700">Delete</span>
-                    </button>
-                  )}
-                  {emailErrorId === ticket.id && (
-                    <span className="text-xs text-red-600" title={emailErrorMessage || 'Email failed'}>
-                      Email err
-                    </span>
-                  )}
+                    {ticket.status || '—'}
+                  </span>
                 </div>
-              </td>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Qty</dt>
+                    <dd>{ticket.quantity}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Total</dt>
+                    <dd>{formatCurrency(ticket.finalAmount)}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Date</dt>
+                    <dd>{ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : '—'}</dd>
+                  </div>
+                  {commentPreview ? (
+                    <div className="col-span-2">
+                      <dt className="text-xs font-semibold text-indigo-800 uppercase">Comments</dt>
+                      <dd className="break-words">{commentPreview}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {renderTicketActions(ticket)}
+              </article>
+            );
+          })
+        )}
+        {markError && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">{markError}</div>
+        )}
+      </AdminMobileCardList>
+
+      <div className="hidden md:block w-full overflow-x-auto rounded-lg border border-gray-300">
+        <table className="w-full min-w-0 table-fixed divide-y divide-gray-300">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">ID</th>
+              <th className="w-[18%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Name</th>
+              <th className="w-[20%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Email</th>
+              <th className="w-16 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Qty</th>
+              <th className="w-24 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Total</th>
+              <th className="w-[16%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Date</th>
+              <th className="w-28 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Status</th>
+              <th className="w-[14%] px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-r border-gray-300">Comments</th>
+              <th className="w-52 px-3 py-2 text-left text-xs font-semibold text-gray-700 border-b border-gray-300">Actions</th>
             </tr>
-          );
-        })
-      )}
-      {markError && (
-        <tr>
-          <td colSpan={9} className="px-3 py-2 text-sm text-red-600">
-            {markError}
-          </td>
-        </tr>
-      )}
+          </thead>
+          <tbody className="divide-y divide-gray-300 bg-white">
+            {rows.length === 0 ? (
+              <tr className="bg-blue-50 border-b border-gray-300">
+                <td colSpan={9} className="text-center py-8 text-gray-500">
+                  No tickets found.
+                </td>
+              </tr>
+            ) : (
+              rows.map((ticket, index) => {
+                const commentPreview = truncateComment(ticket.adminComments);
+                return (
+                  <tr
+                    key={ticket.id}
+                    className={`${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-yellow-50 border-b border-gray-300`}
+                  >
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm">{ticket.id}</td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm">
+                      {ticket.firstName} {ticket.lastName}
+                    </td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm break-all">{ticket.email}</td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm">{ticket.quantity}</td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm">
+                      {formatCurrency(ticket.finalAmount)}
+                    </td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm whitespace-nowrap">
+                      {ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : ''}
+                    </td>
+                    <td className="px-3 py-2 border-r border-gray-200 text-sm font-medium">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${statusBadgeClass(ticket.status)}`}
+                      >
+                        {ticket.status || '—'}
+                      </span>
+                    </td>
+                    <td
+                      className="px-3 py-2 border-r border-gray-200 text-xs text-gray-600 max-w-[9rem]"
+                      title={ticket.adminComments || undefined}
+                    >
+                      {commentPreview ? (
+                        <span className="block truncate whitespace-nowrap">{commentPreview}</span>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">{renderTicketActions(ticket)}</td>
+                  </tr>
+                );
+              })
+            )}
+            {markError && (
+              <tr>
+                <td colSpan={9} className="px-3 py-2 text-sm text-red-600">
+                  {markError}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
       <RefundModal
         open={refundModalOpen || refundShowSuccess}
         onClose={handleRefundModalClose}

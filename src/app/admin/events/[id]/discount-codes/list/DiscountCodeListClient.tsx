@@ -7,6 +7,8 @@ import { FaTrashAlt, FaTimes } from 'react-icons/fa';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import { Modal } from '@/components/Modal';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
@@ -181,7 +183,7 @@ export default function DiscountCodeListClient({
   const paginatedCodes = discountCodes.slice(page * pageSize, (page + 1) * pageSize);
 
   return (
-    <div className="max-w-5xl mx-auto px-8" style={{ paddingTop: '118px', paddingBottom: '32px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
       {/* Concise Event Summary */}
       {eventDetails && (
@@ -299,16 +301,15 @@ export default function DiscountCodeListClient({
         <style dangerouslySetInnerHTML={{
           __html: `
             .table-scroll-container {
-              overflow-x: scroll !important;
+              overflow-x: auto !important;
               overflow-y: visible !important;
               scrollbar-width: thin !important;
-              scrollbar-color: #EC4899 #FCE7F3 !important; /* Pink thumb, pink track (Firefox) */
+              scrollbar-color: #EC4899 #FCE7F3 !important;
               -ms-overflow-style: -ms-autohiding-scrollbar !important;
             }
 
-            /* WebKit browsers (Chrome, Safari, Edge) */
             .table-scroll-container::-webkit-scrollbar {
-              height: 20px !important; /* Larger for visibility */
+              height: 20px !important;
               display: block !important;
               -webkit-appearance: none !important;
               appearance: none !important;
@@ -327,7 +328,7 @@ export default function DiscountCodeListClient({
               border: 4px solid #F3F4F6 !important;
               -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
               box-shadow: inset 0 0 6px rgba(0,0,0,0.4) !important;
-              min-width: 50px !important; /* CRITICAL: Ensures thumb is always visible */
+              min-width: 50px !important;
               background-clip: padding-box !important;
             }
 
@@ -348,24 +349,56 @@ export default function DiscountCodeListClient({
             .table-scroll-container::-webkit-scrollbar-corner {
               background: #E0E7FF !important;
             }
-
-            /* Flexbox spacer for right-side centering */
-            .table-scroll-container::after {
-              content: '';
-              display: block;
-              width: 100vw; /* Full viewport width of scrollable space */
-              height: 1px;
-              flex-shrink: 0;
-            }
-
-            .table-scroll-container {
-              display: flex !important;
-            }
           `
         }} />
 
-        {/* Outer wrapper with gradient border */}
-        <div className="rounded-lg shadow w-full overflow-hidden" style={{
+        <AdminMobileCardList>
+          {paginatedCodes.length > 0 ? paginatedCodes.map((code) => (
+            <article key={code.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-gray-900 break-words">{code.code}</h3>
+                  {code.description ? (
+                    <p className="text-sm text-gray-500 break-words">{code.description}</p>
+                  ) : null}
+                </div>
+                <span className={`px-3 py-1.5 inline-flex text-sm leading-5 font-semibold rounded-full shrink-0 ${code.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                  {code.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                  <dd>{code.discountType}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Value</dt>
+                  <dd>{code.discountValue}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-indigo-800 uppercase">Uses</dt>
+                  <dd>{code.usesCount} / {code.maxUses || '∞'}</dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2">
+                <AdminTableActionButtons
+                  size="compact"
+                  onEdit={() => handleEditClick(code)}
+                  onDelete={() => handleDeleteClick(code)}
+                  editTitle="Edit Discount Code"
+                  deleteTitle="Delete Discount Code"
+                />
+              </div>
+            </article>
+          )) : (
+            <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
+              No discount codes found
+            </div>
+          )}
+        </AdminMobileCardList>
+
+        {/* Outer wrapper with gradient border — desktop table */}
+        <div className="hidden md:block rounded-lg shadow w-full overflow-hidden" style={{
           background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
           padding: '4px'
         }}>
@@ -373,30 +406,26 @@ export default function DiscountCodeListClient({
           <div
             className="w-full table-scroll-container"
             style={{
-              overflowX: 'scroll',
+              overflowX: 'auto',
               overflowY: 'visible',
               WebkitOverflowScrolling: 'touch',
               maxWidth: '100%',
-              display: 'flex',
               position: 'relative',
               width: '100%',
               minHeight: '1px',
-              scrollbarGutter: 'stable',
               background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
               borderRadius: '8px',
-              padding: '20px'
+              padding: '12px',
             }}
           >
-            {/* Table with semi-transparent white background */}
             <table
-              className="divide-y divide-gray-200"
+              className="divide-y divide-gray-200 w-full"
               style={{
-                width: 'max-content',
-                minWidth: 'fit-content', /* Responsive: fits content naturally */
-                flexShrink: 0,
-                background: 'rgba(255, 255, 255, 0.95)', /* Semi-transparent white */
+                width: '100%',
+                minWidth: 'max-content',
+                background: 'rgba(255, 255, 255, 0.95)',
                 borderRadius: '8px',
-                overflow: 'hidden'
+                overflow: 'hidden',
               }}
             >
             <thead className="bg-gray-50">
@@ -442,12 +471,12 @@ export default function DiscountCodeListClient({
 
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             {/* Previous Button */}
             <button
               onClick={() => setPage(prevPage)}
               disabled={isPrevDisabled}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
               title="Previous Page"
               aria-label="Previous Page"
               type="button"
@@ -459,7 +488,7 @@ export default function DiscountCodeListClient({
             </button>
 
             {/* Page Info */}
-            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
               <span className="text-sm font-bold text-blue-700">
                 Page <span className="text-blue-600">{currentPage}</span> of <span className="text-blue-600">{totalPages}</span>
               </span>
@@ -469,7 +498,7 @@ export default function DiscountCodeListClient({
             <button
               onClick={() => setPage(nextPage)}
               disabled={isNextDisabled}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
               title="Next Page"
               aria-label="Next Page"
               type="button"
@@ -538,7 +567,7 @@ export default function DiscountCodeListClient({
           </div>
         </Modal>
       )}
-    </div>
+    </AdminPageShell>
   );
 }
 

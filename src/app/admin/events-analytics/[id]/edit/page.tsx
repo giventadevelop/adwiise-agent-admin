@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { EventForm } from '@/components/EventForm';
 import type { EventDetailsDTO, EventTypeDetailsDTO } from '@/types';
 import { fetchEventDetailsServer, fetchEventTypesServer, updateEventServer } from '@/app/admin/ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 export default function EditEventPage() {
   const router = useRouter();
@@ -44,7 +45,7 @@ export default function EditEventPage() {
   if (!event) return <div className="p-8">Loading event details...</div>;
 
   return (
-    <div className="min-h-screen p-8 max-w-3xl mx-auto" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel />
       <EventSectionTiles
         eventId={eventId}
@@ -61,6 +62,6 @@ export default function EditEventPage() {
       <div className="border rounded p-4 bg-white shadow-sm min-h-[200px]">
         <EventForm event={event} eventTypes={eventTypes} onSubmit={handleSubmit} loading={loading} />
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

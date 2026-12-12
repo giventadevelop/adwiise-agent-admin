@@ -105,7 +105,7 @@ export default function DataTable<T extends Record<string, any>>({
       <style dangerouslySetInnerHTML={{
         __html: `
           .table-scroll-container {
-            overflow-x: scroll !important;
+            overflow-x: auto !important;
             overflow-y: visible !important;
             scrollbar-width: thin !important;
             scrollbar-color: #EC4899 #FCE7F3 !important;
@@ -146,16 +146,6 @@ export default function DataTable<T extends Record<string, any>>({
           .table-scroll-container::-webkit-scrollbar-corner {
             background: #E0E7FF !important;
           }
-          .table-scroll-container::after {
-            content: '';
-            display: block;
-            width: 100vw;
-            height: 1px;
-            flex-shrink: 0;
-          }
-          .table-scroll-container {
-            display: flex !important;
-          }
         `
       }} />
       <div className={`rounded-lg shadow-md overflow-hidden ${className}`} style={{
@@ -165,40 +155,38 @@ export default function DataTable<T extends Record<string, any>>({
         <div
           className="w-full table-scroll-container"
           style={{
-            overflowX: 'scroll',
+            overflowX: 'auto',
             overflowY: 'visible',
             WebkitOverflowScrolling: 'touch',
             maxWidth: '100%',
-            display: 'flex',
             position: 'relative',
             width: '100%',
             minHeight: '1px',
-            scrollbarGutter: 'stable',
             background: 'linear-gradient(to right, #3B82F6, #8B5CF6, #EC4899, #F97316)',
             borderRadius: '8px',
-            padding: '20px'
+            padding: '12px',
           }}
         >
-          <table className="divide-y divide-gray-200" style={{
-            width: 'max-content',
-            minWidth: 'fit-content',
-            flexShrink: 0,
-            background: 'rgba(255, 255, 255, 0.95)',
-            borderRadius: '8px',
-            borderCollapse: 'separate',
-            borderSpacing: 0,
-          }}>
+          <table
+            className="w-full border border-gray-300 text-sm bg-white"
+            style={{
+              width: '100%',
+              minWidth: 'max-content',
+              background: 'rgba(255, 255, 255, 0.95)',
+              borderCollapse: 'collapse',
+            }}
+          >
             <thead className="bg-gray-50">
-              <tr>
+              <tr className="border-b-2 border-blue-300">
                 {showActions && (
-                  <th className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${stickyHeaderClass}`}>
+                  <th className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-300 ${stickyHeaderClass}`}>
                     {actionsColumn?.label || 'Actions'}
                   </th>
                 )}
                 {dataColumns.map((column) => (
                   <th
                     key={String(column.key)}
-                    className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${column.sortable ? 'cursor-pointer hover:bg-gray-100' : ''
+                    className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border border-gray-300 ${column.sortable ? 'cursor-pointer hover:bg-gray-100' : ''
                       } ${column.className || ''}`}
                     style={{ width: column.width }}
                     onClick={() => column.sortable && handleSort(String(column.key))}
@@ -211,12 +199,12 @@ export default function DataTable<T extends Record<string, any>>({
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white">
               {data.length === 0 ? (
                 <tr>
                   <td
                     colSpan={columnCount}
-                    className="px-6 py-12 text-center text-gray-500"
+                    className="px-6 py-12 text-center text-gray-500 border border-gray-300"
                   >
                     {emptyMessage}
                   </td>
@@ -225,12 +213,12 @@ export default function DataTable<T extends Record<string, any>>({
                 data.map((item, index) => (
                   <tr
                     key={index}
-                    className={`group hover:bg-gray-50 ${onView ? 'cursor-pointer' : ''}`}
+                    className={`group hover:bg-gray-50 border-b border-gray-300 ${onView ? 'cursor-pointer' : ''}`}
                     onClick={() => onView && onView(item)}
                   >
                     {showActions && (
                       <td
-                        className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${stickyCellClass}`}
+                        className={`px-6 py-4 whitespace-nowrap text-sm font-medium border border-gray-300 ${stickyCellClass}`}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {actionsColumn
@@ -243,7 +231,7 @@ export default function DataTable<T extends Record<string, any>>({
                     {dataColumns.map((column) => (
                       <td
                         key={String(column.key)}
-                        className={`px-6 py-4 whitespace-nowrap text-sm text-gray-900 ${column.className || ''}`}
+                        className={`px-6 py-4 whitespace-nowrap text-sm text-gray-900 border border-gray-300 ${column.className || ''}`}
                       >
                         {column.render
                           ? column.render(item[column.key as keyof T], item)

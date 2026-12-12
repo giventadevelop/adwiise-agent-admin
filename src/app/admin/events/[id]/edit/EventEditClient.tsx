@@ -17,6 +17,7 @@ import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import SaveStatusDialog, { type SaveStatus } from '@/components/SaveStatusDialog';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 function parseEventUpdateError(errorText: string): string {
   let errorMessage = 'Failed to update event';
@@ -106,7 +107,7 @@ export default function EventEditClient({
   }
 
   return (
-    <div className="min-h-screen p-8 max-w-3xl mx-auto" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       <EventSectionTiles
         eventId={eventId}
@@ -157,6 +158,6 @@ export default function EventEditClient({
           }
         }}
       />
-    </div>
+    </AdminPageShell>
   );
 }

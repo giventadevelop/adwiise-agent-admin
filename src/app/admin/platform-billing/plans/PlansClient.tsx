@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { FaCheck, FaPlus, FaTimes } from 'react-icons/fa';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import BillingPagination from '../BillingPagination';
 import Modal from '@/components/ui/Modal';
 import SuccessDialog from '@/components/SuccessDialog';
@@ -352,74 +354,126 @@ export default function PlansClient({
         </span>
         Add plan
       </button>
-      <div className="bg-white rounded-lg shadow-md p-6 overflow-x-auto">
-        <table className="min-w-full border border-blue-200">
-          <thead>
-            <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
-              {HEADERS.map((heading) => (
-                <th key={heading.label} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide">
-                  <span className="inline-flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={heading.path} />
-                    </svg>
-                    {heading.label}
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+        {pageRows.length === 0 ? (
+          <div className="md:hidden py-6 text-center">
+            <span className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg text-sm font-medium text-orange-700">
+              No plans yet
+            </span>
+          </div>
+        ) : (
+          <AdminMobileCardList className="mb-4">
+            {pageRows.map((plan) => (
+              <article key={plan.id ?? plan.code} className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-bold text-gray-900 break-words">{plan.name}</h3>
+                    <p className="text-xs text-gray-500 font-mono break-all">{plan.code}</p>
+                  </div>
+                  <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${plan.published ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`}>
+                    {plan.published ? 'Published' : 'Hidden'}
                   </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {pageRows.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-8 text-center">
-                  <span className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg text-sm font-medium text-orange-700">
-                    No plans yet
-                  </span>
-                </td>
-              </tr>
-            ) : (
-              pageRows.map((plan) => (
-                <tr key={plan.id ?? plan.code} className="border-t border-blue-100 hover:bg-blue-50">
-                  <td className="px-4 py-3 text-sm">
-                    <div className="font-semibold text-gray-900">{plan.name}</div>
-                    <div className="text-xs text-gray-500">{plan.code}</div>
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${plan.product === 'EVENT_SITE' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
-                      {productLabel(plan, packs)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${modeClass(plan.billingMode)}`}>
-                      {modeLabel(plan.billingMode)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{intervalLabel(plan.billingInterval, plan.intervalCount)}</td>
-                  <td className="px-4 py-3 text-sm font-semibold text-blue-700">{money(plan.listPriceUsd)}</td>
-                  <td className="px-4 py-3 text-sm">
-                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${plan.published ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`}>
-                      {plan.published ? 'Published' : 'Hidden'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{plan.stripePriceId || '—'}</td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      title={`Edit ${plan.name}`}
-                      aria-label={`Edit ${plan.name}`}
-                      onClick={() => openEdit(plan)}
-                      className="flex-shrink-0 w-14 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                    >
-                      <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </div>
+                <dl className="grid grid-cols-1 gap-2 text-sm mb-4">
+                  <div>
+                    <dt className="text-gray-500">Product</dt>
+                    <dd>
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${plan.product === 'EVENT_SITE' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
+                        {productLabel(plan, packs)}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Billing</dt>
+                    <dd>
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${modeClass(plan.billingMode)}`}>
+                        {modeLabel(plan.billingMode)}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Interval</dt>
+                    <dd className="text-gray-900">{intervalLabel(plan.billingInterval, plan.intervalCount)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-gray-500">Price</dt>
+                    <dd className="font-semibold text-blue-700">{money(plan.listPriceUsd)}</dd>
+                  </div>
+                </dl>
+                <AdminLabeledIconButton
+                  label="Edit"
+                  intent="edit"
+                  size="sm"
+                  onClick={() => openEdit(plan)}
+                />
+              </article>
+            ))}
+          </AdminMobileCardList>
+        )}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="min-w-full border border-blue-200">
+            <thead>
+              <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
+                {HEADERS.map((heading) => (
+                  <th key={heading.label} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={heading.path} />
                       </svg>
-                    </button>
+                      {heading.label}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center">
+                    <span className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg text-sm font-medium text-orange-700">
+                      No plans yet
+                    </span>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                pageRows.map((plan) => (
+                  <tr key={plan.id ?? plan.code} className="border-t border-blue-100 hover:bg-blue-50">
+                    <td className="px-4 py-3 text-sm">
+                      <div className="font-semibold text-gray-900">{plan.name}</div>
+                      <div className="text-xs text-gray-500">{plan.code}</div>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${plan.product === 'EVENT_SITE' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
+                        {productLabel(plan, packs)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${modeClass(plan.billingMode)}`}>
+                        {modeLabel(plan.billingMode)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-700">{intervalLabel(plan.billingInterval, plan.intervalCount)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-blue-700">{money(plan.listPriceUsd)}</td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${plan.published ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`}>
+                        {plan.published ? 'Published' : 'Hidden'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-700">{plan.stripePriceId || '—'}</td>
+                    <td className="px-4 py-3">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => openEdit(plan)}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
         <BillingPagination
           page={page}
           totalCount={plans.length}

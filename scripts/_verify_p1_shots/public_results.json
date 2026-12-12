@@ -1,0 +1,58 @@
+[
+  {
+    "name": "home_360",
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "events_360",
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "polls_360",
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "calendar_360",
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 465,
+    "pageLevelXScroll": true
+  },
+  {
+    "name": "home_390",
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "events_390",
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "polls_390",
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "pageLevelXScroll": false
+  },
+  {
+    "name": "calendar_390",
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 465,
+    "pageLevelXScroll": true
+  }
+]

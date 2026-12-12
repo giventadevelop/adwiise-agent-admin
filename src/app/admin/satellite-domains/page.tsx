@@ -21,6 +21,8 @@ import {
 } from './ApiServerActions';
 import SatelliteDomainsGuidance from '@/components/admin/SatelliteDomainsGuidance';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 const emptyFormData: Partial<SatelliteDomainDTO> = {
   satelliteKey: '',
@@ -363,7 +365,7 @@ export default function SatelliteDomainsPage() {
 
   if (loading && domains.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
+      <AdminPageShell maxWidth="7xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <AdminNavigation currentPage="satellite-domains" />
           <div className="flex justify-center items-center h-64">
@@ -373,12 +375,12 @@ export default function SatelliteDomainsPage() {
             </div>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AdminNavigation currentPage="satellite-domains" />
 
@@ -442,18 +444,96 @@ export default function SatelliteDomainsPage() {
             )}
 
             {/* Data Table */}
-            <DataTable
-              data={sortedDomains}
-              columns={columns}
-              onEdit={openEditModal}
-              onDelete={openDeleteModal}
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              onSort={(key, direction) => {
-                setSortKey(key);
-                setSortDirection(direction);
-              }}
-            />
+            <AdminMobileCardList>
+              {sortedDomains.length > 0 ? (
+                sortedDomains.map((domain) => (
+                  <article
+                    key={domain.id ?? domain.satelliteKey}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                      <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                        {domain.displayName || domain.satelliteKey || 'Unnamed domain'}
+                      </h3>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                          domain.enabled
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {domain.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Key</dt>
+                        <dd className="break-words">{domain.satelliteKey || '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Hostname</dt>
+                        <dd className="break-words">
+                          {domain.hostname ? (
+                            <a
+                              href={`https://${domain.hostname}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:text-blue-800 underline"
+                            >
+                              {domain.hostname}
+                            </a>
+                          ) : (
+                            '—'
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Tenant</dt>
+                        <dd className="break-words">{domain.tenantId || '—'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => openEditModal(domain)}
+                      />
+                      <AdminLabeledIconButton
+                        label={domain.enabled ? 'Disable' : 'Enable'}
+                        intent={domain.enabled ? 'amber' : 'toggle'}
+                        size="sm"
+                        onClick={() => handleToggleEnabled(domain)}
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
+                        onClick={() => openDeleteModal(domain)}
+                      />
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                  No satellite domains found
+                </div>
+              )}
+            </AdminMobileCardList>
+            <div className="hidden md:block">
+              <DataTable
+                data={sortedDomains}
+                columns={columns}
+                onEdit={openEditModal}
+                onDelete={openDeleteModal}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={(key, direction) => {
+                  setSortKey(key);
+                  setSortDirection(direction);
+                }}
+              />
+            </div>
 
             {/* Pagination Controls */}
             <div className="mt-8">
@@ -594,7 +674,7 @@ export default function SatelliteDomainsPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

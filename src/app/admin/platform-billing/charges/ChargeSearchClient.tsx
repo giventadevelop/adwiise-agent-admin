@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { FaFileExcel, FaSearch, FaTimes } from 'react-icons/fa';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import BillingPagination from '../BillingPagination';
 import {
   exportPlatformCharges,
@@ -504,7 +505,63 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
                     </span>
                   ))}
               </div>
-              <div className="overflow-x-auto">
+              {(charges?.rows || []).length === 0 ? (
+                <div className="md:hidden py-6 text-center text-sm text-gray-600">
+                  {loading ? 'Searching…' : 'No charges match this search.'}
+                </div>
+              ) : (
+                <AdminMobileCardList className="mb-4">
+                  {(charges?.rows || []).map((row) => (
+                    <article
+                      key={row.id}
+                      className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4 cursor-pointer"
+                      onClick={() => openDetail(row)}
+                      title="Open the charge details"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-gray-900">{when(row.occurredAt)}</p>
+                          <p className="text-base font-bold text-indigo-800 break-words">{row.organizationName}</p>
+                        </div>
+                        <StatusBadge status={row.status} paidLater={row.paidLater} />
+                      </div>
+                      <dl className="grid grid-cols-1 gap-2 text-sm">
+                        <div>
+                          <dt className="text-gray-500">Website</dt>
+                          <dd className="break-all">
+                            {row.tenantId ? (
+                              <Link
+                                href={`/admin/platform-billing/${encodeURIComponent(row.tenantId)}`}
+                                className="text-indigo-700 hover:text-indigo-900 underline"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                {row.tenantId}
+                              </Link>
+                            ) : (
+                              '—'
+                            )}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-gray-500">Fee / Plan</dt>
+                          <dd className="text-gray-900">
+                            {billingFeeLabel(row.product)} · {planName(row.platformPlanId ?? row.planCode)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-gray-500">Amount</dt>
+                          <dd className="font-semibold text-gray-900">{money.format(Number(row.amountUsd || 0))}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-gray-500">Period</dt>
+                          <dd className="text-gray-900">{period(row)}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </AdminMobileCardList>
+              )}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full border border-blue-200">
                   <thead>
                     <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
@@ -649,56 +706,116 @@ function HistoryTable({
   const change = (before: string, after: string) => (before === after ? after : `${before} → ${after}`);
   const amount = (value?: number | null) => (value == null ? '—' : money.format(Number(value)));
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full border border-blue-200">
-        <thead>
-          <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
-            {headings.map((heading) => (
-              <th key={heading} className={headClass}>
-                {heading}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={headings.length} className="px-4 py-8 text-center text-sm text-gray-600">
-                {loading ? 'Searching…' : 'No billing changes match this search.'}
-              </td>
-            </tr>
-          ) : (
-            rows.map((row) => (
-              <tr key={row.id} className="border-t border-blue-100">
-                <td className="px-4 py-3 text-sm whitespace-nowrap">{when(row.occurredAt)}</td>
+    <>
+      {rows.length === 0 ? (
+        <div className="md:hidden py-6 text-center text-sm text-gray-600">
+          {loading ? 'Searching…' : 'No billing changes match this search.'}
+        </div>
+      ) : (
+        <AdminMobileCardList className="mb-4">
+          {rows.map((row) => (
+            <article key={row.id} className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4">
+              <p className="text-sm font-semibold text-gray-900 mb-2">{when(row.occurredAt)}</p>
+              <dl className="grid grid-cols-1 gap-2 text-sm">
                 {showOrganization && (
                   <>
-                    <td className="px-4 py-3 text-sm font-semibold">
-                      {row.organizationId != null ? (
-                        <Link
-                          href={`/admin/platform-billing/organization/${row.organizationId}`}
-                          className="text-indigo-700 hover:text-indigo-900 underline"
-                        >
-                          {row.organizationName}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm">{row.tenantId || '—'}</td>
+                    <div>
+                      <dt className="text-gray-500">Organization</dt>
+                      <dd className="font-semibold">
+                        {row.organizationId != null ? (
+                          <Link
+                            href={`/admin/platform-billing/organization/${row.organizationId}`}
+                            className="text-indigo-700 hover:text-indigo-900 underline"
+                          >
+                            {row.organizationName}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-gray-500">Website</dt>
+                      <dd className="break-all">{row.tenantId || '—'}</dd>
+                    </div>
                   </>
                 )}
-                <td className="px-4 py-3 text-sm">{billingFeeLabel(row.product)}</td>
-                <td className="px-4 py-3 text-sm">{row.reason || '—'}</td>
-                <td className="px-4 py-3 text-sm">{change(planName(row.previousPlanCode), planName(row.newPlanCode))}</td>
-                <td className="px-4 py-3 text-sm whitespace-nowrap">{change(amount(row.previousAmountUsd), amount(row.newAmountUsd))}</td>
-                <td className="px-4 py-3 text-sm">{row.actorName || '—'}</td>
+                <div>
+                  <dt className="text-gray-500">Fee</dt>
+                  <dd>{billingFeeLabel(row.product)}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Change</dt>
+                  <dd>{row.reason || '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Plan</dt>
+                  <dd>{change(planName(row.previousPlanCode), planName(row.newPlanCode))}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Amount</dt>
+                  <dd>{change(amount(row.previousAmountUsd), amount(row.newAmountUsd))}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Changed by</dt>
+                  <dd>{row.actorName || '—'}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </AdminMobileCardList>
+      )}
+      <div className="hidden md:block overflow-x-auto">
+        <table className="min-w-full border border-blue-200">
+          <thead>
+            <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
+              {headings.map((heading) => (
+                <th key={heading} className={headClass}>
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={headings.length} className="px-4 py-8 text-center text-sm text-gray-600">
+                  {loading ? 'Searching…' : 'No billing changes match this search.'}
+                </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id} className="border-t border-blue-100">
+                  <td className="px-4 py-3 text-sm whitespace-nowrap">{when(row.occurredAt)}</td>
+                  {showOrganization && (
+                    <>
+                      <td className="px-4 py-3 text-sm font-semibold">
+                        {row.organizationId != null ? (
+                          <Link
+                            href={`/admin/platform-billing/organization/${row.organizationId}`}
+                            className="text-indigo-700 hover:text-indigo-900 underline"
+                          >
+                            {row.organizationName}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm">{row.tenantId || '—'}</td>
+                    </>
+                  )}
+                  <td className="px-4 py-3 text-sm">{billingFeeLabel(row.product)}</td>
+                  <td className="px-4 py-3 text-sm">{row.reason || '—'}</td>
+                  <td className="px-4 py-3 text-sm">{change(planName(row.previousPlanCode), planName(row.newPlanCode))}</td>
+                  <td className="px-4 py-3 text-sm whitespace-nowrap">{change(amount(row.previousAmountUsd), amount(row.newAmountUsd))}</td>
+                  <td className="px-4 py-3 text-sm">{row.actorName || '—'}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

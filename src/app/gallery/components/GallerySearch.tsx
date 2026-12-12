@@ -34,10 +34,10 @@ export function GallerySearch({ onSearch, loading = false }: GallerySearchProps)
       <div className="absolute inset-0 pointer-events-none opacity-40" style={{ backgroundImage: 'radial-gradient(circle at top left, rgba(139, 125, 107, 0.08), transparent 55%)' }} />
 
       {/* Search Content */}
-      <div className="relative px-6 py-10 sm:px-10 lg:px-14">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="relative px-4 py-8 sm:px-10 lg:px-14">
+        <form onSubmit={handleSubmit} className="space-y-4 w-full min-w-0">
           {/* Main search input */}
-          <div className="relative max-w-md">
+          <div className="relative w-full max-w-md min-w-0">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 {/* Search Icon - Inline SVG per icons_buttons_styles.mdc */}

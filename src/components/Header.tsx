@@ -1150,9 +1150,11 @@ export default function Header({ hideMenuItems = false, variant = 'charity', isT
       {/* Mobile Menu Sidebar */}
       <div
         id="mobile-menu"
-        className={`header-mobile-menu fixed top-0 right-0 h-full w-80 max-w-[85vw] z-50 transform transition-transform duration-300 ease-out lg:hidden ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-          }`}
+        className={`header-mobile-menu fixed top-0 right-0 h-full w-80 max-w-[85vw] z-50 transform transition-transform duration-300 ease-out lg:hidden ${
+          isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+        }`}
         aria-hidden={!isMobileMenuOpen}
+        inert={!isMobileMenuOpen ? true : undefined}
       >
         <div className="flex flex-col h-full">
           {/* Mobile Menu Header */}

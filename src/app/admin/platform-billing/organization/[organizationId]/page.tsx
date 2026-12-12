@@ -1,6 +1,6 @@
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminRecordMissing from '@/components/admin/AdminRecordMissing';
-import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
 import { fetchTenantOrganization } from '@/app/admin/tenant-management/organizations/ApiServerActions';
 import { attachWebsiteTenantIds } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
@@ -43,10 +43,10 @@ export default async function OrganizationBillingPage({
   const page = Number(query.page || 0);
 
   return (
-    <div className="w-full min-w-0 px-2 sm:px-4 py-4 space-y-4">
-      <div className="flex flex-wrap items-center gap-4" style={adminPageTopStyle}>
+    <AdminPageShell maxWidth="7xl" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-4">
         <AdminBackButton href="/admin/platform-billing" label="Back to Platform Billing" />
-        <h1 className="text-3xl font-bold">Organization billing</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold">Organization billing</h1>
       </div>
       <OrganizationBillingClient
         organizationId={organization.id}
@@ -59,6 +59,6 @@ export default async function OrganizationBillingPage({
         websites={withWebsites.websiteTenantIds || []}
         page={Number.isFinite(page) && page >= 0 ? page : 0}
       />
-    </div>
+    </AdminPageShell>
   );
 }

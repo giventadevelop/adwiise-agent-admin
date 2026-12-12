@@ -1,4 +1,5 @@
 'use client';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -154,7 +155,7 @@ export default function CreateEventPage() {
   }
 
   return (
-    <div className="w-[80%] max-w-5xl mx-auto p-4" style={{ paddingTop: '118px' }}>
+    <AdminPageShell maxWidth="5xl">
       <EventSectionTiles kind="new-event" />
 
       <h1 className="text-2xl font-bold mb-4">
@@ -189,6 +190,6 @@ export default function CreateEventPage() {
           }
         }}
       />
-    </div>
+    </AdminPageShell>
   );
 }

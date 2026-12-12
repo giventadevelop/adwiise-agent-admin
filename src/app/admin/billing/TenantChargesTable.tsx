@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import BillingPagination from '@/app/admin/platform-billing/BillingPagination';
 import { searchTenantCharges } from '@/app/admin/platform-billing/charges/ApiServerActions';
 import { billingFeeLabel, billingStatusClass, billingStatusLabel, billingStatusMeaning } from '@/lib/platformBilling/statusLabel';
@@ -166,7 +167,55 @@ export default function TenantChargesTable({
       {result?.notice && (
         <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4 text-sm text-amber-800 mb-4">{result.notice}</div>
       )}
-      <div className="overflow-x-auto">
+      {rows.length === 0 ? (
+        <div className="md:hidden py-6 text-center text-sm text-gray-600">
+          {loading
+            ? 'Loading charges…'
+            : filtered
+              ? 'No charges match these filters.'
+              : 'No platform charges are recorded for this website yet.'}
+        </div>
+      ) : (
+        <AdminMobileCardList className="mb-4">
+          {rows.map((charge) => (
+            <article
+              key={charge.id || charge.stripeEventId}
+              className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${billingStatusClass(charge.status)}`}>
+                  {billingStatusLabel(charge.status)}
+                </span>
+                <span className="font-semibold text-gray-900">{money.format(Number(charge.amountUsd || 0))}</span>
+              </div>
+              <p className="text-xs text-gray-600 mb-3">
+                {charge.paidLater ? 'This invoice was paid later.' : charge.failureReason || billingStatusMeaning(charge.status)}
+              </p>
+              <dl className="grid grid-cols-1 gap-2 text-sm">
+                <div>
+                  <dt className="text-gray-500">Fee</dt>
+                  <dd>{billingFeeLabel(charge.product)}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">When</dt>
+                  <dd>{charge.occurredAt ? new Date(charge.occurredAt).toLocaleString() : '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Period</dt>
+                  <dd>
+                    {charge.periodStart || charge.periodEnd ? `${day(charge.periodStart)} to ${day(charge.periodEnd)}` : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Invoice</dt>
+                  <dd className="break-all">{charge.stripeInvoiceId || '—'}</dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </AdminMobileCardList>
+      )}
+      <div className="hidden md:block overflow-x-auto">
         <table className="min-w-full border border-blue-200">
           <thead>
             <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">

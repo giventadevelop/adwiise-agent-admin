@@ -27,6 +27,7 @@ import { buildSiteFooterEmailHtmlFromTenant } from '@/lib/newsletter/siteFooterE
 import type { TenantOrganizationDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 // Event selection is no longer editable for newsletter templates.
 
 interface NewsletterEmailTemplateEditClientProps {
@@ -450,7 +451,7 @@ export default function NewsletterEmailTemplateEditClient({
 
   if (!template) {
     return (
-      <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+      <AdminPageShell maxWidth="5xl">
         <AdminNavigation currentPage="promotion-emails" />
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="text-center py-8 text-gray-500">
@@ -458,12 +459,12 @@ export default function NewsletterEmailTemplateEditClient({
           </div>
           <AdminBackButton href="/admin/promotion-emails" label="Back to Promotion Emails" />
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminNavigation currentPage="promotion-emails" />
 
       <div className="mb-6">
@@ -900,7 +901,7 @@ export default function NewsletterEmailTemplateEditClient({
           }
         }}
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

@@ -20,6 +20,10 @@ import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminHoverDetailsCard, { useAdminHoverDetails } from '@/components/admin/AdminHoverDetailsCard';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+
 export default function GlobalEventEmailsPage() {
   const { userId } = useAuth();
   const router = useRouter();
@@ -204,29 +208,20 @@ export default function GlobalEventEmailsPage() {
 
   if (loading && emails.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-          style={{ paddingTop: '180px' }}
-        >
-          <AdminNavigation currentPage="event-emails" />
-          <div className="flex justify-center items-center h-64">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading emails...</p>
-            </div>
+      <AdminPageShell maxWidth="7xl">
+        <AdminNavigation currentPage="event-emails" />
+        <div className="flex justify-center items-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading emails...</p>
           </div>
         </div>
-      </div>
+      </AdminPageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-        style={{ paddingTop: '180px' }}
-      >
+    <AdminPageShell maxWidth="7xl">
         <AdminNavigation currentPage="event-emails" />
 
         <div className="bg-white rounded-lg shadow">
@@ -272,18 +267,58 @@ export default function GlobalEventEmailsPage() {
             </AdminFilterToolbar>
 
             {/* Data Table */}
-            <DataTable
-              data={paginatedEmails}
-              columns={columns}
-              onEdit={openEditModal}
-              onDelete={openDeleteModal}
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              onSort={(key, direction) => {
-                setSortKey(key);
-                setSortDirection(direction);
-              }}
-            />
+            <AdminMobileCardList>
+              {paginatedEmails.length > 0 ? (
+                paginatedEmails.map((email) => (
+                  <article
+                    key={email.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-words mb-3">
+                      {email.email || 'Unnamed email'}
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-2 text-sm text-gray-700 mb-4">
+                      <div>
+                        <dt className="text-xs font-semibold text-indigo-800 uppercase">Event</dt>
+                        <dd className="break-words">{email.event?.title || '—'}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => openEditModal(email)}
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
+                        onClick={() => openDeleteModal(email)}
+                      />
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                  No emails found
+                </div>
+              )}
+            </AdminMobileCardList>
+            <div className="hidden md:block">
+              <DataTable
+                data={paginatedEmails}
+                columns={columns}
+                onEdit={openEditModal}
+                onDelete={openDeleteModal}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={(key, direction) => {
+                  setSortKey(key);
+                  setSortDirection(direction);
+                }}
+              />
+            </div>
             <AdminHoverDetailsCard
               title={emailTooltip.item?.email || 'Email Details'}
               anchorRect={emailTooltip.item ? emailTooltip.anchorRect : null}
@@ -370,7 +405,6 @@ export default function GlobalEventEmailsPage() {
             </button>
           </div>
         )}
-      </div>
 
       {/* Create Modal */}
       <Modal
@@ -433,7 +467,7 @@ export default function GlobalEventEmailsPage() {
         confirmText="Delete"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

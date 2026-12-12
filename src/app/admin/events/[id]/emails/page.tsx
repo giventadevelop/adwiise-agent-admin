@@ -24,6 +24,8 @@ import {
   disassociateEmailFromEventServer,
   fetchAvailableEmailsServer,
 } from './ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 export default function EventEmailsPage() {
   const { userId } = useAuth();
@@ -444,7 +446,7 @@ export default function EventEmailsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
       {/* Header with back button */}
       <div className="flex items-center mb-6">
@@ -516,17 +518,59 @@ export default function EventEmailsPage() {
           <h2 className="text-lg sm:text-xl font-semibold mb-4">
             Event Emails ({filteredEmails.length})
           </h2>
-          <div className="overflow-x-auto user-table-scroll-container">
-          <DataTable
-            data={paginatedEmails}
-            columns={columns}
-            loading={loading}
-            onSort={handleSort}
-            sortKey={sortKey}
-            sortDirection={sortDirection}
-            emptyMessage="No emails found for this event"
-          />
-        </div>
+          <AdminMobileCardList>
+            {loading ? (
+              <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                Loading emails…
+              </div>
+            ) : paginatedEmails.length > 0 ? (
+              paginatedEmails.map((email) => (
+                <article
+                  key={email.id}
+                  className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                >
+                  <h3 className="text-base font-bold text-gray-900 break-all mb-4">
+                    {email.email || 'No email'}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      onClick={() => openEditModal(email)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Disassociate"
+                      intent="amber"
+                      size="sm"
+                      onClick={() => openDisassociateModal(email)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
+                      onClick={() => openDeleteModal(email)}
+                    />
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+                No emails found for this event
+              </div>
+            )}
+          </AdminMobileCardList>
+          <div className="hidden md:block overflow-x-auto">
+            <DataTable
+              data={paginatedEmails}
+              columns={columns}
+              loading={loading}
+              onSort={handleSort}
+              sortKey={sortKey}
+              sortDirection={sortDirection}
+              emptyMessage="No emails found for this event"
+            />
+          </div>
 
         {/* Pagination Controls - Always visible, matching admin page style */}
         <div className="mt-8">
@@ -633,8 +677,28 @@ export default function EventEmailsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto user-table-scroll-container">
-                <table className="min-w-full divide-y divide-gray-200" style={{ minWidth: '800px', width: '100%' }}>
+              <AdminMobileCardList>
+                {availableEmails.map((email) => (
+                  <article
+                    key={email.id}
+                    className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+                  >
+                    <h3 className="text-base font-bold text-gray-900 break-all mb-4">
+                      {email.email || '-'}
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <AdminLabeledIconButton
+                        label="Add"
+                        intent="create"
+                        size="sm"
+                        onClick={() => handleAddEmailToEvent(email)}
+                      />
+                    </div>
+                  </article>
+                ))}
+              </AdminMobileCardList>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="min-w-0 w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -648,10 +712,10 @@ export default function EventEmailsPage() {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {availableEmails.map((email) => (
                       <tr key={email.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        <td className="px-4 py-4 text-sm font-medium text-gray-900 break-all">
                           {email.email || '-'}
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                        <td className="px-4 py-4 text-sm font-medium">
                           <div className="flex flex-wrap gap-2 justify-end">
                             <AdminLabeledIconButton
                               label="Add"
@@ -791,7 +855,7 @@ export default function EventEmailsPage() {
         confirmText="Delete Permanently"
         variant="danger"
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

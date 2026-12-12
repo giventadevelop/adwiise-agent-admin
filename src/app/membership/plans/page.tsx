@@ -63,7 +63,7 @@ export default function MembershipPlansPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-background pt-20">
-        <div className="max-w-5xl mx-auto px-8 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center">
             <p className="font-body text-muted-foreground">Loading membership plans...</p>
           </div>

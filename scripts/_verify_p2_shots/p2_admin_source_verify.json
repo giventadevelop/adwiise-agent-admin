@@ -1,0 +1,56 @@
+[
+  {
+    "file": "src/app/admin/events/[id]/contacts/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events/[id]/emails/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events/[id]/program-directors/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events/[id]/agenda/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events/[id]/performers/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events-analytics/[id]/contacts/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events-analytics/[id]/emails/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events-analytics/[id]/program-directors/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  },
+  {
+    "file": "src/app/admin/events-analytics/[id]/performers/page.tsx",
+    "hasMobileCards": true,
+    "hasHiddenMdBlock": true,
+    "hasMinWidth800": false
+  }
+]

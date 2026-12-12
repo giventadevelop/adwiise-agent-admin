@@ -4,10 +4,11 @@ import { auth } from '@clerk/nextjs/server';
 import Link from 'next/link';
 // Icons removed - using inline SVGs instead
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 function LoadingSkeleton() {
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8">
+    <AdminPageShell maxWidth="7xl">
       <div className="animate-pulse">
         <div className="h-8 bg-gray-200 rounded w-1/3 mb-6"></div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -19,7 +20,7 @@ function LoadingSkeleton() {
           ))}
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }
 
@@ -114,7 +115,7 @@ function AdminEventsContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8">
+    <AdminPageShell maxWidth="7xl">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Event Analytics Dashboard</h1>
@@ -337,7 +338,7 @@ function AdminEventsContent() {
           </Link>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }
 

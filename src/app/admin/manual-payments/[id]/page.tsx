@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import ManualPaymentDetailClient from './ManualPaymentDetailClient';
 import { fetchManualPaymentByIdServer } from '../ApiServerActions';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -41,7 +42,7 @@ export default async function ManualPaymentDetailPage({ params, searchParams }: 
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="7xl">
       <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8">
         <Suspense fallback={<div className="text-center py-8">Loading payment details...</div>}>
           <ManualPaymentDetailClient
@@ -50,6 +51,6 @@ export default async function ManualPaymentDetailPage({ params, searchParams }: 
           />
         </Suspense>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }

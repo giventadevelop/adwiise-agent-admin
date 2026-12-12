@@ -3,8 +3,8 @@ import { GalleryContent } from './GalleryContent';
 
 export default function GalleryPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      <div className="w-full box-border px-4 sm:px-6 lg:px-[4.5rem] pt-24 pb-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 overflow-x-hidden">
+      <div className="w-full max-w-full min-w-0 box-border px-4 sm:px-6 lg:px-[4.5rem] pt-24 pb-8">
         <div className="mb-12 mt-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Gallery</h1>
           <p className="text-lg text-gray-600">

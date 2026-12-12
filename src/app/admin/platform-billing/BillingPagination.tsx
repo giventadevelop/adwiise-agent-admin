@@ -21,11 +21,11 @@ export default function BillingPagination({
   const startItem = totalCount > 0 ? page * pageSize + 1 : 0;
   const endItem = totalCount > 0 ? Math.min(totalCount, page * pageSize + pageSize) : 0;
   const buttonClass =
-    'px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md';
+    'w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]';
 
   return (
     <div className="mt-8">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <button
           type="button"
           onClick={() => onPage(page - 1)}
@@ -39,7 +39,7 @@ export default function BillingPagination({
           </svg>
           <span>Previous</span>
         </button>
-        <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+        <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
           <span className="text-sm font-bold text-blue-700">
             Page <span className="text-blue-600">{page + 1}</span> of <span className="text-blue-600">{totalPages}</span>
           </span>

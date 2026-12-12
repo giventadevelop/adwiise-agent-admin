@@ -153,7 +153,7 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
     <footer className={`${onHub ? "footer-on-hub bg-[#A3124F]" : "bg-gray-900"} text-gray-300 footer-edge-to-edge mt-20`} data-testid="main-footer" role="contentinfo">
       {/* Main Footer Content */}
       <div className={`w-full ${onHub ? "bg-[#A3124F]" : "bg-gray-900"}`}>
-        <div className={`${onHub ? "w-full mx-auto px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} pt-16 pb-12`}>
+        <div className={`${onHub ? "w-full mx-auto px-4 sm:px-6 lg:px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} pt-16 pb-12`}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">
 
             {/* Column 1: Logos and Social Media */}
@@ -350,7 +350,7 @@ const Footer = ({ contact }: { contact?: Partial<FooterContactProps> }) => {
 
       {/* Copyright Section */}
       <div className={`${onHub ? "bg-[#A3124F] border-white/20" : "bg-gray-900 border-gray-800"} border-t w-full`}>
-        <div className={`${onHub ? "w-full mx-auto px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} py-8`}>
+        <div className={`${onHub ? "w-full mx-auto px-4 sm:px-6 lg:px-[50px]" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"} py-8`}>
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex flex-col items-center md:items-start gap-1">
             <p className={`${bodyText} font-inter text-sm text-center md:text-left`}>

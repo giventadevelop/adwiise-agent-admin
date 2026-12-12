@@ -12,6 +12,8 @@ import {
   patchOfficialDocumentCategoryServer,
 } from '../official-documents/ApiServerActions';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import { getClientTenantId } from '@/lib/env';
@@ -258,7 +260,7 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
   const displayTenantLabel = adminTenantId || props.tenantLabel;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <AdminPageShell maxWidth="7xl">
       <AdminNavigation contextLine="Official document category slugs for this tenant — used by uploads and year bundles." />
       <nav className="mb-8 flex flex-wrap items-center gap-4 text-sm">
         <Link
@@ -273,9 +275,9 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
         </Link>
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Official document categories</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Official document categories</h1>
           <p className="text-gray-600 text-sm">
             Manage category slugs used for bulk upload and year bundles. Filter and CRUD by Tenant ID.
           </p>
@@ -285,7 +287,7 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
             type="button"
             onClick={openAdd}
             disabled={listLoading}
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
+            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
             title="Add category"
             aria-label="Add category"
           >
@@ -365,7 +367,68 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
             )}
           </span>
         </div>
-        <div className="overflow-x-auto">
+        {content.length > 0 ? (
+          <AdminMobileCardList className="p-4">
+            {content.map((c) => (
+              <article
+                key={`m-${c.id ?? c.slug}`}
+                className="rounded-xl border-2 border-blue-200 bg-white shadow-sm p-4"
+              >
+                <h3 className="text-base font-bold text-gray-900 break-words mb-1">{c.displayName}</h3>
+                <p className="text-sm font-mono text-gray-700 mb-3 break-all">{c.slug}</p>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-3">
+                  <div>
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Sort</dt>
+                    <dd>{c.sortOrder ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Active</dt>
+                    <dd>{c.isActive === false ? 'No' : 'Yes'}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs font-semibold text-blue-800 uppercase">Tenant</dt>
+                    <dd className="font-mono text-xs break-all">{c.tenantId ?? '—'}</dd>
+                  </div>
+                  {c.description ? (
+                    <div className="col-span-2">
+                      <dt className="text-xs font-semibold text-blue-800 uppercase">Description</dt>
+                      <dd>{c.description}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {isApi && (
+                  <div className="flex flex-wrap gap-2">
+                    <AdminLabeledIconButton
+                      label="Edit"
+                      intent="edit"
+                      size="sm"
+                      disabled={listLoading || c.id == null}
+                      onClick={() => openEdit(c)}
+                    />
+                    <AdminLabeledIconButton
+                      label="Delete"
+                      intent="delete"
+                      size="sm"
+                      disabled={listLoading || c.id == null}
+                      onClick={() => {
+                        setOpError(null);
+                        setDeleting(c);
+                      }}
+                    />
+                  </div>
+                )}
+              </article>
+            ))}
+          </AdminMobileCardList>
+        ) : (
+          <div className="md:hidden p-4">
+            <div className="rounded-xl border-2 border-orange-200 bg-orange-50 p-6 text-center text-sm text-orange-800">
+              No categories{isApi ? ' on this page.' : '.'}
+            </div>
+          </div>
+        )}
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -436,12 +499,12 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
 
         {isApi && (
           <div className="mt-8 px-4 pb-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
               <button
                 type="button"
                 onClick={() => goToPage(currentPage - 1)}
                 disabled={isPrevDisabled}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                 title="Previous Page"
                 aria-label="Previous Page"
               >
@@ -450,7 +513,7 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
                 </svg>
                 <span>Previous</span>
               </button>
-              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
                 <span className="text-sm font-bold text-blue-700">
                   Page <span className="text-blue-600">{displayPage}</span> of{' '}
                   <span className="text-blue-600">{tp}</span>
@@ -460,7 +523,7 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
                 type="button"
                 onClick={() => goToPage(currentPage + 1)}
                 disabled={isNextDisabled}
-                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md min-h-[44px]"
                 title="Next Page"
                 aria-label="Next Page"
               >
@@ -681,6 +744,6 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AdminPageShell>
   );
 }

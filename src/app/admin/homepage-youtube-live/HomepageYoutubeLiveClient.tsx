@@ -8,6 +8,7 @@ import {
   saveHomepageYoutubeOverride,
 } from './ApiServerActions';
 import type { HomepageYoutubeOverrideDTO } from '@/types';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 function toDatetimeLocal(iso?: string | null): string {
   if (!iso) return '';
@@ -131,7 +132,7 @@ export default function HomepageYoutubeLiveClient() {
     }`;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '120px' }}>
+    <AdminPageShell maxWidth="5xl">
       <AdminNavigation contextLine="Homepage YouTube live stream override for this tenant." />
       <div className="mb-6">
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-indigo-800">Homepage YouTube live</h1>
@@ -248,6 +249,6 @@ export default function HomepageYoutubeLiveClient() {
           </button>
         </div>
       </form>
-    </div>
+    </AdminPageShell>
   );
 }

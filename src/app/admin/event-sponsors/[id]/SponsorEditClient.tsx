@@ -14,6 +14,7 @@ import PaginatedMediaList from './PaginatedMediaList';
 import { useAdminTenantId } from '../../AdminTenantContext';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import SuccessDialog from '@/components/SuccessDialog';
+import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface SponsorEditClientProps {
   sponsor: EventSponsorsDTO;
@@ -124,7 +125,7 @@ export default function SponsorEditClient({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={{ paddingTop: '180px' }}>
+    <AdminPageShell maxWidth="7xl">
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -547,7 +548,7 @@ export default function SponsorEditClient({
         buttonText="OK"
         showRefreshButton={false}
       />
-    </div>
+    </AdminPageShell>
   );
 }
 

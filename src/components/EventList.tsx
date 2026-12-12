@@ -263,19 +263,120 @@ export function EventList({
 
   const handleTooltipClose = () => setTooltipEvent(null);
 
+  const formatShortDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const [year, month, day] = dateStr.split('-').map(Number);
+    if (!year || !month || !day) return dateStr;
+    const date = new Date(year, month - 1, day);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  };
+
+  const calendarLinkFor = (event: EventDetailsDTO) => {
+    const calendarEvent = getCalendarEventForEvent(event.id);
+    if (calendarEvent?.calendarLink) return calendarEvent.calendarLink;
+    const start = toGoogleCalendarDate(event.startDate, event.startTime);
+    const end = toGoogleCalendarDate(event.endDate, event.endTime);
+    const text = encodeURIComponent(event.title);
+    const details = encodeURIComponent(event.description || '');
+    const location = encodeURIComponent(event.location || '');
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${details}&location=${location}`;
+  };
+
   return (
     <>
       {events.length > 0 && (
         <div className="mb-4 text-sm border rounded-lg px-4 py-3 text-blue-700 bg-blue-50 border-blue-200">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">💡 Tip:</span>
+          <div className="flex items-start gap-2">
+            <span className="font-semibold shrink-0">Tip:</span>
             <span>
-              Click the <strong>View</strong> (eye) button to open the event overview page with management tiles. Use the pencil to edit event details.
+              Tap <strong>View</strong> to open the event overview with management tiles. Use <strong>Edit</strong> for event details.
             </span>
           </div>
         </div>
       )}
       {events.length > 0 ? (
+        <>
+        {/* Mobile: card stack (md+ keeps the table) */}
+        <div className="md:hidden space-y-4">
+          {events.map((event) => {
+            const isActive = !!event.isActive;
+            const cardBg = isActive ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200';
+            return (
+              <article
+                key={event.id}
+                className={`rounded-xl border shadow-sm p-4 cursor-default ${cardBg}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-gray-500">
+                      {boldEventIdLabel ? <b>Event ID:</b> : 'Event ID:'} {event.id}
+                    </p>
+                    <h3 className="text-base font-bold text-gray-900 break-words mt-1">{event.title}</h3>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {getEventTypeName(event) || <span className="italic text-gray-400">Unknown type</span>}
+                    </p>
+                  </div>
+                  <span className={`px-2 py-1 rounded text-xs font-bold shrink-0 ${isActive ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}`}>
+                    {isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                {event.parentEventId == null ? (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-purple-100 text-purple-800 text-xs font-bold rounded border border-purple-300 mb-3">
+                    Parent Event
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded border border-blue-300 mb-3">
+                    Child · Parent ID {event.parentEventId}
+                  </span>
+                )}
+                <div className="text-sm text-gray-700 mb-4">
+                  <div>
+                    <span className="font-semibold">{formatShortDate(event.startDate)}</span>
+                    {event.startTime ? <span className="text-gray-600"> · {event.startTime}</span> : null}
+                  </div>
+                  <div className="text-xs text-gray-500 my-0.5">to</div>
+                  <div>
+                    <span className="font-semibold">{formatShortDate(event.endDate)}</span>
+                    {event.endTime ? <span className="text-gray-600"> · {event.endTime}</span> : null}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton label="View" intent="view" size="sm" href={`/admin/events/${event.id}`} />
+                  <AdminLabeledIconButton label="Edit" intent="edit" size="sm" href={`/admin/events/${event.id}/edit`} onClick={() => onEdit?.(event)} />
+                  <AdminLabeledIconButton label="Copy event" intent="copy" size="sm" href={`/admin/events/new?copyFrom=${event.id}`} />
+                  {!isActive && onActivate && (
+                    <AdminLabeledIconButton label="Activate" intent="toggle" size="sm" onClick={() => onActivate(event)} />
+                  )}
+                  <AdminLabeledIconButton label="Deactivate" intent="deactivate" size="sm" onClick={() => onCancel(event)} disabled={!isActive} />
+                  {onHardDelete && (
+                    <AdminLabeledIconButton label="Hard delete" intent="delete" size="sm" onClick={() => onHardDelete(event)} />
+                  )}
+                  <AdminLabeledIconButton label="List media" intent="view" size="sm" href={`/admin/events/${event.id}/media/list`} />
+                  <AdminLabeledIconButton label="Upload media" intent="upload" size="sm" href={`/admin/events/${event.id}/media`} />
+                  <AdminLabeledIconButton
+                    label="View calendar"
+                    intent="orange"
+                    size="sm"
+                    onClick={() => window.open(calendarLinkFor(event), '_blank', 'noopener,noreferrer')}
+                  />
+                  {event.admissionType?.toLowerCase() === 'ticketed' && (
+                    <>
+                      <AdminLabeledIconButton label="Ticket types" intent="teal" size="sm" href={`/admin/events/${event.id}/ticket-types/list`} />
+                      <AdminLabeledIconButton label="Tickets sold" intent="cyan" size="sm" href={`/admin/events/${event.id}/tickets/list`} />
+                      {isManualPaymentEvent(event) && event.id != null && (
+                        <AdminLabeledIconButton label="Manual pay" intent="teal" size="sm" href={manualPaymentMethodsPath(event.id)} />
+                      )}
+                    </>
+                  )}
+                  <AdminLabeledIconButton label="Competitions" intent="indigo" size="sm" href={`/events/${event.id}/competitions`} />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
         <table
         className="w-full border text-sm relative bg-white rounded shadow-md"
       >
@@ -374,36 +475,17 @@ export function EventList({
                     }
                   }}
                 >
-                  {(() => {
-                    // Format date to show first 3 letters of month (e.g., "Nov 20, 2025")
-                    // Parse date string directly to avoid timezone conversion issues
-                    const formatShortDate = (dateStr: string) => {
-                      if (!dateStr) return '';
-                      // Parse YYYY-MM-DD format directly without timezone conversion
-                      const [year, month, day] = dateStr.split('-').map(Number);
-                      if (!year || !month || !day) return dateStr;
-                      // Create date in local timezone to avoid UTC conversion
-                      const date = new Date(year, month - 1, day);
-                      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                      const monthName = months[date.getMonth()];
-                      const dayNum = date.getDate();
-                      const yearNum = date.getFullYear();
-                      return `${monthName} ${dayNum}, ${yearNum}`;
-                    };
-                    return (
-                      <>
-                        <div className="text-xs">
-                          <span className="font-semibold">{formatShortDate(event.startDate)}</span>
-                          <div className="text-gray-600">{event.startTime}</div>
-                        </div>
-                        <div className="text-xs text-gray-500 mt-1">to</div>
-                        <div className="text-xs">
-                          <span className="font-semibold">{formatShortDate(event.endDate)}</span>
-                          <div className="text-gray-600">{event.endTime}</div>
-                        </div>
-                      </>
-                    );
-                  })()}
+                  <>
+                    <div className="text-xs">
+                      <span className="font-semibold">{formatShortDate(event.startDate)}</span>
+                      <div className="text-gray-600">{event.startTime}</div>
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">to</div>
+                    <div className="text-xs">
+                      <span className="font-semibold">{formatShortDate(event.endDate)}</span>
+                      <div className="text-gray-600">{event.endTime}</div>
+                    </div>
+                  </>
                 </td>
                 <td className="p-2 border text-center align-middle">
                   <div className="flex flex-col gap-2 items-center">
@@ -619,6 +701,8 @@ export function EventList({
           })}
         </tbody>
       </table>
+        </div>
+        </>
       ) : (
         <div className="text-center py-8 text-gray-500">
           <p className="text-lg font-medium mb-2">No events found</p>
@@ -628,12 +712,12 @@ export function EventList({
 
       {/* Pagination Controls - Always visible, matching admin page style */}
       <div className="mt-8">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
           {/* Previous Button */}
           <button
             onClick={onPrevPage}
             disabled={isPrevDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Previous Page"
             aria-label="Previous Page"
             type="button"
@@ -645,7 +729,7 @@ export function EventList({
           </button>
 
           {/* Page Info */}
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-center">
             <span className="text-sm font-bold text-blue-700">
               Page <span className="text-blue-600">{displayPage}</span> of <span className="text-blue-600">{totalPages}</span>
             </span>
@@ -655,7 +739,7 @@ export function EventList({
           <button
             onClick={onNextPage}
             disabled={isNextDisabled}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md w-full sm:w-auto min-h-11"
             title="Next Page"
             aria-label="Next Page"
             type="button"

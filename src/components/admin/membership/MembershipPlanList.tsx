@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { DeletePlanConfirmationDialog } from './DeletePlanConfirmationDialog';
 import { ValidationErrorDialog } from './ValidationErrorDialog';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 type DeleteStatus = 'confirming' | 'deleting' | 'success' | 'error';
 
@@ -256,86 +257,130 @@ export function MembershipPlanList({ plans, onEdit, onPlanUpdate, onPlanDelete }
     };
   }, []);
 
+  const formatPlanPrice = (plan: MembershipPlanDTO) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: plan.currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(plan.price);
+
+  const renderPlanActions = (plan: MembershipPlanDTO, justifyEnd = false) => (
+    <div className={`flex flex-wrap gap-2 ${justifyEnd ? 'justify-end' : ''}`}>
+      <AdminLabeledIconButton
+        label="Edit"
+        intent="edit"
+        size="sm"
+        onClick={() => onEdit(plan)}
+        disabled={isLoading === plan.id}
+      />
+      <AdminLabeledIconButton
+        label={plan.isActive ? 'Deactivate' : 'Activate'}
+        intent={plan.isActive ? 'deactivate' : 'toggle'}
+        size="sm"
+        onClick={() => handleToggleActive(plan.id!, plan.isActive)}
+        disabled={isLoading === plan.id}
+      />
+      <AdminLabeledIconButton
+        label="Delete"
+        intent="delete"
+        size="sm"
+        onClick={() => handleDeleteClick(plan)}
+        disabled={isLoading === plan.id || deleteDialogOpen}
+      />
+    </div>
+  );
+
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 overflow-x-auto">
+    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
       {/* User Guidance Note */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg hidden md:block">
         <p className="text-sm text-blue-800">
           <strong>Tip:</strong> Hover over a plan name in the first column to see detailed information in a tooltip dialog.
         </p>
       </div>
 
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b">
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan Name</th>
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan Code</th>
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Type</th>
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Billing</th>
-            <th className="text-right py-3 px-4 font-heading font-semibold text-foreground">Price</th>
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Status</th>
-            <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {plans.map((plan) => (
-            <tr key={plan.id} className="border-b hover:bg-gray-50">
-              <td
-                className="py-3 px-4 font-body text-sm text-foreground cursor-pointer"
-                onMouseEnter={(e) => handlePlanNameMouseEnter(plan, e)}
-                onMouseLeave={handlePlanNameMouseLeave}
+      <AdminMobileCardList>
+        {plans.map((plan) => (
+          <article key={plan.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-gray-900 break-words">{plan.planName}</h3>
+                <p className="text-sm text-gray-500 font-mono break-all">{plan.planCode}</p>
+              </div>
+              <span
+                className={`inline-block px-2 py-1 rounded text-xs font-semibold shrink-0 ${
+                  plan.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                }`}
               >
-                {plan.planName}
-              </td>
-              <td className="py-3 px-4 font-body text-sm text-muted-foreground">{plan.planCode}</td>
-              <td className="py-3 px-4 font-body text-sm text-foreground">{plan.planType}</td>
-              <td className="py-3 px-4 font-body text-sm text-foreground">{plan.billingInterval}</td>
-              <td className="py-3 px-4 font-body text-sm text-right text-foreground">
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: plan.currency,
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }).format(plan.price)}
-              </td>
-              <td className="py-3 px-4 font-body text-sm">
-                <span
-                  className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
-                    plan.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}
-                >
-                  {plan.isActive ? 'Active' : 'Inactive'}
-                </span>
-              </td>
-              <td className="py-3 px-4 font-body text-sm">
-                <div className="flex flex-wrap gap-2 justify-end">
-                  <AdminLabeledIconButton
-                    label="Edit"
-                    intent="edit"
-                    size="sm"
-                    onClick={() => onEdit(plan)}
-                    disabled={isLoading === plan.id}
-                  />
-                  <AdminLabeledIconButton
-                    label={plan.isActive ? 'Deactivate' : 'Activate'}
-                    intent={plan.isActive ? 'deactivate' : 'toggle'}
-                    size="sm"
-                    onClick={() => handleToggleActive(plan.id!, plan.isActive)}
-                    disabled={isLoading === plan.id}
-                  />
-                  <AdminLabeledIconButton
-                    label="Delete"
-                    intent="delete"
-                    size="sm"
-                    onClick={() => handleDeleteClick(plan)}
-                    disabled={isLoading === plan.id || deleteDialogOpen}
-                  />
-                </div>
-              </td>
+                {plan.isActive ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                <dd>{plan.planType}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Billing</dt>
+                <dd>{plan.billingInterval}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-indigo-800 uppercase">Price</dt>
+                <dd>{formatPlanPrice(plan)}</dd>
+              </div>
+            </dl>
+            {renderPlanActions(plan)}
+          </article>
+        ))}
+      </AdminMobileCardList>
+
+      <div className="hidden md:block overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b">
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan Name</th>
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Plan Code</th>
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Type</th>
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Billing</th>
+              <th className="text-right py-3 px-4 font-heading font-semibold text-foreground">Price</th>
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Status</th>
+              <th className="text-left py-3 px-4 font-heading font-semibold text-foreground">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {plans.map((plan) => (
+              <tr key={plan.id} className="border-b hover:bg-gray-50">
+                <td
+                  className="py-3 px-4 font-body text-sm text-foreground cursor-pointer"
+                  onMouseEnter={(e) => handlePlanNameMouseEnter(plan, e)}
+                  onMouseLeave={handlePlanNameMouseLeave}
+                >
+                  {plan.planName}
+                </td>
+                <td className="py-3 px-4 font-body text-sm text-muted-foreground">{plan.planCode}</td>
+                <td className="py-3 px-4 font-body text-sm text-foreground">{plan.planType}</td>
+                <td className="py-3 px-4 font-body text-sm text-foreground">{plan.billingInterval}</td>
+                <td className="py-3 px-4 font-body text-sm text-right text-foreground">
+                  {formatPlanPrice(plan)}
+                </td>
+                <td className="py-3 px-4 font-body text-sm">
+                  <span
+                    className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
+                      plan.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                    }`}
+                  >
+                    {plan.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                <td className="py-3 px-4 font-body text-sm">
+                  {renderPlanActions(plan, true)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <DeletePlanConfirmationDialog
