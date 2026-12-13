@@ -1,0 +1,787 @@
+'use client';
+
+import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
+import React, { useState, useEffect, useRef } from 'react';
+import { FaPlus, FaSearch, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { useAuth } from '@clerk/nextjs';
+import DataTable, { Column } from '@/components/ui/DataTable';
+import Modal from '@/components/ui/Modal';
+import { ConfirmModal } from '@/components/ui/Modal';
+import AdminNavigation from '@/components/AdminNavigation';
+import type { TenantAssociateOrBusinessPartnerDTO } from '@/types';
+import {
+  fetchTenantAssociateOrBusinessPartnersServer,
+  createTenantAssociateOrBusinessPartnerServer,
+  updateTenantAssociateOrBusinessPartnerServer,
+  deleteTenantAssociateOrBusinessPartnerServer,
+  uploadTenantAssociateOrBusinessPartnerLogoServer,
+} from './ApiServerActions';
+import { useAdminTenantId } from '../AdminTenantContext';
+import AdminTenantFilterField from '../AdminTenantFilterField';
+import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
+import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import { IMAGE_MAX_BYTES, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
+
+const ASSOCIATE_TYPES = ['PARTNER', 'REFERRAL', 'VENDOR', 'PROFESSIONAL'] as const;
+
+const emptyForm = (): Partial<TenantAssociateOrBusinessPartnerDTO> => ({
+  name: '',
+  associateOrBusinessPartnerType: '',
+  companyName: '',
+  tagline: '',
+  description: '',
+  websiteUrl: '',
+  contactEmail: '',
+  contactPhone: '',
+  logoUrl: '',
+  isActive: true,
+  priorityRanking: 0,
+});
+
+export default function TenantAssociateOrBusinessPartnersPage() {
+  const { userId } = useAuth();
+  const tenantId = useAdminTenantId();
+
+  const [associates, setAssociates] = useState<TenantAssociateOrBusinessPartnerDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [page, setPage] = useState(0);
+  const [pageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedAssociate, setSelectedAssociate] = useState<TenantAssociateOrBusinessPartnerDTO | null>(null);
+
+  const [formData, setFormData] = useState<Partial<TenantAssociateOrBusinessPartnerDTO>>(emptyForm());
+  const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [filterType, setFilterType] = useState<string>('');
+  const [filterActive, setFilterActive] = useState<string>('all');
+  const [sortKey, setSortKey] = useState<string>('');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const listQueryKey = `${debouncedSearch}|${filterType}|${filterActive}|${tenantId ?? ''}`;
+  const listQueryKeyRef = useRef(listQueryKey);
+
+  useEffect(() => {
+    if (!userId) return;
+    if (listQueryKeyRef.current !== listQueryKey) {
+      listQueryKeyRef.current = listQueryKey;
+      if (page !== 0) {
+        setPage(0);
+        return;
+      }
+    }
+    void loadAssociates();
+  }, [userId, page, listQueryKey]);
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => setToastMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
+
+  const loadAssociates = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const isActive =
+        filterActive === 'active' ? true : filterActive === 'inactive' ? false : null;
+      const result = await fetchTenantAssociateOrBusinessPartnersServer(page, pageSize, tenantId, {
+        search: debouncedSearch,
+        associateOrBusinessPartnerType: filterType || undefined,
+        isActive,
+      });
+      setAssociates(result.data || []);
+      setTotalCount(result.totalCount || 0);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load associates or business partners';
+      setError(message);
+      setToastMessage({ type: 'error', message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData(emptyForm());
+    setPendingLogoFile(null);
+  };
+
+  const handleCreate = async () => {
+    if (!formData.name?.trim()) {
+      setToastMessage({ type: 'error', message: 'Name is required' });
+      return;
+    }
+    if (!formData.associateOrBusinessPartnerType?.trim()) {
+      setToastMessage({ type: 'error', message: 'Type is required' });
+      return;
+    }
+    try {
+      setLoading(true);
+      const payload: Omit<TenantAssociateOrBusinessPartnerDTO, 'id' | 'createdAt' | 'updatedAt'> = {
+        name: formData.name!.trim(),
+        associateOrBusinessPartnerType: formData.associateOrBusinessPartnerType!.trim(),
+        companyName: formData.companyName?.trim() || undefined,
+        tagline: formData.tagline?.trim() || undefined,
+        description: formData.description?.trim() || undefined,
+        websiteUrl: formData.websiteUrl?.trim() || undefined,
+        contactEmail: formData.contactEmail?.trim() || undefined,
+        contactPhone: formData.contactPhone?.trim() || undefined,
+        logoUrl:
+          formData.logoUrl?.trim() && !formData.logoUrl.startsWith('blob:')
+            ? formData.logoUrl.trim()
+            : undefined,
+        isActive: formData.isActive ?? true,
+        priorityRanking: formData.priorityRanking ?? 0,
+      };
+      const created = await createTenantAssociateOrBusinessPartnerServer(payload, tenantId);
+      if (pendingLogoFile && created.id) {
+        try {
+          const staged = await stageFileIfLarge(pendingLogoFile);
+          await uploadTenantAssociateOrBusinessPartnerLogoServer(created.id, staged, tenantId);
+        } catch (uploadErr: unknown) {
+          const msg = uploadErr instanceof Error ? uploadErr.message : 'Logo upload failed';
+          setToastMessage({
+            type: 'error',
+            message: `Associate created, but logo upload failed: ${msg}`,
+          });
+          setIsCreateModalOpen(false);
+          resetForm();
+          await loadAssociates();
+          return;
+        }
+      }
+      setIsCreateModalOpen(false);
+      resetForm();
+      setToastMessage({ type: 'success', message: 'Associate created successfully' });
+      await loadAssociates();
+    } catch (err: unknown) {
+      setToastMessage({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to create associate',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEdit = async () => {
+    if (!selectedAssociate?.id) return;
+    if (!formData.name?.trim() || !formData.associateOrBusinessPartnerType?.trim()) {
+      setToastMessage({ type: 'error', message: 'Name and type are required' });
+      return;
+    }
+    try {
+      setLoading(true);
+      await updateTenantAssociateOrBusinessPartnerServer(selectedAssociate.id, formData, tenantId);
+      setIsEditModalOpen(false);
+      setSelectedAssociate(null);
+      resetForm();
+      setToastMessage({ type: 'success', message: 'Associate updated successfully' });
+      await loadAssociates();
+    } catch (err: unknown) {
+      setToastMessage({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to update associate',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedAssociate?.id) return;
+    try {
+      setLoading(true);
+      await deleteTenantAssociateOrBusinessPartnerServer(selectedAssociate.id);
+      setIsDeleteModalOpen(false);
+      setSelectedAssociate(null);
+      setToastMessage({ type: 'success', message: 'Associate deleted successfully' });
+      await loadAssociates();
+    } catch (err: unknown) {
+      setToastMessage({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to delete associate',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openEditModal = (associate: TenantAssociateOrBusinessPartnerDTO) => {
+    setSelectedAssociate(associate);
+    setFormData({ ...associate });
+    setPendingLogoFile(null);
+    setIsEditModalOpen(true);
+  };
+
+  const openDeleteModal = (associate: TenantAssociateOrBusinessPartnerDTO) => {
+    setSelectedAssociate(associate);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleLogoFile = async (file: File, forCreate: boolean) => {
+    if (!file.type.startsWith('image/')) {
+      setToastMessage({ type: 'error', message: 'Please select an image file' });
+      return;
+    }
+    if (file.size > IMAGE_MAX_BYTES) {
+      setToastMessage({ type: 'error', message: IMAGE_TOO_LARGE_MESSAGE });
+      return;
+    }
+    if (forCreate) {
+      setPendingLogoFile(file);
+      setFormData((prev) => ({ ...prev, logoUrl: URL.createObjectURL(file) }));
+      return;
+    }
+    if (!selectedAssociate?.id) return;
+    try {
+      setLogoUploading(true);
+      const staged = await stageFileIfLarge(file);
+      const updated = await uploadTenantAssociateOrBusinessPartnerLogoServer(
+        selectedAssociate.id,
+        staged,
+        tenantId,
+      );
+      setFormData((prev) => ({ ...prev, logoUrl: updated.logoUrl }));
+      setToastMessage({ type: 'success', message: 'Logo uploaded' });
+    } catch (err: unknown) {
+      setToastMessage({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Logo upload failed',
+      });
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
+  const handleSort = (key: string, direction: 'asc' | 'desc') => {
+    setSortKey(key);
+    setSortDirection(direction);
+  };
+
+  const sortedAssociates = [...associates].sort((a, b) => {
+    if (!sortKey) return 0;
+    const aVal = a[sortKey as keyof TenantAssociateOrBusinessPartnerDTO];
+    const bVal = b[sortKey as keyof TenantAssociateOrBusinessPartnerDTO];
+    if (aVal === undefined || aVal === null) return 1;
+    if (bVal === undefined || bVal === null) return -1;
+    if (sortDirection === 'asc') return aVal > bVal ? 1 : -1;
+    return aVal < bVal ? 1 : -1;
+  });
+
+  const columns: Column<TenantAssociateOrBusinessPartnerDTO>[] = [
+    { key: 'name', label: 'Name', sortable: true, render: (value) => value || '-' },
+    {
+      key: 'associateOrBusinessPartnerType',
+      label: 'Type',
+      sortable: true,
+      render: (value) => value || '-',
+    },
+    { key: 'companyName', label: 'Company', sortable: true, render: (value) => value || '-' },
+    { key: 'priorityRanking', label: 'Priority', sortable: true, render: (value) => value ?? 0 },
+    {
+      key: 'isActive',
+      label: 'Status',
+      sortable: true,
+      render: (value) => (
+        <span
+          className={`px-2 py-1 rounded-full text-xs font-medium ${
+            value ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+          }`}
+        >
+          {value ? 'Active' : 'Inactive'}
+        </span>
+      ),
+    },
+  ];
+
+  const totalPages = Math.ceil(totalCount / pageSize) || 1;
+  const isPrevDisabled = page === 0 || loading;
+  const isNextDisabled = page >= totalPages - 1 || loading;
+
+  if (!userId) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="font-body text-lg text-foreground">Loading...</p>
+      </div>
+    );
+  }
+
+  return (
+    <AdminPageShell maxWidth="7xl">
+      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
+        <AdminNavigation currentPage="associate-or-business-partners" />
+      </div>
+
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="mb-4 sm:mb-6 md:mb-8">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white text-center sm:text-left mb-2">
+            Associates or Business Partners
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center sm:text-left">
+            Manage partners, referrals, vendors, and business partners shown on the public site.
+          </p>
+        </div>
+
+        {toastMessage && (
+          <div
+            className={`mb-4 sm:mb-6 p-3 sm:p-4 rounded-lg text-xs sm:text-sm ${
+              toastMessage.type === 'success'
+                ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300'
+                : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+            }`}
+          >
+            {toastMessage.message}
+          </div>
+        )}
+
+        {error && !loading && (
+          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+        )}
+
+        <div className="mb-4 sm:mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-4 md:p-6">
+          <AdminFilterToolbar>
+            <AdminTenantFilterField className="w-full" />
+            <div className="w-full min-w-0">
+              <div className="relative">
+                <FaSearch className="pointer-events-none absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+                <input
+                  type="text"
+                  placeholder="Search associates or business partners..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-12 pr-10 py-2.5 border-2 border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+                {searchTerm ? (
+                  <SearchFieldClearButton
+                    label="Clear associate or business partner search"
+                    onClear={() => setSearchTerm('')}
+                  />
+                ) : null}
+              </div>
+            </div>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="w-full border-2 border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="">All types</option>
+              {ASSOCIATE_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterActive}
+              onChange={(e) => setFilterActive(e.target.value)}
+              className="w-full border-2 border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active only</option>
+              <option value="inactive">Inactive only</option>
+            </select>
+
+            <button
+              onClick={() => {
+                resetForm();
+                setIsCreateModalOpen(true);
+              }}
+              className="w-full h-14 rounded-xl bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Associate or Business Partner"
+              aria-label="Add Associate or Business Partner"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-200 dark:bg-blue-700 flex items-center justify-center">
+                <FaPlus className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 dark:text-blue-300" />
+              </div>
+              <span className="font-semibold text-blue-700 dark:text-blue-300 text-base">
+                Add Associate or Business Partner
+              </span>
+            </button>
+          </AdminFilterToolbar>
+        </div>
+
+        <div className="hidden md:block bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <DataTable
+            data={sortedAssociates}
+            columns={columns}
+            loading={loading}
+            onSort={handleSort}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            onEdit={(associate) => openEditModal(associate)}
+            onDelete={(associate) => openDeleteModal(associate)}
+            emptyMessage="No associates or business partners found"
+          />
+        </div>
+
+        <AdminMobileCardList>
+          {loading ? (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              Loading associates or business partners…
+            </div>
+          ) : sortedAssociates.length > 0 ? (
+            sortedAssociates.map((associate) => (
+              <article
+                key={associate.id}
+                className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <h3 className="text-base font-bold text-gray-900 break-words min-w-0 flex-1">
+                    {associate.name || 'Unnamed associate'}
+                  </h3>
+                  <span
+                    className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full shrink-0 ${
+                      associate.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {associate.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm text-gray-700 mb-4">
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Type</dt>
+                    <dd className="break-words">{associate.associateOrBusinessPartnerType || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Company</dt>
+                    <dd className="break-words">{associate.companyName || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-indigo-800 uppercase">Priority</dt>
+                    <dd>{associate.priorityRanking ?? '—'}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={() => openEditModal(associate)}
+                  />
+                  <AdminLabeledIconButton
+                    label="Delete"
+                    intent="delete"
+                    size="sm"
+                    onClick={() => openDeleteModal(associate)}
+                  />
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
+              No associates or business partners found
+            </div>
+          )}
+        </AdminMobileCardList>
+
+        <div className="mt-8">
+          <div className="flex justify-between items-center">
+            <button
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={isPrevDisabled}
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105"
+              type="button"
+              aria-label="Previous Page"
+            >
+              <FaChevronLeft className="w-5 h-5" />
+              <span>Previous</span>
+            </button>
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+              <span className="text-sm font-bold text-blue-700">
+                Page <span className="text-blue-600">{page + 1}</span> of{' '}
+                <span className="text-blue-600">{totalPages}</span>
+              </span>
+            </div>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={isNextDisabled}
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105"
+              type="button"
+              aria-label="Next Page"
+            >
+              <span>Next</span>
+              <FaChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          resetForm();
+        }}
+        title="Add Associate or Business Partner"
+        size="xl"
+      >
+        <AssociateForm
+          formData={formData}
+          setFormData={setFormData}
+          onSubmit={handleCreate}
+          loading={loading}
+          submitText="Create"
+          logoUploading={logoUploading}
+          onLogoFile={(file) => void handleLogoFile(file, true)}
+          deferLogo
+        />
+      </Modal>
+
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setSelectedAssociate(null);
+          resetForm();
+        }}
+        title="Edit Associate or Business Partner"
+        size="xl"
+      >
+        <AssociateForm
+          formData={formData}
+          setFormData={setFormData}
+          onSubmit={handleEdit}
+          loading={loading}
+          submitText="Save Changes"
+          logoUploading={logoUploading}
+          onLogoFile={(file) => void handleLogoFile(file, false)}
+        />
+      </Modal>
+
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedAssociate(null);
+        }}
+        onConfirm={handleDelete}
+        title="Delete Associate or Business Partner"
+        message={`Delete "${selectedAssociate?.name ?? 'this record'}"? This cannot be undone.`}
+        confirmText="Delete"
+      />
+    </AdminPageShell>
+  );
+}
+
+type AssociateFormProps = {
+  formData: Partial<TenantAssociateOrBusinessPartnerDTO>;
+  setFormData: React.Dispatch<React.SetStateAction<Partial<TenantAssociateOrBusinessPartnerDTO>>>;
+  onSubmit: () => void;
+  loading: boolean;
+  submitText: string;
+  logoUploading: boolean;
+  onLogoFile: (file: File) => void;
+  deferLogo?: boolean;
+};
+
+function AssociateForm({
+  formData,
+  setFormData,
+  onSubmit,
+  loading,
+  submitText,
+  logoUploading,
+  onLogoFile,
+  deferLogo = false,
+}: AssociateFormProps) {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    if (type === 'checkbox') {
+      setFormData((prev) => ({ ...prev, [name]: (e.target as HTMLInputElement).checked }));
+    } else if (type === 'number') {
+      setFormData((prev) => ({ ...prev, [name]: Number(value) }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+      className="space-y-6"
+    >
+      <section className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Name *</label>
+            <input
+              type="text"
+              name="name"
+              value={formData.name || ''}
+              onChange={handleChange}
+              required
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Type *</label>
+            <select
+              name="associateOrBusinessPartnerType"
+              value={formData.associateOrBusinessPartnerType || ''}
+              onChange={handleChange}
+              required
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            >
+              <option value="">Select type</option>
+              {ASSOCIATE_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Company</label>
+            <input
+              type="text"
+              name="companyName"
+              value={formData.companyName || ''}
+              onChange={handleChange}
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Priority ranking</label>
+            <input
+              type="number"
+              name="priorityRanking"
+              value={formData.priorityRanking ?? 0}
+              onChange={handleChange}
+              min={0}
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">Lower numbers appear first.</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Contact email</label>
+            <input
+              type="email"
+              name="contactEmail"
+              value={formData.contactEmail || ''}
+              onChange={handleChange}
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Contact phone</label>
+            <input
+              type="tel"
+              name="contactPhone"
+              value={formData.contactPhone || ''}
+              onChange={handleChange}
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-foreground mb-1">Website URL</label>
+            <input
+              type="url"
+              name="websiteUrl"
+              value={formData.websiteUrl || ''}
+              onChange={handleChange}
+              className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+              placeholder="https://example.com"
+            />
+          </div>
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              name="isActive"
+              checked={formData.isActive ?? true}
+              onChange={handleChange}
+              className="h-4 w-4"
+            />
+            <label className="ml-2 text-sm">Active</label>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border-2 border-teal-200 bg-teal-50 p-5 space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-teal-800 mb-1">Tagline</label>
+          <input
+            type="text"
+            name="tagline"
+            value={formData.tagline || ''}
+            onChange={handleChange}
+            maxLength={500}
+            className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-teal-800 mb-1">Description</label>
+          <textarea
+            name="description"
+            value={formData.description || ''}
+            onChange={handleChange}
+            rows={4}
+            className="w-full border border-border rounded-lg px-3 py-2 bg-input"
+          />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5">
+        <h3 className="font-semibold text-indigo-800 mb-3">Logo</h3>
+        {formData.logoUrl && (
+          <div className="mb-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={formData.logoUrl} alt="" className="h-20 w-auto object-contain rounded border border-indigo-200 bg-white p-1" />
+          </div>
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          disabled={loading || logoUploading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onLogoFile(file);
+            e.target.value = '';
+          }}
+          className="block w-full text-sm"
+        />
+        {deferLogo && (
+          <p className="mt-2 text-xs text-indigo-700">
+            Logo uploads after you create the associate or business partner.
+          </p>
+        )}
+        {!deferLogo && logoUploading && (
+          <p className="mt-2 text-xs text-indigo-700">Uploading logo…</p>
+        )}
+      </section>
+
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={loading || logoUploading}
+          className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50"
+        >
+          {submitText}
+        </button>
+      </div>
+    </form>
+  );
+}

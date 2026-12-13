@@ -41,6 +41,8 @@ const BUTTON_GUIDES: Record<string, string> = {
   'tournaments': 'Seasons or cups for a sports-team site. This tile appears only when the organization site type is a sports team.',
   'homepage-cache': 'Refresh stored homepage content after heroes, events, or sections change and the public page still looks old.',
   'event-sponsors': 'Sponsor names and logos that can be attached to events.',
+  'associate-or-business-partners':
+    'Associates or business partners: partners, referrals, vendors, and professionals shown in the header and homepage.',
   'tenant-organizations': 'Create and edit tenant organizations: name, domain, and website. Platform super admin only.',
   'repository-folders': 'Local project folders and git URLs for existing tenant websites. Search by folder, organization, or tenant ID. Platform super admin only.',
   'move-tenant-to-organization': 'Pick the organization that should receive a tenant ID, then look up the tenant ID and move it there. Platform super admin only.',
@@ -466,6 +468,23 @@ export default function AdminPage() {
       key: 'event-sponsors'
     },
     {
+      href: '/admin/associate-or-business-partners',
+      icon: 'userTie',
+      label: 'Associates or Business Partners',
+      hint: 'Manage associates or business partners for header and homepage',
+      summary: 'Partners, referrals, vendors, and professionals',
+      searchTerms: [
+        'associates',
+        'business partners',
+        'partners',
+        'referrals',
+        'vendors',
+        'associate-or-business-partners',
+      ],
+      color: 'associatesBtn',
+      key: 'associate-or-business-partners',
+    },
+    {
       href: '/admin/tenant-management/organizations',
       icon: 'building',
       label: 'Organizations',
@@ -845,6 +864,7 @@ export default function AdminPage() {
       newsAdsBtn: 'bg-[#e0f7fa] hover:bg-[#b2ebf2] text-[#006064]',
       portfolioGroup: 'bg-[#e8f5e9] hover:bg-[#c8e6c9] text-[#1b5e20]',
       platformHealth: 'bg-[#ede9fe] hover:bg-[#ddd6fe] text-[#4c1d95]',
+      associatesBtn: 'bg-[#ede7f6] hover:bg-[#d1c4e9] text-[#4527a0]',
     };
     return colorMap[color] || colorMap.blue;
   };
@@ -903,6 +923,7 @@ export default function AdminPage() {
       newsAdsBtn: 'bg-[#b2ebf2]',
       portfolioGroup: 'bg-[#c8e6c9]',
       platformHealth: 'bg-[#ddd6fe]',
+      associatesBtn: 'bg-[#d1c4e9]',
     };
     return colorMap[color] || colorMap.blue;
   };
@@ -961,6 +982,7 @@ export default function AdminPage() {
       newsAdsBtn: 'text-[#00838f]',
       portfolioGroup: 'text-[#1b5e20]',
       platformHealth: 'text-[#5b21b6]',
+      associatesBtn: 'text-[#5e35b1]',
     };
     return colorMap[color] || colorMap.blue;
   };

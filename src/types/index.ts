@@ -772,6 +772,8 @@ export interface TenantSettingsDTO {
   showEventsSectionInHomePage?: boolean;
   showTeamMembersSectionInHomePage?: boolean;
   showSponsorsSectionInHomePage?: boolean;
+  /** Homepage associates or business partners section (personal profile sites). */
+  showAssociateOrBusinessPartnersSectionInHomePage?: boolean | null;
   /** League standings blocks on the sports homepage. */
   showLeagueStandingsSectionInHomePage?: boolean;
   /** Leagues item in the sports header. */
@@ -832,6 +834,8 @@ export interface TenantSettingsDTO {
   showHeaderServices?: boolean | null;
   showHeaderAchievements?: boolean | null;
   showHeaderAffiliations?: boolean | null;
+  /** Partners, referrals, vendors in the public header. */
+  showHeaderAssociateOrBusinessPartners?: boolean | null;
   showHeaderProjects?: boolean | null;
   showHeaderFamily?: boolean | null;
   showHeaderBooking?: boolean | null;
@@ -1258,6 +1262,36 @@ export interface EventSponsorsDTO {
   twitterUrl?: string;
   linkedinUrl?: string;
   instagramUrl?: string;
+  tiktokUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * DTO for tenant associates or business partners (partners, referrals, vendors), matches backend OpenAPI schema.
+ */
+export interface TenantAssociateOrBusinessPartnerDTO {
+  id?: number;
+  tenantId?: string;
+  name: string;
+  associateOrBusinessPartnerType: string;
+  companyName?: string;
+  tagline?: string;
+  description?: string;
+  searchText?: string;
+  websiteUrl?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  logoUrl?: string;
+  heroImageUrl?: string;
+  bannerImageUrl?: string;
+  isActive: boolean;
+  priorityRanking: number;
+  facebookUrl?: string;
+  twitterUrl?: string;
+  linkedinUrl?: string;
+  instagramUrl?: string;
+  youtubeUrl?: string;
   tiktokUrl?: string;
   createdAt: string;
   updatedAt: string;

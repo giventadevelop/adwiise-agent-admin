@@ -5,6 +5,7 @@ export interface SiteTypePresetSettings {
   showTeamMembersSectionInHomePage?: boolean;
   showExecutiveCommitteeSectionInHomePage?: boolean;
   showSponsorsSectionInHomePage?: boolean;
+  showAssociateOrBusinessPartnersSectionInHomePage?: boolean;
   showPublicProfileHeroSection?: boolean;
   showProfileWritingsSection?: boolean;
   showProfileAchievementsSection?: boolean;
@@ -30,6 +31,7 @@ export interface SiteTypePresetSettings {
   showHeaderServices?: boolean;
   showHeaderAchievements?: boolean;
   showHeaderAffiliations?: boolean;
+  showHeaderAssociateOrBusinessPartners?: boolean;
   showHeaderProjects?: boolean;
   showHeaderFamily?: boolean;
   showHeaderBooking?: boolean;
@@ -44,6 +46,7 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showTeamMembersSectionInHomePage: false,
   showExecutiveCommitteeSectionInHomePage: false,
   showSponsorsSectionInHomePage: false,
+  showAssociateOrBusinessPartnersSectionInHomePage: false,
   showPublicProfileHeroSection: false,
   showProfileWritingsSection: false,
   showProfileAchievementsSection: false,
@@ -69,6 +72,7 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showHeaderServices: false,
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
+  showHeaderAssociateOrBusinessPartners: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,
@@ -83,6 +87,7 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showTeamMembersSectionInHomePage: false,
   showExecutiveCommitteeSectionInHomePage: false,
   showSponsorsSectionInHomePage: true,
+  showAssociateOrBusinessPartnersSectionInHomePage: false,
   showPublicProfileHeroSection: false,
   showProfileWritingsSection: false,
   showProfileAchievementsSection: false,
@@ -108,6 +113,7 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showHeaderServices: false,
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
+  showHeaderAssociateOrBusinessPartners: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,
@@ -134,6 +140,7 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showTeamMembersSectionInHomePage: false,
   showExecutiveCommitteeSectionInHomePage: false,
   showSponsorsSectionInHomePage: false,
+  showAssociateOrBusinessPartnersSectionInHomePage: true,
   showPublicProfileHeroSection: true,
   showProfileWritingsSection: true,
   showProfileAchievementsSection: true,
@@ -159,6 +166,7 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showHeaderServices: true,
   showHeaderAchievements: true,
   showHeaderAffiliations: true,
+  showHeaderAssociateOrBusinessPartners: true,
   showHeaderProjects: true,
   showHeaderFamily: true,
   showHeaderBooking: true,
@@ -172,6 +180,8 @@ const HYBRID_PRESET: SiteTypePresetSettings = {
   ...PERSONAL_PROFILE_PRESET,
   showEventsSectionInHomePage: true,
   showSponsorsSectionInHomePage: true,
+  showAssociateOrBusinessPartnersSectionInHomePage: true,
+  showHeaderAssociateOrBusinessPartners: true,
   showHeaderEvents: true,
   showHeaderFeatures: true,
   showHeaderCalendar: true,
@@ -183,6 +193,7 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showTeamMembersSectionInHomePage: false,
   showExecutiveCommitteeSectionInHomePage: false,
   showSponsorsSectionInHomePage: false,
+  showAssociateOrBusinessPartnersSectionInHomePage: false,
   showPublicProfileHeroSection: false,
   showProfileWritingsSection: false,
   showProfileAchievementsSection: false,
@@ -208,6 +219,7 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showHeaderServices: false,
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
+  showHeaderAssociateOrBusinessPartners: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,

@@ -102,6 +102,7 @@ export interface TenantSettingsDTO {
   showEventsSectionInHomePage?: boolean;
   showTeamMembersSectionInHomePage?: boolean;
   showSponsorsSectionInHomePage?: boolean;
+  showAssociateOrBusinessPartnersSectionInHomePage?: boolean | null;
   showLeagueStandingsSectionInHomePage?: boolean;
   showHeaderLeagues?: boolean;
   showNewsAdvertisements?: boolean;
@@ -184,6 +185,7 @@ export interface TenantSettingsDTO {
   showHeaderServices?: boolean | null;
   showHeaderAchievements?: boolean | null;
   showHeaderAffiliations?: boolean | null;
+  showHeaderAssociateOrBusinessPartners?: boolean | null;
   showHeaderProjects?: boolean | null;
   showHeaderFamily?: boolean | null;
   showHeaderBooking?: boolean | null;

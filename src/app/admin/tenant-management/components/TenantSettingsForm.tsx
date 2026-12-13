@@ -164,6 +164,8 @@ export default function TenantSettingsForm({
       showEventsSectionInHomePage: initialData?.showEventsSectionInHomePage ?? true,
       showTeamMembersSectionInHomePage: initialData?.showTeamMembersSectionInHomePage ?? true,
       showSponsorsSectionInHomePage: initialData?.showSponsorsSectionInHomePage ?? true,
+      showAssociateOrBusinessPartnersSectionInHomePage:
+        initialData?.showAssociateOrBusinessPartnersSectionInHomePage ?? false,
       showLeagueStandingsSectionInHomePage: initialData?.showLeagueStandingsSectionInHomePage ?? false,
       isMembershipSubscriptionEnabled: initialData?.isMembershipSubscriptionEnabled ?? false,
       membershipStripeAccountMode: initialData?.membershipStripeAccountMode || 'PLATFORM',
@@ -194,6 +196,7 @@ export default function TenantSettingsForm({
       showHeaderServices: initialData?.showHeaderServices ?? false,
       showHeaderAchievements: initialData?.showHeaderAchievements ?? false,
       showHeaderAffiliations: initialData?.showHeaderAffiliations ?? false,
+      showHeaderAssociateOrBusinessPartners: initialData?.showHeaderAssociateOrBusinessPartners ?? false,
       showHeaderProjects: initialData?.showHeaderProjects ?? false,
       showHeaderFamily: initialData?.showHeaderFamily ?? false,
       showHeaderBooking: initialData?.showHeaderBooking ?? false,
@@ -1360,6 +1363,16 @@ export default function TenantSettingsForm({
 
               <div className="bg-gray-50 p-4 rounded-lg">
                 <ToggleSwitch
+                  name="showAssociateOrBusinessPartnersSectionInHomePage"
+                  label="Show Associates or Business Partners on homepage"
+                  description="Display partners, referrals, vendors, and business partners on the homepage"
+                  checked={watchedValues.showAssociateOrBusinessPartnersSectionInHomePage || false}
+                  onChange={(checked) => setValue('showAssociateOrBusinessPartnersSectionInHomePage', checked)}
+                />
+              </div>
+
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <ToggleSwitch
                   name="showLeagueStandingsSectionInHomePage"
                   label="League standings on homepage"
                   description="Shows each league marked for the homepage. While this is off, the site keeps the table built from recent results."
@@ -1409,6 +1422,11 @@ export default function TenantSettingsForm({
                   ['showHeaderServices', 'Services', 'Show Services (professional services catalog)'],
                   ['showHeaderAchievements', 'Achievements', 'Show Achievements (awards, honors, speaking)'],
                   ['showHeaderAffiliations', 'Affiliations', 'Show Affiliations (boards, communities, orgs)'],
+                  [
+                    'showHeaderAssociateOrBusinessPartners',
+                    'Associates or Business Partners',
+                    'Show associates or business partners in header (partners, referrals, vendors)',
+                  ],
                   ['showHeaderProjects', 'Projects', 'Show Projects (case studies)'],
                   ['showHeaderFamily', 'Family', 'Show Family (spouse, children, parents, siblings)'],
                   ['showHeaderBooking', 'Book', 'Show Book an appointment (opens the booking section or booking link)'],

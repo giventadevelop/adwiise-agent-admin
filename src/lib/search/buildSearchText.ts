@@ -47,6 +47,22 @@ export function buildSponsorSearchText(fields: {
   ]);
 }
 
+export function buildAssociateOrBusinessPartnerSearchText(fields: {
+  name?: string | null;
+  companyName?: string | null;
+  tagline?: string | null;
+  description?: string | null;
+  associateOrBusinessPartnerType?: string | null;
+}): string {
+  return joinSearchParts([
+    fields.name,
+    fields.companyName,
+    fields.tagline,
+    fields.description,
+    fields.associateOrBusinessPartnerType,
+  ]);
+}
+
 export function buildEventSearchText(fields: {
   title?: string | null;
   caption?: string | null;
