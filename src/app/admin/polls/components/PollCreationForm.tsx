@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { slugifyPollTitle, EVENT_SLUG_MAX_LENGTH } from '@/lib/eventSlug';
 import type { EventPollDTO, EventPollOptionDTO } from '@/types';
 
 interface PollOption {
@@ -51,6 +52,7 @@ export function PollCreationForm({
 }: PollCreationFormProps) {
   const [formData, setFormData] = useState({
     title: initialData?.title || '',
+    slug: initialData?.slug || '',
     description: initialData?.description || '',
     isActive: initialData?.isActive ?? true,
     isAnonymous: initialData?.isAnonymous ?? false,
@@ -108,8 +110,10 @@ export function PollCreationForm({
     }));
     
     // Convert datetime-local format to proper ISO format for backend
+    // Blank slug -> backend generates a unique slug from the title.
     const formattedFormData = {
       ...formData,
+      slug: slugifyPollTitle(formData.slug),
       startDate: formData.startDate ? new Date(formData.startDate).toISOString() : '',
       endDate: formData.endDate ? new Date(formData.endDate).toISOString() : '',
     };
@@ -172,6 +176,38 @@ export function PollCreationForm({
               className={errors.title ? 'border-red-500' : ''}
             />
             {errors.title && <p className="text-sm text-red-500">{errors.title}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="poll-slug">
+              Share link <span className="text-sm text-muted-foreground">(optional)</span>
+            </Label>
+            <div
+              className={`flex items-stretch w-full border rounded-md overflow-hidden ${
+                errors.slug ? 'border-red-500' : 'border-input'
+              }`}
+            >
+              <span className="bg-muted px-2 py-2 text-sm text-muted-foreground border-r border-input whitespace-nowrap">
+                /polls/
+              </span>
+              <Input
+                id="poll-slug"
+                value={formData.slug}
+                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                onBlur={() =>
+                  setFormData((prev) => ({ ...prev, slug: slugifyPollTitle(prev.slug) }))
+                }
+                placeholder={slugifyPollTitle(formData.title) || 'made-from-the-title'}
+                className="border-0 rounded-none focus-visible:ring-0"
+                maxLength={EVENT_SLUG_MAX_LENGTH}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The readable web address people get from the Share button, e.g. /polls/favorite-dish-2026.
+              Leave it blank and it is made from the title when you save. If you change it after sharing,
+              links that use the old wording stop working (links with the poll number keep working).
+            </p>
+            {errors.slug && <p className="text-sm text-red-500">{errors.slug}</p>}
           </div>
 
           <div className="space-y-2">

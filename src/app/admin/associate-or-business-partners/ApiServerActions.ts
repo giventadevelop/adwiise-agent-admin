@@ -216,9 +216,10 @@ export async function deleteTenantAssociateOrBusinessPartnerServer(id: number) {
   return true;
 }
 
-export async function uploadTenantAssociateOrBusinessPartnerLogoServer(
+async function uploadTenantAssociateOrBusinessPartnerImageServer(
   associateId: number,
   file: UploadFileInput,
+  imageKind: 'logo' | 'banner' | 'hero',
   tenantId?: string,
 ): Promise<TenantAssociateOrBusinessPartnerDTO> {
   const tid = await resolveAdminMutationTenantId(tenantId);
@@ -232,7 +233,7 @@ export async function uploadTenantAssociateOrBusinessPartnerLogoServer(
   formData.append('id', String(associateId));
   if (tid) formData.append('tenantId', tid);
 
-  const response = await fetchWithJwtRetry(`${getApiBaseUrl()}${API_BASE}/upload/logo`, {
+  const response = await fetchWithJwtRetry(`${getApiBaseUrl()}${API_BASE}/upload/${imageKind}`, {
     method: 'POST',
     body: formData,
     headers,
@@ -240,8 +241,33 @@ export async function uploadTenantAssociateOrBusinessPartnerLogoServer(
   });
   if (!response.ok) {
     throw new Error(
-      (await response.text()) || `Failed to upload associate or business partner logo: ${response.status}`,
+      (await response.text()) ||
+        `Failed to upload associate or business partner ${imageKind}: ${response.status}`,
     );
   }
   return (await response.json()) as TenantAssociateOrBusinessPartnerDTO;
+}
+
+export async function uploadTenantAssociateOrBusinessPartnerLogoServer(
+  associateId: number,
+  file: UploadFileInput,
+  tenantId?: string,
+): Promise<TenantAssociateOrBusinessPartnerDTO> {
+  return uploadTenantAssociateOrBusinessPartnerImageServer(associateId, file, 'logo', tenantId);
+}
+
+export async function uploadTenantAssociateOrBusinessPartnerBannerServer(
+  associateId: number,
+  file: UploadFileInput,
+  tenantId?: string,
+): Promise<TenantAssociateOrBusinessPartnerDTO> {
+  return uploadTenantAssociateOrBusinessPartnerImageServer(associateId, file, 'banner', tenantId);
+}
+
+export async function uploadTenantAssociateOrBusinessPartnerHeroServer(
+  associateId: number,
+  file: UploadFileInput,
+  tenantId?: string,
+): Promise<TenantAssociateOrBusinessPartnerDTO> {
+  return uploadTenantAssociateOrBusinessPartnerImageServer(associateId, file, 'hero', tenantId);
 }

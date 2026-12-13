@@ -353,6 +353,8 @@ export interface GalleryAlbumDTO {
   id?: number;
   tenantId?: string;
   title: string;
+  /** Readable share-link slug: public URL /gallery?album={slug}. Unique per tenant; blank = generated from the title on save. */
+  slug?: string;
   description?: string;
   /** OCR text extracted from cover image */
   ocrText?: string;
@@ -505,6 +507,8 @@ export interface EventPollDTO {
   id?: number;
   tenantId?: string;
   title: string;
+  /** Readable share-link slug: public URL /polls/{slug}. Unique per tenant; blank = generated from the title on save. */
+  slug?: string;
   description?: string;
   isActive?: boolean;
   startDate: string;
@@ -836,6 +840,8 @@ export interface TenantSettingsDTO {
   showHeaderAffiliations?: boolean | null;
   /** Partners, referrals, vendors in the public header. */
   showHeaderAssociateOrBusinessPartners?: boolean | null;
+  /** Client testimonials in the public header. */
+  showHeaderClientTestimonials?: boolean | null;
   showHeaderProjects?: boolean | null;
   showHeaderFamily?: boolean | null;
   showHeaderBooking?: boolean | null;
@@ -1293,6 +1299,32 @@ export interface TenantAssociateOrBusinessPartnerDTO {
   instagramUrl?: string;
   youtubeUrl?: string;
   tiktokUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * DTO for tenant client testimonials (admin-curated), matches backend OpenAPI schema.
+ */
+export interface TenantClientTestimonialDTO {
+  id?: number;
+  tenantId?: string;
+  clientName: string;
+  clientRoleTitle?: string;
+  companyName?: string;
+  quote: string;
+  storyBody?: string;
+  serviceFocus?: string;
+  rating?: number | null;
+  photoUrl?: string;
+  bannerImageUrl?: string;
+  sourceLabel?: string;
+  sourceUrl?: string;
+  testimonialDate?: string | null;
+  isFeatured: boolean;
+  isActive: boolean;
+  priorityRanking: number;
+  searchText?: string;
   createdAt: string;
   updatedAt: string;
 }

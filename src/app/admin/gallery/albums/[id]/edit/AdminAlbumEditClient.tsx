@@ -16,6 +16,7 @@ import ErrorDialog from '@/components/ErrorDialog';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import { FormApiErrorBanner } from '@/components/FormApiErrorBanner';
 import { formatUnknownError, type FormattedBackendError } from '@/lib/api/formatBackendError';
+import { slugifyAlbumTitle, EVENT_SLUG_MAX_LENGTH } from '@/lib/eventSlug';
 
 interface AdminAlbumEditClientProps {
   initialAlbum: GalleryAlbumDTO;
@@ -34,6 +35,7 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
   const [categories, setCategories] = useState<GalleryCategoryDTO[]>([]);
   const [formData, setFormData] = useState({
     title: initialAlbum.title || '',
+    slug: initialAlbum.slug || '',
     description: initialAlbum.description || '',
     coverImageUrl: initialAlbum.coverImageUrl || '',
     isPublic: initialAlbum.isPublic ?? true,
@@ -79,6 +81,7 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
         initialAlbum.id!,
         {
           title: formData.title,
+          slug: slugifyAlbumTitle(formData.slug),
           description: formData.description || undefined,
           coverImageUrl: formData.coverImageUrl || undefined,
           isPublic: formData.isPublic,
@@ -183,6 +186,34 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="Enter album title"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="album-slug">
+              Share link <span className="text-sm text-gray-500">(optional)</span>
+            </label>
+            <div className="flex items-stretch w-full border border-gray-300 rounded-lg overflow-hidden">
+              <span className="bg-gray-50 px-2 py-2 text-sm text-gray-500 border-r border-gray-300 whitespace-nowrap">
+                /gallery?album=
+              </span>
+              <input
+                id="album-slug"
+                type="text"
+                value={formData.slug}
+                onChange={(e) => setFormData((prev) => ({ ...prev, slug: e.target.value }))}
+                onBlur={() =>
+                  setFormData((prev) => ({ ...prev, slug: slugifyAlbumTitle(prev.slug) }))
+                }
+                placeholder={slugifyAlbumTitle(formData.title) || 'made-from-the-title'}
+                maxLength={EVENT_SLUG_MAX_LENGTH}
+                className="flex-1 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              The readable web address people get from the Share button, e.g. /gallery?album=picnic-2026.
+              Leave it blank and it is made from the title when you save. If you change it after sharing,
+              links that use the old wording stop working (links with the album number keep working).
+            </p>
           </div>
 
           <div>

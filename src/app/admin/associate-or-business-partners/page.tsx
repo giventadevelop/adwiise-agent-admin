@@ -15,6 +15,8 @@ import {
   updateTenantAssociateOrBusinessPartnerServer,
   deleteTenantAssociateOrBusinessPartnerServer,
   uploadTenantAssociateOrBusinessPartnerLogoServer,
+  uploadTenantAssociateOrBusinessPartnerBannerServer,
+  uploadTenantAssociateOrBusinessPartnerHeroServer,
 } from './ApiServerActions';
 import { useAdminTenantId } from '../AdminTenantContext';
 import AdminTenantFilterField from '../AdminTenantFilterField';
@@ -37,9 +39,13 @@ const emptyForm = (): Partial<TenantAssociateOrBusinessPartnerDTO> => ({
   contactEmail: '',
   contactPhone: '',
   logoUrl: '',
+  bannerImageUrl: '',
+  heroImageUrl: '',
   isActive: true,
   priorityRanking: 0,
 });
+
+type AssociateImageKind = 'logo' | 'banner' | 'hero';
 
 export default function TenantAssociateOrBusinessPartnersPage() {
   const { userId } = useAuth();
@@ -60,7 +66,9 @@ export default function TenantAssociateOrBusinessPartnersPage() {
 
   const [formData, setFormData] = useState<Partial<TenantAssociateOrBusinessPartnerDTO>>(emptyForm());
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
-  const [logoUploading, setLogoUploading] = useState(false);
+  const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
+  const [pendingHeroFile, setPendingHeroFile] = useState<File | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -123,6 +131,8 @@ export default function TenantAssociateOrBusinessPartnersPage() {
   const resetForm = () => {
     setFormData(emptyForm());
     setPendingLogoFile(null);
+    setPendingBannerFile(null);
+    setPendingHeroFile(null);
   };
 
   const handleCreate = async () => {
@@ -149,24 +159,60 @@ export default function TenantAssociateOrBusinessPartnersPage() {
           formData.logoUrl?.trim() && !formData.logoUrl.startsWith('blob:')
             ? formData.logoUrl.trim()
             : undefined,
+        bannerImageUrl:
+          formData.bannerImageUrl?.trim() && !formData.bannerImageUrl.startsWith('blob:')
+            ? formData.bannerImageUrl.trim()
+            : undefined,
+        heroImageUrl:
+          formData.heroImageUrl?.trim() && !formData.heroImageUrl.startsWith('blob:')
+            ? formData.heroImageUrl.trim()
+            : undefined,
         isActive: formData.isActive ?? true,
         priorityRanking: formData.priorityRanking ?? 0,
       };
       const created = await createTenantAssociateOrBusinessPartnerServer(payload, tenantId);
-      if (pendingLogoFile && created.id) {
-        try {
-          const staged = await stageFileIfLarge(pendingLogoFile);
-          await uploadTenantAssociateOrBusinessPartnerLogoServer(created.id, staged, tenantId);
-        } catch (uploadErr: unknown) {
-          const msg = uploadErr instanceof Error ? uploadErr.message : 'Logo upload failed';
-          setToastMessage({
-            type: 'error',
-            message: `Associate created, but logo upload failed: ${msg}`,
+      if (created.id) {
+        const deferredUploads: Array<{
+          kind: AssociateImageKind;
+          file: File;
+          upload: typeof uploadTenantAssociateOrBusinessPartnerLogoServer;
+        }> = [];
+        if (pendingLogoFile) {
+          deferredUploads.push({
+            kind: 'logo',
+            file: pendingLogoFile,
+            upload: uploadTenantAssociateOrBusinessPartnerLogoServer,
           });
-          setIsCreateModalOpen(false);
-          resetForm();
-          await loadAssociates();
-          return;
+        }
+        if (pendingBannerFile) {
+          deferredUploads.push({
+            kind: 'banner',
+            file: pendingBannerFile,
+            upload: uploadTenantAssociateOrBusinessPartnerBannerServer,
+          });
+        }
+        if (pendingHeroFile) {
+          deferredUploads.push({
+            kind: 'hero',
+            file: pendingHeroFile,
+            upload: uploadTenantAssociateOrBusinessPartnerHeroServer,
+          });
+        }
+        for (const item of deferredUploads) {
+          try {
+            const staged = await stageFileIfLarge(item.file);
+            await item.upload(created.id, staged, tenantId);
+          } catch (uploadErr: unknown) {
+            const msg = uploadErr instanceof Error ? uploadErr.message : `${item.kind} upload failed`;
+            setToastMessage({
+              type: 'error',
+              message: `Associate created, but ${item.kind} upload failed: ${msg}`,
+            });
+            setIsCreateModalOpen(false);
+            resetForm();
+            await loadAssociates();
+            return;
+          }
         }
       }
       setIsCreateModalOpen(false);
@@ -230,6 +276,8 @@ export default function TenantAssociateOrBusinessPartnersPage() {
     setSelectedAssociate(associate);
     setFormData({ ...associate });
     setPendingLogoFile(null);
+    setPendingBannerFile(null);
+    setPendingHeroFile(null);
     setIsEditModalOpen(true);
   };
 
@@ -238,7 +286,7 @@ export default function TenantAssociateOrBusinessPartnersPage() {
     setIsDeleteModalOpen(true);
   };
 
-  const handleLogoFile = async (file: File, forCreate: boolean) => {
+  const handleImageFile = async (file: File, kind: AssociateImageKind, forCreate: boolean) => {
     if (!file.type.startsWith('image/')) {
       setToastMessage({ type: 'error', message: 'Please select an image file' });
       return;
@@ -247,29 +295,48 @@ export default function TenantAssociateOrBusinessPartnersPage() {
       setToastMessage({ type: 'error', message: IMAGE_TOO_LARGE_MESSAGE });
       return;
     }
+    const previewUrl = URL.createObjectURL(file);
     if (forCreate) {
-      setPendingLogoFile(file);
-      setFormData((prev) => ({ ...prev, logoUrl: URL.createObjectURL(file) }));
+      if (kind === 'logo') {
+        setPendingLogoFile(file);
+        setFormData((prev) => ({ ...prev, logoUrl: previewUrl }));
+      } else if (kind === 'banner') {
+        setPendingBannerFile(file);
+        setFormData((prev) => ({ ...prev, bannerImageUrl: previewUrl }));
+      } else {
+        setPendingHeroFile(file);
+        setFormData((prev) => ({ ...prev, heroImageUrl: previewUrl }));
+      }
       return;
     }
     if (!selectedAssociate?.id) return;
     try {
-      setLogoUploading(true);
+      setImageUploading(true);
       const staged = await stageFileIfLarge(file);
-      const updated = await uploadTenantAssociateOrBusinessPartnerLogoServer(
-        selectedAssociate.id,
-        staged,
-        tenantId,
-      );
-      setFormData((prev) => ({ ...prev, logoUrl: updated.logoUrl }));
-      setToastMessage({ type: 'success', message: 'Logo uploaded' });
+      const uploadFn =
+        kind === 'logo'
+          ? uploadTenantAssociateOrBusinessPartnerLogoServer
+          : kind === 'banner'
+            ? uploadTenantAssociateOrBusinessPartnerBannerServer
+            : uploadTenantAssociateOrBusinessPartnerHeroServer;
+      const updated = await uploadFn(selectedAssociate.id, staged, tenantId);
+      setFormData((prev) => ({
+        ...prev,
+        logoUrl: updated.logoUrl,
+        bannerImageUrl: updated.bannerImageUrl,
+        heroImageUrl: updated.heroImageUrl,
+      }));
+      setToastMessage({
+        type: 'success',
+        message: `${kind.charAt(0).toUpperCase()}${kind.slice(1)} uploaded`,
+      });
     } catch (err: unknown) {
       setToastMessage({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Logo upload failed',
+        message: err instanceof Error ? err.message : `${kind} upload failed`,
       });
     } finally {
-      setLogoUploading(false);
+      setImageUploading(false);
     }
   };
 
@@ -542,9 +609,9 @@ export default function TenantAssociateOrBusinessPartnersPage() {
           onSubmit={handleCreate}
           loading={loading}
           submitText="Create"
-          logoUploading={logoUploading}
-          onLogoFile={(file) => void handleLogoFile(file, true)}
-          deferLogo
+          imageUploading={imageUploading}
+          onImageFile={(file, kind) => void handleImageFile(file, kind, true)}
+          deferImages
         />
       </Modal>
 
@@ -564,8 +631,8 @@ export default function TenantAssociateOrBusinessPartnersPage() {
           onSubmit={handleEdit}
           loading={loading}
           submitText="Save Changes"
-          logoUploading={logoUploading}
-          onLogoFile={(file) => void handleLogoFile(file, false)}
+          imageUploading={imageUploading}
+          onImageFile={(file, kind) => void handleImageFile(file, kind, false)}
         />
       </Modal>
 
@@ -590,9 +657,9 @@ type AssociateFormProps = {
   onSubmit: () => void;
   loading: boolean;
   submitText: string;
-  logoUploading: boolean;
-  onLogoFile: (file: File) => void;
-  deferLogo?: boolean;
+  imageUploading: boolean;
+  onImageFile: (file: File, kind: AssociateImageKind) => void;
+  deferImages?: boolean;
 };
 
 function AssociateForm({
@@ -601,9 +668,9 @@ function AssociateForm({
   onSubmit,
   loading,
   submitText,
-  logoUploading,
-  onLogoFile,
-  deferLogo = false,
+  imageUploading,
+  onImageFile,
+  deferImages = false,
 }: AssociateFormProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -744,39 +811,96 @@ function AssociateForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5">
-        <h3 className="font-semibold text-indigo-800 mb-3">Logo</h3>
-        {formData.logoUrl && (
-          <div className="mb-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={formData.logoUrl} alt="" className="h-20 w-auto object-contain rounded border border-indigo-200 bg-white p-1" />
-          </div>
-        )}
-        <input
-          type="file"
-          accept="image/*"
-          disabled={loading || logoUploading}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onLogoFile(file);
-            e.target.value = '';
-          }}
-          className="block w-full text-sm"
-        />
-        {deferLogo && (
-          <p className="mt-2 text-xs text-indigo-700">
-            Logo uploads after you create the associate or business partner.
+      <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5 space-y-6">
+        <div>
+          <h3 className="font-semibold text-indigo-800 mb-3">Logo</h3>
+          {formData.logoUrl && (
+            <div className="mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={formData.logoUrl}
+                alt=""
+                className="h-20 w-auto object-contain rounded border border-indigo-200 bg-white p-1"
+              />
+            </div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={loading || imageUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImageFile(file, 'logo');
+              e.target.value = '';
+            }}
+            className="block w-full text-sm"
+          />
+        </div>
+
+        <div>
+          <h3 className="font-semibold text-amber-800 mb-3">Banner (list card)</h3>
+          {formData.bannerImageUrl && (
+            <div className="mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={formData.bannerImageUrl}
+                alt=""
+                className="h-32 w-auto object-contain rounded border border-amber-200 bg-white p-1"
+              />
+            </div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={loading || imageUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImageFile(file, 'banner');
+              e.target.value = '';
+            }}
+            className="block w-full text-sm"
+          />
+        </div>
+
+        <div>
+          <h3 className="font-semibold text-purple-800 mb-3">Hero image</h3>
+          {formData.heroImageUrl && (
+            <div className="mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={formData.heroImageUrl}
+                alt=""
+                className="h-24 w-auto object-contain rounded border border-purple-200 bg-white p-1"
+              />
+            </div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={loading || imageUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImageFile(file, 'hero');
+              e.target.value = '';
+            }}
+            className="block w-full text-sm"
+          />
+        </div>
+
+        {deferImages && (
+          <p className="text-xs text-indigo-700">
+            Images upload after you create the associate or business partner.
           </p>
         )}
-        {!deferLogo && logoUploading && (
-          <p className="mt-2 text-xs text-indigo-700">Uploading logo…</p>
+        {!deferImages && imageUploading && (
+          <p className="text-xs text-indigo-700">Uploading image…</p>
         )}
       </section>
 
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={loading || logoUploading}
+          disabled={loading || imageUploading}
           className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50"
         >
           {submitText}

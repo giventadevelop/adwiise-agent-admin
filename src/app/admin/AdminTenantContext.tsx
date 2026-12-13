@@ -66,6 +66,7 @@ function hasInlineTenantFilter(pathname: string | null): boolean {
     pathname.includes('/homepage-cache') ||
     pathname.includes('/event-sponsors') ||
     pathname.includes('/associate-or-business-partners') ||
+    pathname.includes('/client-testimonials') ||
     pathname.includes('/event-contacts') ||
     pathname.includes('/event-featured-performers') ||
     pathname.includes('/event-program-directors') ||

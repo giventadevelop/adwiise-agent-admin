@@ -186,6 +186,7 @@ export interface TenantSettingsDTO {
   showHeaderAchievements?: boolean | null;
   showHeaderAffiliations?: boolean | null;
   showHeaderAssociateOrBusinessPartners?: boolean | null;
+  showHeaderClientTestimonials?: boolean | null;
   showHeaderProjects?: boolean | null;
   showHeaderFamily?: boolean | null;
   showHeaderBooking?: boolean | null;

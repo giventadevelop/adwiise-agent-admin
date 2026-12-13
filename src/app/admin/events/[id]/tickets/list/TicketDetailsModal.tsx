@@ -70,6 +70,85 @@ function normalizeList<T>(data: unknown): T[] {
   return [];
 }
 
+function ticketTypeLabel(item: TransactionItem): string {
+  const idLabel = item.ticketTypeId != null ? `#${item.ticketTypeId}` : null;
+  const name = item.ticketTypeName?.trim();
+  if (name && idLabel) return `${name} (${idLabel})`;
+  if (name) return name;
+  return idLabel ? `Ticket Type ${idLabel}` : 'Unknown ticket type';
+}
+
+/** Resolve display names for line items (API often returns ticketTypeId only). */
+async function enrichWithTicketTypeNames(
+  items: TransactionItem[],
+  eventId?: number | null
+): Promise<TransactionItem[]> {
+  if (items.length === 0) return items;
+
+  const nameById: Record<number, string> = {};
+  for (const item of items) {
+    const nestedName = (item as TransactionItem & { ticketType?: { name?: string } }).ticketType
+      ?.name;
+    if (item.ticketTypeName?.trim()) {
+      nameById[item.ticketTypeId] = item.ticketTypeName.trim();
+    } else if (nestedName?.trim()) {
+      nameById[item.ticketTypeId] = nestedName.trim();
+    }
+  }
+
+  const missingIds = [
+    ...new Set(
+      items
+        .map((i) => i.ticketTypeId)
+        .filter((id): id is number => id != null && !nameById[id])
+    ),
+  ];
+
+  if (missingIds.length > 0 && eventId != null) {
+    try {
+      const res = await fetch(
+        `/api/proxy/event-ticket-types?eventId.equals=${eventId}&size=200`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const types = normalizeList<{ id?: number; name?: string }>(data);
+        for (const t of types) {
+          if (t.id != null && t.name?.trim()) nameById[t.id] = t.name.trim();
+        }
+      }
+    } catch {
+      // fall through to per-id lookup
+    }
+  }
+
+  const stillMissing = missingIds.filter((id) => !nameById[id]);
+  if (stillMissing.length > 0) {
+    await Promise.all(
+      stillMissing.map(async (id) => {
+        try {
+          const res = await fetch(`/api/proxy/event-ticket-types/${id}`, {
+            cache: 'no-store',
+          });
+          if (!res.ok) return;
+          const t = await res.json();
+          if (t?.name?.trim()) nameById[id] = t.name.trim();
+        } catch {
+          // keep fallback label
+        }
+      })
+    );
+  }
+
+  return items.map((item) => ({
+    ...item,
+    ticketTypeName:
+      item.ticketTypeName?.trim() ||
+      (item as TransactionItem & { ticketType?: { name?: string } }).ticketType?.name?.trim() ||
+      nameById[item.ticketTypeId],
+  }));
+}
+
 function statusBadgeClass(status?: string | null) {
   const s = (status || '').toUpperCase();
   if (s === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
@@ -140,7 +219,10 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
 
       if (!itemsRes.ok) throw new Error('Failed to fetch transaction items');
       const items = await itemsRes.json();
-      setTransactionItems(normalizeList<TransactionItem>(items));
+      const normalized = normalizeList<TransactionItem>(items);
+      setTransactionItems(
+        await enrichWithTicketTypeNames(normalized, transaction.eventId)
+      );
 
       if (mpRes.ok) {
         const payments = normalizeList<LinkedManualPayment>(await mpRes.json());
@@ -397,7 +479,7 @@ export default function TicketDetailsModal({ open, onClose, transaction }: Ticke
                   {transactionItems.map((item) => (
                     <tr key={item.id} className="hover:bg-cyan-50/50">
                       <td className="px-3 py-2 text-sm text-gray-800">
-                        {item.ticketTypeName || `Ticket Type #${item.ticketTypeId}`}
+                        {ticketTypeLabel(item)}
                       </td>
                       <td className="px-3 py-2 text-sm text-gray-800">{item.quantity}</td>
                       <td className="px-3 py-2 text-sm text-gray-800">{formatCurrency(item.pricePerUnit)}</td>

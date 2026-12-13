@@ -32,6 +32,7 @@ export interface SiteTypePresetSettings {
   showHeaderAchievements?: boolean;
   showHeaderAffiliations?: boolean;
   showHeaderAssociateOrBusinessPartners?: boolean;
+  showHeaderClientTestimonials?: boolean;
   showHeaderProjects?: boolean;
   showHeaderFamily?: boolean;
   showHeaderBooking?: boolean;
@@ -73,6 +74,7 @@ const SCHOOL_PRESET: SiteTypePresetSettings = {
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
   showHeaderAssociateOrBusinessPartners: false,
+  showHeaderClientTestimonials: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,
@@ -114,6 +116,7 @@ const EVENT_ORG_PRESET: SiteTypePresetSettings = {
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
   showHeaderAssociateOrBusinessPartners: false,
+  showHeaderClientTestimonials: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,
@@ -167,6 +170,7 @@ const PERSONAL_PROFILE_PRESET: SiteTypePresetSettings = {
   showHeaderAchievements: true,
   showHeaderAffiliations: true,
   showHeaderAssociateOrBusinessPartners: true,
+  showHeaderClientTestimonials: true,
   showHeaderProjects: true,
   showHeaderFamily: true,
   showHeaderBooking: true,
@@ -182,6 +186,7 @@ const HYBRID_PRESET: SiteTypePresetSettings = {
   showSponsorsSectionInHomePage: true,
   showAssociateOrBusinessPartnersSectionInHomePage: true,
   showHeaderAssociateOrBusinessPartners: true,
+  showHeaderClientTestimonials: true,
   showHeaderEvents: true,
   showHeaderFeatures: true,
   showHeaderCalendar: true,
@@ -220,6 +225,7 @@ const GAS_STATION_PRESET: SiteTypePresetSettings = {
   showHeaderAchievements: false,
   showHeaderAffiliations: false,
   showHeaderAssociateOrBusinessPartners: false,
+  showHeaderClientTestimonials: false,
   showHeaderProjects: false,
   showHeaderFamily: false,
   showHeaderBooking: false,

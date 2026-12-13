@@ -63,6 +63,24 @@ export function buildAssociateOrBusinessPartnerSearchText(fields: {
   ]);
 }
 
+export function buildClientTestimonialSearchText(fields: {
+  clientName?: string | null;
+  clientRoleTitle?: string | null;
+  companyName?: string | null;
+  quote?: string | null;
+  storyBody?: string | null;
+  serviceFocus?: string | null;
+}): string {
+  return joinSearchParts([
+    fields.clientName,
+    fields.clientRoleTitle,
+    fields.companyName,
+    fields.quote,
+    fields.storyBody,
+    fields.serviceFocus,
+  ]);
+}
+
 export function buildEventSearchText(fields: {
   title?: string | null;
   caption?: string | null;
