@@ -213,4 +213,9 @@ export interface FacilityRentalsOptions {
   amenityCatalog?: SfFacilityAmenityCatalog[];
   /** Load photos of the selected space's gallery album (site 'use server' action). */
   loadAlbumMedia?: (albumId: number) => Promise<SfFacilityAlbumMedia[]>;
+  /**
+   * Preselect a public space by its slug (hub URL `/t/{tenantId}/facilities/{slug}`).
+   * Ignored when no public space matches. Other spaces stay in the list.
+   */
+  initialSpaceSlug?: string | null;
 }

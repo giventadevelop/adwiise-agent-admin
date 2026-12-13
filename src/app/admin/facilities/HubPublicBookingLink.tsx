@@ -4,6 +4,50 @@ import { useEffect, useState } from 'react';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { getHubFacilityBookingLinkAction } from '@/lib/site-features/facilityRentalsActions';
 
+/** Copy / Open for one public space: `{catalogUrl}/{slug}`. */
+export function SpaceHubPublicLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  let path = url;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    path = url;
+  }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="mt-1.5 flex flex-col gap-1">
+      <span className="font-mono text-xs text-teal-800 break-all">{path}</span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={copy}
+          className="rounded-md bg-teal-600 px-2 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-md border border-teal-300 bg-white px-2 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+        >
+          Open
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Copyable hub-hosted public booking link ({app origin}/t/{tenantId}/facilities) for the tenant
  * selected on Admin Home. Shown only for a concrete tenant that passes the same gate as the

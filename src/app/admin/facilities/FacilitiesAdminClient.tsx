@@ -55,6 +55,8 @@ import {
 import { stageFileIfLarge } from '@/lib/media/directMediaUpload';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import AdminFacilityAvailabilityPanel from './AdminFacilityAvailabilityPanel';
+import { SpaceHubPublicLink } from './HubPublicBookingLink';
+import { getHubFacilityBookingLinkAction } from '@/lib/site-features/facilityRentalsActions';
 import {
   DEFAULT_FACILITY_TIMEZONE,
   FACILITY_TIMEZONE_OPTIONS,
@@ -1067,6 +1069,29 @@ export default function FacilitiesAdminClient() {
   const searchParams = useSearchParams();
   const queryString = searchParams?.toString() || '';
   const adminTenantId = useAdminTenantId();
+  const [hubCatalogUrl, setHubCatalogUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHubCatalogUrl(null);
+    if (!adminTenantId || adminTenantId === '__all__') return;
+    getHubFacilityBookingLinkAction(adminTenantId)
+      .then((res) => {
+        if (!cancelled) setHubCatalogUrl(res.url);
+      })
+      .catch(() => {
+        if (!cancelled) setHubCatalogUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [adminTenantId]);
+
+  const hubSpaceUrl = (space: FacilitySpaceDTO): string | null => {
+    if (!hubCatalogUrl || !space.slug?.trim()) return null;
+    if (space.isPublic === false || space.isActive === false) return null;
+    return `${hubCatalogUrl.replace(/\/$/, '')}/${encodeURIComponent(space.slug.trim())}`;
+  };
   /** Tenant from ?tenant= for new rows ('' lets the server resolve it when "All tenants"). */
   const scopedTenantForCreate = adminTenantId && adminTenantId !== '__all__' ? adminTenantId : '';
   const { isPlatformSuperAdmin } = useAdminAccess();
@@ -3236,6 +3261,7 @@ export default function FacilitiesAdminClient() {
                       <div className="min-w-0 flex-1">
                         <h4 className="text-base font-bold text-gray-900 break-words">{s.name}</h4>
                         <p className="text-sm text-gray-500 font-mono break-all">{s.slug}</p>
+                        {hubSpaceUrl(s) ? <SpaceHubPublicLink url={hubSpaceUrl(s)!} /> : null}
                       </div>
                       <div className="flex flex-wrap gap-1 shrink-0">
                         <span
@@ -3302,7 +3328,10 @@ export default function FacilitiesAdminClient() {
                     className={`${index % 2 === 0 ? 'bg-white' : 'bg-teal-50/60'} hover:bg-amber-50 transition-colors duration-200`}
                   >
                     <td className={`${tdClass} font-semibold`}>{s.name}</td>
-                    <td className={tdClass}>{s.slug}</td>
+                    <td className={tdClass}>
+                      <span className="font-mono">{s.slug}</span>
+                      {hubSpaceUrl(s) ? <SpaceHubPublicLink url={hubSpaceUrl(s)!} /> : null}
+                    </td>
                     <td className={tdClass}>{s.capacity ?? '—'}</td>
                     <td className={`${tdClass} whitespace-nowrap`}>
                       {normalizeFacilityTimezone(s.timezone)}

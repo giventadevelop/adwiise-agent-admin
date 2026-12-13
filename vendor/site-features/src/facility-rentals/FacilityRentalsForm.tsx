@@ -220,6 +220,18 @@ const FR_ICONS = {
   refresh: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
 } as const;
 
+function resolveInitialSpaceId(
+  spaces: FacilityRentalsFormProps['spaces'],
+  initialSpaceSlug?: string | null,
+): number | null {
+  const wanted = initialSpaceSlug?.trim().toLowerCase();
+  if (wanted) {
+    const match = spaces.find((s) => (s.slug || '').trim().toLowerCase() === wanted && s.id != null);
+    if (match?.id != null) return Number(match.id);
+  }
+  return spaces.length === 1 && spaces[0].id != null ? Number(spaces[0].id) : null;
+}
+
 /** Space list and booking request form (UI only; writes go through `submit`). */
 export default function FacilityRentalsForm({
   spaces,
@@ -236,7 +248,9 @@ export default function FacilityRentalsForm({
   const showOrganization = options.showOrganizationField !== false;
   const currency = options.currency || 'USD';
 
-  const [spaceId, setSpaceId] = useState<number | null>(spaces.length === 1 ? Number(spaces[0].id) : null);
+  const [spaceId, setSpaceId] = useState<number | null>(() =>
+    resolveInitialSpaceId(spaces, options.initialSpaceSlug),
+  );
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<SfFacilityBookingField, string>>>({});
   const [error, setError] = useState<string | null>(null);
