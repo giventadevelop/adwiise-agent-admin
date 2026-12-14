@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-09T18:31:05.139Z",
+  "generatedAt": "2026-12-14T03:28:12.914Z",
   "root": "src/app",
-  "totalPages": 232,
-  "totalUniqueRoutes": 232,
+  "totalPages": 235,
+  "totalUniqueRoutes": 235,
   "byKind": {
-    "public": 84,
-    "admin": 148
+    "public": 85,
+    "admin": 150
   },
   "routes": [
     {
@@ -46,6 +46,13 @@
       "sourceFile": "src/app/admin/access-catalogs/[section]/page.tsx"
     },
     {
+      "path": "/admin/associate-or-business-partners",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/associate-or-business-partners/page.tsx"
+    },
+    {
       "path": "/admin/batch-jobs",
       "kind": "admin",
       "dynamic": false,
@@ -81,6 +88,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/check-in-analytics/page.tsx"
+    },
+    {
+      "path": "/admin/client-testimonials",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/client-testimonials/page.tsx"
     },
     {
       "path": "/admin/event-analytics",
@@ -1737,6 +1751,16 @@
         "tenantId"
       ],
       "sourceFile": "src/app/t/[tenantId]/facilities/page.tsx"
+    },
+    {
+      "path": "/t/[tenantId]/facilities/[spaceSlug]",
+      "kind": "public",
+      "dynamic": true,
+      "dynamicParams": [
+        "tenantId",
+        "spaceSlug"
+      ],
+      "sourceFile": "src/app/t/[tenantId]/facilities/[spaceSlug]/page.tsx"
     },
     {
       "path": "/t/[tenantId]/facilities/manual-checkout",
