@@ -57,21 +57,16 @@
 }
 
 /*
- * Clear the fixed site header (h-[4.5rem] ≈ 72px) so the banner is not covered.
- * Matches homepage .hero-container clearance.
+ * Clear the fixed hub header (h-[4.5rem] ≈ 72px) so the banner is not covered.
+ * Leaves only a small gap between the header bar and the banner.
  */
 .hub-facility-rentals {
-  padding-top: 5.5rem;
-}
-@media (min-width: 768px) {
-  .hub-facility-rentals {
-    padding-top: 6rem;
-  }
+  padding-top: 5rem;
 }
 
 /*
- * Full-bleed campus banner at 6:1 (ideal upload 1500×250) — a short strip.
- * object-fit:cover keeps edge-to-edge width; crops top/bottom evenly if needed.
+ * Campus banner (ideal upload 1500×250, 6:1): edge-to-edge in a 60:7 strip, so it shows
+ * about 70% of a 6:1 image's height, trimmed evenly from top and bottom.
  */
 .hub-facility-rentals .sf-fr-brand-hero {
   width: 100%;
@@ -81,13 +76,15 @@
   background: transparent;
   overflow: hidden;
   line-height: 0;
-  aspect-ratio: 6 / 1;
-  max-height: 300px;
+  aspect-ratio: 60 / 7;
+  height: auto;
+  max-height: none;
 }
 .hub-facility-rentals .sf-fr-brand-hero img {
   display: block;
   width: 100%;
   height: 100%;
+  max-height: none;
   object-fit: cover;
   object-position: center center;
 }
