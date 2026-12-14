@@ -399,7 +399,9 @@ function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () =>
   const roles = rolesOfProfile(user);
   const name =
     `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || `User #${user.id}`;
-  const otherEntries = Object.entries(user).filter(([key]) => !VIEW_KNOWN_KEYS.has(key));
+  const otherEntries = Object.entries(user).filter(
+    ([key]) => !VIEW_KNOWN_KEYS.has(key) && key !== 'clerkInCurrentInstance' && key !== 'displayClerkEnvironment',
+  );
   const clerkId = user.userId || '';
 
   return ReactDOM.createPortal(
@@ -433,7 +435,7 @@ function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () =>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 {renderStatusBadge(user.userStatus)}
                 {renderRoleBadge(user.userRole)}
-                {renderEnvironmentBadge(user.clerkEnvironment)}
+                {renderEnvironmentBadge(user.displayClerkEnvironment ?? user.clerkEnvironment)}
               </div>
               <p className="text-xs text-gray-500 mt-2">
                 Profile #{user.id} · Tenant{' '}
@@ -521,7 +523,11 @@ function ViewUserModal({ user, onClose }: { user: UserProfileDTO; onClose: () =>
                   <ViewFieldRow
                     key={String(key)}
                     fieldKey={String(key)}
-                    value={(user as unknown as Record<string, unknown>)[key as string]}
+                    value={
+                      key === 'clerkEnvironment'
+                        ? (user.displayClerkEnvironment ?? user.clerkEnvironment)
+                        : (user as unknown as Record<string, unknown>)[key as string]
+                    }
                   />
                 ))}
               </dl>
@@ -637,6 +643,10 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState(1); // 1-indexed for UI
+  /** Rows whose Clerk user id belongs to the other Clerk instance (dev vs prod) are hidden unless this is on. */
+  const [showOtherClerkEnv, setShowOtherClerkEnv] = useState(false);
+  const visibleUsers = showOtherClerkEnv ? users : users.filter((u) => u.clerkInCurrentInstance !== false);
+  const hiddenOtherEnvCount = users.length - visibleUsers.length;
   const pageSize = 10;
   /** Only the newest request may update the table, so a slow earlier search cannot overwrite it. */
   const fetchSequence = useRef(0);
@@ -1073,6 +1083,22 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             </select>
           </div>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-700">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-gray-400"
+              checked={showOtherClerkEnv}
+              onChange={(e) => setShowOtherClerkEnv(e.target.checked)}
+            />
+            Show users from the other Clerk environment
+          </label>
+          {!showOtherClerkEnv && hiddenOtherEnvCount > 0 && (
+            <span className="text-gray-500">
+              {hiddenOtherEnvCount} {hiddenOtherEnvCount === 1 ? 'row' : 'rows'} on this page hidden: the same person signed in through the other Clerk environment.
+            </span>
+          )}
+        </div>
         {bulkMessage && <p className="mt-2 text-sm text-center text-red-600">{bulkMessage}</p>}
       </div>
 
@@ -1150,7 +1176,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
               <div className="h-10 bg-gray-200 rounded w-full" />
             </div>
           ))}
-          {!loading && users.map((user) => {
+          {!loading && visibleUsers.map((user) => {
             const userRolesList = rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole];
             return (
               <article key={user.id} className="rounded-xl border-2 border-indigo-200 bg-white shadow-sm p-4">
@@ -1183,7 +1209,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   </div>
                   <div>
                     <dt className="text-xs font-semibold text-indigo-800 uppercase">Environment</dt>
-                    <dd>{renderEnvironmentBadge(user.clerkEnvironment)}</dd>
+                    <dd>{renderEnvironmentBadge(user.displayClerkEnvironment ?? user.clerkEnvironment)}</dd>
                   </div>
                 </dl>
                 <div className="flex flex-wrap gap-1 mb-3">
@@ -1219,7 +1245,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
               </article>
             );
           })}
-          {!loading && users.length === 0 && (
+          {!loading && visibleUsers.length === 0 && (
             <div className="rounded-xl border-2 border-orange-300 bg-orange-50 p-4 text-center text-orange-700 text-sm">
               {tenantId ? `No users for this tenant` : 'No users found'}
             </div>
@@ -1293,11 +1319,15 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                   <td className={MU_TD}><div className="h-4 bg-gray-200 rounded w-20 animate-pulse"></div></td>
                 </tr>
               ))}
-              {!loading && users.map((user, index) => {
+              {!loading && visibleUsers.map((user, index) => {
                 const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-blue-50';
                 const userRolesList = rolesOfProfile(user).length > 0 ? rolesOfProfile(user) : [user.userRole];
                 return (
-                <tr key={user.id} className={`group ${rowBg} hover:bg-yellow-100 transition-colors border-b border-gray-300`}>
+                <tr
+                  key={user.id}
+                  className={`group ${rowBg} hover:bg-yellow-100 transition-colors border-b border-gray-300 ${user.clerkInCurrentInstance === false ? 'opacity-60' : ''}`}
+                  title={user.clerkInCurrentInstance === false ? 'This Clerk user id is from the other Clerk environment' : undefined}
+                >
                   <td className={`${MU_TD} manage-usage-sticky-actions ${rowBg} group-hover:bg-yellow-100 transition-colors`}>
                     <div className="flex flex-wrap gap-2 justify-end">
                       <AdminLabeledIconButton
@@ -1450,7 +1480,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
                     </div>
                   </td>
                   <td className={MU_TD}>{renderStatusBadge(user.userStatus)}</td>
-                  <td className={MU_TD}>{renderEnvironmentBadge(user.clerkEnvironment)}</td>
+                  <td className={MU_TD}>{renderEnvironmentBadge(user.displayClerkEnvironment ?? user.clerkEnvironment)}</td>
                   <td className={`${MU_TD} text-xs text-gray-500`}>
                     {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
                   </td>

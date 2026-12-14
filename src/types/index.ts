@@ -59,6 +59,10 @@ export interface UserProfileDTO {
   userRoles?: string[];
   /** Clerk environment the user signed up in: PRODUCTION, DEVELOPMENT or LOCAL. Missing when unknown. */
   clerkEnvironment?: string;
+  /** Manage Usage only (not stored): true when userId exists in this deployment's Clerk instance. */
+  clerkInCurrentInstance?: boolean;
+  /** Manage Usage only (not stored): environment worked out from Clerk, shown instead of clerkEnvironment. */
+  displayClerkEnvironment?: string;
   reviewedByAdminAt?: string; // ISO date string (date)
   reviewedByAdminId?: number; // int8, references admin user id
   createdAt: string;
