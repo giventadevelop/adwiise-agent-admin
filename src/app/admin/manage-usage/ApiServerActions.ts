@@ -13,6 +13,7 @@ import { effectiveTenantId, appendTenantIfPresent, getDefaultPageSize, getBacken
 import { pickFirstUserProfile } from '@/lib/pickFirstUserProfile';
 import { UserProfileDTO } from '@/types';
 import { isAdminRole, rolesOfProfile } from '@/lib/utils';
+import { annotateClerkInstance } from '@/lib/clerkInstancePresence';
 
 const SUPER_ADMIN_ROLE = 'SUPER_ADMIN';
 
@@ -108,7 +109,12 @@ export async function fetchUsersServer({ search, searchField, status, role, page
     headers: await headersForAdminTenantScope(tenantId),
   });
   const totalCount = res.headers.get('X-Total-Count');
-  const data = await res.json();
+  let data = await res.json();
+  if (Array.isArray(data)) {
+    data = await annotateClerkInstance(data as UserProfileDTO[]);
+  } else if (data && Array.isArray(data.content)) {
+    data = { ...data, content: await annotateClerkInstance(data.content as UserProfileDTO[]) };
+  }
   const parsedTotal = totalCount ? parseInt(totalCount, 10) : (Array.isArray(data) ? data.length : 0);
   console.log('[ManageUsage fetchUsersServer]', {
     url,
@@ -290,7 +296,9 @@ export async function patchUserProfileServer(userId: number, payload: Partial<Us
   }
 }
 
-async function patchUserProfileInner(userId: number, payload: Partial<UserProfileDTO>, tenantId?: string) {
+async function patchUserProfileInner(userId: number, rawPayload: Partial<UserProfileDTO>, tenantId?: string) {
+  // Display-only fields added by the Manage Usage list must never be sent to the backend.
+  const { clerkInCurrentInstance: _inCurrent, displayClerkEnvironment: _displayEnv, ...payload } = rawPayload;
   const url = `${getBackendApiUrl()}/api/user-profiles/${userId}`;
   const access = await getCurrentAdminAccess();
 
