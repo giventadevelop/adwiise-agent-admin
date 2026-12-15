@@ -3,6 +3,8 @@
 import { fetchTenantOrganizations } from '@/app/admin/tenant-management/organizations/ApiServerActions';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
 import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
+import { getApiBaseUrl } from '@/lib/env';
+import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 
 const TENANT_ORG_SELECT_LIMIT = 20;
 
@@ -70,5 +72,67 @@ export async function searchTenantOrganizationsForSelectServer(
   } catch (error) {
     console.error('[searchTenantOrganizationsForSelectServer] Failed:', error);
     return [];
+  }
+}
+
+export type WorkspaceOrganizationSearchParams = {
+  query: string;
+  page: number;
+  pageSize: number;
+  isActive?: boolean;
+  suspended?: boolean;
+  hasTenantId?: boolean;
+  siteType?: string;
+};
+
+export type WorkspaceOrganizationSearchResult = {
+  organizations: TenantOrganizationDTO[];
+  totalCount: number;
+};
+
+const WORKSPACE_SEARCH_MAX_PAGE_SIZE = 50;
+
+/**
+ * Admin workspace search: GET /api/tenant-organizations/search matches name, domain, contact email,
+ * city and every website Tenant ID in one query, best match first, with an exact X-Total-Count.
+ * Until that endpoint is deployed (404), falls back to the older capped name + Tenant ID search.
+ */
+export async function searchWorkspaceOrganizationsServer(
+  params: WorkspaceOrganizationSearchParams,
+): Promise<WorkspaceOrganizationSearchResult> {
+  const query = params.query.trim();
+  const pageSize = Math.min(Math.max(params.pageSize, 1), WORKSPACE_SEARCH_MAX_PAGE_SIZE);
+  const page = Math.max(params.page, 0);
+  const search = new URLSearchParams({ page: String(page), size: String(pageSize) });
+  if (query) search.set('q', query);
+  if (params.isActive !== undefined) search.set('isActive', String(params.isActive));
+  if (params.suspended !== undefined) search.set('suspended', String(params.suspended));
+  if (params.hasTenantId !== undefined) search.set('hasTenantId', String(params.hasTenantId));
+  if (params.siteType?.trim()) search.set('siteType', params.siteType.trim());
+
+  try {
+    const response = await fetchWithJwtRetry(
+      `${getApiBaseUrl()}/api/tenant-organizations/search?${search.toString()}`,
+      { cache: 'no-store' },
+    );
+    if (response.status === 404) {
+      const legacy = await searchTenantOrganizationsForSelectServer(query);
+      const start = page * pageSize;
+      return { organizations: legacy.slice(start, start + pageSize), totalCount: legacy.length };
+    }
+    if (!response.ok) {
+      throw new Error(`Organization search failed: ${response.status} ${response.statusText}`);
+    }
+    const body = (await response.json()) as unknown;
+    const rows = (Array.isArray(body) ? body : []) as TenantOrganizationDTO[];
+    const headerCount = Number.parseInt(response.headers.get('x-total-count') || '', 10);
+    const organizations = await filterOrgsForCurrentAdmin(rows);
+    return {
+      organizations,
+      totalCount: Number.isFinite(headerCount) ? headerCount : organizations.length,
+    };
+  } catch (error) {
+    console.error('[searchWorkspaceOrganizationsServer] Failed:', error);
+    return { organizations: [], totalCount: 0 };
   }
 }

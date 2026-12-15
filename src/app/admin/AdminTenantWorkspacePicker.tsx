@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { loadAdminWorkspaceTenants } from '@/app/admin/adminSessionActions';
-import { searchTenantOrganizationsForSelectServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
+import { searchWorkspaceOrganizationsServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 import { ADMIN_SESSION_ALL_TENANTS, type AdminWorkspaceTenant } from '@/lib/adminSessionTenant';
 import {
   selectAdminSessionTenantClient,
@@ -27,6 +27,37 @@ const CARD_COLORS = [
 const SEARCH_DEBOUNCE_MS = 280;
 const PAGE_SIZE = 8;
 const TENANT_ID_PAGE_SIZE = 8;
+/** Dropdown suggestions; more matches are reached with Enter. */
+const SUGGESTION_LIMIT = 20;
+/** Cards per page when Enter opens the full server-side results. */
+const RESULTS_PAGE_SIZE = 12;
+const SITE_TYPE_OPTIONS = [
+  'EVENT_ORG',
+  'SPORTS_TEAM',
+  'MUSIC_BAND',
+  'CHURCH_ORG',
+  'PERSONAL_PROFILE',
+  'HYBRID',
+  'RETAIL',
+  'SCHOOL',
+] as const;
+
+type StatusFilter = '' | 'active' | 'inactive' | 'suspended';
+type TenantIdFilter = '' | 'has' | 'none';
+
+/** Splits text so the first case-insensitive match of the query can be highlighted. */
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  const q = query.trim().toLowerCase();
+  const at = q ? text.toLowerCase().indexOf(q) : -1;
+  if (at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className="rounded bg-yellow-200 px-0.5 text-inherit">{text.slice(at, at + q.length)}</mark>
+      {text.slice(at + q.length)}
+    </>
+  );
+}
 
 function tenantMatchesQuery(tenant: AdminWorkspaceTenant, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
@@ -50,6 +81,10 @@ type OrganizationCard = {
   tenantIds: string[];
   /** True when the organization exists but no website Tenant ID is allocated yet. */
   hasNoTenantId: boolean;
+  city?: string;
+  stateProvince?: string;
+  isActive?: boolean;
+  suspended?: boolean;
 };
 
 function organizationKey(tenant: AdminWorkspaceTenant): string {
@@ -94,6 +129,8 @@ function orgMatchesQuery(org: TenantOrganizationDTO, rawQuery: string): boolean 
   return (
     (org.organizationName || '').toLowerCase().includes(q) ||
     (org.domain || '').toLowerCase().includes(q) ||
+    (org.contactEmail || '').toLowerCase().includes(q) ||
+    (org.city || '').toLowerCase().includes(q) ||
     websiteTenantIdsOf(org).some((id) => id.toLowerCase().includes(q))
   );
 }
@@ -135,6 +172,10 @@ function orgToOrganizationCard(
     representativeTenantId: tenantIds[0] || '',
     tenantIds,
     hasNoTenantId: tenantIds.length === 0,
+    city: org.city?.trim() || undefined,
+    stateProvince: org.stateProvince?.trim() || undefined,
+    isActive: org.isActive ?? undefined,
+    suspended: Boolean(org.websiteSuspended || org.dashboardSuspended),
   };
 }
 
@@ -192,6 +233,19 @@ export default function AdminTenantWorkspacePicker({
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
+  /** Total server matches for the typed text (the dropdown shows at most SUGGESTION_LIMIT). */
+  const [suggestTotal, setSuggestTotal] = useState(0);
+  /** Keyboard-highlighted dropdown row, -1 for none. */
+  const [activeIndex, setActiveIndex] = useState(-1);
+  /** Text committed with Enter: the grid then shows every server match, paged. Null = normal grid. */
+  const [committedQuery, setCommittedQuery] = useState<string | null>(null);
+  const [resultsPage, setResultsPage] = useState(0);
+  const [resultsOrgs, setResultsOrgs] = useState<OrganizationCard[]>([]);
+  const [resultsTotal, setResultsTotal] = useState(0);
+  const [resultsLoading, setResultsLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
+  const [tenantIdFilter, setTenantIdFilter] = useState<TenantIdFilter>('');
+  const [siteTypeFilter, setSiteTypeFilter] = useState('');
   /** Organization whose tenant IDs are being chosen from (only for organizations with more than one). */
   const [pickingOrg, setPickingOrg] = useState<OrganizationCard | null>(null);
   const [tenantIdQuery, setTenantIdQuery] = useState('');
@@ -296,11 +350,17 @@ export default function AdminTenantWorkspacePicker({
     if (!trimmed || !canQueryAllTenants) {
       setSearchHits([]);
       setSearchOrgCards([]);
+      setSuggestTotal(0);
       return;
     }
     const timer = window.setTimeout(async () => {
       try {
-        const orgs = await searchTenantOrganizationsForSelectServer(trimmed);
+        const { organizations: orgs, totalCount } = await searchWorkspaceOrganizationsServer({
+          query: trimmed,
+          page: 0,
+          pageSize: SUGGESTION_LIMIT,
+        });
+        setSuggestTotal(totalCount);
         const mappedById = new Map(tenants.map((t) => [t.tenantId, t]));
         // Re-check locally so a loose backend contains-match cannot surface unrelated tenants.
         const matchedOrgs = orgs.filter((org) => orgMatchesQuery(org, trimmed));
@@ -314,6 +374,7 @@ export default function AdminTenantWorkspacePicker({
       } catch {
         setSearchHits([]);
         setSearchOrgCards([]);
+        setSuggestTotal(0);
       }
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
@@ -338,7 +399,34 @@ export default function AdminTenantWorkspacePicker({
 
   useEffect(() => {
     setPage(0);
+    setActiveIndex(-1);
   }, [query]);
+
+  // Enter (or the "see all" row) shows every server match in the grid, paged, with filters.
+  useEffect(() => {
+    if (committedQuery === null || !canQueryAllTenants) return;
+    let cancelled = false;
+    setResultsLoading(true);
+    void (async () => {
+      const { organizations: orgs, totalCount } = await searchWorkspaceOrganizationsServer({
+        query: committedQuery,
+        page: resultsPage,
+        pageSize: RESULTS_PAGE_SIZE,
+        isActive: statusFilter === 'active' ? true : statusFilter === 'inactive' ? false : undefined,
+        suspended: statusFilter === 'suspended' ? true : undefined,
+        hasTenantId: tenantIdFilter === 'has' ? true : tenantIdFilter === 'none' ? false : undefined,
+        siteType: siteTypeFilter || undefined,
+      });
+      if (cancelled) return;
+      const mappedById = new Map(tenants.map((t) => [t.tenantId, t]));
+      setResultsOrgs(orgs.map((org) => orgToOrganizationCard(org, mappedById)));
+      setResultsTotal(totalCount);
+      setResultsLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [committedQuery, resultsPage, statusFilter, tenantIdFilter, siteTypeFilter, canQueryAllTenants, tenants]);
 
   // Each time the tenant ID dialog opens it starts with an empty search on page 1.
   useEffect(() => {
@@ -368,19 +456,35 @@ export default function AdminTenantWorkspacePicker({
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, []);
 
-  const totalCount = organizations.length;
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE) || 1;
-  const currentPage = Math.min(page, totalPages - 1);
-  const startItem = totalCount > 0 ? currentPage * PAGE_SIZE + 1 : 0;
+  const inResults = canQueryAllTenants && committedQuery !== null;
+  const gridPageSize = inResults ? RESULTS_PAGE_SIZE : PAGE_SIZE;
+  const totalCount = inResults ? resultsTotal : organizations.length;
+  const totalPages = Math.ceil(totalCount / gridPageSize) || 1;
+  const currentPage = inResults ? resultsPage : Math.min(page, totalPages - 1);
+  const startItem = totalCount > 0 ? currentPage * gridPageSize + 1 : 0;
   const endItem =
-    totalCount > 0 ? currentPage * PAGE_SIZE + Math.min(PAGE_SIZE, totalCount - currentPage * PAGE_SIZE) : 0;
-  const pageOrganizations = organizations.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
-  const showPagination = totalCount > PAGE_SIZE;
+    totalCount > 0
+      ? currentPage * gridPageSize + Math.min(gridPageSize, totalCount - currentPage * gridPageSize)
+      : 0;
+  const pageOrganizations = inResults
+    ? resultsOrgs
+    : organizations.slice(currentPage * gridPageSize, currentPage * gridPageSize + gridPageSize);
+  const showPagination = totalCount > gridPageSize;
+  // Dropdown: a super admin's total comes from the server; an org admin's list is complete locally.
+  const suggestions = organizations.slice(0, SUGGESTION_LIMIT);
+  const matchTotal = canQueryAllTenants ? Math.max(suggestTotal, organizations.length) : organizations.length;
+  const hasMoreMatches = matchTotal > suggestions.length;
+  const goToPage = (next: number) => {
+    const clamped = Math.max(0, Math.min(totalPages - 1, next));
+    if (inResults) setResultsPage(clamped);
+    else setPage(clamped);
+  };
   const isPrevDisabled = currentPage === 0 || saving !== null;
   const isNextDisabled = currentPage >= totalPages - 1 || saving !== null;
   const searchNormalized = query.trim().toLowerCase();
   const showAllTenantsCard =
     canQueryAllTenants &&
+    !inResults &&
     currentPage === 0 &&
     (!searchNormalized ||
       'all tenants'.startsWith(searchNormalized) ||
@@ -392,8 +496,30 @@ export default function AdminTenantWorkspacePicker({
     setQuery('');
     setSearchHits([]);
     setSearchOrgCards([]);
+    setSuggestTotal(0);
     setSearchOpen(false);
     setPage(0);
+    setCommittedQuery(null);
+    setResultsPage(0);
+    setResultsOrgs([]);
+    setResultsTotal(0);
+  };
+
+  /** Enter with several matches: show them all below. Super admins get server paging + filters. */
+  const commitSearch = (text: string) => {
+    const trimmed = text.trim();
+    setSearchOpen(false);
+    setActiveIndex(-1);
+    if (!trimmed) {
+      clearTenantSearch();
+      return;
+    }
+    if (canQueryAllTenants) {
+      setCommittedQuery(trimmed);
+      setResultsPage(0);
+    } else {
+      setPage(0);
+    }
   };
 
   const handleSelect = async (tenantId: string) => {
@@ -596,18 +722,37 @@ export default function AdminTenantWorkspacePicker({
               }}
               onFocus={() => setSearchOpen(true)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && organizations.length === 1) {
+                if (e.key === 'ArrowDown' && suggestions.length > 0) {
                   e.preventDefault();
-                  handleOrgClick(organizations[0]);
-                  setSearchOpen(false);
+                  setSearchOpen(true);
+                  setActiveIndex((i) => (i + 1) % suggestions.length);
+                } else if (e.key === 'ArrowUp' && suggestions.length > 0) {
+                  e.preventDefault();
+                  setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const highlighted = searchOpen && activeIndex >= 0 ? suggestions[activeIndex] : undefined;
+                  if (highlighted) {
+                    handleOrgClick(highlighted);
+                    setSearchOpen(false);
+                  } else if (organizations.length === 1 && matchTotal === 1) {
+                    handleOrgClick(organizations[0]);
+                    setSearchOpen(false);
+                  } else {
+                    commitSearch(query);
+                  }
                 } else if (e.key === 'Escape') {
                   setSearchOpen(false);
+                  setActiveIndex(-1);
                 }
               }}
               placeholder="Search by Tenant ID or organization name…"
               title="Type to search organizations by name, Tenant ID, or domain"
               aria-label="Search by Tenant ID or organization name"
               aria-expanded={searchOpen}
+              aria-activedescendant={
+                searchOpen && activeIndex >= 0 ? `admin-workspace-tenant-option-${activeIndex}` : undefined
+              }
               aria-controls="admin-workspace-tenant-listbox"
               aria-autocomplete="list"
               className={`box-border block w-full h-14 border-2 rounded-xl focus:ring-4 focus:ring-indigo-300 focus:border-indigo-600 pl-12 pr-12 text-base sm:text-lg font-medium shadow-inner ${
@@ -621,10 +766,8 @@ export default function AdminTenantWorkspacePicker({
             {query ? (
               <button
                 type="button"
-                onClick={() => {
-                  setQuery('');
-                  setSearchOpen(false);
-                }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clearTenantSearch}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-indigo-100 hover:bg-indigo-200 px-2 py-1 text-indigo-700 font-bold"
                 title="Clear search"
                 aria-label="Clear search"
@@ -643,45 +786,196 @@ export default function AdminTenantWorkspacePicker({
                   <div className="p-4 text-center text-gray-500 text-sm">No matching organizations.</div>
                 ) : (
                   <ul className="py-1">
-                    {organizations.slice(0, 20).map((org) => (
-                      <li key={org.key}>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            handleOrgClick(org);
-                            setSearchOpen(false);
-                          }}
-                          className={`w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors ${
-                            org.tenantIds.includes(sessionTenantId || '') ? 'bg-blue-100' : ''
-                          }`}
-                          role="option"
-                          aria-selected={org.tenantIds.includes(sessionTenantId || '')}
-                        >
-                          <div className="font-medium text-gray-900">{org.organizationName}</div>
-                          {org.hasNoTenantId ? (
-                            <div className="mt-1 text-sm font-medium text-amber-700">
-                              No Tenant ID associated yet
+                    {suggestions.map((org, index) => {
+                      const current = org.tenantIds.includes(sessionTenantId || '');
+                      const place = [org.city, org.stateProvince].filter(Boolean).join(', ');
+                      const shownIds = org.tenantIds.slice(0, 3);
+                      return (
+                        <li key={org.key}>
+                          <button
+                            id={`admin-workspace-tenant-option-${index}`}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onMouseEnter={() => setActiveIndex(index)}
+                            onClick={() => {
+                              handleOrgClick(org);
+                              setSearchOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-2.5 transition-colors ${
+                              index === activeIndex ? 'bg-indigo-50' : current ? 'bg-blue-100' : 'hover:bg-blue-50'
+                            }`}
+                            role="option"
+                            aria-selected={index === activeIndex || current}
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium text-gray-900">
+                                <HighlightMatch text={org.organizationName} query={query} />
+                              </span>
+                              {org.isActive === false ? (
+                                <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                                  Inactive
+                                </span>
+                              ) : null}
+                              {org.suspended ? (
+                                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                                  Suspended
+                                </span>
+                              ) : null}
                             </div>
-                          ) : (
-                            <div className="text-sm text-gray-500">
-                              {org.tenantCount} tenant {org.tenantCount === 1 ? 'ID' : 'IDs'}
-                              {org.domain ? ` · ${org.domain}` : ''}
-                            </div>
-                          )}
-                          {org.hasNoTenantId && org.domain ? (
-                            <div className="text-sm text-gray-500">{org.domain}</div>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
+                            {org.hasNoTenantId ? (
+                              <div className="mt-1 text-sm font-medium text-amber-700">No Tenant ID associated yet</div>
+                            ) : (
+                              <div className="mt-0.5 flex flex-wrap gap-1">
+                                {shownIds.map((id) => (
+                                  <span
+                                    key={id}
+                                    className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-indigo-800"
+                                  >
+                                    <HighlightMatch text={id} query={query} />
+                                  </span>
+                                ))}
+                                {org.tenantIds.length > shownIds.length ? (
+                                  <span className="text-xs text-gray-500">+{org.tenantIds.length - shownIds.length} more</span>
+                                ) : null}
+                              </div>
+                            )}
+                            {org.domain || place ? (
+                              <div className="text-sm text-gray-500">
+                                {org.domain ? <HighlightMatch text={org.domain} query={query} /> : null}
+                                {org.domain && place ? ' · ' : null}
+                                {place}
+                              </div>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
+                {hasMoreMatches ? (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => commitSearch(query)}
+                    className="sticky bottom-0 w-full border-t border-gray-200 bg-indigo-50 px-4 py-2.5 text-left text-sm font-semibold text-indigo-800 hover:bg-indigo-100"
+                  >
+                    Showing {suggestions.length} of {matchTotal} matches. Press Enter to see all
+                  </button>
+                ) : null}
               </div>
             )}
           </div>
         </div>
       )}
+
+      {inResults ? (
+        <div className="mb-4 rounded-xl border-2 border-indigo-200 bg-white px-4 py-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm sm:text-base text-indigo-950" aria-live="polite">
+              {resultsLoading ? (
+                'Searching…'
+              ) : (
+                <>
+                  Results for <span className="font-bold">“{committedQuery}”</span>:{' '}
+                  <span className="font-bold">{resultsTotal}</span>{' '}
+                  {resultsTotal === 1 ? 'organization' : 'organizations'}
+                </>
+              )}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/admin/tenant-management/organizations/search?organizationName=${encodeURIComponent(committedQuery ?? '')}`}
+                className="rounded-lg bg-violet-100 px-3 py-1.5 text-sm font-semibold text-violet-800 hover:bg-violet-200"
+              >
+                Advanced search
+              </Link>
+              <button
+                type="button"
+                onClick={clearTenantSearch}
+                className="rounded-lg bg-indigo-100 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-200"
+              >
+                Clear results
+              </button>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Filter results">
+            {(
+              [
+                ['', 'Any status'],
+                ['active', 'Active'],
+                ['inactive', 'Inactive'],
+                ['suspended', 'Suspended'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={`status-${value || 'any'}`}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(value);
+                  setResultsPage(0);
+                }}
+                aria-pressed={statusFilter === value}
+                className={`rounded-full border px-3 py-1 font-medium ${
+                  statusFilter === value
+                    ? 'border-indigo-600 bg-indigo-600 text-white'
+                    : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <span className="mx-1 h-5 w-px bg-indigo-200" aria-hidden="true" />
+            {(
+              [
+                ['', 'Any Tenant ID'],
+                ['has', 'Has Tenant ID'],
+                ['none', 'No Tenant ID'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={`tid-${value || 'any'}`}
+                type="button"
+                onClick={() => {
+                  setTenantIdFilter(value);
+                  setResultsPage(0);
+                }}
+                aria-pressed={tenantIdFilter === value}
+                className={`rounded-full border px-3 py-1 font-medium ${
+                  tenantIdFilter === value
+                    ? 'border-teal-600 bg-teal-600 text-white'
+                    : 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <label className="ml-1 flex items-center gap-2 text-indigo-900">
+              <span className="font-medium">Site type</span>
+              <select
+                value={siteTypeFilter}
+                onChange={(e) => {
+                  setSiteTypeFilter(e.target.value);
+                  setResultsPage(0);
+                }}
+                className="rounded-lg border border-indigo-200 bg-white px-2 py-1 text-sm"
+              >
+                <option value="">Any</option>
+                {SITE_TYPE_OPTIONS.map((type) => (
+                  <option key={type} value={type}>
+                    {type.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      ) : null}
+
+      {inResults && !resultsLoading && resultsTotal === 0 ? (
+        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-600">
+          No organizations match. Try fewer letters or clear a filter.
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {showAllTenantsCard && (
@@ -707,7 +1001,7 @@ export default function AdminTenantWorkspacePicker({
         )}
 
         {pageOrganizations.map((org, index) => {
-          const colors = CARD_COLORS[(currentPage * PAGE_SIZE + index) % CARD_COLORS.length];
+          const colors = CARD_COLORS[(currentPage * gridPageSize + index) % CARD_COLORS.length];
           const selected = !sessionAllTenants && org.tenantIds.includes(sessionTenantId || '');
           const countLabel = org.hasNoTenantId
             ? 'No Tenant ID associated yet'
@@ -781,6 +1075,22 @@ export default function AdminTenantWorkspacePicker({
               {org.domain ? (
                 <span className="mt-0.5 text-center opacity-80">{org.domain}</span>
               ) : null}
+              {inResults && org.tenantIds.length > 0 ? (
+                <span className="mt-1 text-center font-mono opacity-90">
+                  {org.tenantIds.slice(0, 2).join(', ')}
+                  {org.tenantIds.length > 2 ? ` +${org.tenantIds.length - 2}` : ''}
+                </span>
+              ) : null}
+              {inResults && (org.city || org.stateProvince) ? (
+                <span className="mt-0.5 text-center opacity-80">
+                  {[org.city, org.stateProvince].filter(Boolean).join(', ')}
+                </span>
+              ) : null}
+              {org.isActive === false || org.suspended ? (
+                <span className="mt-1 rounded-full bg-white/80 px-2 py-0.5 font-semibold text-rose-700">
+                  {org.suspended ? 'Suspended' : 'Inactive'}
+                </span>
+              ) : null}
               {!org.hasNoTenantId ? <span className="mt-1 font-medium">{org.role}</span> : null}
               {org.tenantIds.length > 1 ? <span className="mt-1 opacity-80">Click to pick a tenant ID</span> : null}
               {saving && org.tenantIds.includes(saving) ? <span className="mt-1">Selecting…</span> : null}
@@ -793,7 +1103,7 @@ export default function AdminTenantWorkspacePicker({
         <div className="mt-8">
           <div className="flex justify-between items-center">
             <button
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              onClick={() => goToPage(currentPage - 1)}
               disabled={isPrevDisabled}
               className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
               title="Previous Page"
@@ -814,7 +1124,7 @@ export default function AdminTenantWorkspacePicker({
             </div>
 
             <button
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              onClick={() => goToPage(currentPage + 1)}
               disabled={isNextDisabled}
               className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
               title="Next Page"
