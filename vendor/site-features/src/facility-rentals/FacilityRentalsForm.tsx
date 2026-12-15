@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { useSiteFeaturesUI } from '../ui/SiteFeaturesProvider';
 import FacilityAvailabilityCalendar from './FacilityAvailabilityCalendar';
 import FacilityPhotoGallery from './FacilityPhotoGallery';
@@ -527,7 +527,11 @@ export default function FacilityRentalsForm({
     <div className={cn('root', 'sf-facility-rentals')} data-sf-feature="facility-rentals">
       {/* Outside .sf-container so the campus banner spans the full browser width (edge-to-edge). */}
       {brandHeroUrl ? (
-        <div className="sf-fr-brand-hero" data-sf-part="facility-page-banner">
+        <div
+          className="sf-fr-brand-hero"
+          data-sf-part="facility-page-banner"
+          style={{ ['--sf-fr-banner-bg' as string]: `url("${brandHeroUrl}")` } as CSSProperties}
+        >
           <img
             src={brandHeroUrl}
             alt={

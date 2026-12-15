@@ -720,29 +720,67 @@
 .sf-fr-hero { margin: 0 0 1.75rem; padding: 0.25rem 0.15rem; }
 .sf-fr-hero .sf-title { margin-bottom: 0.5rem; }
 /*
- * Campus facility page banner — 6:1 short strip (ideal upload 1500×250).
- * cover keeps full width; top/bottom crop evenly if the asset differs.
+ * Campus banner (ideal upload 1500×250, 6:1). Same styling as the kcnj-prod
+ * event detail flyer (.mh-event-detail-hero): full-bleed, flush under the header,
+ * dark base + blurred copy of the image (--sf-fr-banner-bg, set inline) + soft
+ * scrim, and the image itself at full width, height auto, object-fit: contain
+ * (never cropped, per the image containment rule).
  */
 .sf-fr-brand-hero {
+  position: relative;
   width: 100%;
   max-width: none;
   height: auto;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  border-radius: 0;
-  overflow: hidden;
   border: none;
-  background: transparent;
+  border-radius: 0;
   box-shadow: none;
+  overflow: hidden;
   line-height: 0;
-  aspect-ratio: 6 / 1;
-  max-height: 300px;
+  background: #201e1d;
+}
+.sf-fr-brand-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.45;
+  background-image: var(--sf-fr-banner-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) brightness(0.85);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+.sf-fr-brand-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(32, 30, 29, 0.2) 0%,
+    rgba(32, 30, 29, 0.08) 50%,
+    rgba(32, 30, 29, 0.35) 100%
+  );
 }
 .sf-fr-brand-hero img {
+  position: relative;
+  z-index: 2;
   display: block;
+  /*
+   * Full width; height capped at 20.5vw (a 6:1 upload is 16.7vw, so it bleeds
+   * edge to edge uncropped). A less wide image is centred, never cropped, and
+   * the blurred fill covers the sides.
+   */
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 20.5vw;
+  margin: 0 auto;
+  object-fit: contain;
   object-position: center center;
 }
 /* Tighten space under a full-bleed banner before the title/form. */

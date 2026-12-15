@@ -90,7 +90,7 @@ const SPACES_PANEL_ACCENT =
 const SPACES_FORM_BEVEL =
   'shadow-[inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-1px_0_rgba(15,23,42,0.06),0_8px_24px_rgba(15,23,42,0.08)]';
 
-const VALID_TABS: Tab[] = ['bookings', 'bookings-list', 'calendar', 'spaces', 'rates', 'blackouts'];
+const VALID_TABS: Tab[] = ['spaces', 'bookings', 'bookings-list', 'calendar', 'rates', 'blackouts'];
 
 const BOOKING_STATUS_OPTIONS: FacilityBookingStatus[] = [
   'REQUESTED',
@@ -115,7 +115,7 @@ const BOOKING_STATUS_LABELS: Record<FacilityBookingStatus, string> = {
 
 function parseTabParam(value: string | null): Tab {
   if (value && VALID_TABS.includes(value as Tab)) return value as Tab;
-  return 'bookings';
+  return 'spaces';
 }
 
 const PAGE_SIZE = 10;
@@ -396,6 +396,23 @@ function FacilityActionButton({
 
 const TAB_GUIDES: TabGuide[] = [
   {
+    id: 'spaces',
+    label: 'Spaces',
+    summary:
+      'Add each rentable room (name, address, contact email, capacity, description). New spaces default to active and public so they can appear on /facilities.',
+    footer:
+      'Only active + public spaces show on the public rental page. Delete removes a space (confirm first). Set up Spaces before Rate plans.',
+    helpTitle: 'Spaces — how to use',
+    helpSteps: [
+      'Open Facility Rentals → tab Spaces.',
+      'Add each rentable room: Name (required), Capacity, Description → Save space.',
+      'Set Payment flow (Off / Manual only). Stripe modes are reserved for later. When Manual only, use Configure Payment Methods.',
+      'Slug is generated from the name. New spaces default to active and public.',
+      'Cards below list every space for this tenant. Use Delete only when the room should no longer be rented.',
+      'Next: open Rate plans and attach at least one plan per space.',
+    ],
+  },
+  {
     id: 'bookings',
     label: 'Booking inbox',
     summary:
@@ -445,23 +462,6 @@ const TAB_GUIDES: TabGuide[] = [
       'Use Export this calendar (start/end dates) to download Excel for the selected space, or open the full export page in a new tab.',
       'From Booking inbox, click View on calendar on a row to open this tab with that space selected.',
       'Add or edit blackouts on the Blackouts tab after checking the calendar.',
-    ],
-  },
-  {
-    id: 'spaces',
-    label: 'Spaces',
-    summary:
-      'Add each rentable room (name, address, contact email, capacity, description). New spaces default to active and public so they can appear on /facilities.',
-    footer:
-      'Only active + public spaces show on the public rental page. Delete removes a space (confirm first). Set up Spaces before Rate plans.',
-    helpTitle: 'Spaces — how to use',
-    helpSteps: [
-      'Open Facility Rentals → tab Spaces.',
-      'Add each rentable room: Name (required), Capacity, Description → Save space.',
-      'Set Payment flow (Off / Manual only). Stripe modes are reserved for later. When Manual only, use Configure Payment Methods.',
-      'Slug is generated from the name. New spaces default to active and public.',
-      'Cards below list every space for this tenant. Use Delete only when the room should no longer be rented.',
-      'Next: open Rate plans and attach at least one plan per space.',
     ],
   },
   {
@@ -1423,8 +1423,10 @@ export default function FacilitiesAdminClient() {
     void reloadActiveTab();
   }, [reloadActiveTab]);
 
+  // Banner image must stay loaded on every tab (not only Spaces) so the sticky
+  // Facility page banner card always shows the current upload when one exists.
   useEffect(() => {
-    if (tab !== 'spaces' || !adminTenantId || adminTenantId === '__all__') {
+    if (!adminTenantId || adminTenantId === '__all__') {
       setFacilityHeroUrl('');
       setFacilitySettingsId(null);
       return;
@@ -1445,7 +1447,7 @@ export default function FacilitiesAdminClient() {
     return () => {
       cancelled = true;
     };
-  }, [tab, adminTenantId]);
+  }, [adminTenantId]);
 
   useEffect(() => {
     if (tab !== 'spaces') return;
@@ -2303,7 +2305,7 @@ export default function FacilitiesAdminClient() {
   );
 
   const facilityBannerCard = (
-    <div className="bg-white rounded-xl shadow p-6 space-y-3 mb-6">
+    <div className="sticky top-[4.5rem] z-20 bg-white rounded-xl shadow p-6 space-y-3 mb-6 border border-sky-100">
       <h2 className="font-semibold text-lg">Facility page banner</h2>
       <p className="text-sm text-gray-600">
         Page banner for every space on the public facility rentals page. Upload once for this
