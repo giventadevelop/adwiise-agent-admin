@@ -750,6 +750,16 @@ export default function AdminPage() {
       key: 'leagues'
     },
     {
+      href: '/admin/match-cards',
+      icon: 'calendar',
+      label: 'Matches & fixtures',
+      hint: 'Fixtures and results with kickoff time',
+      summary: 'Upcoming fixtures and results shown on the club site, with kickoff time and time zone',
+      searchTerms: [...SPORTS_SEARCH, 'match', 'fixture', 'kickoff', 'time zone'],
+      color: 'leagueTables',
+      key: 'match-cards'
+    },
+    {
       href: '/admin/squads',
       icon: 'userFriends',
       label: 'Squad membership',

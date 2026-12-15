@@ -599,6 +599,17 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     },
   },
   {
+    prefix: '/admin/match-cards',
+    info: {
+      featureKey: 'match-cards',
+      label: 'Matches & fixtures',
+      summary: 'Fixture and result cards on a sports club site: teams, logos, date, kickoff time with time zone, league, score.',
+      commonTasks: ['Add an upcoming fixture with kickoff time', 'Record a result', 'Hide a match card'],
+      relatedRoutes: ['/admin/match-cards', '/admin/leagues'],
+      suggestedChips: ['How do I set the kickoff time zone?'],
+    },
+  },
+  {
     prefix: '/admin/squads',
     info: {
       featureKey: 'squad-membership',
