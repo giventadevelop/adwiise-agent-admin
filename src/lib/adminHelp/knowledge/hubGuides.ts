@@ -386,6 +386,13 @@ const HUB_GUIDE_ROWS: Array<{
     pathPrefixes: ['/admin/leagues'],
   },
   {
+    key: 'match-cards',
+    title: 'Matches & fixtures',
+    body: 'Fixture and result cards for a sports club site (homepage hero, Next fixture band, Matches page). Each card has home and away team, logo URLs, match date, an optional kickoff time with its time zone (IANA, e.g. America/New_York; EST/EDT follows the match date), league, type (fixture or result) and score. Leave the time empty when only the date is known. Untick Active to hide a card without deleting it.',
+    keywords: ['match', 'fixture', 'result', 'kickoff', 'time zone', 'daylight saving', 'last matches'],
+    pathPrefixes: ['/admin/match-cards'],
+  },
+  {
     key: 'squad-membership',
     title: 'Squad membership',
     body: 'Put one player on more than one squad. This is membership links, not the roster profile itself.',
