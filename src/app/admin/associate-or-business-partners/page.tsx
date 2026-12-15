@@ -61,6 +61,7 @@ export default function TenantAssociateOrBusinessPartnersPage() {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedAssociate, setSelectedAssociate] = useState<TenantAssociateOrBusinessPartnerDTO | null>(null);
 
@@ -270,6 +271,11 @@ export default function TenantAssociateOrBusinessPartnersPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openViewModal = (associate: TenantAssociateOrBusinessPartnerDTO) => {
+    setSelectedAssociate(associate);
+    setIsViewModalOpen(true);
   };
 
   const openEditModal = (associate: TenantAssociateOrBusinessPartnerDTO) => {
@@ -496,6 +502,7 @@ export default function TenantAssociateOrBusinessPartnersPage() {
             onSort={handleSort}
             sortKey={sortKey}
             sortDirection={sortDirection}
+            onView={(associate) => openViewModal(associate)}
             onEdit={(associate) => openEditModal(associate)}
             onDelete={(associate) => openDeleteModal(associate)}
             emptyMessage="No associates or business partners found"
@@ -540,6 +547,12 @@ export default function TenantAssociateOrBusinessPartnersPage() {
                   </div>
                 </dl>
                 <div className="flex flex-wrap gap-2">
+                  <AdminLabeledIconButton
+                    label="View"
+                    intent="view"
+                    size="sm"
+                    onClick={() => openViewModal(associate)}
+                  />
                   <AdminLabeledIconButton
                     label="Edit"
                     intent="edit"
@@ -616,6 +629,30 @@ export default function TenantAssociateOrBusinessPartnersPage() {
       </Modal>
 
       <Modal
+        isOpen={isViewModalOpen}
+        onClose={() => {
+          setIsViewModalOpen(false);
+          setSelectedAssociate(null);
+        }}
+        title="Partner details"
+        size="xl"
+      >
+        {selectedAssociate ? (
+          <AssociateViewPanel
+            associate={selectedAssociate}
+            onEdit={() => {
+              setIsViewModalOpen(false);
+              openEditModal(selectedAssociate);
+            }}
+            onClose={() => {
+              setIsViewModalOpen(false);
+              setSelectedAssociate(null);
+            }}
+          />
+        ) : null}
+      </Modal>
+
+      <Modal
         isOpen={isEditModalOpen}
         onClose={() => {
           setIsEditModalOpen(false);
@@ -648,6 +685,128 @@ export default function TenantAssociateOrBusinessPartnersPage() {
         confirmText="Delete"
       />
     </AdminPageShell>
+  );
+}
+
+function AssociateViewPanel({
+  associate,
+  onEdit,
+  onClose,
+}: {
+  associate: TenantAssociateOrBusinessPartnerDTO;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const previewImage = associate.bannerImageUrl || associate.logoUrl || associate.heroImageUrl || '';
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: 'Name', value: associate.name },
+    { label: 'Type', value: associate.associateOrBusinessPartnerType },
+    { label: 'Company', value: associate.companyName || '—' },
+    { label: 'Tagline', value: associate.tagline || '—' },
+    {
+      label: 'Status',
+      value: (
+        <span
+          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
+            associate.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+          }`}
+        >
+          {associate.isActive ? 'Active' : 'Inactive'}
+        </span>
+      ),
+    },
+    { label: 'Priority', value: associate.priorityRanking ?? 0 },
+    { label: 'Contact email', value: associate.contactEmail || '—' },
+    { label: 'Contact phone', value: associate.contactPhone || '—' },
+    {
+      label: 'Website',
+      value: associate.websiteUrl ? (
+        <a
+          href={associate.websiteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:underline break-all"
+        >
+          {associate.websiteUrl}
+        </a>
+      ) : (
+        '—'
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {previewImage ? (
+        <div className="rounded-xl border border-border bg-muted/40 p-4 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewImage}
+            alt={associate.name}
+            className="max-h-40 w-auto object-contain"
+          />
+        </div>
+      ) : null}
+
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+        {rows.map((row) => (
+          <div key={row.label}>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {row.label}
+            </dt>
+            <dd className="mt-1 text-sm text-foreground break-words">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {associate.description ? (
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+            Description
+          </h3>
+          <p className="text-sm text-foreground whitespace-pre-wrap">{associate.description}</p>
+        </div>
+      ) : null}
+
+      {(associate.logoUrl || associate.bannerImageUrl || associate.heroImageUrl) && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { label: 'Logo', url: associate.logoUrl },
+            { label: 'Banner', url: associate.bannerImageUrl },
+            { label: 'Hero', url: associate.heroImageUrl },
+          ]
+            .filter((item) => item.url)
+            .map((item) => (
+              <div key={item.label} className="rounded-lg border border-border bg-white p-3">
+                <p className="text-xs font-semibold text-muted-foreground mb-2">{item.label}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.url!}
+                  alt={`${associate.name} ${item.label}`}
+                  className="h-16 w-full object-contain"
+                />
+              </div>
+            ))}
+        </div>
+      )}
+
+      <div className="flex justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50"
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700"
+        >
+          Edit
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -812,16 +971,34 @@ function AssociateForm({
       </section>
 
       <section className="rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5 space-y-6">
+        <div className="rounded-lg border border-indigo-200 bg-white/70 px-3 py-2 text-xs text-indigo-800 space-y-1">
+          <p className="font-semibold text-indigo-900">Images upload to S3 (portable URLs)</p>
+          <p>
+            Choose a file for logo, banner, or hero — the API stores an HTTPS media URL on the
+            partner row. Do not paste <code className="font-mono">localhost</code> or relative
+            paths; those break on other machines and in SQL exports.
+          </p>
+          <p>
+            Homepage cards use the <strong>logo</strong>; the public partners list prefers the{' '}
+            <strong>banner</strong> (falls back to logo).
+          </p>
+        </div>
         <div>
-          <h3 className="font-semibold text-indigo-800 mb-3">Logo</h3>
+          <h3 className="font-semibold text-indigo-800 mb-1">Logo</h3>
+          <p className="text-xs text-indigo-700 mb-3">
+            Shown on the homepage Associates or Business Partners section.
+          </p>
           {formData.logoUrl && (
-            <div className="mb-3">
+            <div className="mb-3 space-y-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={formData.logoUrl}
                 alt=""
                 className="h-20 w-auto object-contain rounded border border-indigo-200 bg-white p-1"
               />
+              {!formData.logoUrl.startsWith('blob:') && (
+                <p className="text-[11px] text-indigo-600 break-all font-mono">{formData.logoUrl}</p>
+              )}
             </div>
           )}
           <input
@@ -838,15 +1015,23 @@ function AssociateForm({
         </div>
 
         <div>
-          <h3 className="font-semibold text-amber-800 mb-3">Banner (list card)</h3>
+          <h3 className="font-semibold text-amber-800 mb-1">Banner (list card)</h3>
+          <p className="text-xs text-amber-800 mb-3">
+            Preferred image on the public /associate-or-business-partners catalog cards.
+          </p>
           {formData.bannerImageUrl && (
-            <div className="mb-3">
+            <div className="mb-3 space-y-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={formData.bannerImageUrl}
                 alt=""
                 className="h-32 w-auto object-contain rounded border border-amber-200 bg-white p-1"
               />
+              {!formData.bannerImageUrl.startsWith('blob:') && (
+                <p className="text-[11px] text-amber-700 break-all font-mono">
+                  {formData.bannerImageUrl}
+                </p>
+              )}
             </div>
           )}
           <input
@@ -863,15 +1048,21 @@ function AssociateForm({
         </div>
 
         <div>
-          <h3 className="font-semibold text-purple-800 mb-3">Hero image</h3>
+          <h3 className="font-semibold text-purple-800 mb-1">Hero image</h3>
+          <p className="text-xs text-purple-800 mb-3">Optional wide image; stored as heroImageUrl.</p>
           {formData.heroImageUrl && (
-            <div className="mb-3">
+            <div className="mb-3 space-y-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={formData.heroImageUrl}
                 alt=""
                 className="h-24 w-auto object-contain rounded border border-purple-200 bg-white p-1"
               />
+              {!formData.heroImageUrl.startsWith('blob:') && (
+                <p className="text-[11px] text-purple-700 break-all font-mono">
+                  {formData.heroImageUrl}
+                </p>
+              )}
             </div>
           )}
           <input
@@ -889,11 +1080,11 @@ function AssociateForm({
 
         {deferImages && (
           <p className="text-xs text-indigo-700">
-            Images upload after you create the associate or business partner.
+            Images upload to S3 after you create the associate or business partner.
           </p>
         )}
         {!deferImages && imageUploading && (
-          <p className="text-xs text-indigo-700">Uploading image…</p>
+          <p className="text-xs text-indigo-700">Uploading image to S3…</p>
         )}
       </section>
 

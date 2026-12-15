@@ -205,6 +205,12 @@ export default async function TicketListPage({ params, searchParams }: { params:
             <span className="text-2xl font-bold text-teal-700">{statistics ? statistics.totalTicketsSold : '--'}</span>
           </div>
           <div className="flex flex-col items-center min-w-[120px]">
+            <span className="text-xs text-gray-500">Number of Purchases</span>
+            <span className="text-2xl font-bold text-orange-700">
+              {statistics ? (statistics.totalPurchases ?? 0) : '--'}
+            </span>
+          </div>
+          <div className="flex flex-col items-center min-w-[120px]">
             <span className="text-xs text-gray-500">Total Amount</span>
             <span className="text-2xl font-bold text-blue-700">{statistics ? `$${statistics.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'}</span>
           </div>

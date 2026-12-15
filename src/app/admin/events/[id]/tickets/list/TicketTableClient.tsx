@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { formatInTimeZone } from 'date-fns-tz';
 import type { EventTicketTransactionDTO } from '@/types';
 import { Modal } from '@/components/Modal';
 import {
@@ -24,6 +25,16 @@ import {
   refundTicketTransactionServer,
   sendAdminTicketEmailServer,
 } from './ApiServerActions';
+
+function formatPurchaseDate(value: string | null | undefined, timezone?: string | null): string {
+  if (!value) return '';
+  const tz = timezone?.trim() || 'America/New_York';
+  try {
+    return formatInTimeZone(new Date(value), tz, 'M/d/yyyy, h:mm:ss a zzz');
+  } catch {
+    return new Date(value).toLocaleString();
+  }
+}
 
 const REFUND_REASONS = [
   'Duplicate purchase',
@@ -185,6 +196,8 @@ function RefundModal({
 interface TicketTableClientProps {
   rows: EventTicketTransactionDTO[];
   eventId?: string | number;
+  /** Event IANA timezone — used for Date column (e.g. America/New_York → EST). */
+  timezone?: string | null;
   paymentFlowMode?: string | null;
   manualPaymentEnabled?: boolean;
   isPlatformSuperAdmin?: boolean;
@@ -197,6 +210,7 @@ function checkInPath(eventId: string | number, transactionId: string | number) {
 export default function TicketTableClient({
   rows,
   eventId: eventIdProp,
+  timezone,
   paymentFlowMode,
   manualPaymentEnabled,
   isPlatformSuperAdmin = false,
@@ -543,7 +557,7 @@ export default function TicketTableClient({
                   </div>
                   <div className="col-span-2">
                     <dt className="text-xs font-semibold text-indigo-800 uppercase">Date</dt>
-                    <dd>{ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : '—'}</dd>
+                    <dd>{ticket.purchaseDate ? formatPurchaseDate(ticket.purchaseDate, timezone) || '—' : '—'}</dd>
                   </div>
                   {commentPreview ? (
                     <div className="col-span-2">
@@ -602,7 +616,7 @@ export default function TicketTableClient({
                       {formatCurrency(ticket.finalAmount)}
                     </td>
                     <td className="px-3 py-2 border-r border-gray-200 text-sm whitespace-nowrap">
-                      {ticket.purchaseDate ? new Date(ticket.purchaseDate).toLocaleString() : ''}
+                      {formatPurchaseDate(ticket.purchaseDate, timezone)}
                     </td>
                     <td className="px-3 py-2 border-r border-gray-200 text-sm font-medium">
                       <span

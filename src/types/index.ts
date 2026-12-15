@@ -1018,6 +1018,8 @@ export interface EventTicketTransactionStatisticsDTO {
   eventId: number;
   /** Total number of tickets sold for the event */
   totalTicketsSold: number;
+  /** Number of purchase transactions (orders), not ticket quantity */
+  totalPurchases?: number;
   /** Total amount collected for the event */
   totalAmount: number;
 

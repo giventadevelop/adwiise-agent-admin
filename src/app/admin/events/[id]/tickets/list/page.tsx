@@ -277,7 +277,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
 
       {/* Statistics Dashboard - Stats Cards Pattern */}
       {statistics && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 mb-8">
           {/* Total Tickets Sold */}
           <div className="bg-white overflow-hidden shadow rounded-lg">
             <div className="p-5">
@@ -291,6 +291,25 @@ export default async function TicketListPage({ params, searchParams }: { params:
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">Total Tickets Sold</dt>
                     <dd className="text-lg font-medium text-gray-900">{statistics.totalTicketsSold}</dd>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Number of Purchases (orders / transactions) */}
+          <div className="bg-white overflow-hidden shadow rounded-lg">
+            <div className="p-5">
+              <div className="flex items-center">
+                <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-orange-100 flex items-center justify-center">
+                  <svg className="w-10 h-10 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </div>
+                <div className="ml-5 w-0 flex-1">
+                  <dl>
+                    <dt className="text-sm font-medium text-gray-500 truncate">Number of Purchases</dt>
+                    <dd className="text-lg font-medium text-gray-900">{statistics.totalPurchases ?? 0}</dd>
                   </dl>
                 </div>
               </div>
@@ -670,6 +689,7 @@ export default async function TicketListPage({ params, searchParams }: { params:
         <TicketTableClient
           rows={rows}
           eventId={eventId}
+          timezone={eventDetails?.timezone}
           paymentFlowMode={eventDetails?.paymentFlowMode}
           manualPaymentEnabled={eventDetails?.manualPaymentEnabled}
           isPlatformSuperAdmin={isPlatformSuperAdmin}
