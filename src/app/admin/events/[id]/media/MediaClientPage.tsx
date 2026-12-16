@@ -12,7 +12,79 @@ import Link from 'next/link';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import CopyInstructionsButton from '@/components/admin/CopyInstructionsButton';
+
+const IMAGE_RESIZING_GUIDELINES_COPY = `Image Resizing Guidelines
+
+Need to resize your image before uploading? Use the online image resizer:
+https://imageresizer.com/resize/editor
+
+Steps to resize images:
+1. Visit https://imageresizer.com/resize/editor
+2. Upload your image to the tool
+3. Uncheck the checkbox labeled 'Lock Aspect Ratio'
+4. Uncheck the checkbox labeled 'Background Fill'
+5. Enter the desired width and height in the text fields
+6. Click Export to download the resized image
+
+Important: If you want your image displayed as a hero image in the home page Hero section, check the 'Home Page Hero Image' checkbox in the form after uploading.`;
+
+const HERO_IMAGE_SPECS_COPY = `Hero Image Specifications
+
+For Hero Images: Use 800×1200px (2:3 aspect ratio) for optimal display in the charity theme hero section.
+
+Optimal Dimensions:
+- Desktop: 800×1200px (2:3 ratio)
+- Mobile: 600×900px (2:3 ratio)
+- Format: WebP preferred, JPG acceptable
+- Quality: 80-85%
+- File Size: Under 300KB
+
+Content Guidelines:
+- Main subject in upper 60% of frame
+- Text readable at 50% scale
+- High contrast for overlay visibility
+- Professional, culturally relevant style
+
+These specifications ensure hero images look correct across devices and keep the charity theme page looking professional.`;
+
+const FEATURED_EVENT_IMAGE_SPECS_COPY = `Featured Event Image Specifications
+
+For Featured Event Images: Use 1920×1080px (16:9 aspect ratio) for optimal display in the featured events section.
+
+Optimal Dimensions:
+- Desktop: 1920×1080px (16:9 ratio)
+- Mobile: 800×450px (16:9 ratio)
+- Format: WebP preferred, JPG acceptable
+- Quality: 85-90%
+- File Size: Under 500KB
+
+Content Guidelines:
+- Event venue or activity in focus
+- Good lighting and vibrant colors
+- Horizontal composition preferred
+- Professional event photography style
+
+16:9 aspect ratio ensures featured event images fill the container without padding and look good on all screen sizes.`;
+
+const MEDIA_OPTIONS_GUIDE_COPY = `Media Options — before you upload
+
+The homepage hero slideshow only uses media with Home Page Hero on an active upcoming event.
+Enable it on one image for this event so that image becomes the slide; saving clears it on the others.
+Leave it unchecked on the rest so they do not compete — if several stay on, the first API match wins.
+
+One image per event:
+To show a particular image as the hero in Featured Events, Upcoming Events and the homepage slider,
+tick Home Page Hero, Hero Image and Active Hero on that image only. On every other image of this event
+that you don't want displayed there, leave all of these unchecked (use Edit on each uploaded file to untick them).
+
+Home Page Hero — Wins the homepage slideshow for this event. Tick it on one image only; saving clears it on the others.
+Hero Image — Main picture for this event on the site (events list card and event page) when no Home Page Hero is set.
+Active Hero — Shown first in the event page banner. On its own it does not set the events list card, so tick Hero Image too.
+
+Tick these in the options below before uploading, or later with Edit on each uploaded file.`;
 
 interface MediaClientPageProps {
   eventId: string;
@@ -125,7 +197,15 @@ function MediaOptionsGuide() {
   ];
   return (
     <div className="rounded-xl border border-sky-200 border-l-4 border-l-teal-500 bg-gradient-to-r from-sky-50 to-teal-50 px-4 py-3 text-sm text-slate-700" data-testid="media-options-guide">
-      <p className="m-0 mb-1 font-semibold text-slate-800">Media Options — before you upload</p>
+      <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <p className="m-0 font-semibold text-slate-800">Media Options — before you upload</p>
+        <CopyInstructionsButton
+          text={MEDIA_OPTIONS_GUIDE_COPY}
+          label="Copy"
+          title="Copy media options guide"
+          className="self-start"
+        />
+      </div>
       <p className="m-0 leading-relaxed">
         The homepage hero slideshow only uses media with{' '}
         <span className="font-semibold text-rose-700">Home Page Hero</span> on an active upcoming event.
@@ -1057,8 +1137,16 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
             </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold text-yellow-800 mb-2">📏 Image Resizing Guidelines</h3>
+            <div className="flex-1 min-w-0">
+              <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h3 className="text-sm font-semibold text-yellow-800">📏 Image Resizing Guidelines</h3>
+                <CopyInstructionsButton
+                  text={IMAGE_RESIZING_GUIDELINES_COPY}
+                  label="Copy"
+                  title="Copy image resizing guidelines"
+                  className="self-start"
+                />
+              </div>
               <div className="text-sm text-yellow-700 space-y-2">
                 <p><strong>Need to resize your image before uploading?</strong> You can use the online image resizer tool:</p>
                 <p className="font-medium text-yellow-800">Steps to resize images:</p>
@@ -1086,8 +1174,16 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
             </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold text-blue-800 mb-2">📸 Hero Image Specifications</h3>
+            <div className="flex-1 min-w-0">
+              <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h3 className="text-sm font-semibold text-blue-800">📸 Hero Image Specifications</h3>
+                <CopyInstructionsButton
+                  text={HERO_IMAGE_SPECS_COPY}
+                  label="Copy"
+                  title="Copy hero image specifications"
+                  className="self-start"
+                />
+              </div>
               <div className="text-sm text-blue-700 space-y-2">
                 <p><strong>For Hero Images:</strong> Use 800×1200px (2:3 aspect ratio) for optimal display in the charity theme hero section.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -1125,8 +1221,16 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
             </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold text-green-800 mb-2">🎯 Featured Event Image Specifications</h3>
+            <div className="flex-1 min-w-0">
+              <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h3 className="text-sm font-semibold text-green-800">🎯 Featured Event Image Specifications</h3>
+                <CopyInstructionsButton
+                  text={FEATURED_EVENT_IMAGE_SPECS_COPY}
+                  label="Copy"
+                  title="Copy featured event image specifications"
+                  className="self-start"
+                />
+              </div>
               <div className="text-sm text-green-700 space-y-2">
                 <p><strong>For Featured Event Images:</strong> Use 1920×1080px (16:9 aspect ratio) for optimal display in the featured events section.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -1539,24 +1643,41 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
               {pagedMedia.map((media, index) => {
                 const serialNumber = mediaPage * mediaPageSize + index + 1;
                 return (
-                  <div
-                    key={media.id}
-                    data-serial-number={serialNumber}
-                    className="bg-white rounded-lg shadow-md overflow-hidden group flex flex-col justify-between"
-                  >
-                    <div>
-                      <div
-                        className="relative h-48 bg-gray-200 cursor-pointer"
-                        onMouseEnter={e => handleCellMouseEnter(media, e as any, 'uploadedMedia')}
-                        onMouseLeave={handleCellMouseLeave}
-                      >
-                        {/* Serial number overlay */}
-                        <div className="absolute top-2 left-2 bg-blue-600 text-white px-2 py-1 rounded-full text-sm font-bold z-10 shadow-lg">
-                          #{serialNumber}
-                        </div>
-                        {media.fileUrl && (
+                  <div key={media.id} data-serial-number={serialNumber}>
+                    <AdminImagePreviewCard
+                      aspect="h48"
+                      objectFit="cover"
+                      useNextImage={false}
+                      title={media.title || 'Untitled'}
+                      href={media.fileUrl || undefined}
+                      meta={
+                        <>
+                          {media.description ? (
+                            <p className="h-10 overflow-hidden" title={media.description}>
+                              {media.description}
+                            </p>
+                          ) : null}
+                          {media.createdAt ? (
+                            <p className="mt-1 text-slate-500">
+                              {new Date(media.createdAt).toLocaleDateString()}
+                            </p>
+                          ) : null}
+                        </>
+                      }
+                      imageContainerProps={{
+                        className: 'cursor-pointer',
+                        onMouseEnter: (e) => handleCellMouseEnter(media, e as any, 'uploadedMedia'),
+                        onMouseLeave: handleCellMouseLeave,
+                      }}
+                      imageContent={
+                        media.fileUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={media.fileUrl.startsWith('http') ? media.fileUrl : `https://placehold.co/600x400?text=${media.title}`}
+                            src={
+                              media.fileUrl.startsWith('http')
+                                ? media.fileUrl
+                                : `https://placehold.co/600x400?text=${media.title}`
+                            }
                             alt={media.altText || media.title || ''}
                             className="w-full h-full object-cover"
                             onError={(e) => {
@@ -1565,36 +1686,48 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
                               target.src = `https://placehold.co/600x400?text=No+Image`;
                             }}
                           />
-                        )}
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold text-lg truncate" title={media.title || ''}>{media.title}</h3>
-                        <p className="text-gray-600 text-sm h-10 overflow-hidden" title={media.description || ''}>{media.description}</p>
-                        <div className="text-xs text-gray-500 mt-2">
-                          {media.createdAt ? new Date(media.createdAt).toLocaleDateString() : ''}
+                        ) : null
+                      }
+                      imageOverlay={
+                        <div className="absolute top-2 left-2 bg-blue-600 text-white px-2 py-1 rounded-full text-sm font-bold z-10 shadow-lg">
+                          #{serialNumber}
                         </div>
-                      </div>
-                    </div>
-                    <div className="p-4 pt-0 flex flex-wrap gap-2 justify-end">
-                      <MediaPreviewButton
-                        item={mediaPreviewGallery[mediaPage * mediaPageSize + index]}
-                        gallery={mediaPreviewGallery}
-                        onOpen={() => setIsTooltipHovered(false)}
-                        variant="action"
-                      />
-                      <AdminLabeledIconButton
-                        label="Edit"
-                        intent="edit"
-                        size="sm"
-                        onClick={() => setEditMedia(media)}
-                      />
-                      <AdminLabeledIconButton
-                        label="Delete"
-                        intent="delete"
-                        size="sm"
-                        onClick={() => handleDelete(media.id!)}
-                      />
-                    </div>
+                      }
+                      footer={
+                        <div className="flex flex-wrap gap-2 justify-end pt-1">
+                          <MediaPreviewButton
+                            item={mediaPreviewGallery[mediaPage * mediaPageSize + index]}
+                            gallery={mediaPreviewGallery}
+                            onOpen={() => setIsTooltipHovered(false)}
+                            variant="action"
+                          />
+                          {media.fileUrl ? (
+                            <AdminLabeledIconButton
+                              label="Copy URL"
+                              intent="copy"
+                              size="sm"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(media.fileUrl!).catch((error) => {
+                                  console.error('[MediaClientPage] clipboard write failed', error);
+                                });
+                              }}
+                            />
+                          ) : null}
+                          <AdminLabeledIconButton
+                            label="Edit"
+                            intent="edit"
+                            size="sm"
+                            onClick={() => setEditMedia(media)}
+                          />
+                          <AdminLabeledIconButton
+                            label="Delete"
+                            intent="delete"
+                            size="sm"
+                            onClick={() => handleDelete(media.id!)}
+                          />
+                        </div>
+                      }
+                    />
                   </div>
                 );
               })}

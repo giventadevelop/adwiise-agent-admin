@@ -1,14 +1,38 @@
 /**
- * Match git folders under F:\project_workspace to existing tenant_settings rows
- * and store the local path in repository_project_folder.
- * Never creates a tenant.
+ * Match allowlisted tenant website folders under F:\project_workspace to existing
+ * tenant_settings rows and PATCH repositoryUrl + repositoryProjectFolder.
+ * Skips platform stack repos. Never creates a tenant.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const WORKSPACE = 'F:\\project_workspace';
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+
+/** Tenant website folders only (single-tenant sites). */
+const TENANT_WEBSITE_FOLDERS = [
+  'mosc-in',
+  'mosc-temp',
+  'kcnj-prod',
+  'kcnj-temp',
+  'roy-and-bindu-productions',
+  'alumni-of-the-sacreds',
+  'bst-school-demo',
+  'mcefee-temp',
+  'md-strikers',
+  'giventa-site',
+  'renjimanalelfinancial',
+];
+
+/** Platform stack — never hydrate into tenant_settings. */
+const PLATFORM_SKIP = new Set([
+  'adwiise-agent-service',
+  'adwiise-agent-admin',
+  'adwiise-agent-ai-engine',
+  'adwiise-agent-batch-jobs',
+  'adwiise-agent-database-repo',
+]);
 
 function loadEnvFile(filePath) {
   if (!existsSync(filePath)) return;
@@ -51,12 +75,18 @@ function gitOrigin(folderPath) {
   }
 }
 
-function listGitFolders() {
-  return readdirSync(WORKSPACE, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(WORKSPACE, entry.name, '.git')))
-    .map((entry) => {
-      const folderPath = join(WORKSPACE, entry.name);
-      return { name: entry.name, folderPath, origin: gitOrigin(folderPath) };
+function listAllowlistedFolders() {
+  return TENANT_WEBSITE_FOLDERS.filter((name) => !PLATFORM_SKIP.has(name))
+    .map((name) => {
+      const folderPath = join(WORKSPACE, name);
+      const hasGit = existsSync(join(folderPath, '.git'));
+      return {
+        name,
+        folderPath,
+        exists: existsSync(folderPath),
+        hasGit,
+        origin: hasGit ? gitOrigin(folderPath) : '',
+      };
     });
 }
 
@@ -97,15 +127,65 @@ async function listSettings(token) {
   return [];
 }
 
-function chooseFolder(setting, folders) {
-  const stored = normalizeGitUrl(setting.repositoryUrl);
-  if (!stored) return null;
-  const exact = folders.find((folder) => normalizeGitUrl(folder.origin) === stored);
-  if (exact) return exact;
-  return folders.find((folder) => stored.includes(folder.name.toLowerCase())) || null;
+function slug(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
 }
 
-async function saveFolder(token, setting, folderPath) {
+function matchSettingForFolder(folder, settings) {
+  const originNorm = normalizeGitUrl(folder.origin);
+  if (originNorm) {
+    const byOrigin = settings.find((s) => normalizeGitUrl(s.repositoryUrl) === originNorm);
+    if (byOrigin) return byOrigin;
+  }
+  const nameLower = folder.name.toLowerCase();
+  const nameSlug = slug(folder.name);
+  const byUrlContains = settings.find((s) => normalizeGitUrl(s.repositoryUrl).includes(nameLower));
+  if (byUrlContains) return byUrlContains;
+  const byTenantId = settings.find((s) => {
+    const tid = String(s.tenantId || '').toLowerCase();
+    const tidSlug = slug(tid);
+    if (tid.includes(nameLower) || tidSlug.includes(nameSlug) || nameSlug.includes(tidSlug)) {
+      return true;
+    }
+    // e.g. giventa_inc_3 ↔ giventa-site
+    const firstSegment = slug(tid.split(/[_-]/)[0] || '');
+    return firstSegment.length >= 5 && nameSlug.startsWith(firstSegment) && !String(s.repositoryUrl || '').trim();
+  });
+  if (byTenantId) return byTenantId;
+  const byFolderPath = settings.find((s) => {
+    const pathNorm = String(s.repositoryProjectFolder || '')
+      .replace(/\\/g, '/')
+      .toLowerCase();
+    return (
+      pathNorm.endsWith(`/${nameLower}`) ||
+      pathNorm === `${WORKSPACE.replace(/\\/g, '/').toLowerCase()}/${nameLower}` ||
+      slug(pathNorm).endsWith(nameSlug)
+    );
+  });
+  return byFolderPath || null;
+}
+
+function needsPatch(setting, folder) {
+  const urlMissing = !String(setting.repositoryUrl || '').trim();
+  const urlDiffers =
+    folder.origin && normalizeGitUrl(setting.repositoryUrl) !== normalizeGitUrl(folder.origin);
+  const folderMissing = !String(setting.repositoryProjectFolder || '').trim();
+  const folderDiffers =
+    String(setting.repositoryProjectFolder || '').replace(/\\/g, '/').toLowerCase() !==
+    folder.folderPath.replace(/\\/g, '/').toLowerCase();
+  return urlMissing || urlDiffers || folderMissing || folderDiffers;
+}
+
+async function patchSetting(token, setting, folder) {
+  const payload = {
+    id: setting.id,
+    repositoryProjectFolder: folder.folderPath,
+  };
+  if (folder.origin) {
+    payload.repositoryUrl = folder.origin;
+  }
   const response = await fetch(`${API_BASE}/api/tenant-settings/${setting.id}`, {
     method: 'PATCH',
     headers: {
@@ -113,13 +193,23 @@ async function saveFolder(token, setting, folderPath) {
       'Content-Type': 'application/merge-patch+json',
       'X-Tenant-ID': setting.tenantId,
     },
-    body: JSON.stringify({ id: setting.id, repositoryProjectFolder: folderPath }),
+    body: JSON.stringify(payload),
   });
   const body = await response.json().catch(() => ({}));
-  if (response.ok && body.repositoryProjectFolder === folderPath) {
-    return 'api';
+  if (
+    response.ok &&
+    body.repositoryProjectFolder === folder.folderPath &&
+    (!folder.origin || normalizeGitUrl(body.repositoryUrl) === normalizeGitUrl(folder.origin))
+  ) {
+    return { savedBy: 'api', body };
   }
-  const sqlPath = folderPath.replace(/'/g, "''");
+
+  const sqlFolder = folder.folderPath.replace(/'/g, "''");
+  const sqlUrl = (folder.origin || '').replace(/'/g, "''");
+  const setClauses = [`repository_project_folder = '${sqlFolder}'`];
+  if (folder.origin) {
+    setClauses.push(`repository_url = '${sqlUrl}'`);
+  }
   execFileSync(
     'docker',
     [
@@ -131,11 +221,11 @@ async function saveFolder(token, setting, folderPath) {
       '-d',
       'adwiise_agent_db',
       '-c',
-      `UPDATE public.tenant_settings SET repository_project_folder = '${sqlPath}' WHERE id = ${Number(setting.id)};`,
+      `UPDATE public.tenant_settings SET ${setClauses.join(', ')} WHERE id = ${Number(setting.id)};`,
     ],
     { stdio: 'ignore' },
   );
-  return 'database';
+  return { savedBy: 'database', body };
 }
 
 async function main() {
@@ -143,30 +233,56 @@ async function main() {
   loadEnvFile(join(process.cwd(), '.env'));
   const token = await authenticate();
   const settings = await listSettings(token);
-  const folders = listGitFolders();
+  const folders = listAllowlistedFolders();
   const matched = [];
-  const unmatchedTenants = [];
+  const skippedUnchanged = [];
+  const unmatchedFolders = [];
+  const missingLocal = [];
 
-  for (const setting of settings) {
-    const folder = chooseFolder(setting, folders);
-    if (!folder) {
-      unmatchedTenants.push(setting.tenantId);
+  for (const folder of folders) {
+    if (!folder.exists || !folder.hasGit) {
+      missingLocal.push({ name: folder.name, exists: folder.exists, hasGit: folder.hasGit });
       continue;
     }
-    const savedBy = await saveFolder(token, setting, folder.folderPath);
-    matched.push({ tenantId: setting.tenantId, folder: folder.folderPath, savedBy });
+    const setting = matchSettingForFolder(folder, settings);
+    if (!setting) {
+      unmatchedFolders.push({ name: folder.name, origin: folder.origin });
+      continue;
+    }
+    if (!needsPatch(setting, folder)) {
+      skippedUnchanged.push({
+        tenantId: setting.tenantId,
+        settingsId: setting.id,
+        folder: folder.folderPath,
+        repositoryUrl: setting.repositoryUrl,
+      });
+      continue;
+    }
+    const { savedBy } = await patchSetting(token, setting, folder);
+    matched.push({
+      tenantId: setting.tenantId,
+      settingsId: setting.id,
+      folder: folder.folderPath,
+      repositoryUrl: folder.origin,
+      savedBy,
+    });
   }
 
-  const used = new Set(matched.map((row) => row.folder));
-  const unmatchedFolders = folders.filter((folder) => !used.has(folder.folderPath)).map((folder) => folder.name);
-
-  console.log(JSON.stringify({
-    existingTenants: settings.length,
-    gitFolders: folders.length,
-    matched,
-    unmatchedTenants,
-    unmatchedFolders,
-  }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        allowlistedFolders: TENANT_WEBSITE_FOLDERS.length,
+        existingTenants: settings.length,
+        patched: matched,
+        alreadyCorrect: skippedUnchanged,
+        unmatchedWebsiteFolders: unmatchedFolders,
+        missingLocalFolders: missingLocal,
+        platformSkipped: [...PLATFORM_SKIP],
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 main().catch((error) => {

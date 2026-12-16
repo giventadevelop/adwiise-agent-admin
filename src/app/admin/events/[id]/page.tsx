@@ -4,15 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  FaEdit,
-  FaCalendarAlt,
-  FaClock,
-  FaMapMarkerAlt,
-  FaTicketAlt,
-  FaUsers,
-  FaExternalLinkAlt,
-} from 'react-icons/fa';
 import type { EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
@@ -20,6 +11,12 @@ import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
 import { formatDateLocal } from '@/lib/date';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import {
+  AdminViewField,
+  AdminViewSectionCard,
+  AdminViewStatTile,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 export default function EventOverviewPage() {
   const { userId } = useAuth();
@@ -48,8 +45,8 @@ export default function EventOverviewPage() {
       } else {
         throw new Error('Failed to load event details');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load event');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load event');
     } finally {
       setLoading(false);
     }
@@ -76,61 +73,187 @@ export default function EventOverviewPage() {
     );
   }
 
+  const timeLabel =
+    event && (formatTime(event.startTime) || formatTime(event.endTime))
+      ? `${formatTime(event.startTime) || '—'} – ${formatTime(event.endTime) || '—'}`
+      : '—';
+
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <AdminBackButton href="/admin/manage-events" label="Back to Manage Events" />
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Event Overview
-              {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-            </h1>
-            <p className="text-gray-600">Review details and open ticket, media, and related tools</p>
-          </div>
-        </div>
-        {event && (
-          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+      <nav className="flex" aria-label="Breadcrumb">
+        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
+          <li className="inline-flex items-center">
             <Link
-              href={`/events/${eventId}`}
-              className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="View public event page"
-              aria-label="View public event page"
+              href="/admin"
+              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
             >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
-                <FaExternalLinkAlt className="w-5 h-5 text-green-700" />
-              </div>
-              <span className="font-semibold text-green-700">Public Event Page</span>
+              Admin Dashboard
             </Link>
-            <Link
-              href={`/admin/events/${eventId}/edit`}
-              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Edit Event"
-              aria-label="Edit Event"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                <FaEdit className="w-6 h-6 text-blue-600" />
-              </div>
-              <span className="font-semibold text-blue-700">Edit Event Details</span>
-            </Link>
-          </div>
-        )}
-      </div>
+          </li>
+          <li>
+            <div className="flex items-center">
+              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <Link
+                href="/admin/manage-events"
+                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200"
+              >
+                Manage Events
+              </Link>
+            </div>
+          </li>
+          <li aria-current="page">
+            <div className="flex items-center">
+              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2 truncate max-w-[12rem] sm:max-w-none">
+                {event?.title || 'Event overview'}
+              </span>
+            </div>
+          </li>
+        </ol>
+      </nav>
 
-      {error && (
-        <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
-          {error}
+      <header className="rounded-3xl border-2 border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 p-5 sm:p-7 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 text-violet-900 border border-violet-300 px-3 py-1 text-xs font-bold uppercase tracking-wide">
+                Event overview
+              </span>
+              {event ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+                    event.isActive
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
+                      : 'bg-rose-100 text-rose-800 border-rose-400'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${event.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                    aria-hidden="true"
+                  />
+                  {event.isActive ? 'Active' : 'Inactive'}
+                </span>
+              ) : null}
+              {event?.admissionType ? (
+                <span className="inline-flex items-center rounded-full bg-orange-100 text-orange-900 border border-orange-300 px-3 py-1 text-xs font-bold">
+                  {event.admissionType}
+                </span>
+              ) : null}
+              {event?.id != null ? (
+                <span className="inline-flex items-center font-mono text-xs font-semibold text-violet-950 bg-violet-100 border border-violet-300 rounded-lg px-2.5 py-1">
+                  DB #{event.id}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight">
+              {event?.title || 'Event Overview'}
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 max-w-3xl">
+              {event?.caption ||
+                'Review details and open ticket, media, and related tools from the tiles below.'}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0 w-full lg:w-auto">
+            <AdminBackButton href="/admin/manage-events" label="Back to Manage Events" />
+            {event ? (
+              <>
+                <Link
+                  href={`/events/${eventId}`}
+                  className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
+                  title="View public event page"
+                  aria-label="View public event page"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                      />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-green-700">Public Event Page</span>
+                </Link>
+                <Link
+                  href={`/admin/events/${eventId}/edit`}
+                  className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
+                  title="Edit Event"
+                  aria-label="Edit Event"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                      />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-blue-700">Edit Event Details</span>
+                </Link>
+              </>
+            ) : null}
+          </div>
         </div>
-      )}
+      </header>
+
+      {error ? (
+        <div className="p-4 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-800 font-medium">{error}</div>
+      ) : null}
 
       {loading ? (
         <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600" />
         </div>
       ) : event ? (
         <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <AdminViewStatTile
+              label="Status"
+              value={event.isActive ? 'Active' : 'Inactive'}
+              hint="Published visibility"
+              tone={
+                event.isActive
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-rose-50 border-rose-300 text-rose-950'
+              }
+            />
+            <AdminViewStatTile
+              label="Start"
+              value={formatDateLocal(event.startDate) || event.startDate || '—'}
+              hint={timeLabel !== '—' ? timeLabel : 'No time set'}
+              tone="bg-sky-50 border-sky-300 text-sky-950"
+            />
+            <AdminViewStatTile
+              label="Admission"
+              value={event.admissionType || '—'}
+              hint={event.admissionType === 'ticketed' ? 'Tickets enabled' : 'Registration / free'}
+              tone="bg-orange-50 border-orange-300 text-orange-950"
+            />
+            <AdminViewStatTile
+              label="Capacity"
+              value={event.capacity != null ? String(event.capacity) : '—'}
+              hint={event.location || 'No location'}
+              tone="bg-fuchsia-50 border-fuchsia-300 text-fuchsia-950"
+            />
+          </div>
+
           <EventSectionTiles
             eventId={eventId}
             showTickets={event.admissionType === 'ticketed'}
@@ -140,101 +263,99 @@ export default function EventOverviewPage() {
             showFeatures
           />
 
-          <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-blue-800 shadow-sm mb-6">
-            <strong className="block font-semibold mb-1 text-blue-900">Tip:</strong>
-            Use the tiles above for Manage Tickets, Ticket Types, Media, and related tools — same shortcuts as the edit page.
-            Open <span className="font-semibold">Edit Event Details</span> to change dates, location, and other fields.
-          </div>
+          <AdminViewSectionCard
+            title="Quick tip"
+            subtitle="Same shortcuts as the edit page for tickets, media, and related tools"
+            tone={ADMIN_VIEW_TONES.sky}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            }
+          >
+            <p className="text-sm text-slate-700">
+              Use the tiles above for Manage Tickets, Ticket Types, Media, and related tools. Open{' '}
+              <span className="font-semibold text-sky-900">Edit Event Details</span> to change dates, location, and
+              other fields.
+            </p>
+          </AdminViewSectionCard>
 
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900">{event.title}</h2>
-                {event.caption && <p className="text-teal-700 font-medium mt-1">{event.caption}</p>}
-                {event.id != null && (
-                  <p className="text-sm text-gray-500 mt-1">Event ID: {event.id}</p>
-                )}
-              </div>
-              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold ${event.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
-                <span className={`w-2.5 h-2.5 rounded-full ${event.isActive ? 'bg-green-500' : 'bg-gray-400'}`} />
-                {event.isActive ? 'Active' : 'Inactive'}
-              </div>
-            </div>
+          <AdminViewSectionCard
+            title="Schedule & venue"
+            subtitle="Dates, times, location, and capacity"
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+            }
+          >
+            <dl className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <AdminViewField label="Start date">
+                {formatDateLocal(event.startDate) || event.startDate || '—'}
+              </AdminViewField>
+              <AdminViewField label="End date">
+                {formatDateLocal(event.endDate) || event.endDate || '—'}
+              </AdminViewField>
+              <AdminViewField label="Time">{timeLabel}</AdminViewField>
+              <AdminViewField label="Location">{event.location || '—'}</AdminViewField>
+              <AdminViewField label="Capacity">
+                {event.capacity != null ? `${event.capacity} attendees` : '—'}
+              </AdminViewField>
+              <AdminViewField label="Admission">{event.admissionType || 'Not specified'}</AdminViewField>
+            </dl>
+          </AdminViewSectionCard>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="flex items-center gap-3">
-                <FaCalendarAlt className="text-blue-500 text-xl flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-gray-700">Start Date</p>
-                  <p className="text-gray-900">{formatDateLocal(event.startDate) || event.startDate || '—'}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <FaCalendarAlt className="text-indigo-500 text-xl flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-gray-700">End Date</p>
-                  <p className="text-gray-900">{formatDateLocal(event.endDate) || event.endDate || '—'}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <FaClock className="text-green-500 text-xl flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-gray-700">Time</p>
-                  <p className="text-gray-900">
-                    {formatTime(event.startTime) || formatTime(event.endTime)
-                      ? `${formatTime(event.startTime) || '—'} - ${formatTime(event.endTime) || '—'}`
-                      : '—'}
-                  </p>
-                </div>
-              </div>
-
-              {event.location && (
-                <div className="flex items-center gap-3">
-                  <FaMapMarkerAlt className="text-red-500 text-xl flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Location</p>
-                    <p className="text-gray-900">{event.location}</p>
-                  </div>
-                </div>
-              )}
-
-              {event.capacity != null && (
-                <div className="flex items-center gap-3">
-                  <FaUsers className="text-purple-500 text-xl flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-gray-700">Capacity</p>
-                    <p className="text-gray-900">{event.capacity} attendees</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <FaTicketAlt className="text-orange-500 text-xl flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-gray-700">Admission</p>
-                  <p className="text-gray-900">{event.admissionType || 'Not specified'}</p>
-                </div>
-              </div>
-            </div>
-
-            {event.description && (
-              <div className="mt-6">
-                <p className="text-sm font-medium text-gray-700 mb-2">Description</p>
-                <p className="text-gray-900 leading-relaxed whitespace-pre-wrap">{event.description}</p>
-              </div>
-            )}
-          </div>
+          {event.description ? (
+            <AdminViewSectionCard
+              title="Description"
+              subtitle="Full event copy"
+              tone={ADMIN_VIEW_TONES.teal}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h7"
+                  />
+                </svg>
+              }
+            >
+              <p className="text-slate-900 leading-relaxed whitespace-pre-wrap text-sm">{event.description}</p>
+            </AdminViewSectionCard>
+          ) : null}
         </>
       ) : (
-        <div className="text-center py-12">
-          <div className="bg-white rounded-lg shadow-sm p-8 max-w-md mx-auto">
-            <FaCalendarAlt className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Event Not Found</h3>
-            <p className="text-gray-500">The requested event could not be found or you don&apos;t have permission to view it.</p>
-          </div>
-        </div>
+        <AdminViewSectionCard
+          title="Event not found"
+          subtitle="The requested event could not be loaded"
+          tone={ADMIN_VIEW_TONES.rose}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+          }
+        >
+          <p className="text-sm text-slate-600">
+            The requested event could not be found or you don&apos;t have permission to view it.
+          </p>
+        </AdminViewSectionCard>
       )}
     </AdminPageShell>
   );

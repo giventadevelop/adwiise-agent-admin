@@ -12,6 +12,7 @@ import { useRouter, useParams } from "next/navigation";
 import { Modal } from "@/components/Modal";
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
 import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
@@ -985,24 +986,35 @@ export default function EventMediaListPage() {
           {sortedMedia.map((item, index) => {
             const serialNumber = page * pageSize + index + 1;
             return (
-              <div
-                key={item.id}
-                data-serial-number={serialNumber}
-                className="bg-white rounded-lg shadow-md overflow-hidden group flex flex-col justify-between"
-              >
-                <div>
-                  <div
-                    className="relative h-48 bg-gray-200 cursor-pointer"
-                    onMouseEnter={(e) => handleCellMouseEnter(item, e as any, 'uploadedMedia', serialNumber)}
-                    onMouseLeave={handleCellMouseLeave}
-                  >
-                    {/* Serial number overlay */}
-                    <div className="absolute top-2 left-2 bg-blue-600 text-white px-2 py-1 rounded-full text-sm font-bold z-10 shadow-lg">
-                      #{serialNumber}
-                    </div>
-                    {item.fileUrl && (
+              <div key={item.id} data-serial-number={serialNumber}>
+                <AdminImagePreviewCard
+                  aspect="h48"
+                  objectFit="cover"
+                  useNextImage={false}
+                  title={item.title || 'Untitled'}
+                  href={item.fileUrl || undefined}
+                  meta={
+                    item.description ? (
+                      <p className="h-10 overflow-hidden" title={item.description}>
+                        {item.description}
+                      </p>
+                    ) : null
+                  }
+                  imageContainerProps={{
+                    className: 'cursor-pointer',
+                    onMouseEnter: (e) =>
+                      handleCellMouseEnter(item, e as any, 'uploadedMedia', serialNumber),
+                    onMouseLeave: handleCellMouseLeave,
+                  }}
+                  imageContent={
+                    item.fileUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={item.fileUrl.startsWith('http') ? item.fileUrl : `https://placehold.co/600x400?text=${item.title}`}
+                        src={
+                          item.fileUrl.startsWith('http')
+                            ? item.fileUrl
+                            : `https://placehold.co/600x400?text=${item.title}`
+                        }
                         alt={item.altText || item.title || ''}
                         className="w-full h-full object-cover"
                         onError={(e) => {
@@ -1011,33 +1023,36 @@ export default function EventMediaListPage() {
                           target.src = `https://placehold.co/600x400?text=No+Image`;
                         }}
                       />
-                    )}
-                  </div>
-                  <div className="p-4">
-                    <h3 className="font-semibold text-lg truncate" title={item.title || ''}>{item.title}</h3>
-                    <p className="text-gray-600 text-sm h-10 overflow-hidden" title={item.description || ''}>{item.description}</p>
-                  </div>
-                </div>
-                <div className="p-4 pt-0 flex flex-wrap gap-2 justify-end">
-                  <MediaPreviewButton
-                    item={mediaPreviewGallery[index]}
-                    gallery={mediaPreviewGallery}
-                    onOpen={() => setIsTooltipHovered(false)}
-                    variant="action"
-                  />
-                  <AdminLabeledIconButton
-                    label="Edit"
-                    intent="edit"
-                    size="sm"
-                    onClick={() => handleEditClick(item)}
-                  />
-                  <AdminLabeledIconButton
-                    label="Delete"
-                    intent="delete"
-                    size="sm"
-                    onClick={() => handleDelete(item)}
-                  />
-                </div>
+                    ) : null
+                  }
+                  imageOverlay={
+                    <div className="absolute top-2 left-2 bg-blue-600 text-white px-2 py-1 rounded-full text-sm font-bold z-10 shadow-lg">
+                      #{serialNumber}
+                    </div>
+                  }
+                  footer={
+                    <div className="flex flex-wrap gap-2 justify-end pt-1">
+                      <MediaPreviewButton
+                        item={mediaPreviewGallery[index]}
+                        gallery={mediaPreviewGallery}
+                        onOpen={() => setIsTooltipHovered(false)}
+                        variant="action"
+                      />
+                      <AdminLabeledIconButton
+                        label="Edit"
+                        intent="edit"
+                        size="sm"
+                        onClick={() => handleEditClick(item)}
+                      />
+                      <AdminLabeledIconButton
+                        label="Delete"
+                        intent="delete"
+                        size="sm"
+                        onClick={() => handleDelete(item)}
+                      />
+                    </div>
+                  }
+                />
               </div>
             );
           })}

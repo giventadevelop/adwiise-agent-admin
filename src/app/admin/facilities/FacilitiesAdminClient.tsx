@@ -74,6 +74,7 @@ import type {
 } from '@/types/facility';
 import type { GalleryAlbumDTO } from '@/types';
 import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
+import { AdminImageCardMeta } from '@/components/admin/AdminImagePreviewCard';
 
 type Tab = 'spaces' | 'rates' | 'blackouts' | 'bookings' | 'bookings-list' | 'calendar';
 
@@ -2322,21 +2323,20 @@ export default function FacilitiesAdminClient() {
         </p>
       ) : facilityHeroUrl ? (
         <div className="space-y-3">
-          <div className="p-4 bg-gray-50 border border-gray-300 rounded-lg inline-block max-w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={facilityHeroUrl}
-              alt="Facility rentals banner"
-              className="max-w-full h-auto max-h-48 rounded-lg border border-gray-300 object-contain"
-            />
-            <a
+          <div className="rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm inline-block max-w-full w-full sm:max-w-xl">
+            <div className="bg-slate-100 p-4 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={facilityHeroUrl}
+                alt="Facility rentals banner"
+                className="max-w-full h-auto max-h-48 rounded-lg object-contain"
+              />
+            </div>
+            <AdminImageCardMeta
+              title="Facility page banner"
               href={facilityHeroUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-blue-600 hover:text-blue-800 underline text-xs mt-2 break-all"
-            >
-              {facilityHeroUrl}
-            </a>
+              openLabel="Open image"
+            />
           </div>
           <button
             type="button"
@@ -3006,32 +3006,30 @@ export default function FacilitiesAdminClient() {
               {(spaceForm.emailHeaderImageUrl.trim() ||
                 editingSpace?.emailHeaderImageUrl?.trim()) ? (
                 <div className="space-y-3">
-                  <div className="relative w-full h-auto rounded-lg overflow-hidden bg-gray-50 border border-gray-300 p-4 max-w-full inline-block">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={
-                        spaceForm.emailHeaderImageUrl.trim() ||
-                        editingSpace?.emailHeaderImageUrl?.trim() ||
-                        ''
-                      }
-                      alt="Space cover / email header"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-auto max-h-56 object-contain rounded-lg border border-gray-300"
-                      style={{ backgroundColor: 'transparent' }}
-                    />
-                    <a
+                  <div className="rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm max-w-full w-full sm:max-w-xl">
+                    <div className="bg-slate-100 p-4 flex justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={
+                          spaceForm.emailHeaderImageUrl.trim() ||
+                          editingSpace?.emailHeaderImageUrl?.trim() ||
+                          ''
+                        }
+                        alt="Space cover / email header"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-auto max-h-56 object-contain rounded-lg"
+                        style={{ backgroundColor: 'transparent' }}
+                      />
+                    </div>
+                    <AdminImageCardMeta
+                      title="Space cover / email header"
                       href={
                         spaceForm.emailHeaderImageUrl.trim() ||
                         editingSpace?.emailHeaderImageUrl?.trim() ||
-                        '#'
+                        undefined
                       }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block text-blue-600 hover:text-blue-800 underline text-xs mt-2 break-all"
-                    >
-                      {spaceForm.emailHeaderImageUrl.trim() ||
-                        editingSpace?.emailHeaderImageUrl?.trim()}
-                    </a>
+                      openLabel="Open image"
+                    />
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <button

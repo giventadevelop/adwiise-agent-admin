@@ -11,6 +11,10 @@ import type {
   TenantSuspensionListPage,
 } from '@/types/tenantSuspension';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 const PAGE_SIZE = 20;
 
@@ -72,16 +76,23 @@ export default function SuspensionsClient({
   const nothingSuspended = suspendedTenants.length === 0 && suspendedOrganizations.length === 0;
 
   return (
-    <div className="space-y-8">
-      <section className="bg-white shadow rounded-lg">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-medium text-gray-900">Tenant IDs</h2>
-          <p className="text-sm text-gray-600 mt-1">
-            Shows every tenant ID until you pick an organization. Pick one to work on that organization and its tenant
-            IDs only. Use Suspend on a row to turn off just that tenant ID.
-          </p>
-        </div>
-        <div className="px-6 py-4 space-y-4">
+    <div className="space-y-6">
+      <AdminViewSectionCard
+        title="Tenant IDs"
+        subtitle="Every tenant ID until you pick an organization. Use Suspend on a row to turn off just that tenant ID."
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
+            />
+          </svg>
+        }
+      >
+        <div className="space-y-4">
           <div className="flex flex-col lg:flex-row gap-3">
             <select
               value={organizationId ?? ''}
@@ -91,7 +102,7 @@ export default function SuspensionsClient({
                 setPage(0);
               }}
               aria-label="Organization"
-              className="h-14 rounded-xl border border-gray-300 px-4 text-sm lg:w-80"
+              className="h-14 rounded-xl border-2 border-indigo-200 bg-indigo-50/40 px-4 text-sm lg:w-80 cursor-pointer focus:border-indigo-400 focus:ring-indigo-400"
             >
               <option value="">All organizations</option>
               {organizations.map((org) => (
@@ -102,7 +113,7 @@ export default function SuspensionsClient({
               ))}
             </select>
             <form
-              className="flex flex-1 gap-3"
+              className="flex flex-1 flex-wrap gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 setSearch(searchInput.trim());
@@ -115,17 +126,10 @@ export default function SuspensionsClient({
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search by tenant ID"
                 aria-label="Search by tenant ID"
-                className="flex-1 h-14 rounded-xl border border-gray-300 px-4 font-mono text-sm"
+                className="flex-1 min-w-[12rem] h-14 rounded-xl border-2 border-indigo-200 px-4 font-mono text-sm focus:border-indigo-400 focus:ring-indigo-400"
               />
-              <button
-                type="submit"
-                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 px-6 font-semibold text-blue-700 transition-all duration-300 hover:scale-105"
-                title="Search"
-                aria-label="Search"
-              >
-                Search
-              </button>
-              {search && (
+              <AdminLabeledIconButton label="Search" intent="search" type="submit" />
+              {search ? (
                 <AdminLabeledIconButton
                   label="Clear"
                   intent="clear"
@@ -135,16 +139,16 @@ export default function SuspensionsClient({
                     setPage(0);
                   }}
                 />
-              )}
+              ) : null}
             </form>
           </div>
 
-          {selectedOrganization && (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
-              <div className="flex-1 text-sm text-gray-700">
+          {selectedOrganization ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+              <div className="flex-1 text-sm text-slate-700">
                 <Link
                   href={`/admin/tenant-management/organizations/${selectedOrganization.organizationId}`}
-                  className="font-semibold text-blue-600 hover:underline"
+                  className="font-semibold text-blue-600 hover:underline cursor-pointer"
                 >
                   {selectedOrganization.organizationName}
                 </Link>{' '}
@@ -166,28 +170,44 @@ export default function SuspensionsClient({
                 onSaved={() => setReloadKey((value) => value + 1)}
               />
             </div>
-          )}
+          ) : null}
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {loading && <p className="text-sm text-gray-600">Loading tenant IDs...</p>}
-          {!loading && !error && result && result.rows.length === 0 && (
-            <p className="text-sm text-gray-600">No tenant IDs match.</p>
-          )}
-          {!loading && result && result.rows.length > 0 && (
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+          {error ? (
+            <p className="text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+              {error}
+            </p>
+          ) : null}
+          {loading ? <p className="text-sm text-slate-600">Loading tenant IDs...</p> : null}
+          {!loading && !error && result && result.rows.length === 0 ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+              <span className="text-sm font-medium text-orange-700">No tenant IDs match.</span>
+            </div>
+          ) : null}
+          {!loading && result && result.rows.length > 0 ? (
+            <div className="overflow-x-auto rounded-xl border-2 border-indigo-200 shadow-sm">
+              <table className="min-w-full divide-y divide-indigo-100">
+                <thead className="bg-indigo-50/90">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tenant ID</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Change</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-900">
+                      Tenant ID
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-900">
+                      Organization
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-900">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-900">
+                      Change
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-indigo-100">
                   {result.rows.map((row) => (
-                    <tr key={row.settingsId}>
-                      <td className="px-4 py-3 font-mono text-sm text-gray-900 break-all">{row.tenantId}</td>
+                    <tr key={row.settingsId} className="transition-colors duration-150 hover:bg-indigo-50/50">
+                      <td className="px-4 py-3 font-mono text-sm font-semibold text-slate-900 break-all">
+                        {row.tenantId}
+                      </td>
                       <td className="px-4 py-3 text-sm">
                         {row.organizationId ? (
                           <button
@@ -196,7 +216,7 @@ export default function SuspensionsClient({
                               setOrganizationId(row.organizationId);
                               setPage(0);
                             }}
-                            className="text-blue-600 hover:underline text-left"
+                            className="text-blue-600 hover:underline text-left font-medium cursor-pointer"
                             title="Show only this organization"
                           >
                             {row.organizationName || `#${row.organizationId}`}
@@ -230,74 +250,125 @@ export default function SuspensionsClient({
                 </tbody>
               </table>
             </div>
-          )}
+          ) : null}
 
-          <div className="flex justify-between items-center">
-            <button
-              type="button"
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-              disabled={page === 0 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg border-2 border-blue-400 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Previous Page"
-              aria-label="Previous Page"
-            >
-              Previous
-            </button>
-            <span className="text-sm font-bold text-blue-700">
-              Page {page + 1} of {totalPages} ({totalCount} tenant IDs)
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage((current) => current + 1)}
-              disabled={page >= totalPages - 1 || loading}
-              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg border-2 border-blue-400 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Next Page"
-              aria-label="Next Page"
-            >
-              Next
-            </button>
+          <div className="mt-4">
+            <div className="flex justify-between items-center">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+                disabled={page === 0 || loading}
+                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md cursor-pointer"
+                title="Previous Page"
+                aria-label="Previous Page"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Previous</span>
+              </button>
+              <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+                <span className="text-sm font-bold text-blue-700">
+                  Page <span className="text-blue-600">{page + 1}</span> of{' '}
+                  <span className="text-blue-600">{totalPages}</span>
+                  <span className="text-blue-600/80 font-medium"> ({totalCount} tenant IDs)</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPage((current) => current + 1)}
+                disabled={page >= totalPages - 1 || loading}
+                className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md cursor-pointer"
+                title="Next Page"
+                aria-label="Next Page"
+              >
+                <span>Next</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      </AdminViewSectionCard>
 
-      <section className="bg-white shadow rounded-lg">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-medium text-gray-900">Currently suspended</h2>
-        </div>
-        <div className="px-6 py-4 space-y-6">
-          {listError && <p className="text-sm text-red-600">{listError}</p>}
-          {!listError && nothingSuspended && <p className="text-sm text-gray-600">Nothing is suspended right now.</p>}
+      <AdminViewSectionCard
+        title="Currently suspended"
+        subtitle="Organizations with org-wide flags and tenant IDs with direct suspension flags"
+        tone={ADMIN_VIEW_TONES.rose}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+            />
+          </svg>
+        }
+      >
+        <div className="space-y-6">
+          {listError ? (
+            <p className="text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+              {listError}
+            </p>
+          ) : null}
+          {!listError && nothingSuspended ? (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border-2 border-emerald-300 rounded-lg shadow-sm">
+              <span className="text-sm font-medium text-emerald-800">Nothing is suspended right now.</span>
+            </div>
+          ) : null}
 
-          {suspendedOrganizations.length > 0 && (
+          {suspendedOrganizations.length > 0 ? (
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">Organizations (every tenant ID they own)</h3>
-              <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+              <h3 className="text-sm font-bold text-rose-900 mb-2">
+                Organizations (every tenant ID they own)
+              </h3>
+              <div className="overflow-x-auto rounded-xl border-2 border-rose-200 shadow-sm">
+                <table className="min-w-full divide-y divide-rose-100">
+                  <thead className="bg-rose-50/90">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Note</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Change</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Organization
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Note
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Change
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-rose-100">
                     {suspendedOrganizations.map((row) => (
-                      <tr key={row.organizationId}>
+                      <tr key={row.organizationId} className="transition-colors duration-150 hover:bg-rose-50/50">
                         <td className="px-4 py-3 text-sm">
-                          <Link href={`/admin/tenant-management/organizations/${row.organizationId}`} className="text-blue-600 hover:underline">
+                          <Link
+                            href={`/admin/tenant-management/organizations/${row.organizationId}`}
+                            className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                          >
                             {row.organizationName}
                           </Link>
                         </td>
                         <td className="px-4 py-3">
-                          <SuspensionBadges website={row.flags.websiteSuspended === true} dashboard={row.flags.dashboardSuspended === true} />
-                          <div className="text-xs text-gray-500 mt-1">{formatDate(row.flags.suspendedAt)}</div>
+                          <SuspensionBadges
+                            website={row.flags.websiteSuspended === true}
+                            dashboard={row.flags.dashboardSuspended === true}
+                          />
+                          <div className="text-xs text-slate-500 mt-1">{formatDate(row.flags.suspendedAt)}</div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.flags.suspensionReason || ''}</td>
+                        <td className="px-4 py-3 text-sm text-slate-700">{row.flags.suspensionReason || ''}</td>
                         <td className="px-4 py-3">
                           <SuspensionDialogButton
                             compact
-                            target={{ kind: 'organization', organizationId: row.organizationId, organizationName: row.organizationName }}
+                            target={{
+                              kind: 'organization',
+                              organizationId: row.organizationId,
+                              organizationName: row.organizationName,
+                            }}
                             current={row.flags}
                           />
                         </td>
@@ -307,29 +378,44 @@ export default function SuspensionsClient({
                 </table>
               </div>
             </div>
-          )}
+          ) : null}
 
-          {suspendedTenants.length > 0 && (
+          {suspendedTenants.length > 0 ? (
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">Tenant IDs</h3>
-              <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+              <h3 className="text-sm font-bold text-rose-900 mb-2">Tenant IDs</h3>
+              <div className="overflow-x-auto rounded-xl border-2 border-rose-200 shadow-sm">
+                <table className="min-w-full divide-y divide-rose-100">
+                  <thead className="bg-rose-50/90">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tenant ID</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Note</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Change</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Tenant ID
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Organization
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Note
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-900">
+                        Change
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-rose-100">
                     {suspendedTenants.map((row) => (
-                      <tr key={row.settingsId}>
-                        <td className="px-4 py-3 font-mono text-sm text-gray-900 break-all">{row.tenantId}</td>
+                      <tr key={row.settingsId} className="transition-colors duration-150 hover:bg-rose-50/50">
+                        <td className="px-4 py-3 font-mono text-sm font-semibold text-slate-900 break-all">
+                          {row.tenantId}
+                        </td>
                         <td className="px-4 py-3 text-sm">
                           {row.organizationId ? (
-                            <Link href={`/admin/tenant-management/organizations/${row.organizationId}`} className="text-blue-600 hover:underline">
+                            <Link
+                              href={`/admin/tenant-management/organizations/${row.organizationId}`}
+                              className="font-semibold text-blue-600 hover:underline cursor-pointer"
+                            >
                               {row.organizationName || `#${row.organizationId}`}
                             </Link>
                           ) : (
@@ -337,10 +423,13 @@ export default function SuspensionsClient({
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <SuspensionBadges website={row.flags.websiteSuspended === true} dashboard={row.flags.dashboardSuspended === true} />
-                          <div className="text-xs text-gray-500 mt-1">{formatDate(row.flags.suspendedAt)}</div>
+                          <SuspensionBadges
+                            website={row.flags.websiteSuspended === true}
+                            dashboard={row.flags.dashboardSuspended === true}
+                          />
+                          <div className="text-xs text-slate-500 mt-1">{formatDate(row.flags.suspendedAt)}</div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.flags.suspensionReason || ''}</td>
+                        <td className="px-4 py-3 text-sm text-slate-700">{row.flags.suspensionReason || ''}</td>
                         <td className="px-4 py-3">
                           <SuspensionDialogButton
                             compact
@@ -354,9 +443,9 @@ export default function SuspensionsClient({
                 </table>
               </div>
             </div>
-          )}
+          ) : null}
         </div>
-      </section>
+      </AdminViewSectionCard>
     </div>
   );
 }

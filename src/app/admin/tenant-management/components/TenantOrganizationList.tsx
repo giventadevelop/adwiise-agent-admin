@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { FaSearch, FaSort } from 'react-icons/fa';
 import type { TenantOrganizationDTO, TenantOrganizationFilters } from '@/app/admin/tenant-management/types';
@@ -11,6 +11,9 @@ import { useAdminHoverTooltip } from '@/lib/admin/useAdminHoverTooltip';
 import { useAdminAccess } from '@/app/admin/AdminTenantContext';
 import OrganizationActiveStatusButton from '@/app/admin/tenant-management/organizations/OrganizationActiveStatusButton';
 import CascadeDeleteOrganizationButton from '@/app/admin/tenant-management/organizations/CascadeDeleteOrganizationButton';
+import { fetchTenantOrganizationListPageServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface TenantOrganizationListProps {
   initialData?: TenantOrganizationDTO[];
@@ -33,7 +36,9 @@ export default function TenantOrganizationList({
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
 
-  // Filter state
+  // Filter state (debouncedSearch drives the server query)
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filters, setFilters] = useState<TenantOrganizationFilters>({
     search: '',
     subscriptionStatus: '',
@@ -44,6 +49,9 @@ export default function TenantOrganizationList({
 
   // Selection state for bulk operations
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debouncedSearchRef = useRef(debouncedSearch);
+  debouncedSearchRef.current = debouncedSearch;
 
   const {
     item: tooltipOrg,
@@ -55,46 +63,52 @@ export default function TenantOrganizationList({
     close: closeTooltip,
   } = useAdminHoverTooltip<TenantOrganizationDTO>();
 
-  // Load data function
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/proxy/tenant-organizations?' + new URLSearchParams({
-        page: currentPage.toString(),
-        size: pageSize.toString(),
-        ...(filters.search && { 'organizationName.contains': filters.search }),
-        ...(filters.subscriptionStatus && { 'subscriptionStatus.equals': filters.subscriptionStatus }),
-        ...(filters.isActive !== undefined && { 'isActive.equals': filters.isActive.toString() }),
-        ...(filters.sortBy && { sort: `${filters.sortBy},${filters.sortOrder}` })
-      }));
+      const result = await fetchTenantOrganizationListPageServer({
+        page: currentPage,
+        pageSize,
+        search: debouncedSearch,
+        subscriptionStatus: filters.subscriptionStatus || undefined,
+        isActive: filters.isActive,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      });
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch organizations');
-      }
-
-      const data = await response.json();
-      const total = parseInt(response.headers.get('x-total-count') || '0');
-
-      setOrganizations(Array.isArray(data) ? data : []);
-      setTotalCount(total);
+      setOrganizations(Array.isArray(result.data) ? result.data : []);
+      setTotalCount(result.totalCount);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, pageSize, debouncedSearch, filters.subscriptionStatus, filters.isActive, filters.sortBy, filters.sortOrder]);
 
-  // Load data on mount and when filters/pagination change
+  // Debounce search input → server query (reset page in same tick to avoid a stale-page fetch)
   useEffect(() => {
-    loadData();
-  }, [currentPage, pageSize, filters]);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    searchDebounceRef.current = setTimeout(() => {
+      const next = searchInput.trim();
+      if (debouncedSearchRef.current === next) return;
+      setCurrentPage(0);
+      setDebouncedSearch(next);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, [searchInput]);
 
-  // Handle search
+  // Load data on mount and when filters/pagination/search change
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  // Handle search (debounced via searchInput effect)
   const handleSearch = (searchTerm: string) => {
-    setFilters(prev => ({ ...prev, search: searchTerm }));
-    setCurrentPage(0); // Reset to first page when searching
+    setSearchInput(searchTerm);
   };
 
   // Handle filter changes
@@ -183,7 +197,7 @@ export default function TenantOrganizationList({
               <input
                 type="text"
                 placeholder="Search by organization name, tenant ID, or domain..."
-                value={filters.search || ''}
+                value={searchInput}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-10 pr-4 py-2 w-full border border-gray-300 dark:border-gray-600 rounded-md focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white text-xs sm:text-sm"
               />

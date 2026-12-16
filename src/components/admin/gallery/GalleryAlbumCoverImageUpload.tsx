@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import ErrorDialog from '@/components/ErrorDialog';
 import { uploadGalleryAlbumCoverFile } from '@/lib/gallery/uploadGalleryAlbumCoverClient';
 import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
+import { AdminImageCardMeta } from '@/components/admin/AdminImagePreviewCard';
 
 interface GalleryAlbumCoverImageUploadProps {
   albumId: number;
@@ -212,25 +213,35 @@ export default function GalleryAlbumCoverImageUpload({
 
           {previewUrl ? (
             <div className="space-y-3">
-              <img
-                src={previewUrl}
-                alt="Album cover preview"
-                className="mx-auto h-48 w-auto max-w-full rounded-xl object-contain border-2 border-teal-300 bg-white"
-              />
-              {isUploading ? (
-                <p className="text-sm text-teal-800">Reading the image and uploading...</p>
-              ) : (
-                <div className="space-y-1 pt-1">
-                  <svg className="mx-auto h-10 w-10 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <p className="text-sm font-medium text-teal-800">Upload another image to replace this cover.</p>
-                  <p className="text-xs text-teal-700">Click to upload or drag and drop</p>
-                  {showSuccess && (
-                    <p className="text-xs font-semibold text-green-700">Cover image saved to the album.</p>
-                  )}
+              <div className="mx-auto max-w-md rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm">
+                <div className="bg-slate-100 p-3 flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Album cover preview"
+                    className="h-48 w-auto max-w-full object-contain"
+                  />
                 </div>
-              )}
+                <AdminImageCardMeta
+                  title="Album cover"
+                  href={previewUrl}
+                  openLabel="Open image"
+                  meta={
+                    isUploading ? (
+                      <span>Reading the image and uploading...</span>
+                    ) : (
+                      <span>
+                        Upload another image to replace this cover. Click or drag and drop.
+                        {showSuccess ? (
+                          <span className="block mt-1 font-semibold text-green-700">
+                            Cover image saved to the album.
+                          </span>
+                        ) : null}
+                      </span>
+                    )
+                  }
+                />
+              </div>
             </div>
           ) : (
             <div className="space-y-2 py-4">

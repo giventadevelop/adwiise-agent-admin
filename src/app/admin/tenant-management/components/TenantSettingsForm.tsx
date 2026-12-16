@@ -42,6 +42,7 @@ import {
 } from '@/lib/integrations/validateTenantIntegrationsForSave';
 import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 import { useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
+import { AdminImageCardMeta } from '@/components/admin/AdminImagePreviewCard';
 
 interface TenantSettingsFormProps {
   initialData?: TenantSettingsDTO & { organizationId?: number };
@@ -2415,22 +2416,21 @@ export default function TenantSettingsForm({
                   Email Header Image File
                 </label>
                 {emailHeaderImageUrl ? (
-                  <div className="relative inline-block">
-                    <div className="p-4 bg-gray-50 border border-gray-300 rounded-lg">
-                      <img
-                        src={emailHeaderImageUrl}
-                        alt="Email header image"
-                        className="max-w-full h-auto max-h-48 rounded-lg border border-gray-300 object-contain"
-                      />
-                      <p className="text-sm text-gray-700 mt-2 mb-2">Current image:</p>
-                      <a
+                  <div className="relative inline-block max-w-xl w-full">
+                    <div className="rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm">
+                      <div className="bg-slate-100 p-4 flex justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={emailHeaderImageUrl}
+                          alt="Email header image"
+                          className="max-w-full h-auto max-h-48 rounded-lg object-contain"
+                        />
+                      </div>
+                      <AdminImageCardMeta
+                        title="Current email header"
                         href={emailHeaderImageUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 underline text-sm"
-                      >
-                        {emailHeaderImageUrl}
-                      </a>
+                        openLabel="Open image"
+                      />
                     </div>
                     <button
                       type="button"
@@ -2718,12 +2718,18 @@ export default function TenantSettingsForm({
                   Logo Image
                 </label>
                 {logoImageUrl ? (
-                  <div className="relative inline-block">
-                    <img
-                      src={logoImageUrl}
-                      alt="Tenant logo"
-                      className="max-w-full h-auto max-h-48 rounded-lg border border-gray-300"
-                    />
+                  <div className="relative inline-block max-w-xs w-full">
+                    <div className="rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm">
+                      <div className="bg-slate-100 p-4 flex justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={logoImageUrl}
+                          alt="Tenant logo"
+                          className="max-w-full h-auto max-h-48 rounded-lg object-contain"
+                        />
+                      </div>
+                      <AdminImageCardMeta title="Tenant logo" href={logoImageUrl} openLabel="Open image" />
+                    </div>
                     <button
                       type="button"
                       onClick={handleRemoveLogo}

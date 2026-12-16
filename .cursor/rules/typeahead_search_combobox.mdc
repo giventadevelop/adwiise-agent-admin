@@ -8,6 +8,8 @@ alwaysApply: false
 
 Use this pattern for **any list search field that should suggest options while typing** — admin filters (Tenant ID, organizations, events, contacts, categories, years) **and** public listing search (`/sponsors`, `/events`, `/gallery`, `/polls`, `/focus-groups`).
 
+For **admin table/list search boxes** that filter result rows (not a suggestion menu)—e.g. Tenant Organizations list matching name + Tenant ID + domain—see [admin_list_multi_field_search.mdc](mdc:.cursor/rules/admin_list_multi_field_search.mdc).
+
 Admin filters reuse [`AdminListSearchCombobox.tsx`](mdc:src/components/admin/AdminListSearchCombobox.tsx). The public `/sponsors` catalog does **not**: keep the Claude search in [`FcUnitedSponsorsCatalogClient.tsx`](mdc:src/components/fc-united/FcUnitedSponsorsCatalogClient.tsx). `PublicListSearchCombobox` and `publicTypeaheadSearch.ts` are not in this repo. `AdminListSearchCombobox` commits on every keystroke and caps at 8, so it must not replace the sponsors field.
 
 **Shared combobox (admin + public):** [`AdminListSearchCombobox.tsx`](mdc:src/components/admin/AdminListSearchCombobox.tsx)  

@@ -10,6 +10,7 @@ import { fetchSponsorMediaServer, updateMediaPriorityRankingServer, updateEventM
 import PriorityRankingEditor from '@/components/sponsors/PriorityRankingEditor';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
 
 function mediaDisplayUrl(media: EventMediaDTO): string {
   return media.previewFileUrl || media.fileUrl || '';
@@ -263,39 +264,71 @@ export default function PaginatedMediaList({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
-          {mediaList.map((media) => (
-            <div
-              key={media.id}
-              className="bg-muted/50 rounded-lg overflow-hidden border border-border reverent-hover"
-            >
-              {mediaDisplayUrl(media) && (
-                <div
-                  className="relative aspect-video cursor-pointer"
-                  onClick={(e) => handleMediaClick(media, e)}
-                >
-                  {isOtherOrigin(mediaDisplayUrl(media)) ? (
-                    <img
-                      src={mediaDisplayUrl(media)}
-                      alt={media.altText || media.title || 'Media'}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Image
-                      src={mediaDisplayUrl(media)}
-                      alt={media.altText || media.title || 'Media'}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    />
-                  )}
-                </div>
-              )}
-              <div className="p-3">
-                <div className="flex items-start justify-between mb-2">
-                  <h4 className="font-medium text-sm text-foreground truncate flex-1" title={media.title || 'Untitled'}>
-                    {media.title || 'Untitled'}
-                  </h4>
-                  <div className="flex flex-wrap gap-2 justify-end ml-2 flex-shrink-0">
+          {mediaList.map((media) => {
+            const displayUrl = mediaDisplayUrl(media);
+            return (
+              <AdminImagePreviewCard
+                key={media.id}
+                aspect="video"
+                objectFit="cover"
+                title={media.title || 'Untitled'}
+                href={displayUrl || undefined}
+                meta={
+                  <div className="space-y-1">
+                    <p>Type: {media.eventMediaType || 'N/A'}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Priority: {media.priorityRanking ?? 0}</span>
+                      {editingPriority === media.id ? (
+                        <PriorityRankingEditor
+                          currentPriority={media.priorityRanking ?? 0}
+                          onSave={(priority) => handlePriorityUpdate(media.id!, priority)}
+                          onCancel={() => setEditingPriority(null)}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingPriority(media.id!);
+                          }}
+                          className="text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+                        >
+                          Edit Priority
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                }
+                imageContainerProps={
+                  displayUrl
+                    ? {
+                        className: 'cursor-pointer',
+                        onClick: (e) => handleMediaClick(media, e),
+                      }
+                    : undefined
+                }
+                imageContent={
+                  displayUrl ? (
+                    isOtherOrigin(displayUrl) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={displayUrl}
+                        alt={media.altText || media.title || 'Media'}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Image
+                        src={displayUrl}
+                        alt={media.altText || media.title || 'Media'}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      />
+                    )
+                  ) : null
+                }
+                footer={
+                  <div className="flex flex-wrap gap-2 justify-end pt-1">
                     <AdminLabeledIconButton
                       label="Preview"
                       intent="indigo"
@@ -322,35 +355,10 @@ export default function PaginatedMediaList({
                       }}
                     />
                   </div>
-                </div>
-                <div className="text-xs text-muted-foreground mb-1">
-                  Type: {media.eventMediaType || 'N/A'}
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    Priority: {media.priorityRanking ?? 0}
-                  </span>
-                  {editingPriority === media.id ? (
-                    <PriorityRankingEditor
-                      currentPriority={media.priorityRanking ?? 0}
-                      onSave={(priority) => handlePriorityUpdate(media.id!, priority)}
-                      onCancel={() => setEditingPriority(null)}
-                    />
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingPriority(media.id!);
-                      }}
-                      className="text-xs text-primary hover:text-primary/80 reverent-transition"
-                    >
-                      Edit Priority
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+                }
+              />
+            );
+          })}
         </div>
       )}
 

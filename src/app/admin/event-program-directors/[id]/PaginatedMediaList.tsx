@@ -11,6 +11,7 @@ import { deleteEventMediaServer } from '@/app/admin/events/[id]/program-director
 import PriorityRankingEditor from '@/components/sponsors/PriorityRankingEditor';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
 
 interface PaginatedMediaListProps {
   directorId: number;
@@ -231,15 +232,48 @@ export default function PaginatedMediaList({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
           {mediaList.map((media) => (
-            <div
+            <AdminImagePreviewCard
               key={media.id}
-              className="bg-muted/50 rounded-lg overflow-hidden border border-border reverent-hover"
-            >
-              {media.fileUrl && (
-                <div
-                  className="relative aspect-video cursor-pointer"
-                  onClick={(e) => handleMediaClick(media, e)}
-                >
+              aspect="video"
+              objectFit="cover"
+              title={media.title || 'Untitled'}
+              href={media.fileUrl || undefined}
+              meta={
+                <div className="space-y-1">
+                  <p>Type: {media.eventMediaType || 'N/A'}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Priority: {media.priorityRanking ?? 0}</span>
+                    {editingPriority === media.id ? (
+                      <PriorityRankingEditor
+                        currentPriority={media.priorityRanking ?? 0}
+                        onSave={(priority) => handlePriorityUpdate(media.id!, priority)}
+                        onCancel={() => setEditingPriority(null)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingPriority(media.id!);
+                        }}
+                        className="text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+                      >
+                        Edit Priority
+                      </button>
+                    )}
+                  </div>
+                </div>
+              }
+              imageContainerProps={
+                media.fileUrl
+                  ? {
+                      className: 'cursor-pointer',
+                      onClick: (e) => handleMediaClick(media, e),
+                    }
+                  : undefined
+              }
+              imageContent={
+                media.fileUrl ? (
                   <Image
                     src={media.fileUrl}
                     alt={media.altText || media.title || 'Media'}
@@ -247,66 +281,36 @@ export default function PaginatedMediaList({
                     className="object-cover"
                     sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   />
+                ) : null
+              }
+              footer={
+                <div className="flex flex-wrap gap-2 justify-end pt-1">
+                  <AdminLabeledIconButton
+                    label="Preview"
+                    intent="indigo"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedMedia(media);
+                      setLightboxOpen(true);
+                    }}
+                  />
+                  <AdminLabeledIconButton
+                    label="Edit"
+                    intent="edit"
+                    size="sm"
+                    onClick={(e) => handleEditClick(media, e)}
+                  />
+                  <AdminLabeledIconButton
+                    label={deletingMediaId === media.id ? 'Deleting…' : 'Delete'}
+                    intent="delete"
+                    size="sm"
+                    disabled={deletingMediaId === media.id}
+                    onClick={(e) => handleDeleteClick(media, e)}
+                  />
                 </div>
-              )}
-              <div className="p-3">
-                <div className="flex items-start justify-between mb-2">
-                  <h4 className="font-medium text-sm text-foreground truncate flex-1" title={media.title || 'Untitled'}>
-                    {media.title || 'Untitled'}
-                  </h4>
-                  <div className="flex flex-wrap gap-2 justify-end flex-shrink-0">
-                    <AdminLabeledIconButton
-                      label="Preview"
-                      intent="indigo"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedMedia(media);
-                        setLightboxOpen(true);
-                      }}
-                    />
-                    <AdminLabeledIconButton
-                      label="Edit"
-                      intent="edit"
-                      size="sm"
-                      onClick={(e) => handleEditClick(media, e)}
-                    />
-                    <AdminLabeledIconButton
-                      label={deletingMediaId === media.id ? 'Deleting…' : 'Delete'}
-                      intent="delete"
-                      size="sm"
-                      disabled={deletingMediaId === media.id}
-                      onClick={(e) => handleDeleteClick(media, e)}
-                    />
-                  </div>
-                </div>
-                <div className="text-xs text-muted-foreground mb-1">
-                  Type: {media.eventMediaType || 'N/A'}
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    Priority: {media.priorityRanking ?? 0}
-                  </span>
-                  {editingPriority === media.id ? (
-                    <PriorityRankingEditor
-                      currentPriority={media.priorityRanking ?? 0}
-                      onSave={(priority) => handlePriorityUpdate(media.id!, priority)}
-                      onCancel={() => setEditingPriority(null)}
-                    />
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingPriority(media.id!);
-                      }}
-                      className="text-xs text-primary hover:text-primary/80 reverent-transition"
-                    >
-                      Edit Priority
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+              }
+            />
           ))}
         </div>
       )}

@@ -4,6 +4,7 @@ import type { IconType } from 'react-icons';
 import { FaFacebook, FaInstagram, FaLinkedin, FaTiktok, FaTwitter, FaWhatsapp, FaYoutube } from 'react-icons/fa';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import type { TenantSettingsFormDTO } from '@/app/admin/tenant-management/types';
+import { AdminViewFieldLabel } from '@/components/admin/AdminViewSectionCard';
 
 export type SocialUrlKey =
   | 'facebookUrl'
@@ -78,9 +79,54 @@ export function SocialUrlInputs({
 
 export function SocialUrlList({
   values,
+  variant = 'list',
 }: {
   values: Partial<Record<SocialUrlKey, string | null | undefined>>;
+  /** `cards` = responsive card grid; `list` = stacked rows (legacy). */
+  variant?: 'list' | 'cards';
 }) {
+  if (variant === 'cards') {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        {SOCIAL_LINKS.map((link) => {
+          const Icon = link.icon;
+          const url = (values[link.key] || '').trim();
+          return (
+            <div
+              key={link.key}
+              className="rounded-xl border-2 border-sky-200 bg-sky-50/50 p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:border-sky-300 min-w-0"
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                  style={{ backgroundColor: link.color }}
+                  aria-hidden="true"
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-sky-900">{link.label}</p>
+                  {url ? (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1.5 block text-sm font-medium text-blue-700 hover:text-blue-900 underline break-all cursor-pointer"
+                    >
+                      {url}
+                    </a>
+                  ) : (
+                    <p className="mt-1.5 text-sm text-slate-500">Not set</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="sm:col-span-2 space-y-3">
       <h4 className="text-md font-medium text-gray-900">Social links</h4>
@@ -97,8 +143,8 @@ export function SocialUrlList({
               <Icon className="h-6 w-6" />
             </span>
             <div className="min-w-0">
-              <dt className="text-sm font-medium text-gray-500">{link.label}</dt>
-              <dd className="mt-1 text-sm text-gray-900 break-all">
+              <AdminViewFieldLabel>{link.label}</AdminViewFieldLabel>
+              <dd className="mt-1.5 text-sm font-medium text-slate-900 break-all">
                 {url ? (
                   <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:text-blue-900 underline">
                     {url}

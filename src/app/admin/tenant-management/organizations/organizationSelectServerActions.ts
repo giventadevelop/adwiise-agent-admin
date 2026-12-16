@@ -1,8 +1,13 @@
 'use server';
 
 import { fetchTenantOrganizations } from '@/app/admin/tenant-management/organizations/ApiServerActions';
+import { attachWebsiteTenantIds } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
-import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
+import type {
+  PaginatedResponse,
+  TenantOrganizationDTO,
+  TenantOrganizationFilters,
+} from '@/app/admin/tenant-management/types';
 import { getApiBaseUrl } from '@/lib/env';
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 
@@ -110,18 +115,23 @@ export async function searchWorkspaceOrganizationsServer(
   if (params.hasTenantId !== undefined) search.set('hasTenantId', String(params.hasTenantId));
   if (params.siteType?.trim()) search.set('siteType', params.siteType.trim());
 
+  const legacyPaged = async (): Promise<WorkspaceOrganizationSearchResult> => {
+    const legacy = await searchTenantOrganizationsForSelectServer(query);
+    const start = page * pageSize;
+    return { organizations: legacy.slice(start, start + pageSize), totalCount: legacy.length };
+  };
+
   try {
     const response = await fetchWithJwtRetry(
       `${getApiBaseUrl()}/api/tenant-organizations/search?${search.toString()}`,
       { cache: 'no-store' },
     );
-    if (response.status === 404) {
-      const legacy = await searchTenantOrganizationsForSelectServer(query);
-      const start = page * pageSize;
-      return { organizations: legacy.slice(start, start + pageSize), totalCount: legacy.length };
-    }
+    // 404 (not deployed) or 4xx/5xx (e.g. 400 schema mismatch) → name + tenantIdContains merge
     if (!response.ok) {
-      throw new Error(`Organization search failed: ${response.status} ${response.statusText}`);
+      console.warn(
+        `[searchWorkspaceOrganizationsServer] /search returned ${response.status}; using legacy name+tenantId search`,
+      );
+      return legacyPaged();
     }
     const body = (await response.json()) as unknown;
     const rows = (Array.isArray(body) ? body : []) as TenantOrganizationDTO[];
@@ -132,7 +142,78 @@ export async function searchWorkspaceOrganizationsServer(
       totalCount: Number.isFinite(headerCount) ? headerCount : organizations.length,
     };
   } catch (error) {
-    console.error('[searchWorkspaceOrganizationsServer] Failed:', error);
-    return { organizations: [], totalCount: 0 };
+    console.error('[searchWorkspaceOrganizationsServer] Failed; using legacy fallback:', error);
+    try {
+      return await legacyPaged();
+    } catch (legacyError) {
+      console.error('[searchWorkspaceOrganizationsServer] Legacy fallback failed:', legacyError);
+      return { organizations: [], totalCount: 0 };
+    }
+  }
+}
+
+export type TenantOrganizationListPageParams = {
+  page: number;
+  pageSize: number;
+  search?: string;
+  subscriptionStatus?: string;
+  isActive?: boolean;
+  sortBy?: TenantOrganizationFilters['sortBy'];
+  sortOrder?: TenantOrganizationFilters['sortOrder'];
+};
+
+/**
+ * Main Tenant Organizations list loader.
+ * Empty search → paginated criteria list.
+ * Non-empty search → multi-field workspace search (name, domain, email, city, website Tenant IDs)
+ * with legacy name + tenantIdContains fallback when /search is unavailable.
+ */
+export async function fetchTenantOrganizationListPageServer(
+  params: TenantOrganizationListPageParams,
+): Promise<PaginatedResponse<TenantOrganizationDTO>> {
+  const page = Math.max(params.page, 0);
+  const pageSize = Math.min(Math.max(params.pageSize, 1), WORKSPACE_SEARCH_MAX_PAGE_SIZE);
+  const search = (params.search || '').trim();
+
+  try {
+    if (!search) {
+      return await fetchTenantOrganizations(
+        { page, pageSize },
+        {
+          subscriptionStatus: params.subscriptionStatus || undefined,
+          isActive: params.isActive,
+          sortBy: params.sortBy,
+          sortOrder: params.sortOrder,
+        },
+      );
+    }
+
+    const workspace = await searchWorkspaceOrganizationsServer({
+      query: search,
+      page,
+      pageSize,
+      isActive: params.isActive,
+    });
+
+    let organizations = await attachWebsiteTenantIds(workspace.organizations);
+
+    const status = (params.subscriptionStatus || '').trim();
+    if (status) {
+      organizations = organizations.filter(
+        (org) => (org.subscriptionStatus || '').toUpperCase() === status.toUpperCase(),
+      );
+    }
+
+    const totalCount = status ? organizations.length : workspace.totalCount;
+    return {
+      data: organizations,
+      totalCount,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(totalCount / pageSize) || 1),
+    };
+  } catch (error) {
+    console.error('[fetchTenantOrganizationListPageServer] Failed:', error);
+    throw new Error('Failed to fetch tenant organizations');
   }
 }

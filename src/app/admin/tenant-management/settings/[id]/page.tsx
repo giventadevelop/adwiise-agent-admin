@@ -10,6 +10,12 @@ import { parseTenantSettingsTab, tenantSettingsTabQuery } from '@/lib/tenantSett
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
+import {
+  AdminViewField,
+  AdminViewSectionCard,
+  AdminViewStatTile,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 interface PageProps {
   params: { id: string };
@@ -18,12 +24,9 @@ interface PageProps {
 
 export default async function TenantSettingsViewPage({ params, searchParams }: PageProps) {
   // Await params for Next.js 15+ compatibility
-  const resolvedParams = typeof params.then === 'function' ? await params : params;
+  const resolvedParams = await Promise.resolve(params);
   const { id } = resolvedParams;
-  const resolvedSearchParams =
-    searchParams && typeof (searchParams as Promise<{ tab?: string }>).then === 'function'
-      ? await searchParams
-      : searchParams;
+  const resolvedSearchParams = await Promise.resolve(searchParams ?? {});
   const initialTab = parseTenantSettingsTab(resolvedSearchParams?.tab);
   const settingsId = parseInt(id);
 
@@ -129,265 +132,303 @@ export default async function TenantSettingsViewPage({ params, searchParams }: P
     return missingSettings;
   }
 
+  const activeFeatures = [
+    settings.allowUserRegistration && 'User Registration',
+    settings.enableWhatsappIntegration && 'WhatsApp',
+    settings.enableEmailMarketing && 'Email Marketing',
+    settings.enableGoogleAdsense && 'Google AdSense',
+    settings.isMembershipSubscriptionEnabled && 'Membership',
+    settings.enableGuestRegistration && 'Guest Registration',
+  ].filter(Boolean) as string[];
+  const customizations = [
+    settings.customCss && 'Custom CSS',
+    settings.customJs && 'Custom JS',
+    settings.emailProviderConfig && 'Email Config',
+    settings.primaryColor && 'Brand colors',
+    settings.logoImageUrl && 'Logo',
+  ].filter(Boolean) as string[];
+  const limitsSet = [
+    settings.maxEventsPerMonth != null && 'Events/month',
+    settings.maxAttendeesPerEvent != null && 'Attendees/event',
+    settings.defaultEventCapacity != null && 'Default capacity',
+    settings.platformFeePercentage != null && 'Platform fee',
+  ].filter(Boolean) as string[];
+
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-3 pb-8" style={adminPageTopStyle}>
-      {/* Breadcrumb Navigation */}
-      <nav className="flex mb-8" aria-label="Breadcrumb">
-        <ol className="inline-flex flex-wrap items-center gap-y-3 gap-x-2 md:gap-x-3">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={adminPageTopStyle}>
+      <nav className="flex mb-6" aria-label="Breadcrumb">
+        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
           <li className="inline-flex items-center">
             <Link
               href="/admin"
-              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Admin Dashboard"
-              aria-label="Admin Dashboard"
+              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
             >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-              </div>
-              <span className="font-semibold text-indigo-700">Admin Dashboard</span>
+              Admin Dashboard
             </Link>
           </li>
           <li>
-            <div className="flex items-center gap-2 md:gap-3">
-              <svg className="w-5 h-5 text-indigo-300" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            <div className="flex items-center">
+              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                  clipRule="evenodd"
+                />
               </svg>
               <Link
                 href="/admin/tenant-management/settings"
-                className="flex-shrink-0 h-14 rounded-xl bg-sky-100 hover:bg-sky-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-                title="Settings"
-                aria-label="Settings"
+                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200"
               >
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-sky-200 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-sky-700">Settings</span>
+                Settings
               </Link>
             </div>
           </li>
           <li aria-current="page">
-            <div className="flex items-center gap-2 md:gap-3">
-              <svg className="w-5 h-5 text-indigo-300" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            <div className="flex items-center">
+              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                  clipRule="evenodd"
+                />
               </svg>
-              <span className="flex-shrink-0 h-14 rounded-xl bg-green-100 flex items-center justify-center gap-3 px-6">
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-green-700">Settings Details</span>
-              </span>
+              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2">Settings details</span>
             </div>
           </li>
         </ol>
       </nav>
 
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex justify-between items-start">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-4">
-              <h1 className="text-3xl font-bold text-gray-900">
-                Tenant Settings
-              </h1>
-              {organization && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+      <header className="mb-8 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 p-5 sm:p-7 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 px-3 py-1 text-xs font-bold uppercase tracking-wide">
+                Tenant settings
+              </span>
+              {organization ? (
+                <span className="inline-flex items-center rounded-full bg-sky-100 text-sky-900 border border-sky-300 px-3 py-1 text-xs font-bold">
                   {organization.organizationName}
                 </span>
-              )}
+              ) : null}
+              <span className="inline-flex items-center font-mono text-xs font-semibold text-indigo-900 bg-indigo-100 border border-indigo-300 rounded-lg px-2.5 py-1">
+                DB #{settings.id ?? '—'}
+              </span>
             </div>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight">
+              Tenant Settings
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 max-w-3xl">
+              Switch tabs below for General, Integrations, Limits, Homepage Hero, and Customization.
+            </p>
             <div className="mt-4">
               <AdminTenantIdBanner
-                tenantId={settings?.tenantId}
+                tenantId={settings.tenantId}
                 entityLabel="tenant settings"
-                contextLine="Viewing tenant settings — switch tabs below for General, Integrations, Limits, Homepage Hero, and Customization."
+                contextLine="Viewing tenant settings for this website Tenant ID."
               />
             </div>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+            <AdminBackButton href="/admin/tenant-management/settings" label="Back to Settings" />
             <Link
               href={`/admin/tenant-management/settings/${id}/edit${tenantSettingsTabQuery(initialTab)}`}
-              className="flex-shrink-0 w-16 h-16 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
               title="Edit Settings"
               aria-label="Edit Settings"
             >
-              <svg className="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </Link>
-            {organization && isPlatformSuperAdmin && (
-              <Link
-                href={`/admin/tenant-management/organizations/${organization.id}`}
-                className="flex-shrink-0 w-16 h-16 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                title="View Organization"
-                aria-label="View Organization"
-              >
-                <svg className="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
                 </svg>
-              </Link>
-            )}
+              </div>
+              <span className="font-semibold text-blue-700">Edit Settings</span>
+            </Link>
           </div>
         </div>
+      </header>
+
+      <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <AdminViewStatTile
+          label="Active features"
+          value={String(activeFeatures.length)}
+          hint={activeFeatures.slice(0, 2).join(', ') || 'None enabled'}
+          tone="bg-emerald-50 border-emerald-300 text-emerald-950"
+        />
+        <AdminViewStatTile
+          label="Registration"
+          value={settings.allowUserRegistration ? 'On' : 'Off'}
+          hint={settings.requireAdminApproval ? 'Approval required' : 'Open registration'}
+          tone={
+            settings.allowUserRegistration
+              ? 'bg-sky-50 border-sky-300 text-sky-950'
+              : 'bg-stone-50 border-stone-300 text-stone-900'
+          }
+        />
+        <AdminViewStatTile
+          label="WhatsApp"
+          value={settings.enableWhatsappIntegration ? 'Enabled' : 'Disabled'}
+          hint="Messaging integration"
+          tone={
+            settings.enableWhatsappIntegration
+              ? 'bg-teal-50 border-teal-300 text-teal-950'
+              : 'bg-stone-50 border-stone-300 text-stone-900'
+          }
+        />
+        <AdminViewStatTile
+          label="Limits set"
+          value={String(limitsSet.length)}
+          hint={limitsSet.join(', ') || 'No caps configured'}
+          tone="bg-amber-50 border-amber-300 text-amber-950"
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Settings Details */}
-        <div className="lg:col-span-2">
-          {settings && (
-            <TenantSettingsViewClient
-              settings={settings}
-              settingsId={settingsId}
-              organization={organization}
-              initialTab={initialTab}
-              isPlatformSuperAdmin={isPlatformSuperAdmin}
-            />
-          )}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="lg:col-span-2 min-w-0">
+          <TenantSettingsViewClient
+            settings={settings}
+            settingsId={settingsId}
+            organization={organization}
+            initialTab={initialTab}
+            isPlatformSuperAdmin={isPlatformSuperAdmin}
+          />
         </div>
 
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Quick Actions */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">Quick Actions</h3>
-            </div>
-            <div className="px-6 py-4 space-y-3">
+        <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
+          <AdminViewSectionCard
+            title="Actions"
+            subtitle="Edit and related records"
+            tone={ADMIN_VIEW_TONES.blue}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 0m-6 8a2 2 0 100-4m0 4a2 2 0 110 0m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110 0m0 4v2m0-6V4"
+                />
+              </svg>
+            }
+          >
+            <div className="space-y-3">
               <Link
                 href={`/admin/tenant-management/settings/${id}/edit${tenantSettingsTabQuery(initialTab)}`}
-                className="w-full flex-shrink-0 min-h-[5rem] rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-4 px-4 py-3 transition-all duration-300 hover:scale-105"
+                className="w-full flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 cursor-pointer"
                 title="Edit Settings"
                 aria-label="Edit Settings"
               >
-                <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-blue-200 flex items-center justify-center">
-                  <svg className="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
                   </svg>
                 </div>
                 <span className="font-semibold text-blue-700">Edit Settings</span>
               </Link>
-              {organization && isPlatformSuperAdmin && (
+              {organization && isPlatformSuperAdmin ? (
                 <Link
                   href={`/admin/tenant-management/organizations/${organization.id}`}
-                  className="w-full flex-shrink-0 min-h-[5rem] rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-4 px-4 py-3 transition-all duration-300 hover:scale-105"
+                  className="w-full flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 cursor-pointer"
                   title="View Organization"
                   aria-label="View Organization"
                 >
-                  <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-green-200 flex items-center justify-center">
-                    <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                      />
                     </svg>
                   </div>
                   <span className="font-semibold text-green-700">View Organization</span>
                 </Link>
-              )}
+              ) : null}
             </div>
-          </div>
+          </AdminViewSectionCard>
 
-          {/* Settings Summary */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900">Settings Summary</h3>
-            </div>
-            <div className="px-6 py-4">
-              <dl className="space-y-3">
-                <div>
-                  <dt className="text-sm font-medium text-gray-500">Active Features</dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {[
-                      settings?.allowUserRegistration && 'User Registration',
-                      settings?.enableWhatsappIntegration && 'WhatsApp',
-                      settings?.enableEmailMarketing && 'Email Marketing',
-                      settings?.enableGoogleAdsense && 'Google AdSense',
-                      settings?.enableEventManagement && 'Event Management',
-                      settings?.enablePaymentProcessing && 'Payment Processing'
-                    ].filter(Boolean).join(', ') || 'None'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm font-medium text-gray-500">Customizations</dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {[
-                      settings?.customCss && 'Custom CSS',
-                      settings?.customJs && 'Custom JS',
-                      settings?.emailProviderConfig && 'Email Config'
-                    ].filter(Boolean).join(', ') || 'None'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm font-medium text-gray-500">Limits Set</dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {[
-                      settings?.maxUsers && 'Users',
-                      settings?.maxEvents && 'Events',
-                      settings?.maxStorageGB && 'Storage',
-                      settings?.maxApiCallsPerMonth && 'API Calls'
-                    ].filter(Boolean).join(', ') || 'None'}
-                  </dd>
-                </div>
+          <AdminViewSectionCard
+            title="Settings summary"
+            subtitle="Features, customizations, and limits at a glance"
+            tone={ADMIN_VIEW_TONES.teal}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                />
+              </svg>
+            }
+          >
+            <dl className="space-y-4">
+              <AdminViewField label="Active features">
+                {activeFeatures.join(', ') || 'None'}
+              </AdminViewField>
+              <AdminViewField label="Customizations">
+                {customizations.join(', ') || 'None'}
+              </AdminViewField>
+              <AdminViewField label="Limits set">{limitsSet.join(', ') || 'None'}</AdminViewField>
+            </dl>
+          </AdminViewSectionCard>
+
+          {organization ? (
+            <AdminViewSectionCard
+              title="Organization"
+              subtitle="Parent company record for this Tenant ID"
+              tone={ADMIN_VIEW_TONES.green}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                  />
+                </svg>
+              }
+            >
+              <dl className="space-y-4">
+                <AdminViewField label="Name">
+                  {isPlatformSuperAdmin ? (
+                    <Link
+                      href={`/admin/tenant-management/organizations/${organization.id}`}
+                      className="font-semibold text-green-700 hover:text-green-900 underline underline-offset-2 cursor-pointer"
+                    >
+                      {organization.organizationName}
+                    </Link>
+                  ) : (
+                    organization.organizationName
+                  )}
+                </AdminViewField>
+                <AdminViewField label="Status">
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                      organization.isActive
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
+                        : 'bg-rose-100 text-rose-800 border-rose-400'
+                    }`}
+                  >
+                    {organization.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </AdminViewField>
+                <AdminViewField label="Subscription">
+                  {organization.subscriptionStatus || 'Unknown'}
+                </AdminViewField>
               </dl>
-            </div>
-          </div>
-
-          {/* Organization Info */}
-          {organization && (
-            <div className="bg-white shadow rounded-lg">
-              <div className="px-6 py-4 border-b border-gray-200">
-                <h3 className="text-lg font-medium text-gray-900">Organization</h3>
-              </div>
-              <div className="px-6 py-4">
-                <dl className="space-y-3">
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Name</dt>
-                    <dd className="mt-1 text-sm text-gray-900">
-                      {isPlatformSuperAdmin ? (
-                      <Link
-                        href={`/admin/tenant-management/organizations/${organization.id}`}
-                        className="inline-flex items-center gap-2 text-green-600 hover:text-green-700 font-medium"
-                      >
-                        <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-green-100 flex items-center justify-center">
-                          <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                          </svg>
-                        </div>
-                        {organization.organizationName}
-                      </Link>
-                      ) : (
-                        organization.organizationName
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Status</dt>
-                    <dd className="mt-1">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${organization.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                          }`}
-                      >
-                        {organization.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Subscription</dt>
-                    <dd className="mt-1 text-sm text-gray-900">
-                      {organization.subscriptionStatus || 'Unknown'}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
-          )}
-        </div>
+            </AdminViewSectionCard>
+          ) : null}
+        </aside>
       </div>
     </div>
   );

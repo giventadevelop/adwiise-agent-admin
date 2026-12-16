@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   clampHeroMaxDisplayCount,
@@ -8,6 +7,8 @@ import {
   resolveTenantDefaultHeroUrlsForPreview,
   type DefaultHeroDisplayMode,
 } from '@/lib/hero/defaultHeroImages';
+import { AdminViewField } from '@/components/admin/AdminViewSectionCard';
+import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
 
 interface TenantDefaultHeroViewProps {
   settingsId: number;
@@ -88,51 +89,35 @@ export default function TenantDefaultHeroView({
 
       <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
         <dl className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Show event hero images</dt>
-            <dd className="mt-1">
-              <StatusBadge
-                enabled={displayEventHeroImages ?? true}
-                enabledLabel="Enabled"
-                disabledLabel="Disabled"
-              />
-            </dd>
-            <p className="mt-1 text-xs text-gray-600">
+          <AdminViewField label="Show event hero images">
+            <StatusBadge
+              enabled={displayEventHeroImages ?? true}
+              enabledLabel="Enabled"
+              disabledLabel="Disabled"
+            />
+            <p className="mt-1 text-xs text-gray-600 font-normal">
               When enabled, upcoming events with hero media appear in the homepage slideshow.
             </p>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Show default hero slides</dt>
-            <dd className="mt-1">
-              <StatusBadge
-                enabled={defaultHeroIncludeWithEvents ?? true}
-                enabledLabel="Enabled"
-                disabledLabel="Disabled"
-              />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Display mode</dt>
-            <dd className="mt-1 text-sm text-gray-900">{displayModeLabel(defaultHeroDisplayMode ?? 'slideshow')}</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Images in homepage rotation</dt>
-            <dd className="mt-1 text-sm text-gray-900">
-              Up to {maxDisplay} {maxDisplay === 1 ? 'image' : 'images'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Slide library</dt>
-            <dd className="mt-1 text-sm text-gray-900">
-              {slides.length} total · {activeCount} active
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm font-medium text-gray-500">Homepage preview pool</dt>
-            <dd className="mt-1 text-sm text-gray-900">
-              {previewUrls.length} {previewUrls.length === 1 ? 'image' : 'images'}
-            </dd>
-          </div>
+          </AdminViewField>
+          <AdminViewField label="Show default hero slides">
+            <StatusBadge
+              enabled={defaultHeroIncludeWithEvents ?? true}
+              enabledLabel="Enabled"
+              disabledLabel="Disabled"
+            />
+          </AdminViewField>
+          <AdminViewField label="Display mode">
+            {displayModeLabel(defaultHeroDisplayMode ?? 'slideshow')}
+          </AdminViewField>
+          <AdminViewField label="Images in homepage rotation">
+            Up to {maxDisplay} {maxDisplay === 1 ? 'image' : 'images'}
+          </AdminViewField>
+          <AdminViewField label="Slide library">
+            {slides.length} total · {activeCount} active
+          </AdminViewField>
+          <AdminViewField label="Homepage preview pool">
+            {previewUrls.length} {previewUrls.length === 1 ? 'image' : 'images'}
+          </AdminViewField>
         </dl>
       </div>
 
@@ -141,44 +126,23 @@ export default function TenantDefaultHeroView({
           <h4 className="text-md font-medium text-gray-900 mb-4">Default hero slides</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {slides.map((slide, index) => (
-              <div
+              <AdminImagePreviewCard
                 key={`${slide.url}-${index}`}
-                className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 shadow-sm"
-              >
-                <div className="relative w-full aspect-[5/2] bg-gray-200">
-                  <Image
-                    src={slide.url}
-                    alt={slide.fileName || `Hero slide ${index + 1}`}
-                    fill
-                    className="object-contain"
-                    sizes="(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
-                    unoptimized
+                src={slide.url}
+                alt={slide.fileName || `Hero slide ${index + 1}`}
+                aspect="5/2"
+                objectFit="contain"
+                title={`Slide ${index + 1}`}
+                badge={
+                  <StatusBadge
+                    enabled={Boolean(slide.active)}
+                    enabledLabel="Active"
+                    disabledLabel="Inactive"
                   />
-                </div>
-                <div className="p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-gray-900">Slide {index + 1}</span>
-                    <StatusBadge
-                      enabled={Boolean(slide.active)}
-                      enabledLabel="Active"
-                      disabledLabel="Inactive"
-                    />
-                  </div>
-                  {slide.fileName && (
-                    <p className="text-xs text-gray-600 truncate" title={slide.fileName}>
-                      {slide.fileName}
-                    </p>
-                  )}
-                  <a
-                    href={slide.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-blue-600 hover:text-blue-800 underline break-all"
-                  >
-                    {slide.url}
-                  </a>
-                </div>
-              </div>
+                }
+                filename={slide.fileName}
+                href={slide.url}
+              />
             ))}
           </div>
         </div>

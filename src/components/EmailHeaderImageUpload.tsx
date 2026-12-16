@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { FaUpload, FaImage, FaTimes, FaSpinner, FaCheck, FaEnvelope } from 'react-icons/fa';
 import ErrorDialog from './ErrorDialog';
 import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
+import { AdminImageCardMeta } from '@/components/admin/AdminImagePreviewCard';
 
 interface EmailHeaderImageUploadProps {
   eventId: number;
@@ -299,20 +300,29 @@ export default function EmailHeaderImageUpload({
             <p className="text-xs text-gray-500">Email header image updated</p>
           </div>
         ) : currentImageUrl ? (
-          <div className="flex flex-col items-center">
-            <div className="relative mb-3">
-              <img
-                src={currentImageUrl}
-                alt="Email header preview"
-                className="w-full max-w-md h-auto object-contain rounded-lg border border-gray-200 shadow-sm"
-                style={{ maxHeight: '200px' }}
+          <div className="flex flex-col items-center w-full max-w-md mx-auto">
+            <div className="w-full rounded-xl border-2 border-slate-200 overflow-hidden bg-white shadow-sm mb-3">
+              <div className="bg-slate-100 p-3 flex justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={currentImageUrl}
+                  alt="Email header preview"
+                  className="w-full h-auto object-contain"
+                  style={{ maxHeight: '200px' }}
+                />
+              </div>
+              <AdminImageCardMeta
+                title="Email header"
+                href={currentImageUrl}
+                openLabel="Open image"
+                meta={
+                  <span className="inline-flex items-center gap-1.5">
+                    <FaEnvelope className="text-indigo-500 flex-shrink-0" aria-hidden="true" />
+                    Click to change or drag and drop a new image
+                  </span>
+                }
               />
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <FaEnvelope className="text-blue-500" />
-              <span>Click to change email header image</span>
-            </div>
-            <p className="text-xs text-gray-400 mt-1">or drag and drop a new image</p>
           </div>
         ) : (
           <div className="flex flex-col items-center text-gray-500">
