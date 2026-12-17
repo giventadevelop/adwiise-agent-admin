@@ -163,14 +163,24 @@ export default function AdminHelpChat() {
             >
               <label className="block text-sm font-semibold text-cyan-950">
                 Your question
-                <input
+                <textarea
+                  rows={6}
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
-                  className="mt-1 w-full rounded-md border border-cyan-400 bg-white px-3 py-2 text-base text-cyan-950 shadow-sm focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void runAsk(question);
+                    }
+                  }}
+                  className="mt-1 min-h-[10rem] w-full resize-y overflow-y-auto rounded-md border border-cyan-400 bg-white px-3 py-2 text-base font-normal leading-6 text-cyan-950 shadow-sm focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-300"
                   disabled={asking}
                   placeholder="Or tap a suggestion below"
                   autoComplete="off"
                 />
+                <span className="mt-1 block text-xs font-normal text-cyan-800">
+                  Enter to send · Shift+Enter for a new line
+                </span>
               </label>
 
               <div className="flex flex-wrap gap-2">

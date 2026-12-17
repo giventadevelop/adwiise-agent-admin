@@ -2931,167 +2931,195 @@
         "src/app/admin/gallery/albums/[id]/edit/page.tsx",
         "src/app/admin/gallery/albums/[id]/media/AlbumMediaClientPage.tsx",
         "src/app/admin/gallery/albums/[id]/media/page.tsx",
+        "src/app/admin/gallery/albums/help/GALLERY_ALBUM_CATEGORIES.help.md",
+        "src/app/admin/gallery/albums/help/GALLERY_ALBUM_COVERS.help.md",
         "src/app/admin/gallery/albums/page.tsx",
+        "src/app/admin/gallery/categories/ApiServerActions.ts",
         "src/components/FormApiErrorBanner.tsx",
         "src/components/admin/gallery/GalleryAlbumCoverImageUpload.tsx"
       ],
-      "sourceHash": "ebe906e3148eb214",
+      "sourceHash": "6f20a9c34acb1043",
       "sections": [
         {
           "slug": "overview",
-          "heading": "Overview",
-          "body": "Gallery Albums let you group public photos into albums shown on the gallery page. The list page (Admin Dashboard > Gallery > Albums) shows all albums with a cover, title, category, visibility and row actions. Use \"Manage categories\" on the list (or Edit Album) to open Gallery Categories when Create/Edit Album only offers Uncategorized. Each album has an edit page (\"Edit Album\") for details and settings, and a media page for files and videos. If the saved cover is empty or a local /images path, the list may show an amber Temporary cover preview from album media until you save an HTTPS/S3 cover. If you see \"Select a tenant in the admin bar\", choose a tenant there first.",
+          "heading": "Overview of Gallery Albums",
+          "body": "Gallery Albums groups public photos into standalone albums shown on the public gallery. The main list is at Admin Dashboard > Gallery > Albums (headed \"Gallery albums\"). Each album card has the buttons \"View media\" and \"Edit\", plus a delete option. At the top you will find \"Create New Album\", \"Manage categories\", search, \"Visibility\" and \"Sort\" controls. Edit Album is a separate page for one album's details, and the album media page is where you upload photos and videos. Event photos are managed separately through Manage Events (\"Manage event media via Manage Events\").",
           "keywords": [
             "gallery",
             "albums",
-            "photos",
             "overview",
+            "photos",
             "public gallery",
-            "pictures",
-            "media",
-            "temporary cover",
-            "manage categories",
-            "uncategorized"
+            "album list",
+            "manage albums",
+            "pictures"
           ]
         },
         {
-          "slug": "find-albums",
+          "slug": "create-album",
+          "heading": "Create a new album",
+          "body": "1) On the albums list, click \"Create New Album\". 2) Enter a \"Title *\" (required). 3) Optionally fill in \"Description\", \"Cover Image URL\" (it can be set later when adding media) and \"Display Order\" (lower values appear first, default 0). 4) Choose \"Public — visible in gallery\" or \"Private — hidden from public gallery\", and optionally pick a \"Category\". 5) Click \"Create Album\". If something goes wrong, an \"Error creating album\" message appears, and \"Cancel\" closes the form.",
+          "keywords": [
+            "create album",
+            "new album",
+            "add album",
+            "make album",
+            "title",
+            "display order",
+            "category",
+            "public private"
+          ]
+        },
+        {
+          "slug": "search-filter-sort",
           "heading": "Search, filter and sort albums",
-          "body": "On the albums list, use the search box (\"Search albums\") with the field picker (\"Search by field\") to choose what to search: \"All\", \"Title\", \"Description\", \"Image text\", \"Search text\" or \"Album ID\". When searching by album ID, type a number in the \"Numeric album ID...\" box. Use \"Clear album search\" to reset the search. The \"Visibility\" filter offers \"All Visibility\", \"Public\" and \"Private\". The \"Sort\" menu offers \"Display order (asc)\", \"Display order (desc)\", \"Title (A–Z)\", \"Title (Z–A)\", \"Newest first\", \"Oldest first\" and \"Recently updated\". If nothing matches you see \"No albums found\" with \"Try adjusting your search filters.\"",
+          "body": "Use the field picker next to the search box to choose what to search: \"All\", \"Title\", \"Description\", \"Image text\", \"Search text\" or \"Album ID\" (the box then says \"Numeric album ID...\"). Type in \"Search albums\" and use the clear button (\"Clear album search\") to reset. The \"Visibility\" filter offers \"All Visibility\", \"Public\" and \"Private\". The \"Sort\" menu offers Display order (asc), Display order (desc), Title (A–Z), Title (Z–A), Newest first, Oldest first and Recently updated. If nothing matches you will see \"No albums found\" and a hint to adjust your filters. Use \"Previous\" and \"Next\" at the bottom to move between pages.",
           "keywords": [
             "search",
             "filter",
             "sort",
             "find album",
             "visibility",
-            "album id",
+            "public",
+            "private",
             "order",
-            "clear search"
-          ]
-        },
-        {
-          "slug": "create-album",
-          "heading": "Create a new album",
-          "body": "1) On the albums list, click \"Create New Album\". 2) Enter a \"Title *\" (required). 3) Optionally fill in \"Description\", \"Cover Image URL\" (prefer HTTPS/S3; it can also be set later when adding media), \"Display Order\" (lower values appear first; default 0), and \"Category\". If Category only lists Uncategorized, open Manage categories / Gallery Categories, add at least one category, then return. 4) Choose \"Public — visible in gallery\" or \"Private — hidden from public gallery\". 5) Click \"Create Album\". Click \"Cancel\" to close without saving. If something goes wrong, an \"Error creating album\" message appears.",
-          "keywords": [
-            "create",
-            "new album",
-            "add album",
-            "title",
-            "category",
-            "uncategorized",
-            "manage categories",
-            "display order",
-            "cover url"
+            "pagination",
+            "next page"
           ]
         },
         {
           "slug": "edit-album",
           "heading": "Edit an album",
-          "body": "1) On the list, click \"Edit\" (pencil, titled \"Edit Album\") on the album's row, or use \"Edit Album\" on the media page. 2) Change the \"Title *\", \"Description\", \"Display Order\", \"Visibility\" or \"Category\" (choose \"Uncategorized\" for none). Use the large \"Manage categories\" button if you need to create categories first. 3) Optionally turn on \"Featured in portfolio\": on a personal profile site, featured albums show in the homepage portfolio strip when the portfolio section is on. 4) Click \"Save Changes\". Private albums stay in admin but are hidden on the public site. Changes are saved only when you click \"Save Changes\"; \"Cancel\" leaves without saving.",
+          "body": "1) On the albums list click \"Edit\" on the album. 2) Under \"Album details\" change the \"Title *\", \"Share link\" or \"Description\". 3) Under \"Order, public gallery, and portfolio\" set \"Display order\", \"Visibility\" (Public or Private) and, if shown, \"Featured in portfolio\". 4) Choose a category under \"Category\". 5) Click \"Save Changes\". Private albums stay in admin but are hidden on the public site. \"Featured in portfolio\" applies to a personal profile site, where featured albums show in the homepage portfolio strip when that section is on. The \"Manage media\" button on this page takes you to the album's media.",
           "keywords": [
-            "edit",
+            "edit album",
+            "change title",
             "update album",
-            "rename",
             "visibility",
             "private",
-            "public",
-            "featured",
+            "display order",
             "portfolio",
-            "save changes",
-            "manage categories",
-            "uncategorized"
+            "share link",
+            "save changes"
           ]
         },
         {
           "slug": "album-cover",
-          "heading": "Set the album cover",
-          "body": "On the edit page, the \"Album cover\" area shows what visitors see on gallery cards and album listings. Click to upload or drag and drop an image; it uploads right away to S3 and shows \"Cover image saved to the album.\" To replace it, upload another image. A manual cover URL typed in the form is saved only when you click \"Save Changes\" — prefer absolute HTTPS/S3 URLs. Relative paths like /images/... often look blank in admin when those files are not in this app’s public folder. On the albums list, if the saved cover is empty or a local /images path, admin shows a Temporary cover preview from the first HTTPS photo in that album’s media (display-only until you save a real cover). You can also choose an existing image from the media page with \"Set cover\" (\"Set as Cover Image\") on a media card. If there is no usable media, the list shows \"No cover image yet\".",
+          "heading": "Set or fix an album cover",
+          "body": "The cover is what visitors see on gallery cards and album listings. Best option: on Edit Album, under \"Cover image\", click \"Click to upload\" (or drag and drop) an image; \"Upload saves to S3 immediately\". Alternatively, paste an HTTPS cover URL on Edit Album and click \"Save Changes\" (a manual URL is saved only then). Or on the album media page, click \"Set cover\" (\"Set as Cover Image\") on an image; you will see \"Cover updated\". Prefer HTTPS/S3 links, because relative paths like /images/... often look blank in admin. If an item has no usable image, you will see \"Cannot set cover\".",
           "keywords": [
             "cover",
             "cover image",
             "thumbnail",
             "album picture",
-            "upload cover",
-            "replace cover",
             "set cover",
-            "temporary cover",
-            "https",
+            "upload cover",
+            "fix blank cover",
             "s3",
-            "/images",
+            "https"
+          ]
+        },
+        {
+          "slug": "temporary-cover",
+          "heading": "Temporary cover and \"No cover image yet\"",
+          "body": "On the albums list, if an album has no saved cover or its cover is a local path that is not available, admin shows a photo from the album's media as a \"Temporary cover\" with an amber note. This is display-only and does not change the database or the public site. To make it official, set a real cover on Edit or from the media page; the banner goes away once an absolute HTTPS cover is saved. If you see \"No cover image yet\" (\"No cover yet\"), add media first, then set the cover. YouTube videos can supply a thumbnail as a temporary preview when no still image exists.",
+          "keywords": [
+            "temporary cover",
+            "temp cover",
+            "no cover image",
             "blank cover",
-            "no cover"
+            "preview",
+            "missing cover",
+            "amber banner"
+          ]
+        },
+        {
+          "slug": "categories",
+          "heading": "Assign a category",
+          "body": "A category groups albums on the public gallery; albums without one show \"Uncategorized\". 1) On the albums list or Edit Album, click \"Manage categories\" if you need to create one (use \"Add category\" there and enter a required Display name). 2) Return to Create Album or Edit Album. 3) Pick it in the \"Category\" dropdown. 4) Save. If the tenant has no categories yet, the dropdown only shows \"Uncategorized\" and an amber note points you to \"Manage categories\", so it can look stuck. Categories belong to the website (tenant), so create them under the same tenant as the album. Deleting a category unassigns it from albums.",
+          "keywords": [
+            "category",
+            "categories",
+            "group albums",
+            "uncategorized",
+            "dropdown stuck",
+            "manage categories",
+            "assign category",
+            "label"
           ]
         },
         {
           "slug": "upload-media",
           "heading": "Upload photos and files to an album",
-          "body": "On the list, click \"View media\" (\"Manage Media\") for the album. In the \"Upload Media\" section: 1) Enter a \"Title *\" (required), and optionally \"Description\" and \"Alt Text\". 2) Set \"Start Displaying From Date *\" (required) and a \"Display Order\". 3) Tick \"Make media public (visible in gallery)\" if it should be visible. 4) Drag and drop files, or click \"Browse Files\" or \"Upload Folder\". 5) Confirm \"Upload the selected files to this album?\" with \"Upload files\" (or \"Cancel\"). \"Uploading...\" shows progress and \"Upload complete\" appears when done. Accepted types: images, videos, PDF, Word, PowerPoint, Excel and SVG files.",
+          "body": "1) On the albums list click \"View media\" (or \"Manage media\" on Edit Album). 2) Under \"Upload Media\", enter a \"Title *\" and optionally a description and alt text. 3) Set \"Start Displaying From Date *\", optional \"Display Order\", and tick \"Make media public (visible in gallery)\" if wanted. 4) Drag and drop files, or click \"Browse Files\" or \"Upload Folder\". 5) Confirm \"Upload the selected files to this album?\" with \"Upload files\". Accepted files are images, videos, PDFs, Word, PowerPoint, Excel and SVG files. Title, start date and at least one file are required; you will see \"Upload complete\" when done.",
           "keywords": [
             "upload",
             "add photos",
+            "media",
             "files",
             "folder",
             "drag and drop",
             "video",
             "pdf",
-            "start displaying",
+            "start displaying date",
             "alt text"
           ]
         },
         {
-          "slug": "add-youtube",
+          "slug": "youtube-videos",
           "heading": "Add YouTube videos",
-          "body": "On the album's media page, use \"Add YouTube video\". 1) Enter the \"YouTube URL *\" and a video title (optional description). 2) Click \"Add another URL\" for more videos, or \"Remove\" to drop one. 3) Tick \"Make videos public (visible in this album)\" if wanted. 4) Click \"Add videos to album\". Videos are saved as gallery items in this album along with uploaded files. You see \"YouTube video added to this album.\" on success, or \"Add a YouTube URL and a title.\" if something is missing.",
+          "body": "On the album media page, use \"Add YouTube video\". 1) Enter the \"YouTube URL *\" and a video title (optional description). 2) Click \"Add another URL\" to add more, or \"Remove\" to drop one. 3) Tick \"Make videos public (visible in this album)\" if wanted. 4) Click \"Add videos to album\". A YouTube URL and title are required, otherwise you see \"Add a YouTube URL and a title.\" On success you see \"YouTube video added to this album.\" Videos are saved as gallery items together with uploaded photos and files.",
           "keywords": [
             "youtube",
             "video",
             "add video",
             "link",
             "url",
-            "embed"
+            "embed",
+            "album video"
           ]
         },
         {
-          "slug": "manage-media",
-          "heading": "Edit, remove or delete media in an album",
-          "body": "The media page lists the album's files with paging (\"Previous\", \"Next\") and \"No media files yet\" if empty. Each item has \"Preview\", \"Set cover\", \"Edit\" (\"Edit Media\"; save with \"Save Changes\"), \"Remove from Album\" and \"Delete\" (\"Delete Media\"). \"Remove from album\" takes the file out of this album but it stays in the library. \"Delete media\" permanently removes the file from the library and from this album. You are asked to confirm before either happens.",
+          "slug": "manage-media-items",
+          "heading": "Edit, remove or delete media",
+          "body": "Each media item on the album media page has buttons: \"Preview\", \"Set cover\", \"Edit\" and \"Delete\", plus a remove-from-album option (\"Remove from Album\"). \"Edit\" changes the media's details, saved with \"Save Changes\". \"Remove from Album\" takes it out of this album while the file stays in the library. \"Delete\" (\"Delete Media\") removes the file permanently from the library and from this album, after you confirm. Use \"Previous\" and \"Next\" to page through the list. If there are none, you see \"No media files yet\".",
           "keywords": [
             "remove media",
-            "delete media",
+            "delete photo",
             "edit media",
             "remove from album",
+            "delete media",
             "preview",
-            "library",
-            "delete photo"
+            "pagination",
+            "photos list"
           ]
         },
         {
           "slug": "delete-album",
           "heading": "Delete an album",
-          "body": "1) On the list, click \"Delete\" on the album's row, or click \"Delete Album\" on its edit page. 2) Read the confirmation: this action cannot be undone. 3) Confirm with \"Delete album\" (or \"Delete Album\"), or click \"Cancel\". Media files in the album are not deleted, but they are removed from the album.",
+          "body": "Click the delete option on the album in the list, or \"Delete Album\" on Edit Album. A confirmation asks whether you are sure; the action cannot be undone. Media files in the album are not deleted, but they are removed from the album. Confirm with \"Delete Album\", or choose \"Cancel\" to keep it. If it fails you will see \"Failed to delete album\".",
           "keywords": [
             "delete album",
             "remove album",
+            "erase",
             "confirm delete",
-            "undo"
+            "cancel"
           ]
         },
         {
-          "slug": "rules",
-          "heading": "Rules and tips",
-          "body": "A title is required for albums, and a title and \"Start Displaying From Date\" are required for each upload, along with at least one file. Lower \"Display Order\" values appear first, default 0. Albums show \"Uncategorized\" when no category is set — create labels under Gallery Categories if the dropdown only has that option. Prefer HTTPS/S3 covers; Temporary cover on the list is a preview only. \"No cover image yet\" means add media, then set a cover. Public albums are \"Visible on the public gallery\"; private ones are \"Hidden from the public gallery\". Album creation, edit settings and deletes save when you confirm; media details save when you click \"Save Changes\". If an error appears, \"Technical details\" can be opened to share with support.",
+          "slug": "rules-limits",
+          "heading": "Required fields and what saves immediately",
+          "body": "Required: album \"Title *\"; for media uploads \"Title *\", \"Start Displaying From Date *\" and at least one file; for YouTube a URL and title. A cover uploaded on Edit Album saves immediately, as does \"Set cover\" on the media page. A pasted cover URL and other Edit Album fields save only when you click \"Save Changes\". The cover upload field accepts images; a wrong type shows \"Invalid File Type\" and a file that is too big shows \"File Too Large\". A tenant must be selected in the admin bar, or you see \"Select a tenant in the admin bar\".",
           "keywords": [
             "required",
             "limits",
-            "rules",
             "file types",
-            "display order",
+            "rules",
+            "save",
+            "tenant",
             "errors",
-            "uncategorized",
-            "no cover",
-            "temporary cover",
-            "gallery categories"
+            "cover upload",
+            "image types"
           ]
         }
       ]
@@ -3106,50 +3134,142 @@
         "/admin/gallery/categories"
       ],
       "sourceFiles": [
-        "src/app/admin/gallery/categories/AdminGalleryCategoriesClient.tsx",
         "src/app/admin/gallery/categories/ApiServerActions.ts",
+        "src/app/admin/gallery/categories/GalleryCategoriesClient.tsx",
         "src/app/admin/gallery/categories/help/GALLERY_CATEGORIES_ADMIN.help.md",
         "src/app/admin/gallery/categories/page.tsx",
-        "src/app/admin/gallery/albums/help/GALLERY_ALBUM_CATEGORIES.help.md"
+        "src/components/FormApiErrorBanner.tsx"
       ],
-      "sourceHash": "stub-gallery-categories-pre-bedrock",
+      "sourceHash": "28a1abb1aaec93de",
       "sections": [
         {
           "slug": "overview",
-          "heading": "What Gallery Categories is for",
-          "body": "Gallery Categories are tenant-scoped labels albums can use (for example Team Photos or Major Events). Create them here so Create/Edit Album offers more than Uncategorized. They are not Official Document Categories. Open from Admin Home → Gallery Categories, or Manage categories on the Gallery Albums list / Edit Album. Always select the correct tenant in the admin bar first.",
+          "heading": "What this page is for",
+          "body": "Gallery Categories are tenant-scoped labels (for example Major Events or Team Photos) that public gallery albums can use. Each album picks one category when you create or edit it. Without categories, albums can only be Uncategorized. The page is titled \"Gallery Categories\" and has an \"Add category\" button and a \"Back to albums\" button. Gallery categories are not the same as Official Document Categories.",
           "keywords": [
             "gallery categories",
-            "category",
-            "uncategorized",
-            "manage categories",
+            "album categories",
+            "labels",
             "overview",
-            "tenant"
+            "uncategorized",
+            "albums",
+            "groups"
           ]
         },
         {
-          "slug": "create-category",
-          "heading": "Add a gallery category",
-          "body": "1) Select the tenant. 2) Click \"Add category\". 3) Enter Display name (required). Slug can auto-fill from the display name (lowercase letters, numbers, hyphens). Optionally set Description, Sort order (lower numbers appear first), and Active. 4) Save. Return to Edit Album, choose the category, and Save Changes. The albums list then shows the category name instead of Uncategorized.",
+          "slug": "open-page",
+          "heading": "Opening the page and choosing a tenant",
+          "body": "1) Select the correct tenant (website) in the admin bar first. 2) Open the page from the Admin Home tile \"Gallery Categories\", or use \"Manage categories\" from the Gallery Albums list, or the large \"Manage categories\" button on Edit Album. Without a specific tenant selected, creating or updating may fail or attach to the wrong site. Use \"Back to albums\" to return to \"Gallery Albums\".",
+          "keywords": [
+            "open",
+            "tenant",
+            "select tenant",
+            "manage categories",
+            "admin bar",
+            "website",
+            "navigate"
+          ]
+        },
+        {
+          "slug": "add-category",
+          "heading": "Add a category",
+          "body": "1) Click \"Add category\". 2) Fill in \"Display name *\" (required; for example Major Events). 3) Leave \"Slug *\" blank to have it filled from the display name, or type your own. 4) Optionally add a \"Description\" and a \"Sort order\". 5) Keep \"Active (shown on album forms)\" on if albums should be able to use it, then save. New or lightly set up tenants often start with no categories, and the page then shows \"No gallery categories yet\".",
           "keywords": [
             "add category",
-            "create",
+            "create category",
+            "new category",
             "display name",
             "slug",
-            "sort order",
-            "active"
+            "description",
+            "empty",
+            "new label"
           ]
         },
         {
-          "slug": "empty-tenant",
-          "heading": "Why Category only shows Uncategorized",
-          "body": "New or lightly seeded tenants often start with zero gallery categories. That is expected. The Category field on Create/Edit Album stays editable; Uncategorized simply means none are assigned yet. Create at least one active category on this page, then assign it on the album. Deleting a category unassigns it from albums. Inactive categories are hidden from album dropdowns that load active-only lists.",
+          "slug": "fields-rules",
+          "heading": "Field rules",
+          "body": "\"Display name *\" is required; otherwise you see \"Display name is required\". \"Slug *\" allows only lowercase letters, numbers and hyphens, and must be unique per tenant; otherwise you see \"Slug must be lowercase letters, numbers, and hyphens only\". \"Sort order\" controls ordering: lower numbers appear first. \"Description\" is optional.",
           "keywords": [
-            "uncategorized",
-            "empty",
-            "no categories",
+            "slug",
+            "rules",
+            "required",
+            "validation",
+            "sort order",
+            "lowercase",
+            "unique",
+            "order",
+            "error"
+          ]
+        },
+        {
+          "slug": "edit-category",
+          "heading": "Edit a category",
+          "body": "1) Find the category in the list. 2) Open it to get the \"Edit category\" form. 3) Change the display name, slug, description, sort order or active setting. 4) Save. If saving fails, a \"Failed to save category\" message appears, and you can open \"Technical details\" in the error banner for more information.",
+          "keywords": [
+            "edit",
+            "change",
+            "rename",
+            "update category",
+            "modify",
+            "save",
+            "error"
+          ]
+        },
+        {
+          "slug": "active-inactive",
+          "heading": "Active and inactive categories",
+          "body": "The list shows each category as \"Active\" or \"Inactive\". Album forms offer only active categories for the album's tenant, so an inactive category is hidden from album dropdowns. To hide a category without deleting it, edit it and turn off \"Active (shown on album forms)\". Turn it back on to make it available again.",
+          "keywords": [
+            "active",
             "inactive",
-            "delete"
+            "deactivate",
+            "hide",
+            "disable",
+            "show",
+            "dropdown"
+          ]
+        },
+        {
+          "slug": "delete-category",
+          "heading": "Delete a category",
+          "body": "1) Choose to delete the category from the list. 2) Read the \"Delete category?\" confirmation. 3) Confirm, or click \"Cancel\" to keep it. Deleting a category unassigns it from albums that used it, so those albums show as Uncategorized. If deleting fails you see \"Failed to delete category\". If you only want to hide it, make it inactive instead.",
+          "keywords": [
+            "delete",
+            "remove",
+            "category",
+            "unassign",
+            "confirm",
+            "cancel",
+            "uncategorized"
+          ]
+        },
+        {
+          "slug": "assign-to-album",
+          "heading": "Assign a category to an album",
+          "body": "1) Create the category here. 2) Open Gallery Albums and edit an album. 3) Choose the category in the Category field. 4) Click Save Changes. 5) Check that the albums list now shows the category name instead of Uncategorized. If the album form only shows Uncategorized, the tenant has no active gallery categories yet.",
+          "keywords": [
+            "assign",
+            "album",
+            "choose category",
+            "uncategorized",
+            "save changes",
+            "edit album",
+            "dropdown"
+          ]
+        },
+        {
+          "slug": "loading-errors",
+          "heading": "Loading and error messages",
+          "body": "While the list loads you see \"Loading categories…\". If it cannot load, you see \"Failed to load categories\". Problems with a category are shown in a \"Category error\" banner, which has a \"Technical details\" section you can open for more information. Check that the right tenant is selected if something seems wrong or missing.",
+          "keywords": [
+            "error",
+            "loading",
+            "failed",
+            "problem",
+            "banner",
+            "technical details",
+            "missing categories",
+            "not showing"
           ]
         }
       ]
