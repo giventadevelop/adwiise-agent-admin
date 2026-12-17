@@ -39,11 +39,12 @@ function buildBody(
   modelId: string,
   system: string,
   userText: string,
+  maxTokens: number = MAX_TOKENS,
 ): Record<string, unknown> {
   if (isAnthropicModel(modelId)) {
     return {
       anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: MAX_TOKENS,
+      max_tokens: maxTokens,
       system,
       messages: [{ role: 'user', content: userText }],
     };
@@ -52,7 +53,7 @@ function buildBody(
     schemaVersion: 'messages-v1',
     system: [{ text: system }],
     messages: [{ role: 'user', content: [{ text: userText }] }],
-    inferenceConfig: { maxTokens: MAX_TOKENS, temperature: 0 },
+    inferenceConfig: { maxTokens, temperature: 0 },
   };
 }
 
@@ -121,15 +122,19 @@ export function stubAdminHelpAnswer(
   return `I could not find admin help for “${question.trim()}”. Open Admin Home and search for the feature tile, or try a more specific question.`;
 }
 
-export async function invokeAdminHelpBedrock(
-  question: string,
-  page: AdminHelpPageContext,
-  retrieved: AdminHelpRetrieveResult,
-  settings: AdminHelpBedrockSettings = getAdminHelpBedrockSettings(),
-): Promise<string> {
-  const system = adminHelpSystemPrompt(page.isPlatformSuperAdmin);
-  const userText = buildAdminHelpUserPayload(question, page, retrieved);
-  const body = buildBody(settings.modelId, system, userText);
+/**
+ * Shared Bedrock text invocation helper reused by Admin Help and the
+ * HMAC-authenticated satellite site-chat LLM proxy endpoint.
+ */
+export async function invokeSharedBedrockText(params: {
+  system: string;
+  userText: string;
+  maxTokens?: number;
+  settings?: AdminHelpBedrockSettings;
+}): Promise<{ reply: string; modelId: string }> {
+  const settings = params.settings ?? getAdminHelpBedrockSettings();
+  const maxTokens = Math.max(100, Math.min(MAX_TOKENS, Math.floor(params.maxTokens ?? MAX_TOKENS)));
+  const body = buildBody(settings.modelId, params.system, params.userText, maxTokens);
 
   const client = new BedrockRuntimeClient({ region: settings.region });
   const response = await client.send(
@@ -143,5 +148,20 @@ export async function invokeAdminHelpBedrock(
 
   const raw = response.body ? Buffer.from(response.body).toString('utf8') : '';
   const payload = JSON.parse(raw) as Record<string, unknown>;
-  return extractAdminHelpText(settings.modelId, payload);
+  return {
+    reply: extractAdminHelpText(settings.modelId, payload),
+    modelId: settings.modelId,
+  };
+}
+
+export async function invokeAdminHelpBedrock(
+  question: string,
+  page: AdminHelpPageContext,
+  retrieved: AdminHelpRetrieveResult,
+  settings: AdminHelpBedrockSettings = getAdminHelpBedrockSettings(),
+): Promise<string> {
+  const system = adminHelpSystemPrompt(page.isPlatformSuperAdmin);
+  const userText = buildAdminHelpUserPayload(question, page, retrieved);
+  const { reply } = await invokeSharedBedrockText({ system, userText, settings });
+  return reply;
 }
