@@ -7,7 +7,7 @@ import {
   fetchAlbumsServer,
   deleteAlbumServer,
   createAlbumServer,
-  fetchGalleryCategoriesServer,
+  fetchAlbumTemporaryCoverUrlsServer,
   type GalleryAlbumListFilters,
 } from './ApiServerActions';
 import Image from 'next/image';
@@ -19,6 +19,7 @@ import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { useAdminTenantId } from '../../AdminTenantContext';
 import type { GalleryCategoryDTO } from '@/types';
+import { fetchGalleryCategoriesServer } from '../categories/ApiServerActions';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -123,6 +124,9 @@ function AdminAlbumListClientInner({
     galleryCategoryId: '' as string,
   });
   const [categories, setCategories] = useState<GalleryCategoryDTO[]>([]);
+  /** Display-only covers from first album media when `coverImageUrl` is empty. */
+  const [temporaryCovers, setTemporaryCovers] = useState<Record<number, string>>({});
+  const [temporaryCoversLoading, setTemporaryCoversLoading] = useState(false);
   const pageSize = 12;
 
   useEffect(() => {
@@ -182,6 +186,45 @@ function AdminAlbumListClientInner({
       cancelled = true;
     };
   }, [tenantId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    /** Empty cover OR relative `/images/...` path (often missing from public/) → recover from media. */
+    const needsRecovery = albums.filter((a) => {
+      if (a.id == null) return false;
+      const cover = a.coverImageUrl?.trim() || '';
+      if (!cover) return true;
+      if (cover.startsWith('/')) return true;
+      return false;
+    });
+    if (needsRecovery.length === 0) {
+      setTemporaryCovers({});
+      setTemporaryCoversLoading(false);
+      return;
+    }
+
+    async function loadTemporaryCovers() {
+      setTemporaryCoversLoading(true);
+      try {
+        const map = await fetchAlbumTemporaryCoverUrlsServer(
+          needsRecovery.map((a) => ({
+            id: a.id!,
+            tenantId: a.tenantId || tenantId || null,
+          })),
+        );
+        if (!cancelled) setTemporaryCovers(map);
+      } catch {
+        if (!cancelled) setTemporaryCovers({});
+      } finally {
+        if (!cancelled) setTemporaryCoversLoading(false);
+      }
+    }
+
+    void loadTemporaryCovers();
+    return () => {
+      cancelled = true;
+    };
+  }, [albums, tenantId]);
 
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage);
@@ -350,6 +393,24 @@ function AdminAlbumListClientInner({
               </Link>
             </p>
           </div>
+          <div className="flex flex-col sm:flex-row flex-shrink-0 gap-2 w-full sm:w-auto">
+            <Link
+              href={
+                tenantId
+                  ? `/admin/gallery/categories?tenant=${encodeURIComponent(tenantId)}`
+                  : '/admin/gallery/categories'
+              }
+              className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Manage gallery categories"
+              aria-label="Manage gallery categories"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-emerald-800">Manage categories</span>
+            </Link>
           <button
             onClick={() => setIsCreateModalOpen(true)}
             className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
@@ -364,6 +425,7 @@ function AdminAlbumListClientInner({
             </div>
             <span className="font-semibold text-blue-700">Create New Album</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -488,22 +550,78 @@ function AdminAlbumListClientInner({
 
           <div className="relative px-6 py-10 sm:px-10 lg:px-14">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {albums.map((album) => (
-                <div key={album.id} className="bg-white rounded-lg shadow-md overflow-hidden group flex flex-col">
-                  <div className="relative h-48 bg-gray-200">
-                    {album.coverImageUrl ? (
+              {albums.map((album) => {
+                const albumId = album.id!;
+                const officialCover = album.coverImageUrl?.trim() || '';
+                const officialIsAbsoluteHttp = /^https?:\/\//i.test(officialCover);
+                const officialIsRelativePath = Boolean(officialCover) && officialCover.startsWith('/');
+                const temporaryCoverUrl = temporaryCovers[albumId];
+                /** Prefer S3 recovery over relative `/images/...` that 404 locally. */
+                const usingTemporaryCover = Boolean(temporaryCoverUrl) && !officialIsAbsoluteHttp;
+                const displayCoverUrl = usingTemporaryCover
+                  ? temporaryCoverUrl
+                  : officialIsAbsoluteHttp
+                    ? officialCover
+                    : temporaryCoverUrl || officialCover || undefined;
+                const waitingForFallback =
+                  !displayCoverUrl && temporaryCoversLoading && (!officialCover || officialIsRelativePath);
+                const noCoverAndNoMedia =
+                  !displayCoverUrl && !temporaryCoversLoading;
+
+                return (
+                <div key={albumId} className="bg-white rounded-xl shadow-md overflow-hidden group flex flex-col border border-slate-200/80">
+                  <div className="relative h-52 bg-slate-200 overflow-hidden">
+                    {displayCoverUrl ? (
                       <Image
-                        src={album.coverImageUrl}
-                        alt={album.title}
+                        src={displayCoverUrl}
+                        alt={
+                          usingTemporaryCover
+                            ? `${album.title} — temporary cover from album media`
+                            : album.title
+                        }
                         fill
-                        className="object-cover"
+                        unoptimized={/^https?:\/\//i.test(displayCoverUrl)}
+                        className={`object-cover transition-transform duration-300 group-hover:scale-105 ${
+                          usingTemporaryCover ? 'opacity-95' : ''
+                        }`}
                         sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 50vw, 100vw"
                       />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                        <svg className="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    ) : waitingForFallback ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 animate-pulse">
+                        <svg className="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
+                        <span className="text-xs font-medium text-slate-500">Looking for album photos…</span>
+                      </div>
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-orange-50 via-amber-50 to-slate-100 px-4 text-center">
+                        <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+                          <svg className="w-7 h-7 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </div>
+                        <p className="text-sm font-bold text-orange-900">No cover image yet</p>
+                        <p className="text-xs text-orange-800/80 leading-snug">
+                          Add media, then set a cover on Edit or from View media.
+                        </p>
+                      </div>
+                    )}
+
+                    {usingTemporaryCover && (
+                      <div className="absolute inset-x-0 bottom-0 z-10 p-2.5 bg-gradient-to-t from-amber-950/90 via-amber-900/75 to-transparent pt-10">
+                        <div className="rounded-lg border border-amber-300/60 bg-amber-50/95 px-2.5 py-2 shadow-sm backdrop-blur-[2px]">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900 flex items-center gap-1.5">
+                            <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Temporary cover
+                          </p>
+                          <p className="mt-0.5 text-xs text-amber-950/90 leading-snug">
+                            {officialIsRelativePath
+                              ? 'Saved cover points to a local file that is not available here — showing a photo from this album&apos;s media instead. Set an S3/HTTPS cover on Edit.'
+                              : 'No official cover yet — showing a photo from this album&apos;s media as a temporary preview. Set a real cover on Edit.'}
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -535,17 +653,27 @@ function AdminAlbumListClientInner({
                         </svg>
                         {album.isPublic ? 'Public' : 'Private'}
                       </span>
-                      {!album.coverImageUrl && (
+                      {usingTemporaryCover ? (
                         <span
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-orange-100 text-orange-800"
-                          title="No cover image set — album may also have no media yet"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-900 border border-amber-300"
+                          title="Using a temporary preview from album media — set an official cover on Edit"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          Temp cover
+                        </span>
+                      ) : noCoverAndNoMedia ? (
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-orange-100 text-orange-900 border border-orange-300"
+                          title="No cover image and no album media to use as a temporary preview"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                           </svg>
-                          No cover
+                          No cover yet
                         </span>
-                      )}
+                      ) : null}
                       {album.galleryCategory?.displayName ? (
                         <span
                           className="inline-flex items-center px-2.5 py-1 rounded-full font-semibold bg-purple-100 text-purple-800"
@@ -564,11 +692,17 @@ function AdminAlbumListClientInner({
                     </div>
 
                     <div className="mt-auto pt-3 flex flex-wrap justify-end gap-2">
-                      {album.coverImageUrl && (
+                      {displayCoverUrl && (
                         <MediaPreviewButton
-                          item={{ url: album.coverImageUrl, title: album.title, description: album.description }}
+                          item={{
+                            url: displayCoverUrl,
+                            title: album.title,
+                            description: usingTemporaryCover
+                              ? 'Temporary cover from album media (not the official cover)'
+                              : album.description,
+                          }}
                           variant="action"
-                          label="Preview cover image"
+                          label={usingTemporaryCover ? 'Preview temporary cover' : 'Preview cover image'}
                         />
                       )}
                       <Link
@@ -614,7 +748,8 @@ function AdminAlbumListClientInner({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -818,9 +953,26 @@ function AdminAlbumListClientInner({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-gray-500">
-              Optional grouping for the public gallery (e.g. Ecumenical Visits, Major Events).
-            </p>
+            {categories.length === 0 ? (
+              <div className="mt-2 rounded-lg border-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                No gallery categories for this tenant yet. Create some first, then assign them here.{' '}
+                <Link
+                  href={
+                    tenantId
+                      ? `/admin/gallery/categories?tenant=${encodeURIComponent(tenantId)}`
+                      : '/admin/gallery/categories'
+                  }
+                  className="font-semibold text-amber-900 underline hover:text-amber-950"
+                  onClick={handleCloseModal}
+                >
+                  Manage categories
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-gray-500">
+                Optional grouping for the public gallery (e.g. Ecumenical Visits, Major Events).
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-3 pt-4 border-t border-gray-200">

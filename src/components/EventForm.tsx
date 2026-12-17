@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { EventDetailsDTO, EventTypeDetailsDTO, TenantEmailAddressDTO } from '@/types';
 import timezones from '@/lib/timezones'; // (We'll create this file for the IANA timezone list)
-import { FaCalendarAlt, FaEnvelope } from 'react-icons/fa';
+import { FaCalendarAlt } from 'react-icons/fa';
 import { parseEventMetadata, serializeEventMetadata, createFundraiserMetadata, createRecurrenceMetadata, getRecurrenceConfig, createDonationMetadata, removeNullUndefined } from '@/lib/eventUtils';
 import EmailHeaderImageUpload from '@/components/EmailHeaderImageUpload';
 import RecurrenceConfigSection from '@/components/RecurrenceConfigSection';
@@ -19,6 +19,7 @@ import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { fetchTenantPaymentReadinessServer } from '@/app/admin/payments/TenantPaymentReadinessActions';
 import TenantPaymentReadinessBanner from '@/components/admin/TenantPaymentReadinessBanner';
 import type { TenantPaymentReadiness } from '@/lib/payments/tenantPaymentReadiness';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 interface EventFormProps {
   event?: EventDetailsDTO;
@@ -1102,16 +1103,27 @@ export function EventForm({
   const getErrorCount = () => Object.keys(errors).length;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       {/* Help Tooltip - Events Page Filtering and Display Rules */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-gray-700">
-            Need help with creating a new event or editing? Please mouse over here about the operation about this page.
+      <div className="p-3 bg-sky-50 border-2 border-sky-200 rounded-xl flex items-center justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-medium text-sky-900">
+            Need help creating or editing an event? Hover the tip icon for page rules and filtering notes.
           </span>
           <EventFormHelpTooltip fieldName="Event Form" />
         </div>
       </div>
+
+      <AdminViewSectionCard
+        title="Basics"
+        subtitle="Title, share link, caption, description, and event type"
+        tone={ADMIN_VIEW_TONES.blue}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
       <div>
         <label className="block font-medium">Title * <span className="text-sm text-gray-500">({(form.title || '').length}/250)</span></label>
         <input
@@ -1196,6 +1208,18 @@ export function EventForm({
         </select>
         {errors.eventType && <div className="text-red-500 text-sm mt-1">{errors.eventType}</div>}
       </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Schedule"
+        subtitle="Dates, times, and timezone"
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
       <div className="flex gap-2">
         <div className="flex-1">
           <label className="block font-medium">Start Date *</label>
@@ -1450,6 +1474,19 @@ export function EventForm({
         </select>
         {errors.timezone && <div className="text-red-500 text-sm mt-1">{errors.timezone}</div>}
       </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Venue"
+        subtitle="Location, directions, and capacity"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        }
+      >
       <div>
         <label className="block font-medium">Location</label>
         <input
@@ -1484,6 +1521,18 @@ export function EventForm({
           className="w-full border border-gray-300 rounded p-2 focus:border-blue-500 focus:ring-blue-500"
         />
       </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Admission & options"
+        subtitle="Ticket type, guest rules, sports, competition, and live/featured flags"
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+        }
+      >
       <div>
         <label className="block font-medium">Admission Type *</label>
         <select
@@ -1572,15 +1621,19 @@ export function EventForm({
           </div>
         </div>
       )}
+      </AdminViewSectionCard>
 
       {/* Payment Configuration Section */}
-      <div className="border-t border-gray-200 pt-6 mt-6 bg-gradient-to-br from-green-50 via-teal-50 to-blue-50 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-gray-800 flex items-center gap-2">
-          <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <AdminViewSectionCard
+        title="Payment configuration"
+        subtitle="Stripe, manual (Zelle / Venmo / Cash App), or hybrid"
+        tone={ADMIN_VIEW_TONES.emerald}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
-          Payment Configuration
-        </h3>
+        }
+      >
         {showPaymentReadinessWarn ? (
           <TenantPaymentReadinessBanner readiness={paymentReadiness} />
         ) : null}
@@ -1650,18 +1703,23 @@ export function EventForm({
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* External ticket purchase URL, or registration URL when Registration Required is on */}
-      <div className="border-t border-gray-200 pt-6 mt-6 bg-gradient-to-br from-teal-50 via-cyan-50 to-sky-50 rounded-xl p-6 border border-teal-200/60 shadow-sm">
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">
-          {form.isRegistrationRequired ? 'External Registration URL' : 'External ticket purchase URL'}
-        </h3>
-        <p className="text-sm text-gray-600 mb-4">
-          {form.isRegistrationRequired
+      <AdminViewSectionCard
+        title={form.isRegistrationRequired ? 'External registration URL' : 'External ticket purchase URL'}
+        subtitle={
+          form.isRegistrationRequired
             ? 'Send Register to an external vendor (e.g. Zeffy) in a new tab.'
-            : 'Send Buy Tickets to an external vendor (e.g. Zeffy) in a new tab. Set Admission type to "Ticketed".'}
-        </p>
+            : 'Send Buy Tickets to an external vendor (e.g. Zeffy) in a new tab. Set Admission type to "Ticketed".'
+        }
+        tone={ADMIN_VIEW_TONES.cyan}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        }
+      >
         <div className="space-y-4">
           <label className="flex items-center gap-3 cursor-pointer" htmlFor="useExternalTicketUrl">
             <span className="relative flex items-center justify-center flex-shrink-0">
@@ -1719,12 +1777,19 @@ export function EventForm({
             </div>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Fundraiser & Charity Configuration Section */}
-      <div className="border-t border-gray-200 pt-6 mt-6 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 rounded-lg p-6">
-        <h3 className="text-lg font-semibold mb-4 text-gray-800">Fundraiser & Charity Configuration</h3>
-
+      <AdminViewSectionCard
+        title="Fundraiser & charity"
+        subtitle="Zero-fee providers and Givebutter campaign settings"
+        tone={ADMIN_VIEW_TONES.fuchsia}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-6">
           <div className="custom-grid-cell">
             <label className="flex flex-col items-center" htmlFor="isFundraiserEvent">
@@ -1929,9 +1994,19 @@ export function EventForm({
             </div>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Priority Fields */}
+      <AdminViewSectionCard
+        title="Priority & guests"
+        subtitle="Featured/live ranking and max guests per attendee"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        }
+      >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block font-medium">Featured Event Priority Ranking</label>
@@ -1975,8 +2050,19 @@ export function EventForm({
         />
         {errors.maxGuestsPerAttendee && <div className="text-red-500 text-sm mt-1">{errors.maxGuestsPerAttendee}</div>}
       </div>
+      </AdminViewSectionCard>
 
       {/* Recurring Event Configuration Section */}
+      <AdminViewSectionCard
+        title="Recurrence"
+        subtitle="Repeating schedule and occurrence preview"
+        tone={ADMIN_VIEW_TONES.orange}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        }
+      >
       <RecurrenceConfigSection
         isRecurring={isRecurring}
         onRecurringChange={setIsRecurring}
@@ -2017,20 +2103,24 @@ export function EventForm({
           monthlyDay={recurrenceMonthlyDay || undefined}
         />
       )}
+      </AdminViewSectionCard>
 
-      {/* Email Header Image Upload Section */}
+      {/* Email Header Image Upload + From Email */}
+      <AdminViewSectionCard
+        title="Email settings"
+        subtitle="Confirmation email header image and verified From address"
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        }
+      >
       {form.id && (
-        <div className="border-t border-gray-200 pt-6 mt-6">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2 flex items-center gap-2">
-              <FaEnvelope className="text-blue-500" />
-              Email Header Image
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              Upload an image to be used as the header in ticket confirmation emails sent to attendees.
-              This image will appear at the top of the email template.
-            </p>
-          </div>
+        <div>
+          <p className="text-sm text-gray-600 mb-4">
+            Upload an image for the header in ticket confirmation emails. It appears at the top of the email template.
+          </p>
           <EmailHeaderImageUpload
             eventId={form.id}
             currentImageUrl={form.emailHeaderImageUrl}
@@ -2055,12 +2145,11 @@ export function EventForm({
         </div>
       )}
 
-      {/* From Email Field */}
-      <div className="mb-4">
+      <div>
         {/* AWS SES Verification Note */}
-        <div className="mb-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-          <p className="text-sm text-yellow-800">
-            <strong>From Email Field:</strong> The email address used in the "From Email" field must be registered and verified with AWS SES (Amazon Simple Email Service). Contact your administrator for help. In order to see the full list of available email addresses, you may have to clear the form field below. The field also supports type-ahead - if you want to see more emails, clear the field and then start typing.
+        <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+          <p className="text-sm text-amber-900">
+            <strong>From Email:</strong> Must be registered and verified with AWS SES. Clear the field to see the full list, or type to filter (type-ahead).
           </p>
         </div>
         <FromEmailSelect
@@ -2110,7 +2199,7 @@ export function EventForm({
           required
         />
         {errors.fromEmail && (
-          <div className="mt-2 p-3 bg-red-50 border border-red-300 rounded-lg">
+          <div className="mt-2 p-3 bg-red-50 border border-red-300 rounded-lg" role="alert">
             <div className="flex items-start">
               <svg className="w-5 h-5 text-red-600 mr-2 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -2120,6 +2209,7 @@ export function EventForm({
           </div>
         )}
       </div>
+      </AdminViewSectionCard>
 
       {/* Error Summary Display - Above the save button */}
       {showErrors && getErrorCount() > 0 && (

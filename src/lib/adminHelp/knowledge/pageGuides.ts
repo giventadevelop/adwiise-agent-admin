@@ -27,6 +27,12 @@ import generatedFile from './generated/pageGuides.generated.json';
  *   src/app/admin/facilities/help/*.help.md
  * Public HTML: documentation/facilities_management/FACILITIES_OPERATOR_CONSOLE_GUIDE.html
  * Regenerate: npm run help:guides -- --only facility-rentals
+ *
+ * Gallery Albums / Gallery Categories workflow stubs (picked up by help:guides):
+ *   src/app/admin/gallery/albums/help/GALLERY_ALBUM_COVERS.help.md
+ *   src/app/admin/gallery/albums/help/GALLERY_ALBUM_CATEGORIES.help.md
+ *   src/app/admin/gallery/categories/help/GALLERY_CATEGORIES_ADMIN.help.md
+ * Regenerate: npm run help:guides -- --only gallery-albums,gallery-categories --force
  */
 export const MANUAL_PAGE_GUIDES: AdminHelpPageGuide[] = [
   {

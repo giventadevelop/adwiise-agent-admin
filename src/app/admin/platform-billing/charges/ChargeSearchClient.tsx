@@ -38,7 +38,9 @@ const money = new Intl.NumberFormat('en-US', {
 
 const inputClass = 'mt-1 w-full border border-gray-400 rounded-xl px-4 py-3 text-sm font-normal';
 const labelClass = 'text-sm font-medium text-gray-700';
-const headClass = 'px-4 py-3 text-left text-xs font-bold uppercase tracking-wide';
+const headClass =
+  'px-4 py-3 text-left text-xs font-bold uppercase tracking-wide border border-blue-500/60';
+const cellClass = 'px-4 py-3 text-sm border border-slate-200';
 
 function when(value?: string | null): string {
   if (!value) return '—';
@@ -561,8 +563,8 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
                   ))}
                 </AdminMobileCardList>
               )}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="min-w-full border border-blue-200">
+              <div className="hidden md:block overflow-x-auto rounded-lg border-2 border-slate-300 shadow-sm">
+                <table className="min-w-full border-collapse">
                   <thead>
                     <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
                       {['When', 'Organization', 'Website', 'Fee', 'Plan', 'Amount', 'Status', 'Period', 'Invoice'].map((heading) => (
@@ -575,20 +577,22 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
                   <tbody>
                     {(charges?.rows || []).length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-600">
+                        <td colSpan={9} className={`${cellClass} text-center text-gray-600 bg-slate-50`}>
                           {loading ? 'Searching…' : 'No charges match this search.'}
                         </td>
                       </tr>
                     ) : (
-                      (charges?.rows || []).map((row) => (
+                      (charges?.rows || []).map((row, index) => (
                         <tr
                           key={row.id}
-                          className="border-t border-blue-100 hover:bg-blue-50 cursor-pointer"
+                          className={`hover:bg-blue-50 cursor-pointer transition-colors duration-150 ${
+                            index % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'
+                          }`}
                           onClick={() => openDetail(row)}
                           title="Open the charge details"
                         >
-                          <td className="px-4 py-3 text-sm whitespace-nowrap">{when(row.occurredAt)}</td>
-                          <td className="px-4 py-3 text-sm font-semibold">
+                          <td className={`${cellClass} whitespace-nowrap`}>{when(row.occurredAt)}</td>
+                          <td className={`${cellClass} font-semibold`}>
                             <Link
                               href={`/admin/platform-billing/organization/${row.organizationId}`}
                               className="text-indigo-700 hover:text-indigo-900 underline"
@@ -597,7 +601,7 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
                               {row.organizationName}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-sm">
+                          <td className={cellClass}>
                             {row.tenantId ? (
                               <Link
                                 href={`/admin/platform-billing/${encodeURIComponent(row.tenantId)}`}
@@ -610,14 +614,16 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
                               '—'
                             )}
                           </td>
-                          <td className="px-4 py-3 text-sm">{billingFeeLabel(row.product)}</td>
-                          <td className="px-4 py-3 text-sm">{planName(row.platformPlanId ?? row.planCode)}</td>
-                          <td className="px-4 py-3 text-sm font-semibold whitespace-nowrap">{money.format(Number(row.amountUsd || 0))}</td>
-                          <td className="px-4 py-3 text-sm">
+                          <td className={cellClass}>{billingFeeLabel(row.product)}</td>
+                          <td className={cellClass}>{planName(row.platformPlanId ?? row.planCode)}</td>
+                          <td className={`${cellClass} font-semibold whitespace-nowrap font-mono`}>
+                            {money.format(Number(row.amountUsd || 0))}
+                          </td>
+                          <td className={cellClass}>
                             <StatusBadge status={row.status} paidLater={row.paidLater} />
                           </td>
-                          <td className="px-4 py-3 text-sm whitespace-nowrap">{period(row)}</td>
-                          <td className="px-4 py-3 text-sm break-all">{row.stripeInvoiceId || '—'}</td>
+                          <td className={`${cellClass} whitespace-nowrap`}>{period(row)}</td>
+                          <td className={`${cellClass} break-all`}>{row.stripeInvoiceId || '—'}</td>
                         </tr>
                       ))
                     )}
@@ -765,8 +771,8 @@ function HistoryTable({
           ))}
         </AdminMobileCardList>
       )}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="min-w-full border border-blue-200">
+      <div className="hidden md:block overflow-x-auto rounded-lg border-2 border-slate-300 shadow-sm">
+        <table className="min-w-full border-collapse">
           <thead>
             <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
               {headings.map((heading) => (
@@ -779,17 +785,20 @@ function HistoryTable({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={headings.length} className="px-4 py-8 text-center text-sm text-gray-600">
+                <td colSpan={headings.length} className={`${cellClass} text-center text-gray-600 bg-slate-50`}>
                   {loading ? 'Searching…' : 'No billing changes match this search.'}
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="border-t border-blue-100">
-                  <td className="px-4 py-3 text-sm whitespace-nowrap">{when(row.occurredAt)}</td>
+              rows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  className={index % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'}
+                >
+                  <td className={`${cellClass} whitespace-nowrap`}>{when(row.occurredAt)}</td>
                   {showOrganization && (
                     <>
-                      <td className="px-4 py-3 text-sm font-semibold">
+                      <td className={`${cellClass} font-semibold`}>
                         {row.organizationId != null ? (
                           <Link
                             href={`/admin/platform-billing/organization/${row.organizationId}`}
@@ -801,14 +810,18 @@ function HistoryTable({
                           '—'
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm">{row.tenantId || '—'}</td>
+                      <td className={cellClass}>{row.tenantId || '—'}</td>
                     </>
                   )}
-                  <td className="px-4 py-3 text-sm">{billingFeeLabel(row.product)}</td>
-                  <td className="px-4 py-3 text-sm">{row.reason || '—'}</td>
-                  <td className="px-4 py-3 text-sm">{change(planName(row.previousPlanCode), planName(row.newPlanCode))}</td>
-                  <td className="px-4 py-3 text-sm whitespace-nowrap">{change(amount(row.previousAmountUsd), amount(row.newAmountUsd))}</td>
-                  <td className="px-4 py-3 text-sm">{row.actorName || '—'}</td>
+                  <td className={cellClass}>{billingFeeLabel(row.product)}</td>
+                  <td className={cellClass}>{row.reason || '—'}</td>
+                  <td className={cellClass}>
+                    {change(planName(row.previousPlanCode), planName(row.newPlanCode))}
+                  </td>
+                  <td className={`${cellClass} whitespace-nowrap`}>
+                    {change(amount(row.previousAmountUsd), amount(row.newAmountUsd))}
+                  </td>
+                  <td className={cellClass}>{row.actorName || '—'}</td>
                 </tr>
               ))
             )}

@@ -116,7 +116,7 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
       label: 'Media Management',
       summary: 'Upload images and files used by events and pages.',
       commonTasks: ['Upload an image', 'Find a file for an event'],
-      relatedRoutes: ['/admin/media', '/admin/gallery/albums'],
+      relatedRoutes: ['/admin/media', '/admin/gallery/albums', '/admin/gallery/categories'],
       suggestedChips: [
         'How do I upload media for an event?',
         'What is the difference between Media and Gallery Albums?',
@@ -128,10 +128,43 @@ const ROUTE_ENTRIES: Array<{ prefix: string; info: AdminHelpRouteInfo }> = [
     info: {
       featureKey: 'gallery-albums',
       label: 'Gallery Albums',
-      summary: 'Public photo albums on the gallery page.',
-      commonTasks: ['Create an album', 'Add photos to an album'],
-      relatedRoutes: ['/admin/gallery/albums', '/admin/media'],
-      suggestedChips: ['How do I create a public photo album?'],
+      summary:
+        'Public photo albums on the gallery page. Covers, temporary cover recovery, and category assignment.',
+      commonTasks: [
+        'Create an album',
+        'Add photos to an album',
+        'Set or fix the album cover',
+        'Assign a gallery category',
+      ],
+      relatedRoutes: [
+        '/admin/gallery/albums',
+        '/admin/gallery/categories',
+        '/admin/media',
+      ],
+      suggestedChips: [
+        'How do I create a public photo album?',
+        'Why is the album cover blank?',
+        'How do I assign a gallery category?',
+      ],
+    },
+  },
+  {
+    prefix: '/admin/gallery/categories',
+    info: {
+      featureKey: 'gallery-categories',
+      label: 'Gallery Categories',
+      summary:
+        'Tenant-scoped category labels for gallery albums (not Official Document Categories).',
+      commonTasks: [
+        'Add a gallery category',
+        'Edit or deactivate a category',
+        'Open albums to assign a category',
+      ],
+      relatedRoutes: ['/admin/gallery/categories', '/admin/gallery/albums'],
+      suggestedChips: [
+        'How do I create a gallery category?',
+        'Why does Category only show Uncategorized?',
+      ],
     },
   },
   {

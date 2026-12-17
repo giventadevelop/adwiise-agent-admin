@@ -170,32 +170,37 @@ export default function OrganizationBillingClient({
               ))}
             </AdminMobileCardList>
           )}
-          <div className="hidden md:block overflow-x-auto rounded-xl border-2 border-teal-200 shadow-sm">
-            <table className="min-w-full divide-y divide-teal-100">
+          <div className="hidden md:block overflow-x-auto rounded-xl border-2 border-slate-300 shadow-sm">
+            <table className="min-w-full border-collapse">
               <thead className="bg-teal-50/90">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-teal-950">
+                  <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-teal-950 border border-teal-200">
                     Tenant ID
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-teal-950">
+                  <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-teal-950 border border-teal-200">
                     Billing
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-teal-100">
+              <tbody className="bg-white">
                 {visible.length === 0 ? (
                   <tr>
-                    <td colSpan={2} className="px-4 py-8 text-center text-sm text-slate-600">
+                    <td colSpan={2} className="px-4 py-8 text-center text-sm text-slate-600 border border-slate-200 bg-slate-50">
                       No websites are linked to this organization.
                     </td>
                   </tr>
                 ) : (
-                  visible.map((tenantId) => (
-                    <tr key={tenantId} className="transition-colors duration-150 hover:bg-teal-50/50">
-                      <td className="px-4 py-3 text-sm font-semibold font-mono text-slate-900 break-all">
+                  visible.map((tenantId, index) => (
+                    <tr
+                      key={tenantId}
+                      className={`transition-colors duration-150 hover:bg-teal-50/50 ${
+                        index % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'
+                      }`}
+                    >
+                      <td className="px-4 py-3 text-sm font-semibold font-mono text-slate-900 break-all border border-slate-200">
                         {tenantId}
                       </td>
-                      <td className="px-4 py-3 text-sm">
+                      <td className="px-4 py-3 text-sm border border-slate-200">
                         <Link
                           href={`/admin/platform-billing/${encodeURIComponent(tenantId)}`}
                           className="inline-flex h-11 items-center gap-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-4 font-semibold text-indigo-700 transition-all duration-300 hover:scale-105 cursor-pointer"

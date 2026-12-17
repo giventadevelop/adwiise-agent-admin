@@ -146,9 +146,16 @@ const HUB_GUIDE_ROWS: Array<{
   {
     key: 'gallery-albums',
     title: 'Gallery Albums',
-    body: 'Group public photos into albums shown on the gallery page.',
-    keywords: ['photos', 'gallery', 'albums'],
+    body: 'Group public photos into albums shown on the gallery page. Set an HTTPS/S3 cover on Edit or from album media; the list may show a temporary cover from album photos when the saved cover is missing or a local /images path. Assign categories from Gallery Categories.',
+    keywords: ['photos', 'gallery', 'albums', 'cover', 'temporary cover', 'category'],
     pathPrefixes: ['/admin/gallery/albums'],
+  },
+  {
+    key: 'gallery-categories',
+    title: 'Gallery Categories',
+    body: 'Tenant-scoped labels albums can use (for example Team Photos). Create them here so Create/Edit Album offers more than Uncategorized. Not the same as Official Document Categories.',
+    keywords: ['gallery', 'category', 'categories', 'albums', 'uncategorized', 'manage categories'],
+    pathPrefixes: ['/admin/gallery/categories'],
   },
   {
     key: 'executive-committee',

@@ -24,6 +24,7 @@ const BUTTON_GUIDES: Record<string, string> = {
   'test-stripe': 'Run a test card payment in Stripe. Confirm checkout works before a real ticket sale.',
   'media-management': 'Upload images and files used by events and pages. Public photo albums are managed under Gallery Albums.',
   'gallery-albums': 'Group public photos into albums shown on the gallery page.',
+  'gallery-categories': 'Named groups for gallery albums (e.g. Major Events). Create these before assigning a category on an album.',
   'executive-committee': 'Officers shown on the public site: name, title, order, and photo. These are leaders, not squad players.',
   'school-site': 'School staff, departments, facilities, activities, pages, merit highlights, and fee invoices. Teachers stay off the executive committee list.',
   'team-groups': 'Containers for a sports club or band, such as First XI, Under-16, or Choir. Create the group here, then add people on Squad roster. Whether the group is sports or music comes from team types in Roster catalogs.',
@@ -311,6 +312,16 @@ export default function AdminPage() {
       searchTerms: ['photos', 'gallery', 'albums'],
       color: 'deepTeal',
       key: 'gallery-albums'
+    },
+    {
+      href: '/admin/gallery/categories',
+      icon: 'photoAlbum',
+      label: 'Gallery Categories',
+      hint: 'Groups for gallery albums',
+      summary: 'Category labels albums can use',
+      searchTerms: ['gallery', 'category', 'albums', 'uncategorized'],
+      color: 'mintGreen',
+      key: 'gallery-categories'
     },
     {
       href: '/admin/executive-committee',

@@ -5,7 +5,7 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { appendTenantIfPresent, effectiveTenantId, getApiBaseUrl } from '@/lib/env';
 import { withTenantId } from '@/lib/withTenantId';
 import { youtubeThumbnailUrl, YOUTUBE_GALLERY_MEDIA_TYPE } from '@/lib/gallery/youtubeMedia';
-import type { GalleryAlbumDTO, EventMediaDTO, GalleryCategoryDTO } from '@/types';
+import type { GalleryAlbumDTO, EventMediaDTO } from '@/types';
 import { throwFormattedBackendError } from '@/lib/api/formatBackendError';
 import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 
@@ -35,36 +35,6 @@ export type GalleryAlbumListFilters = {
   isPublic?: boolean;
   sort?: string;
 };
-
-/** Active gallery categories for album create/edit dropdowns. */
-export async function fetchGalleryCategoriesServer(
-  tenantId?: string,
-): Promise<GalleryCategoryDTO[]> {
-  try {
-    const params = new URLSearchParams();
-    params.append('page', '0');
-    params.append('size', '100');
-    params.append('sort', 'sortOrder,asc');
-    params.append('sort', 'displayName,asc');
-    params.append('isActive.equals', 'true');
-    await appendAdminTenantFilter(params, tenantId);
-
-    const url = `${API_BASE_URL}/api/gallery-categories?${params.toString()}`;
-    const res = await fetchWithJwtRetry(url, {
-      cache: 'no-store',
-      headers: await headersForTenantScope(tenantId),
-    });
-    if (!res.ok) {
-      console.error('[fetchGalleryCategoriesServer] Failed:', res.status, res.statusText);
-      return [];
-    }
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch (error) {
-    console.error('[fetchGalleryCategoriesServer]', error);
-    return [];
-  }
-}
 
 /**
  * Create new album (pass tenantId from ?tenant= when creating under a selected tenant).
@@ -443,7 +413,8 @@ export async function removeMediaFromAlbumServer(mediaId: number): Promise<void>
 export async function fetchAlbumMediaServer(
   albumId: number,
   page: number = 0,
-  size: number = 20
+  size: number = 20,
+  tenantId?: string,
 ): Promise<{ media: EventMediaDTO[]; totalCount: number }> {
   try {
     const params = new URLSearchParams();
@@ -454,7 +425,10 @@ export async function fetchAlbumMediaServer(
     params.append('sort', 'updatedAt,desc');
 
     const url = `${API_BASE_URL}/api/event-medias?${params.toString()}`;
-    const res = await fetchWithJwtRetry(url, { cache: 'no-store' });
+    const res = await fetchWithJwtRetry(url, {
+      cache: 'no-store',
+      headers: await headersForTenantScope(tenantId),
+    });
 
     if (!res.ok) {
       console.error('Failed to fetch album media:', res.status, res.statusText);
@@ -470,6 +444,58 @@ export async function fetchAlbumMediaServer(
     console.error('Error fetching album media:', error);
     return { media: [], totalCount: 0 };
   }
+}
+
+function isAbsoluteHttpUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url.trim());
+}
+
+/**
+ * Prefer absolute S3/HTTP media URLs. Skip relative `/images/...` paths that often 404
+ * when local public assets are not present (common for imported tenant galleries).
+ */
+function pickTemporaryCoverUrlFromMedia(media: EventMediaDTO[]): string | null {
+  const candidates: string[] = [];
+
+  for (const item of media) {
+    const type = (item.eventMediaType || '').toLowerCase();
+    if (type === YOUTUBE_GALLERY_MEDIA_TYPE || type.includes('youtube')) {
+      const thumb = youtubeThumbnailUrl(item.featuredVideoUrl || item.fileUrl || '');
+      if (thumb) candidates.push(thumb);
+      continue;
+    }
+    const url = item.fileUrl?.trim();
+    if (url) candidates.push(url);
+  }
+
+  const absolute = candidates.find((u) => isAbsoluteHttpUrl(u));
+  if (absolute) return absolute;
+  return candidates[0] || null;
+}
+
+/**
+ * Display-only recovery covers for the admin album grid.
+ * Call for albums with empty covers OR relative `/images/...` covers that are not available locally.
+ */
+export async function fetchAlbumTemporaryCoverUrlsServer(
+  albums: Array<{ id: number; tenantId?: string | null }>,
+): Promise<Record<number, string>> {
+  const result: Record<number, string> = {};
+  if (!albums.length) return result;
+
+  await Promise.all(
+    albums.map(async ({ id, tenantId }) => {
+      try {
+        const { media } = await fetchAlbumMediaServer(id, 0, 24, tenantId || undefined);
+        const url = pickTemporaryCoverUrlFromMedia(media);
+        if (url && isAbsoluteHttpUrl(url)) result[id] = url;
+      } catch (error) {
+        console.error(`[fetchAlbumTemporaryCoverUrlsServer] album ${id}`, error);
+      }
+    }),
+  );
+
+  return result;
 }
 
 

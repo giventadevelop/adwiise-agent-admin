@@ -78,7 +78,7 @@ export default function RecurrenceConfigSection({
 
   if (!isRecurring) {
     return (
-      <div className="border-t border-gray-200 pt-6 mt-6">
+      <div>
         <div className="flex justify-start">
           <div className="custom-grid-cell" style={{ minWidth: '120px' }}>
             <label className="flex flex-col items-center" htmlFor="isRecurring">
@@ -108,7 +108,7 @@ export default function RecurrenceConfigSection({
   }
 
   return (
-    <div className="border-t border-gray-200 pt-6 mt-6">
+    <div>
       <div className="flex justify-start mb-4">
         <div className="custom-grid-cell" style={{ minWidth: '120px' }}>
           <label className="flex flex-col items-center" htmlFor="isRecurring">

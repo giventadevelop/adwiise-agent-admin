@@ -85,9 +85,17 @@ This directory contains comprehensive documentation for implementing the **Galle
 - **Query Syntax**: JHipster/Spring Data REST criteria (`albumId.equals`, `isPublic.equals`, etc.)
 
 ### 3. Frontend Architecture
-- **Admin Pages**: `/admin/gallery/albums` (list, create, edit, manage media)
+- **Admin Pages**: `/admin/gallery/albums` (list, create, edit, manage media), `/admin/gallery/categories` (CRUD labels)
 - **Public Gallery**: `/gallery` (display albums alongside events)
 - **Components**: Reuse existing patterns (`GalleryEventCard`, `EventMediaSlideshow`)
+
+### 4. Admin covers and categories (current product behavior)
+
+See **[ADMIN_GALLERY_COVERS_AND_CATEGORIES.md](./ADMIN_GALLERY_COVERS_AND_CATEGORIES.md)** for:
+
+- Official vs **Temporary cover** recovery on the albums list (relative `/images/...` covers, HTTPS/S3 preference)
+- Gallery Categories admin when Create/Edit Album only shows **Uncategorized**
+- Admin Help stubs and `npm run help:guides -- --only gallery-albums,gallery-categories --force`
 
 ## Database Changes Summary
 
@@ -200,6 +208,6 @@ For questions or clarifications:
 
 ---
 
-**Last Updated**: 2025-01-27
-**Version**: 1.0
+**Last Updated**: 2026-04-16
+**Version**: 1.1 — added admin covers/categories ops note and Help chat stubs pointer
 

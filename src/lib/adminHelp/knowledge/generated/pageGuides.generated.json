@@ -2940,7 +2940,7 @@
         {
           "slug": "overview",
           "heading": "Overview",
-          "body": "Gallery Albums let you group public photos into albums shown on the gallery page. The list page (Admin Dashboard > Gallery > Albums) shows all albums with a cover, title, category, visibility and row actions. Each album has two more pages: an edit page (\"Edit Album\") for its details and settings, and a media page for the files and videos inside it. The list page also has a link \"Standalone albums for the public Gallery →\" and a note \"Manage event media via Manage Events\", which opens the events area where each event has its own media. If you see the message \"Select a tenant in the admin bar\", choose a tenant (website) there first.",
+          "body": "Gallery Albums let you group public photos into albums shown on the gallery page. The list page (Admin Dashboard > Gallery > Albums) shows all albums with a cover, title, category, visibility and row actions. Use \"Manage categories\" on the list (or Edit Album) to open Gallery Categories when Create/Edit Album only offers Uncategorized. Each album has an edit page (\"Edit Album\") for details and settings, and a media page for files and videos. If the saved cover is empty or a local /images path, the list may show an amber Temporary cover preview from album media until you save an HTTPS/S3 cover. If you see \"Select a tenant in the admin bar\", choose a tenant there first.",
           "keywords": [
             "gallery",
             "albums",
@@ -2948,7 +2948,10 @@
             "overview",
             "public gallery",
             "pictures",
-            "media"
+            "media",
+            "temporary cover",
+            "manage categories",
+            "uncategorized"
           ]
         },
         {
@@ -2969,13 +2972,15 @@
         {
           "slug": "create-album",
           "heading": "Create a new album",
-          "body": "1) On the albums list, click \"Create New Album\". 2) Enter a \"Title *\" (required). 3) Optionally fill in \"Description\", \"Cover Image URL\" (it can also be set later when adding media), \"Display Order\" (lower values appear first; default 0), and \"Category\" (for example Ecumenical Visits or Major Events). 4) Choose \"Public — visible in gallery\" or \"Private — hidden from public gallery\". 5) Click \"Create Album\". Click \"Cancel\" to close without saving. If something goes wrong, an \"Error creating album\" message appears.",
+          "body": "1) On the albums list, click \"Create New Album\". 2) Enter a \"Title *\" (required). 3) Optionally fill in \"Description\", \"Cover Image URL\" (prefer HTTPS/S3; it can also be set later when adding media), \"Display Order\" (lower values appear first; default 0), and \"Category\". If Category only lists Uncategorized, open Manage categories / Gallery Categories, add at least one category, then return. 4) Choose \"Public — visible in gallery\" or \"Private — hidden from public gallery\". 5) Click \"Create Album\". Click \"Cancel\" to close without saving. If something goes wrong, an \"Error creating album\" message appears.",
           "keywords": [
             "create",
             "new album",
             "add album",
             "title",
             "category",
+            "uncategorized",
+            "manage categories",
             "display order",
             "cover url"
           ]
@@ -2983,7 +2988,7 @@
         {
           "slug": "edit-album",
           "heading": "Edit an album",
-          "body": "1) On the list, click \"Edit\" (pencil, titled \"Edit Album\") on the album's row, or use \"Edit Album\" on the media page. 2) Change the \"Title *\", \"Description\", \"Display Order\", \"Visibility\" or \"Category\" (choose \"Uncategorized\" for none). 3) Optionally turn on \"Featured in portfolio\": on a personal profile site, featured albums show in the homepage portfolio strip when the portfolio section is on. 4) Click \"Save Changes\". Private albums stay in admin but are hidden on the public site. Changes are saved only when you click \"Save Changes\"; \"Cancel\" leaves without saving.",
+          "body": "1) On the list, click \"Edit\" (pencil, titled \"Edit Album\") on the album's row, or use \"Edit Album\" on the media page. 2) Change the \"Title *\", \"Description\", \"Display Order\", \"Visibility\" or \"Category\" (choose \"Uncategorized\" for none). Use the large \"Manage categories\" button if you need to create categories first. 3) Optionally turn on \"Featured in portfolio\": on a personal profile site, featured albums show in the homepage portfolio strip when the portfolio section is on. 4) Click \"Save Changes\". Private albums stay in admin but are hidden on the public site. Changes are saved only when you click \"Save Changes\"; \"Cancel\" leaves without saving.",
           "keywords": [
             "edit",
             "update album",
@@ -2993,13 +2998,15 @@
             "public",
             "featured",
             "portfolio",
-            "save changes"
+            "save changes",
+            "manage categories",
+            "uncategorized"
           ]
         },
         {
           "slug": "album-cover",
           "heading": "Set the album cover",
-          "body": "On the edit page, the \"Album cover\" area shows what visitors see on gallery cards and album listings. Click to upload or drag and drop an image; it uploads right away and shows \"Cover image saved to the album.\" To replace it, upload another image. A manual cover URL typed in the form is saved only when you click \"Save Changes\". You can also choose an existing image from the media page with \"Set cover\" (\"Set as Cover Image\") on a media card. If the item is not an image, you see \"Cannot set cover\"; on success you see \"Cover updated\". Upload errors such as \"Invalid File Type\", \"File Too Large\" or \"Upload Failed\" explain what to fix.",
+          "body": "On the edit page, the \"Album cover\" area shows what visitors see on gallery cards and album listings. Click to upload or drag and drop an image; it uploads right away to S3 and shows \"Cover image saved to the album.\" To replace it, upload another image. A manual cover URL typed in the form is saved only when you click \"Save Changes\" — prefer absolute HTTPS/S3 URLs. Relative paths like /images/... often look blank in admin when those files are not in this app’s public folder. On the albums list, if the saved cover is empty or a local /images path, admin shows a Temporary cover preview from the first HTTPS photo in that album’s media (display-only until you save a real cover). You can also choose an existing image from the media page with \"Set cover\" (\"Set as Cover Image\") on a media card. If there is no usable media, the list shows \"No cover image yet\".",
           "keywords": [
             "cover",
             "cover image",
@@ -3007,7 +3014,13 @@
             "album picture",
             "upload cover",
             "replace cover",
-            "set cover"
+            "set cover",
+            "temporary cover",
+            "https",
+            "s3",
+            "/images",
+            "blank cover",
+            "no cover"
           ]
         },
         {
@@ -3067,7 +3080,7 @@
         {
           "slug": "rules",
           "heading": "Rules and tips",
-          "body": "A title is required for albums, and a title and \"Start Displaying From Date\" are required for each upload, along with at least one file. Lower \"Display Order\" values appear first, default 0. Albums show \"Uncategorized\" when no category is set and \"No cover\" when there is no cover image. Public albums are \"Visible on the public gallery\"; private ones are \"Hidden from the public gallery\". Album creation, edit settings and deletes save when you confirm; media details save when you click \"Save Changes\". If an error appears, \"Technical details\" can be opened to share with support.",
+          "body": "A title is required for albums, and a title and \"Start Displaying From Date\" are required for each upload, along with at least one file. Lower \"Display Order\" values appear first, default 0. Albums show \"Uncategorized\" when no category is set — create labels under Gallery Categories if the dropdown only has that option. Prefer HTTPS/S3 covers; Temporary cover on the list is a preview only. \"No cover image yet\" means add media, then set a cover. Public albums are \"Visible on the public gallery\"; private ones are \"Hidden from the public gallery\". Album creation, edit settings and deletes save when you confirm; media details save when you click \"Save Changes\". If an error appears, \"Technical details\" can be opened to share with support.",
           "keywords": [
             "required",
             "limits",
@@ -3076,7 +3089,67 @@
             "display order",
             "errors",
             "uncategorized",
-            "no cover"
+            "no cover",
+            "temporary cover",
+            "gallery categories"
+          ]
+        }
+      ]
+    },
+    {
+      "featureKey": "gallery-categories",
+      "title": "Gallery Categories",
+      "pathPrefixes": [
+        "/admin/gallery/categories"
+      ],
+      "routes": [
+        "/admin/gallery/categories"
+      ],
+      "sourceFiles": [
+        "src/app/admin/gallery/categories/AdminGalleryCategoriesClient.tsx",
+        "src/app/admin/gallery/categories/ApiServerActions.ts",
+        "src/app/admin/gallery/categories/help/GALLERY_CATEGORIES_ADMIN.help.md",
+        "src/app/admin/gallery/categories/page.tsx",
+        "src/app/admin/gallery/albums/help/GALLERY_ALBUM_CATEGORIES.help.md"
+      ],
+      "sourceHash": "stub-gallery-categories-pre-bedrock",
+      "sections": [
+        {
+          "slug": "overview",
+          "heading": "What Gallery Categories is for",
+          "body": "Gallery Categories are tenant-scoped labels albums can use (for example Team Photos or Major Events). Create them here so Create/Edit Album offers more than Uncategorized. They are not Official Document Categories. Open from Admin Home → Gallery Categories, or Manage categories on the Gallery Albums list / Edit Album. Always select the correct tenant in the admin bar first.",
+          "keywords": [
+            "gallery categories",
+            "category",
+            "uncategorized",
+            "manage categories",
+            "overview",
+            "tenant"
+          ]
+        },
+        {
+          "slug": "create-category",
+          "heading": "Add a gallery category",
+          "body": "1) Select the tenant. 2) Click \"Add category\". 3) Enter Display name (required). Slug can auto-fill from the display name (lowercase letters, numbers, hyphens). Optionally set Description, Sort order (lower numbers appear first), and Active. 4) Save. Return to Edit Album, choose the category, and Save Changes. The albums list then shows the category name instead of Uncategorized.",
+          "keywords": [
+            "add category",
+            "create",
+            "display name",
+            "slug",
+            "sort order",
+            "active"
+          ]
+        },
+        {
+          "slug": "empty-tenant",
+          "heading": "Why Category only shows Uncategorized",
+          "body": "New or lightly seeded tenants often start with zero gallery categories. That is expected. The Category field on Create/Edit Album stays editable; Uncategorized simply means none are assigned yet. Create at least one active category on this page, then assign it on the album. Deleting a category unassigns it from albums. Inactive categories are hidden from album dropdowns that load active-only lists.",
+          "keywords": [
+            "uncategorized",
+            "empty",
+            "no categories",
+            "inactive",
+            "delete"
           ]
         }
       ]

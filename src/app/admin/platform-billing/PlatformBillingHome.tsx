@@ -226,12 +226,15 @@ export default function PlatformBillingHome({
             ))}
           </AdminMobileCardList>
         )}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="min-w-full border border-blue-200">
+        <div className="hidden md:block overflow-x-auto rounded-lg border-2 border-slate-300 shadow-sm">
+          <table className="min-w-full border-collapse">
             <thead>
               <tr className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
                 {HEADERS.map((heading) => (
-                  <th key={heading.label} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide">
+                  <th
+                    key={heading.label}
+                    className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide border border-blue-500/60"
+                  >
                     <span className="inline-flex items-center gap-2">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={heading.path} />
@@ -244,41 +247,71 @@ export default function PlatformBillingHome({
             </thead>
             <tbody>
               {report.rows.length === 0 ? (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-600">No billing records match this search.</td></tr>
-              ) : report.rows.map((row: PlatformBillingPortfolioRow) => (
-                <tr key={row.id} className="border-t border-blue-100 hover:bg-blue-50">
-                  <td className="px-4 py-3 text-sm font-semibold">
-                    <Link
-                      href={`/admin/platform-billing/organization/${row.id}`}
-                      className="text-indigo-700 hover:text-indigo-900 underline"
-                      title={`Open ${row.name}`}
-                      aria-label={`Open ${row.name}`}
-                    >
-                      {row.name}
-                    </Link>
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="px-4 py-8 text-center text-sm text-gray-600 border border-slate-200 bg-slate-50"
+                  >
+                    No billing records match this search.
                   </td>
-                  <td className="px-4 py-3 text-sm">
-                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${row.billingScope === 'ORGANIZATION' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}`}>
-                      {row.billingScope === 'ORGANIZATION' ? 'Organization' : 'Per website'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm">{row.amountUsd != null && row.amountUsd > 0 ? money.format(row.amountUsd) : '—'}</td>
-                  <td className="px-4 py-3 text-sm">
-                    <div className="flex flex-col gap-1">
-                      <span className={`inline-flex w-fit px-2 py-1 rounded-full text-xs font-semibold ${statusClass(row.status)}`}>
-                        {billingStatusLabel(row.status)}
-                      </span>
-                      {billingStatusMeaning(row.status) && (
-                        <span className="text-xs text-gray-600">{billingStatusMeaning(row.status)}</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-sm">{row.stripeCustomerId || '—'}</td>
-                  <td className="px-4 py-3 text-sm">{when(row.lastPayment)}</td>
-                  <td className="px-4 py-3 text-sm">{when(row.nextPeriod)}</td>
-                  <td className="px-4 py-3 text-sm font-semibold text-blue-700">{row.coveredCount}</td>
                 </tr>
-              ))}
+              ) : (
+                report.rows.map((row: PlatformBillingPortfolioRow, index) => (
+                  <tr
+                    key={row.id}
+                    className={`transition-colors duration-150 hover:bg-blue-50 ${
+                      index % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'
+                    }`}
+                  >
+                    <td className="px-4 py-3 text-sm font-semibold border border-slate-200">
+                      <Link
+                        href={`/admin/platform-billing/organization/${row.id}`}
+                        className="text-indigo-700 hover:text-indigo-900 underline"
+                        title={`Open ${row.name}`}
+                        aria-label={`Open ${row.name}`}
+                      >
+                        {row.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-sm border border-slate-200">
+                      <span
+                        className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${
+                          row.billingScope === 'ORGANIZATION'
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : 'bg-teal-100 text-teal-800'
+                        }`}
+                      >
+                        {row.billingScope === 'ORGANIZATION' ? 'Organization' : 'Per website'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm border border-slate-200 font-mono">
+                      {row.amountUsd != null && row.amountUsd > 0 ? money.format(row.amountUsd) : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm border border-slate-200">
+                      <div className="flex flex-col gap-1">
+                        <span
+                          className={`inline-flex w-fit px-2 py-1 rounded-full text-xs font-semibold ${statusClass(
+                            row.status,
+                          )}`}
+                        >
+                          {billingStatusLabel(row.status)}
+                        </span>
+                        {billingStatusMeaning(row.status) && (
+                          <span className="text-xs text-gray-600">{billingStatusMeaning(row.status)}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm border border-slate-200 font-mono text-xs">
+                      {row.stripeCustomerId || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm border border-slate-200">{when(row.lastPayment)}</td>
+                    <td className="px-4 py-3 text-sm border border-slate-200">{when(row.nextPeriod)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-blue-700 border border-slate-200">
+                      {row.coveredCount}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
