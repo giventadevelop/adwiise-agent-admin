@@ -74,6 +74,7 @@ function hasInlineTenantFilter(pathname: string | null): boolean {
     pathname.includes('/newsletter-emails') ||
     pathname.includes('/promotion-emails') ||
     pathname.includes('/tenant-email-addresses') ||
+    pathname.includes('/tenant-contacts') ||
     pathname.includes('/manual-payments') ||
     pathname.includes('/satellite-domains') ||
     pathname.includes('/tenant-management/settings') ||

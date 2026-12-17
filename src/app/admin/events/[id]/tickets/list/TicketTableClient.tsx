@@ -23,6 +23,7 @@ import {
   deleteEventTicketTransactionServer,
   markTicketPaymentReceivedServer,
   refundTicketTransactionServer,
+  revertTicketPaymentReceivedServer,
   sendAdminTicketEmailServer,
 } from './ApiServerActions';
 
@@ -242,6 +243,11 @@ export default function TicketTableClient({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [revertOpen, setRevertOpen] = useState(false);
+  const [revertTicket, setRevertTicket] = useState<EventTicketTransactionDTO | null>(null);
+  const [reverting, setReverting] = useState(false);
+  const [revertError, setRevertError] = useState<string | null>(null);
+
   async function handleSendEmail(ticket: EventTicketTransactionDTO) {
     setSendingEmailId(ticket.id || null);
     setEmailSentId(null);
@@ -273,6 +279,22 @@ export default function TicketTableClient({
       setMarkError(err?.message || 'Failed to mark payment received');
     } finally {
       setMarkingId(null);
+    }
+  };
+
+  const handleRevertConfirm = async () => {
+    if (!revertTicket?.id) return;
+    setReverting(true);
+    setRevertError(null);
+    try {
+      await revertTicketPaymentReceivedServer(revertTicket);
+      setRevertOpen(false);
+      setRevertTicket(null);
+      router.refresh();
+    } catch (err: any) {
+      setRevertError(err?.message || 'Failed to revert ticket to pending');
+    } finally {
+      setReverting(false);
     }
   };
 
@@ -336,6 +358,11 @@ export default function TicketTableClient({
     const showMarkReceived =
       isPendingLike(ticket.status) &&
       isManualLikeTicket(ticket, paymentFlowMode, manualPaymentEnabled);
+    const showRevertPayment =
+      isIssuedTicketStatus(ticket.status) &&
+      !ticket.stripePaymentIntentId &&
+      (isManualLikeTicket(ticket, paymentFlowMode, manualPaymentEnabled) ||
+        (ticket.stripePaymentStatus || '').toLowerCase() === 'manual_received');
     const emailActionLabel = isIssuedTicketStatus(ticket.status)
       ? 'Send tickets and QR code'
       : 'Resend payment request';
@@ -464,6 +491,32 @@ export default function TicketTableClient({
               </svg>
             </div>
             <span className="text-[10px] font-bold text-emerald-700">Paid</span>
+          </button>
+        )}
+        {showRevertPayment && (
+          <button
+            type="button"
+            onClick={() => {
+              setRevertTicket(ticket);
+              setRevertError(null);
+              setRevertOpen(true);
+            }}
+            disabled={reverting && revertTicket?.id === ticket.id}
+            className="flex flex-col items-center gap-1 focus:outline-none transition-all duration-300 hover:scale-110 disabled:opacity-50"
+            title="Revert payment back to pending"
+            aria-label="Revert payment back to pending"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-fuchsia-100 hover:bg-fuchsia-200 flex items-center justify-center">
+              <svg
+                className="w-6 h-6 text-fuchsia-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+            </div>
+            <span className="text-[10px] font-bold text-fuchsia-700">Revert</span>
           </button>
         )}
         {showRefund && (
@@ -748,6 +801,79 @@ export default function TicketTableClient({
                 )}
               </div>
               <span className="font-semibold text-red-700">{deleting ? 'Deleting…' : 'Delete forever'}</span>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={revertOpen}
+        onOpenChange={(open) => {
+          if (!open && !reverting) {
+            setRevertOpen(false);
+            setRevertTicket(null);
+            setRevertError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revert ticket payment to pending?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This changes ticket #{revertTicket?.id} ({revertTicket?.email || 'no email'}) back to{' '}
+              <strong>PENDING</strong> and resets any linked manual payment request from RECEIVED back to
+              REQUESTED. Any QR ticket email already sent cannot be unsent.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {(revertTicket?.checkInStatus || '').toUpperCase() === 'CHECKED_IN' && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <strong>Warning:</strong> This ticket is already marked as <strong>CHECKED_IN</strong>.
+              Reverting its payment status will not undo check-in records.
+            </div>
+          )}
+          {revertError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+              {revertError}
+            </div>
+          )}
+          <AlertDialogFooter className="flex flex-row gap-3 sm:gap-4">
+            <AlertDialogCancel
+              disabled={reverting}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Keep completed</span>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void handleRevertConfirm();
+              }}
+              disabled={reverting}
+              className="flex-1 flex-shrink-0 h-14 rounded-xl bg-fuchsia-100 hover:bg-fuchsia-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-fuchsia-200 flex items-center justify-center">
+                {reverting ? (
+                  <svg className="animate-spin w-6 h-6 text-fuchsia-600" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-fuchsia-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                  </svg>
+                )}
+              </div>
+              <span className="font-semibold text-fuchsia-700">
+                {reverting ? 'Reverting…' : 'Revert to pending'}
+              </span>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

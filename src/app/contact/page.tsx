@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import HubPageShell from '@/components/hub-landing/HubPageShell';
 import HubContactForm from '@/components/hub-landing/HubContactForm';
+import AdditionalContactsSection from '@/components/AdditionalContactsSection';
 
 export const metadata: Metadata = {
   title: 'Contact Us | Adwiise Agent',
@@ -39,6 +40,8 @@ export default function ContactPage() {
         <p>Send a note to Giventa. We will reply to the email address you enter.</p>
         <HubContactForm />
       </section>
+
+      <AdditionalContactsSection />
     </HubPageShell>
   );
 }

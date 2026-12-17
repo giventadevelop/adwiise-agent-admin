@@ -1,8 +1,16 @@
 /** Tenant card shown on the /admin workspace picker. Keep this out of `'use server'` files. */
 export type AdminWorkspaceTenant = {
   tenantId: string;
+  organizationId?: number;
   organizationName: string;
+  /** Primary domain for this organization (used for grouping when organizationId is absent). */
+  organizationDomain?: string;
+  /** Primary hostname/domain for this tenant ID (from satellite_domain, falling back to org domain). */
   domain?: string;
+  /** All known hostnames/domains for this tenant ID (from satellite_domain + org fallback). */
+  domains?: string[];
+  websiteDisplayName?: string;
+  enabled?: boolean;
   isActive?: boolean;
   role: string;
   mappedToUser: boolean;

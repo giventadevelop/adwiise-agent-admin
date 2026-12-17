@@ -310,12 +310,35 @@ export const fetchAdminWorkspaceTenants = cache(async (): Promise<{
 
   const byTenant = new Map<string, AdminWorkspaceTenant>();
   for (const org of orgs) {
+    const sitesByTenant = new Map<string, NonNullable<TenantOrganizationDTO['websiteSites']>>();
+    for (const site of org.websiteSites ?? []) {
+      const sid = site.tenantId?.trim();
+      if (!sid) continue;
+      const list = sitesByTenant.get(sid);
+      if (list) list.push(site);
+      else sitesByTenant.set(sid, [site]);
+    }
     for (const tenantId of websiteTenantIdsOf(org)) {
       if (!access.canQueryAllTenants && !access.allowedTenantIds.includes(tenantId)) continue;
+      const sites = sitesByTenant.get(tenantId) ?? [];
+      const primarySite = sites.find((s) => s.enabled !== false) ?? sites[0];
+      const domainSet = new Set<string>();
+      for (const s of sites) {
+        if (s.hostname?.trim()) domainSet.add(s.hostname.trim());
+        if (s.domain?.trim()) domainSet.add(s.domain.trim());
+      }
+      if (org.domain?.trim() && domainSet.size === 0) domainSet.add(org.domain.trim());
+      const primaryDomain =
+        primarySite?.hostname?.trim() || primarySite?.domain?.trim() || org.domain?.trim() || undefined;
       byTenant.set(tenantId, {
         tenantId,
+        organizationId: typeof org.id === 'number' ? org.id : undefined,
         organizationName: org.organizationName?.trim() || tenantId,
-        domain: org.domain?.trim() || undefined,
+        organizationDomain: org.domain?.trim() || undefined,
+        domain: primaryDomain,
+        domains: domainSet.size > 0 ? Array.from(domainSet) : undefined,
+        websiteDisplayName: primarySite?.displayName?.trim() || undefined,
+        enabled: primarySite ? primarySite.enabled !== false : undefined,
         isActive: org.isActive,
         role: roleByTenant.get(tenantId) || (access.isPlatformSuperAdmin ? 'SUPER_ADMIN' : 'ADMIN'),
         mappedToUser: roleByTenant.has(tenantId),

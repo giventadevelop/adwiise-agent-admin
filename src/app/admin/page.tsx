@@ -19,6 +19,7 @@ const BUTTON_GUIDES: Record<string, string> = {
   'membership-plans': 'Plans people can buy: name, price, and benefits. This screen does not list who already subscribed.',
   'membership-subscriptions': 'Who has an active, pending, or canceled membership. Check a person here; create the plan on Membership Plans.',
   'tenant-email-addresses': 'Official email addresses for this organization, used as senders or public contacts. Not a one-off campaign.',
+  'tenant-contacts': 'Department and additional contact entries (phone, email, WhatsApp, chat links, hours) shown beneath the public contact form.',
   'bulk-email': 'Send one announcement to many people. Use Email Addresses for the organization inbox, and this screen for the send.',
   'whatsapp-send': 'Send a WhatsApp message, with an optional image, to one number as a test, then to many members. Shows delivery status for each number.',
   'test-stripe': 'Run a test card payment in Stripe. Confirm checkout works before a real ticket sale.',
@@ -262,6 +263,16 @@ export default function AdminPage() {
       searchTerms: ['tenant email ids', 'inbox', 'email'],
       color: 'lime',
       key: 'tenant-email-addresses'
+    },
+    {
+      href: '/admin/tenant-contacts',
+      icon: 'phone',
+      label: 'Additional Contacts',
+      hint: 'Manage department contacts',
+      summary: 'Support phones, emails, chat links shown under contact form',
+      searchTerms: ['departments', 'support', 'tech support', 'phone', 'chat', 'contacts'],
+      color: 'sky',
+      key: 'tenant-contacts'
     },
     {
       href: '/admin/bulk-email',

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAdminAccess, useAdminTenantId } from '@/app/admin/AdminTenantContext';
-import { searchTenantOrganizationsForSelectServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
+import { searchWorkspaceOrganizationsServer } from '@/app/admin/tenant-management/organizations/organizationSelectServerActions';
 
 type AdminTenantIdBannerProps = {
   /**
@@ -135,14 +135,16 @@ function WorkspaceTenantIdBanner({
   const { canQueryAllTenants } = useAdminAccess();
   const [organizationName, setOrganizationName] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<number | null>(null);
+  const [siteHostname, setSiteHostname] = useState<string | null>(null);
 
   useEffect(() => {
     setOrganizationName(null);
     setOrganizationId(null);
+    setSiteHostname(null);
     if (!tenantId) return;
     let cancelled = false;
-    searchTenantOrganizationsForSelectServer(tenantId)
-      .then((orgs) => {
+    searchWorkspaceOrganizationsServer({ query: tenantId, page: 0, pageSize: 5 })
+      .then(({ organizations: orgs }) => {
         if (cancelled) return;
         const match = orgs.find(
           (org) =>
@@ -150,6 +152,16 @@ function WorkspaceTenantIdBanner({
         );
         setOrganizationName(match?.organizationName?.trim() || null);
         setOrganizationId(typeof match?.id === 'number' ? match.id : null);
+        const matchingSites = (match?.websiteSites ?? []).filter(
+          (s) => s.tenantId?.trim() === tenantId,
+        );
+        const primarySite = matchingSites.find((s) => s.enabled !== false) ?? matchingSites[0];
+        const resolvedHost =
+          primarySite?.hostname?.trim() ||
+          primarySite?.domain?.trim() ||
+          match?.domain?.trim() ||
+          null;
+        setSiteHostname(resolvedHost);
       })
       .catch(() => {});
     return () => {
@@ -209,12 +221,25 @@ function WorkspaceTenantIdBanner({
             ) : null}
           </span>
         ) : null}
-        <code
-          className="mt-1 inline-block rounded-lg border-2 border-amber-400 bg-white px-3 py-1 font-mono text-lg sm:text-xl font-bold text-orange-900 break-all"
-          style={{ boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.12)' }}
-        >
-          {tenantId}
-        </code>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <code
+            className="inline-block rounded-lg border-2 border-amber-400 bg-white px-3 py-1 font-mono text-lg sm:text-xl font-bold text-orange-900 break-all"
+            style={{ boxShadow: 'inset 0 2px 3px rgba(0,0,0,0.12)' }}
+          >
+            {tenantId}
+          </code>
+          {siteHostname ? (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-amber-500/80 bg-amber-50/95 px-3 py-1 text-sm sm:text-base font-semibold text-orange-900 break-all"
+              title={`Domain for ${tenantId}`}
+            >
+              <svg className="h-4 w-4 flex-shrink-0 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+              {siteHostname}
+            </span>
+          ) : null}
+        </div>
         {contextLine ? (
           <p className="mt-2 text-sm font-semibold text-orange-900 leading-snug">{contextLine}</p>
         ) : null}

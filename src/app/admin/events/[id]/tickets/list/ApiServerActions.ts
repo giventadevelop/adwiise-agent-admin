@@ -115,6 +115,48 @@ export async function markTicketPaymentReceivedServer(
   return updated;
 }
 
+export async function revertTicketPaymentReceivedServer(
+  ticket: EventTicketTransactionDTO
+): Promise<EventTicketTransactionDTO> {
+  if (!ticket.id) throw new Error('Ticket transaction id is required');
+  if (!isIssuedTicketStatus(ticket.status)) {
+    throw new Error('Only COMPLETED, CONFIRMED, or PAID tickets can be reverted to pending');
+  }
+  if (ticket.stripePaymentIntentId) {
+    throw new Error('Stripe-paid tickets cannot be reverted to pending; use Refund instead');
+  }
+
+  const nextStripeStatus =
+    (ticket.stripePaymentStatus || '').toLowerCase() === 'manual_received'
+      ? 'pending'
+      : ticket.stripePaymentStatus;
+
+  const updated = await updateTicketTransactionServer(ticket.id, {
+    ...ticket,
+    status: 'PENDING',
+    stripePaymentStatus: nextStripeStatus,
+  });
+
+  try {
+    const mpRes = await fetchWithJwtRetry(
+      `${requireApiBaseUrl()}/api/manual-payments?ticketTransactionId.equals=${ticket.id}&size=5`,
+      { cache: 'no-store' }
+    );
+    if (mpRes.ok) {
+      const payments = normalizeList<ManualPaymentRequestDTO>(await mpRes.json());
+      for (const payment of payments) {
+        if (payment.id != null && payment.status === 'RECEIVED') {
+          await updateManualPaymentStatusServer(payment.id, 'REQUESTED');
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[revertTicketPaymentReceivedServer] Linked manual payment revert skipped:', err);
+  }
+
+  return updated;
+}
+
 export interface ManualSoldTicketInput {
   eventId: number;
   tenantId?: string;

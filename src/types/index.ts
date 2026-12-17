@@ -1175,6 +1175,41 @@ export interface TenantEmailAddressDTO {
   updatedAt: string;
 }
 
+export type TenantContactType =
+  | 'GENERAL'
+  | 'SUPPORT'
+  | 'TECHNICAL'
+  | 'SALES'
+  | 'BILLING'
+  | 'EMERGENCY'
+  | 'DEPARTMENT';
+
+/**
+ * DTO for tenant additional / department contact entries (public.tenant_contact).
+ */
+export interface TenantContactDTO {
+  id?: number;
+  tenantId: string;
+  departmentName: string;
+  contactType: TenantContactType | string;
+  contactPersonName?: string | null;
+  description?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  tollFreePhone?: string | null;
+  whatsappUrl?: string | null;
+  chatUrl?: string | null;
+  chatLabel?: string | null;
+  websiteUrl?: string | null;
+  address?: string | null;
+  hoursText?: string | null;
+  isPublic: boolean;
+  isActive: boolean;
+  priorityRanking: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 /**
  * DTO for executive committee team member data, matches backend OpenAPI schema.
  */

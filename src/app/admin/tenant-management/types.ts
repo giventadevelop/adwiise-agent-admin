@@ -1,5 +1,14 @@
 import type { TenantSiteType } from '@/types/profileSite';
 
+/** Per-tenant website/domain summary derived from satellite_domain. */
+export interface TenantWebsiteSummaryDTO {
+  tenantId: string;
+  hostname?: string | null;
+  domain?: string | null;
+  displayName?: string | null;
+  enabled?: boolean | null;
+}
+
 /**
  * DTO for tenant organization details.
  * Matches backend OpenAPI schema.
@@ -13,6 +22,8 @@ export interface TenantOrganizationDTO {
   suspendedAt?: string | null;
   /** Website tenant ids stored on tenant_settings for this organization. */
   websiteTenantIds?: string[];
+  /** Per-tenant website domain summaries derived from satellite_domain. */
+  websiteSites?: TenantWebsiteSummaryDTO[];
   /** @deprecated Organizations no longer store a tenant id. Present only on older responses. */
   tenantId?: string;
   organizationName: string;

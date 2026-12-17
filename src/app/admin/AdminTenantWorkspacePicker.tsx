@@ -10,7 +10,7 @@ import {
   selectAdminSessionTenantClient,
   syncAdminSessionFromUrlTenant,
 } from '@/lib/adminSessionTenantClient';
-import type { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
+import type { TenantOrganizationDTO, TenantWebsiteSummaryDTO } from '@/app/admin/tenant-management/types';
 import { websiteTenantIdsOf } from '@/app/admin/tenant-management/organizations/websiteTenantIds';
 
 const CARD_COLORS = [
@@ -45,9 +45,18 @@ const SITE_TYPE_OPTIONS = [
 type StatusFilter = '' | 'active' | 'inactive' | 'suspended';
 type TenantIdFilter = '' | 'has' | 'none';
 
+/** Normalizes a search string so pasted URLs (https://example.com/) match stored hostnames. */
+function normalizeSearchQuery(raw: string): string {
+  let q = raw.trim().toLowerCase();
+  if (q.startsWith('https://')) q = q.slice('https://'.length);
+  else if (q.startsWith('http://')) q = q.slice('http://'.length);
+  while (q.endsWith('/')) q = q.slice(0, -1);
+  return q;
+}
+
 /** Splits text so the first case-insensitive match of the query can be highlighted. */
 function HighlightMatch({ text, query }: { text: string; query: string }) {
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearchQuery(query);
   const at = q ? text.toLowerCase().indexOf(q) : -1;
   if (at < 0) return <>{text}</>;
   return (
@@ -59,13 +68,96 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
   );
 }
 
+type OrganizationSite = {
+  tenantId: string;
+  hostname?: string;
+  domain?: string;
+  domains: string[];
+  displayName?: string;
+  enabled?: boolean;
+};
+
+function siteMatchesQuery(site: OrganizationSite, normalizedQuery: string): boolean {
+  if (!normalizedQuery) return false;
+  return (
+    site.tenantId.toLowerCase().includes(normalizedQuery) ||
+    (site.hostname?.toLowerCase().includes(normalizedQuery) ?? false) ||
+    (site.domain?.toLowerCase().includes(normalizedQuery) ?? false) ||
+    site.domains.some((d) => d.toLowerCase().includes(normalizedQuery)) ||
+    (site.displayName?.toLowerCase().includes(normalizedQuery) ?? false)
+  );
+}
+
+function buildSitesFromOrg(tenantIds: string[], websiteSites?: TenantWebsiteSummaryDTO[]): OrganizationSite[] {
+  const grouped = new Map<string, TenantWebsiteSummaryDTO[]>();
+  for (const s of websiteSites ?? []) {
+    const tid = s.tenantId?.trim();
+    if (!tid) continue;
+    const list = grouped.get(tid);
+    if (list) list.push(s);
+    else grouped.set(tid, [s]);
+  }
+  return tenantIds.map((tenantId) => {
+    const rows = grouped.get(tenantId) ?? [];
+    const primary = rows.find((r) => r.enabled !== false) ?? rows[0];
+    const domainSet = new Set<string>();
+    for (const r of rows) {
+      if (r.hostname?.trim()) domainSet.add(r.hostname.trim());
+      if (r.domain?.trim()) domainSet.add(r.domain.trim());
+    }
+    return {
+      tenantId,
+      hostname: primary?.hostname?.trim() || undefined,
+      domain: primary?.domain?.trim() || undefined,
+      domains: Array.from(domainSet),
+      displayName: primary?.displayName?.trim() || undefined,
+      enabled: primary ? primary.enabled !== false : undefined,
+    };
+  });
+}
+
+function mergeSites(existing: OrganizationSite[], incoming: OrganizationSite[], tenantIds: string[]): OrganizationSite[] {
+  const byId = new Map<string, OrganizationSite>();
+  for (const site of existing) {
+    byId.set(site.tenantId, site);
+  }
+  for (const site of incoming) {
+    const prev = byId.get(site.tenantId);
+    if (!prev) {
+      byId.set(site.tenantId, site);
+      continue;
+    }
+    const mergedDomains = Array.from(new Set([...prev.domains, ...site.domains]));
+    byId.set(site.tenantId, {
+      tenantId: site.tenantId,
+      hostname: prev.hostname || site.hostname,
+      domain: prev.domain || site.domain,
+      domains: mergedDomains,
+      displayName: prev.displayName || site.displayName,
+      enabled: prev.enabled ?? site.enabled,
+    });
+  }
+  return tenantIds.map((tenantId) => byId.get(tenantId) ?? { tenantId, domains: [] });
+}
+
+function matchedSiteTenantIds(org: OrganizationCard, rawQuery: string): string[] {
+  const q = normalizeSearchQuery(rawQuery);
+  if (!q) return [];
+  const sites: OrganizationSite[] =
+    org.sites.length > 0 ? org.sites : org.tenantIds.map((tenantId) => ({ tenantId, domains: [] }));
+  return sites.filter((site) => siteMatchesQuery(site, q)).map((site) => site.tenantId);
+}
+
 function tenantMatchesQuery(tenant: AdminWorkspaceTenant, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
+  const q = normalizeSearchQuery(rawQuery);
   if (!q) return true;
   return (
     tenant.organizationName.toLowerCase().includes(q) ||
     tenant.tenantId.toLowerCase().includes(q) ||
+    (tenant.organizationDomain?.toLowerCase().includes(q) ?? false) ||
     (tenant.domain?.toLowerCase().includes(q) ?? false) ||
+    (tenant.domains?.some((d) => d.toLowerCase().includes(q)) ?? false) ||
+    (tenant.websiteDisplayName?.toLowerCase().includes(q) ?? false) ||
     tenant.role.toLowerCase().includes(q)
   );
 }
@@ -75,10 +167,12 @@ type OrganizationCard = {
   organizationId?: number | null;
   organizationName: string;
   domain?: string;
+  websiteUrl?: string;
   role: string;
   tenantCount: number;
   representativeTenantId: string;
   tenantIds: string[];
+  sites: OrganizationSite[];
   /** True when the organization exists but no website Tenant ID is allocated yet. */
   hasNoTenantId: boolean;
   city?: string;
@@ -88,7 +182,9 @@ type OrganizationCard = {
 };
 
 function organizationKey(tenant: AdminWorkspaceTenant): string {
-  return `${tenant.organizationName.trim().toLowerCase()}|${(tenant.domain || '').trim().toLowerCase()}`;
+  if (tenant.organizationId != null) return `org:${tenant.organizationId}`;
+  const orgDomain = tenant.organizationDomain || tenant.domain || '';
+  return `name:${tenant.organizationName.trim().toLowerCase()}|${orgDomain.trim().toLowerCase()}`;
 }
 
 function orgNameKey(org: Pick<OrganizationCard, 'organizationId' | 'organizationName' | 'domain'>): string {
@@ -100,16 +196,29 @@ function groupOrganizations(tenants: AdminWorkspaceTenant[]): OrganizationCard[]
   const groups = new Map<string, OrganizationCard>();
   for (const tenant of tenants) {
     const key = organizationKey(tenant);
+    const domainList = Array.from(
+      new Set([...(tenant.domains ?? []), ...(tenant.domain ? [tenant.domain] : [])].filter(Boolean)),
+    );
+    const site: OrganizationSite = {
+      tenantId: tenant.tenantId,
+      hostname: tenant.domain && !tenant.domain.startsWith('http') ? tenant.domain : undefined,
+      domain: tenant.domain,
+      domains: domainList,
+      displayName: tenant.websiteDisplayName,
+      enabled: tenant.enabled,
+    };
     const existing = groups.get(key);
     if (!existing) {
       groups.set(key, {
         key,
+        organizationId: tenant.organizationId ?? null,
         organizationName: tenant.organizationName,
-        domain: tenant.domain,
+        domain: tenant.organizationDomain || tenant.domain,
         role: tenant.role,
         tenantCount: 1,
         representativeTenantId: tenant.tenantId,
         tenantIds: [tenant.tenantId],
+        sites: [site],
         hasNoTenantId: false,
       });
       continue;
@@ -118,20 +227,28 @@ function groupOrganizations(tenants: AdminWorkspaceTenant[]): OrganizationCard[]
       existing.tenantIds.push(tenant.tenantId);
       existing.tenantCount = existing.tenantIds.length;
     }
+    existing.sites = mergeSites(existing.sites, [site], existing.tenantIds);
     if (tenant.mappedToUser) existing.role = tenant.role;
   }
   return Array.from(groups.values());
 }
 
 function orgMatchesQuery(org: TenantOrganizationDTO, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
+  const q = normalizeSearchQuery(rawQuery);
   if (!q) return true;
   return (
     (org.organizationName || '').toLowerCase().includes(q) ||
     (org.domain || '').toLowerCase().includes(q) ||
+    (org.websiteUrl || '').toLowerCase().includes(q) ||
     (org.contactEmail || '').toLowerCase().includes(q) ||
     (org.city || '').toLowerCase().includes(q) ||
-    websiteTenantIdsOf(org).some((id) => id.toLowerCase().includes(q))
+    websiteTenantIdsOf(org).some((id) => id.toLowerCase().includes(q)) ||
+    (org.websiteSites ?? []).some(
+      (s) =>
+        (s.hostname || '').toLowerCase().includes(q) ||
+        (s.domain || '').toLowerCase().includes(q) ||
+        (s.displayName || '').toLowerCase().includes(q),
+    )
   );
 }
 
@@ -140,12 +257,20 @@ function orgToWorkspaceTenants(
   org: TenantOrganizationDTO,
   mappedById: Map<string, AdminWorkspaceTenant>,
 ): AdminWorkspaceTenant[] {
-  return websiteTenantIdsOf(org).map((tenantId) => {
-    const mapped = mappedById.get(tenantId);
+  const sites = buildSitesFromOrg(websiteTenantIdsOf(org), org.websiteSites);
+  return sites.map((site) => {
+    const mapped = mappedById.get(site.tenantId);
+    const primaryDomain =
+      site.hostname || site.domain || org.domain?.trim() || mapped?.domain;
     return {
-      tenantId,
-      organizationName: org.organizationName?.trim() || mapped?.organizationName || tenantId,
-      domain: org.domain?.trim() || mapped?.domain,
+      tenantId: site.tenantId,
+      organizationId: typeof org.id === 'number' ? org.id : mapped?.organizationId,
+      organizationName: org.organizationName?.trim() || mapped?.organizationName || site.tenantId,
+      organizationDomain: org.domain?.trim() || mapped?.organizationDomain,
+      domain: primaryDomain,
+      domains: site.domains.length > 0 ? site.domains : mapped?.domains,
+      websiteDisplayName: site.displayName || mapped?.websiteDisplayName,
+      enabled: site.enabled ?? mapped?.enabled,
       isActive: org.isActive ?? mapped?.isActive,
       role: mapped?.role ?? 'SUPER_ADMIN',
       mappedToUser: Boolean(mapped),
@@ -167,10 +292,12 @@ function orgToOrganizationCard(
     organizationId: org.id ?? null,
     organizationName,
     domain,
+    websiteUrl: org.websiteUrl?.trim() || undefined,
     role: mapped?.role ?? 'SUPER_ADMIN',
     tenantCount: tenantIds.length,
     representativeTenantId: tenantIds[0] || '',
     tenantIds,
+    sites: buildSitesFromOrg(tenantIds, org.websiteSites),
     hasNoTenantId: tenantIds.length === 0,
     city: org.city?.trim() || undefined,
     stateProvince: org.stateProvince?.trim() || undefined,
@@ -198,7 +325,10 @@ function mergeOrganizationCards(...lists: OrganizationCard[][]): OrganizationCar
         ...org,
         key: existing.organizationId != null ? existing.key : org.key,
         organizationId: existing.organizationId ?? org.organizationId,
+        domain: existing.domain || org.domain,
+        websiteUrl: existing.websiteUrl || org.websiteUrl,
         tenantIds: mergedTenantIds,
+        sites: mergeSites(existing.sites, org.sites, mergedTenantIds),
         tenantCount: mergedTenantIds.length,
         representativeTenantId: mergedTenantIds[0] || '',
         hasNoTenantId: mergedTenantIds.length === 0,
@@ -250,6 +380,9 @@ export default function AdminTenantWorkspacePicker({
   const [pickingOrg, setPickingOrg] = useState<OrganizationCard | null>(null);
   const [tenantIdQuery, setTenantIdQuery] = useState('');
   const [tenantIdPage, setTenantIdPage] = useState(0);
+  /** Preserves the picked organization past the 200-org initial load when search is cleared. */
+  const [selectedOrgSnapshot, setSelectedOrgSnapshot] = useState<{ tenantId: string; org: OrganizationCard } | null>(null);
+  const pendingModalQueryRef = useRef('');
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const didAutoSelectRef = useRef(false);
   const onSelectionChangeRef = useRef(onSelectionChange);
@@ -428,20 +561,25 @@ export default function AdminTenantWorkspacePicker({
     };
   }, [committedQuery, resultsPage, statusFilter, tenantIdFilter, siteTypeFilter, canQueryAllTenants, tenants]);
 
-  // Each time the tenant ID dialog opens it starts with an empty search on page 1.
+  // Each time the tenant ID dialog opens it starts with any pre-filled site search on page 1.
   useEffect(() => {
-    setTenantIdQuery('');
+    setTenantIdQuery(pendingModalQueryRef.current);
+    pendingModalQueryRef.current = '';
     setTenantIdPage(0);
   }, [pickingOrg]);
 
-  const pickingTenantIds = useMemo(() => {
+  const pickingSites = useMemo(() => {
     if (!pickingOrg) return [];
-    const q = tenantIdQuery.trim().toLowerCase();
-    return q ? pickingOrg.tenantIds.filter((id) => id.toLowerCase().includes(q)) : pickingOrg.tenantIds;
+    const allSites: OrganizationSite[] =
+      pickingOrg.sites.length > 0
+        ? pickingOrg.sites
+        : pickingOrg.tenantIds.map((tenantId) => ({ tenantId, domains: [] }));
+    const q = normalizeSearchQuery(tenantIdQuery);
+    return q ? allSites.filter((site) => siteMatchesQuery(site, q)) : allSites;
   }, [pickingOrg, tenantIdQuery]);
-  const tenantIdTotalPages = Math.ceil(pickingTenantIds.length / TENANT_ID_PAGE_SIZE) || 1;
+  const tenantIdTotalPages = Math.ceil(pickingSites.length / TENANT_ID_PAGE_SIZE) || 1;
   const tenantIdCurrentPage = Math.min(tenantIdPage, tenantIdTotalPages - 1);
-  const pageTenantIds = pickingTenantIds.slice(
+  const pageSites = pickingSites.slice(
     tenantIdCurrentPage * TENANT_ID_PAGE_SIZE,
     tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + TENANT_ID_PAGE_SIZE,
   );
@@ -522,7 +660,7 @@ export default function AdminTenantWorkspacePicker({
     }
   };
 
-  const handleSelect = async (tenantId: string) => {
+  const handleSelect = async (tenantId: string, orgHint?: OrganizationCard) => {
     setSaving(tenantId);
     setError(null);
     try {
@@ -534,6 +672,19 @@ export default function AdminTenantWorkspacePicker({
       }
       setSessionTenantId(result.tenantId);
       setSessionAllTenants(result.allTenants);
+      if (result.allTenants || !result.tenantId) {
+        setSelectedOrgSnapshot(null);
+      } else {
+        const resolvedOrg =
+          orgHint ??
+          pickingOrg ??
+          resultsOrgs.find((org) => org.tenantIds.includes(result.tenantId!)) ??
+          organizations.find((org) => org.tenantIds.includes(result.tenantId!)) ??
+          null;
+        if (resolvedOrg) {
+          setSelectedOrgSnapshot({ tenantId: result.tenantId, org: resolvedOrg });
+        }
+      }
       setPickingOrg(null);
       // Always clear search after a session pick so the grid shows the full
       // paginated list again (Return to all tenants / card click).
@@ -547,7 +698,8 @@ export default function AdminTenantWorkspacePicker({
     }
   };
 
-  // An organization with several tenant IDs asks which one to work on; a single one is picked at once.
+  // An organization with several tenant IDs asks which one to work on, unless the search
+  // uniquely matched a single tenant ID or domain — in which case select it directly.
   // Orgs with no Tenant ID yet open the organization page so one can be allocated.
   const handleOrgClick = (org: OrganizationCard) => {
     if (org.hasNoTenantId || org.tenantIds.length === 0) {
@@ -563,16 +715,24 @@ export default function AdminTenantWorkspacePicker({
       return;
     }
     if (org.tenantIds.length > 1) {
+      const activeSearch = (committedQuery ?? query).trim();
+      const matched = activeSearch ? matchedSiteTenantIds(org, activeSearch) : [];
+      if (matched.length === 1) {
+        void handleSelect(matched[0], org);
+        return;
+      }
       setError(null);
+      pendingModalQueryRef.current = matched.length > 0 ? activeSearch : '';
       setPickingOrg(org);
       return;
     }
-    void handleSelect(org.representativeTenantId);
+    void handleSelect(org.representativeTenantId, org);
   };
 
   const selectedOrg =
     !sessionAllTenants && sessionTenantId
-      ? organizations.find((org) => org.tenantIds.includes(sessionTenantId)) ?? null
+      ? organizations.find((org) => org.tenantIds.includes(sessionTenantId)) ??
+        (selectedOrgSnapshot?.tenantId === sessionTenantId ? selectedOrgSnapshot.org : null)
       : null;
 
   if (loading) {
@@ -746,9 +906,9 @@ export default function AdminTenantWorkspacePicker({
                   setActiveIndex(-1);
                 }
               }}
-              placeholder="Search by Tenant ID or organization name…"
+              placeholder="Search by Tenant ID, organization name, or domain…"
               title="Type to search organizations by name, Tenant ID, or domain"
-              aria-label="Search by Tenant ID or organization name"
+              aria-label="Search by Tenant ID, organization name, or domain"
               aria-expanded={searchOpen}
               aria-activedescendant={
                 searchOpen && activeIndex >= 0 ? `admin-workspace-tenant-option-${activeIndex}` : undefined
@@ -789,7 +949,18 @@ export default function AdminTenantWorkspacePicker({
                     {suggestions.map((org, index) => {
                       const current = org.tenantIds.includes(sessionTenantId || '');
                       const place = [org.city, org.stateProvince].filter(Boolean).join(', ');
-                      const shownIds = org.tenantIds.slice(0, 3);
+                      const normalizedQ = normalizeSearchQuery(query);
+                      const allSites: OrganizationSite[] =
+                        org.sites.length > 0
+                          ? org.sites
+                          : org.tenantIds.map((tenantId) => ({ tenantId, domains: [] }));
+                      const orderedSites = normalizedQ
+                        ? [
+                            ...allSites.filter((s) => siteMatchesQuery(s, normalizedQ)),
+                            ...allSites.filter((s) => !siteMatchesQuery(s, normalizedQ)),
+                          ]
+                        : allSites;
+                      const shownSites = orderedSites.slice(0, 3);
                       return (
                         <li key={org.key}>
                           <button
@@ -826,16 +997,29 @@ export default function AdminTenantWorkspacePicker({
                               <div className="mt-1 text-sm font-medium text-amber-700">No Tenant ID associated yet</div>
                             ) : (
                               <div className="mt-0.5 flex flex-wrap gap-1">
-                                {shownIds.map((id) => (
-                                  <span
-                                    key={id}
-                                    className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-indigo-800"
-                                  >
-                                    <HighlightMatch text={id} query={query} />
-                                  </span>
-                                ))}
-                                {org.tenantIds.length > shownIds.length ? (
-                                  <span className="text-xs text-gray-500">+{org.tenantIds.length - shownIds.length} more</span>
+                                {shownSites.map((site) => {
+                                  const siteHost = site.hostname || site.domain;
+                                  const showHost =
+                                    siteHost &&
+                                    siteHost.toLowerCase() !== (org.domain || '').toLowerCase();
+                                  return (
+                                    <span
+                                      key={site.tenantId}
+                                      className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-800"
+                                    >
+                                      <span className="font-mono">
+                                        <HighlightMatch text={site.tenantId} query={query} />
+                                      </span>
+                                      {showHost ? (
+                                        <span className="text-indigo-600">
+                                          · <HighlightMatch text={siteHost} query={query} />
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  );
+                                })}
+                                {org.tenantIds.length > shownSites.length ? (
+                                  <span className="text-xs text-gray-500">+{org.tenantIds.length - shownSites.length} more</span>
                                 ) : null}
                               </div>
                             )}
@@ -1203,13 +1387,13 @@ export default function AdminTenantWorkspacePicker({
                     setTenantIdPage(0);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && pickingTenantIds.length === 1) {
+                    if (e.key === 'Enter' && pickingSites.length === 1) {
                       e.preventDefault();
-                      void handleSelect(pickingTenantIds[0]);
+                      void handleSelect(pickingSites[0].tenantId, pickingOrg);
                     }
                   }}
-                  placeholder="Search tenant IDs…"
-                  aria-label="Search tenant IDs"
+                  placeholder="Search tenant IDs or domains…"
+                  aria-label="Search tenant IDs or domains"
                   autoFocus
                   autoComplete="off"
                   spellCheck={false}
@@ -1235,28 +1419,33 @@ export default function AdminTenantWorkspacePicker({
                 ) : null}
               </div>
 
-              {pickingTenantIds.length === 0 ? (
+              {pickingSites.length === 0 ? (
                 <p className="rounded-xl border-2 border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-                  No tenant IDs match your search.
+                  No tenant IDs or domains match your search.
                 </p>
               ) : null}
 
               {/* Tenant ID rows */}
               <ul className="space-y-3">
-                {pageTenantIds.map((tenantId, index) => {
+                {pageSites.map((site, index) => {
+                  const tenantId = site.tenantId;
+                  const siteHost = site.hostname || site.domain;
+                  const showDisplayName =
+                    site.displayName &&
+                    site.displayName.toLowerCase() !== pickingOrg.organizationName.toLowerCase();
                   const current = !sessionAllTenants && sessionTenantId === tenantId;
                   const colors = CARD_COLORS[(tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + index) % CARD_COLORS.length];
                   return (
                     <li key={tenantId}>
                       <button
                         type="button"
-                        onClick={() => void handleSelect(tenantId)}
+                        onClick={() => void handleSelect(tenantId, pickingOrg)}
                         disabled={saving !== null}
                         className={`group w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left shadow-sm transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${
                           current ? 'bg-green-50 ring-4 ring-green-300' : colors.card
                         }`}
-                        title={`Work on ${tenantId}`}
-                        aria-label={`Work on tenant ID ${tenantId}`}
+                        title={`Work on ${tenantId}${siteHost ? ` (${siteHost})` : ''}`}
+                        aria-label={`Work on tenant ID ${tenantId}${siteHost ? `, ${siteHost}` : ''}`}
                       >
                         <div
                           className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300 ${
@@ -1267,7 +1456,25 @@ export default function AdminTenantWorkspacePicker({
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                           </svg>
                         </div>
-                        <span className="flex-1 min-w-0 break-all font-mono text-sm font-semibold text-gray-900">{tenantId}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="break-all font-mono text-sm font-semibold text-gray-900">
+                              <HighlightMatch text={tenantId} query={tenantIdQuery} />
+                            </span>
+                            {site.enabled === false ? (
+                              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                Disabled
+                              </span>
+                            ) : null}
+                          </div>
+                          {siteHost || showDisplayName ? (
+                            <div className="mt-0.5 break-all text-xs text-gray-700">
+                              {siteHost ? <HighlightMatch text={siteHost} query={tenantIdQuery} /> : null}
+                              {siteHost && showDisplayName ? ' · ' : null}
+                              {showDisplayName ? <HighlightMatch text={site.displayName!} query={tenantIdQuery} /> : null}
+                            </div>
+                          ) : null}
+                        </div>
                         <span
                           className={`flex-shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
                             current ? 'bg-green-200 text-green-800' : 'bg-white/80 text-indigo-700'
@@ -1344,13 +1551,13 @@ export default function AdminTenantWorkspacePicker({
                     <span className="text-sm text-gray-700">
                       Showing{' '}
                       <span className="font-bold text-blue-600">
-                        {pickingTenantIds.length > 0 ? tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + 1 : 0}
+                        {pickingSites.length > 0 ? tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + 1 : 0}
                       </span>{' '}
                       to{' '}
                       <span className="font-bold text-blue-600">
-                        {tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + pageTenantIds.length}
+                        {tenantIdCurrentPage * TENANT_ID_PAGE_SIZE + pageSites.length}
                       </span>{' '}
-                      of <span className="font-bold text-blue-600">{pickingTenantIds.length}</span> tenant IDs
+                      of <span className="font-bold text-blue-600">{pickingSites.length}</span> tenant IDs
                     </span>
                   </div>
                 </div>
