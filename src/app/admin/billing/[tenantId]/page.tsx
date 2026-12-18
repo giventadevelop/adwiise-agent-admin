@@ -58,6 +58,9 @@ export default async function TenantBillingDeskPage({
       lockedNotice={resolvedSearch.reason === 'locked' || desk.rows.some((row) => row.status === 'LOCKED')}
       shopPackCode={shopPack.code}
       shopPackLabel={shopPack.label}
+      backHref="/admin/billing"
+      backLabel="Back to Billing"
+      parentLabel="Billing"
     />
   );
 }

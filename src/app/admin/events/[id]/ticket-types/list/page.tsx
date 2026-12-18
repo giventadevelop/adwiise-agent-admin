@@ -6,6 +6,9 @@ import TicketTypeListClient from './TicketTypeListClient';
 import type { EventDetailsDTO, EventTicketTypeDTO } from '@/types';
 import { fetchEventDetailsForTicketListPage, fetchTicketTypesForTicketListPage } from './ApiServerActions';
 import { formatInTimeZone } from 'date-fns-tz';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface PageProps {
@@ -76,6 +79,30 @@ export default async function TicketTypeListPage({ params }: PageProps) {
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Ticket Types', tone: 'fuchsia' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="violet-fuchsia"
+        title="Ticket Types"
+        description="Configure ticket tiers, pricing, capacities, and availability windows for this event."
+        badges={[
+          { label: 'Ticket Tiers', tone: 'violet', uppercase: true },
+          ...(eventDetails?.title ? [{ label: eventDetails.title, tone: 'fuchsia' as const }] : []),
+          { label: `${(ticketTypes || []).length} types`, tone: 'indigo' },
+        ]}
+        actions={
+          <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
+        }
+      />
+
       {/* Concise Event Summary */}
       {eventDetails && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">

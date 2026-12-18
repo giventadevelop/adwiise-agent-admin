@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import type { EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
@@ -167,49 +168,15 @@ export default function EventOverviewPage() {
     <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
 
-      <nav className="flex" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
-            >
-              Admin Dashboard
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <Link
-                href="/admin/manage-events"
-                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200"
-              >
-                Manage Events
-              </Link>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2 truncate max-w-[12rem] sm:max-w-none">
-                {event?.title || 'Event overview'}
-              </span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title || 'Event overview', tone: 'violet' },
+        ]}
+      />
 
       <header className="rounded-3xl border-2 border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 p-5 sm:p-7 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
@@ -326,21 +329,36 @@ export default function LeagueAdminClient({
     return (
       <>
         <AdminNavigation />
-        <div className="space-y-8 mt-2">
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <AdminBackButton onClick={backToList} label="Back to leagues" />
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                {mode === 'create' ? 'Create new league' : 'Edit league'}
-              </h1>
-              {league.name && (
-                <p className="mt-1 text-sm text-gray-600">
-                  {league.name}
-                  {league.seasonLabel ? ` · ${league.seasonLabel}` : ''}
-                </p>
-              )}
-            </div>
-          </div>
+        <div className="space-y-6 mt-2">
+          <AdminBreadcrumb
+            accent="indigo-teal"
+            className="mb-2"
+            items={[
+              { label: 'Admin Dashboard', href: '/admin' },
+              { label: 'Leagues', href: '/admin/leagues', tone: 'sky' },
+              {
+                label: mode === 'create' ? 'Create new league' : league.name || 'Edit league',
+                tone: 'teal',
+              },
+            ]}
+          />
+
+          <AdminPageHero
+            tone="indigo-teal"
+            className="mb-0"
+            title={mode === 'create' ? 'Create new league' : 'Edit league'}
+            description={
+              league.name
+                ? `${league.name}${league.seasonLabel ? ` · ${league.seasonLabel}` : ''}`
+                : 'Configure season details, participating clubs, match results, and standings.'
+            }
+            badges={[
+              { label: 'Sports', tone: 'indigo', uppercase: true },
+              { label: league.status || 'DRAFT', tone: 'teal' },
+              { label: league.standingsSource || 'CALCULATED', tone: 'amber' },
+            ]}
+            actions={<AdminBackButton onClick={backToList} label="Back to leagues" />}
+          />
 
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700 whitespace-pre-wrap">
@@ -348,8 +366,17 @@ export default function LeagueAdminClient({
             </div>
           )}
 
-          <form onSubmit={onSaveLeague} className="bg-white rounded-lg shadow-md p-6 space-y-5">
-            <h2 className="text-xl font-semibold text-gray-900">League details</h2>
+          <AdminViewSectionCard
+            title="League details"
+            subtitle="Name, season label, status, standings mode, and visibility settings."
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            }
+          >
+          <form onSubmit={onSaveLeague} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700">League name</label>
@@ -473,18 +500,20 @@ export default function LeagueAdminClient({
               )}
             </div>
           </form>
+          </AdminViewSectionCard>
 
           {selectedId && (
             <>
-              <section className="bg-white rounded-lg shadow-md p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900">Clubs</h2>
-                    <p className="text-sm text-gray-600 mt-1">
-                      {clubs.length} club{clubs.length === 1 ? '' : 's'} in this league
-                    </p>
-                  </div>
-                </div>
+              <AdminViewSectionCard
+                title="Clubs"
+                subtitle={`${clubs.length} club${clubs.length === 1 ? '' : 's'} in this league`}
+                tone={ADMIN_VIEW_TONES.sky}
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                }
+              >
 
                 <div className="overflow-x-auto border border-gray-200 rounded-xl">
                   <table className="min-w-full text-sm">
@@ -569,15 +598,18 @@ export default function LeagueAdminClient({
                     <span className="font-semibold text-blue-700">Add club</span>
                   </button>
                 </form>
-              </section>
+              </AdminViewSectionCard>
 
-              <section className="bg-white rounded-lg shadow-md p-6 space-y-5">
-                <div>
-                  <h2 className="text-xl font-semibold text-gray-900">Results</h2>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {matches.length} match{matches.length === 1 ? '' : 'es'} recorded
-                  </p>
-                </div>
+              <AdminViewSectionCard
+                title="Results"
+                subtitle={`${matches.length} match${matches.length === 1 ? '' : 'es'} recorded`}
+                tone={ADMIN_VIEW_TONES.teal}
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                }
+              >
 
                 <div className="overflow-x-auto border border-gray-200 rounded-xl">
                   <table className="min-w-full text-sm">
@@ -729,16 +761,19 @@ export default function LeagueAdminClient({
                     </button>
                   </div>
                 </form>
-              </section>
+              </AdminViewSectionCard>
 
-              <section className="bg-white rounded-lg shadow-md p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900">Standings</h2>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Source: {league.standingsSource || 'CALCULATED'}
-                    </p>
-                  </div>
+              <AdminViewSectionCard
+                title="Standings"
+                subtitle={`Source: ${league.standingsSource || 'CALCULATED'}`}
+                tone={ADMIN_VIEW_TONES.amber}
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                }
+              >
+                <div className="flex flex-wrap items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={onCopy}
@@ -851,7 +886,7 @@ export default function LeagueAdminClient({
                     </button>
                   </div>
                 )}
-              </section>
+              </AdminViewSectionCard>
             </>
           )}
         </div>
@@ -863,33 +898,78 @@ export default function LeagueAdminClient({
     <>
       <AdminNavigation />
       <div className="space-y-6 mt-2">
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <AdminBackButton href="/admin" label="Back to Admin" />
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Leagues</h1>
-              <p className="mt-1 text-sm text-gray-600">Manage league seasons, clubs, results, and standings</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={startCreate}
-            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Create New League"
-            aria-label="Create New League"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Create New League</span>
-          </button>
-        </div>
+        <AdminBreadcrumb
+          accent="indigo-teal"
+          className="mb-2"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            {
+              label: 'Leagues',
+              tone: 'teal',
+              icon: (
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              ),
+            },
+          ]}
+        />
 
-        <AdminTenantFilterBar />
+        <AdminPageHero
+          tone="indigo-teal"
+          className="mb-0"
+          title="Leagues"
+          description="Manage league seasons, clubs, results, and standings."
+          badges={[
+            { label: 'Sports', tone: 'indigo', uppercase: true },
+            { label: `${leagues.length} league${leagues.length === 1 ? '' : 's'}`, tone: 'teal' },
+          ]}
+          actions={
+            <>
+              <AdminBackButton href="/admin" label="Back to Admin" />
+              <button
+                type="button"
+                onClick={startCreate}
+                className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                title="Create New League"
+                aria-label="Create New League"
+              >
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-blue-700">Create New League</span>
+              </button>
+            </>
+          }
+        />
+
+        <AdminViewSectionCard
+          title="Tenant filter"
+          subtitle="Filter leagues by organization or leave empty for default workspace scope."
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
+          <AdminTenantFilterBar />
+        </AdminViewSectionCard>
 
         {error && <p className="text-red-600 text-sm whitespace-pre-wrap">{error}</p>}
+
+        <AdminViewSectionCard
+          title="Leagues directory"
+          subtitle="Select a league to manage its clubs, match results, and standings."
+          tone={ADMIN_VIEW_TONES.emerald}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+          }
+        >
 
         {!loading && leagues.length > 0 ? (
           <AdminMobileCardList>
@@ -993,6 +1073,7 @@ export default function LeagueAdminClient({
             </tbody>
           </table>
         </div>
+        </AdminViewSectionCard>
       </div>
     </>
   );

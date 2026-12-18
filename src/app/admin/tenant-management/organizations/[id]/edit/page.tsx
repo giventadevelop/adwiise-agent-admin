@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { TenantOrganizationDTO } from '@/app/admin/tenant-management/types';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import OrganizationTenantIdList from '@/app/admin/tenant-management/organizations/OrganizationTenantIdList';
 import { fetchOrganizationTenantIdsPage } from '@/app/admin/tenant-management/organizations/tenantIdListActions';
 import { AdminViewStatTile } from '@/components/admin/AdminViewSectionCard';
@@ -118,54 +119,15 @@ export default async function EditTenantOrganizationPage({ params }: PageProps) 
   return (
     <div className={PAGE_FRAME_CLASS} style={adminPageTopStyle}>
       {/* Breadcrumb Navigation */}
-      <nav className="flex mb-6" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
-            >
-              Admin Dashboard
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <Link
-                href="/admin/tenant-management/organizations"
-                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200"
-              >
-                Organizations
-              </Link>
-            </div>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <Link
-                href={`/admin/tenant-management/organizations/${id}`}
-                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200 truncate max-w-[12rem] sm:max-w-none"
-              >
-                {organization.organizationName || 'Organization'}
-              </Link>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2">
-                Edit
-              </span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Organizations', href: '/admin/tenant-management/organizations' },
+          { label: organization.organizationName || 'Organization', href: `/admin/tenant-management/organizations/${id}` },
+          { label: 'Edit', tone: 'teal' },
+        ]}
+      />
 
       {/* Gradient Hero Header */}
       <header className="mb-8 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-5 sm:p-7 shadow-sm">

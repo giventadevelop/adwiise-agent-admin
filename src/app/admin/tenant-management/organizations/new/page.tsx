@@ -1,12 +1,13 @@
-import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createTenantOrganization } from '@/app/admin/tenant-management/organizations/ApiServerActions';
 import TenantOrganizationForm from '@/app/admin/tenant-management/components/TenantOrganizationForm';
-import Link from 'next/link';
-import { FaArrowLeft } from 'react-icons/fa';
 import { TenantOrganizationFormDTO } from '@/app/admin/tenant-management/types';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default function NewTenantOrganizationPage() {
   async function handleSubmit(data: TenantOrganizationFormDTO) {
@@ -22,107 +23,71 @@ export default function NewTenantOrganizationPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={adminPageTopStyle}>
-      {/* Breadcrumb Navigation */}
-      <nav className="flex mb-8" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-gray-700 hover:text-blue-600"
-            >
-              <FaArrowLeft className="w-4 h-4 mr-2" />
-              Admin Dashboard
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg
-                className="w-6 h-6 text-gray-400"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <Link
-                href="/admin/tenant-management/organizations"
-                className="ml-1 text-sm font-medium text-gray-700 hover:text-blue-600 md:ml-2"
-              >
-                Organizations
-              </Link>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg
-                className="w-6 h-6 text-gray-400"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-gray-500 md:ml-2">
-                New Organization
-              </span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+    <div
+      className="w-full max-w-[var(--sf-max-width)] mx-auto px-[var(--sf-page-inline)] py-8 space-y-6"
+      style={adminPageTopStyle}
+    >
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Organizations', href: '/admin/tenant-management/organizations' },
+          { label: 'New Organization', tone: 'teal' },
+        ]}
+      />
 
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Create New Organization</h1>
-        <div className="mt-4">
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Tenant management', tone: 'indigo', uppercase: true },
+          { label: 'Create record', tone: 'emerald' },
+        ]}
+        title="Create New Organization"
+        description="Add a client organization. A website is a tenant settings row created after this organization exists."
+        actions={<AdminBackButton href="/admin/tenant-management/organizations" label="Back to Organizations" />}
+        footer={
           <AdminTenantIdBanner contextLine="Creating an organization. Website tenant ids are added later on tenant settings." />
-        </div>
-        <p className="mt-2 text-sm text-gray-600">
-          Add a client organization. A website is a tenant settings row created after this organization exists.
-        </p>
-      </div>
+        }
+      />
 
-      {/* Form */}
-      <div className="bg-white shadow rounded-lg">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-medium text-gray-900">Organization Information</h2>
-        </div>
-        <div className="px-6 py-6">
-          <TenantOrganizationForm
-            mode="create"
-            onSubmit={handleSubmit}
-            initialData={{
-              organizationName: '',
-              domain: '',
-              description: '',
-              contactEmail: '',
-              contactPhone: '',
-              contactPersonName: '',
-              addressLine1: '',
-              addressLine2: '',
-              city: '',
-              stateProvince: '',
-              zipCode: '',
-              country: '',
-              websiteUrl: '',
-              primaryColor: '#3B82F6',
-              secondaryColor: '#1E40AF',
-              logoUrl: '',
-              subscriptionStatus: 'TRIAL',
-              subscriptionPlan: 'BASIC',
-              isActive: true,
-            }}
-          />
-        </div>
-      </div>
+      <AdminViewSectionCard
+        title="Organization Information"
+        subtitle="Enter core profile, contact, address, and subscription details"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+        }
+      >
+        <TenantOrganizationForm
+          mode="create"
+          onSubmit={handleSubmit}
+          initialData={{
+            organizationName: '',
+            domain: '',
+            description: '',
+            contactEmail: '',
+            contactPhone: '',
+            contactPersonName: '',
+            addressLine1: '',
+            addressLine2: '',
+            city: '',
+            stateProvince: '',
+            zipCode: '',
+            country: '',
+            websiteUrl: '',
+            primaryColor: '#3B82F6',
+            secondaryColor: '#1E40AF',
+            logoUrl: '',
+            subscriptionStatus: 'TRIAL',
+            subscriptionPlan: 'BASIC',
+            isActive: true,
+          }}
+        />
+      </AdminViewSectionCard>
     </div>
   );
 }

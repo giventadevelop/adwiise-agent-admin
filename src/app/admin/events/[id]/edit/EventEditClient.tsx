@@ -19,6 +19,9 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import { isManualPaymentEvent } from '@/lib/manualPaymentEvent';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 function parseEventUpdateError(errorText: string): string {
   let errorMessage = 'Failed to update event';
@@ -121,21 +124,32 @@ export default function EventEditClient({
 
   return (
     <AdminPageShell maxWidth="5xl" className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-2">
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title?.trim() || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Edit', tone: 'indigo' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        title={event?.title?.trim() || `Event #${eventId}`}
+        description="Update core details, payments, recurrence, media shortcuts, and email settings."
+        badges={[
+          { label: 'Event Editor', tone: 'indigo', uppercase: true },
+          { label: `ID ${eventId}`, tone: 'teal' },
+          ...(event?.admissionType ? [{ label: event.admissionType, tone: 'sky' as const, uppercase: true }] : []),
+        ]}
+        actions={
           <AdminBackButton href="/admin/manage-events" label="Back to Manage Events" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Event editor</p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight truncate">
-              {event?.title?.trim() || `Event #${eventId}`}
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Edit details · ID <span className="font-mono font-semibold text-slate-800">{eventId}</span>
-            </p>
-          </div>
-          <AdminRecordTenantLabel tenantId={event?.tenantId} />
-        </div>
-      </div>
+        }
+        footer={event?.tenantId ? <AdminRecordTenantLabel tenantId={event.tenantId} /> : undefined}
+      />
 
       <EventSectionTiles
         eventId={eventId}
@@ -187,11 +201,16 @@ export default function EventEditClient({
         initialLinkedFocusGroups={initialLinkedFocusGroups}
       />
 
-      <div className="rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 sm:p-6 shadow-sm">
-        <div className="mb-4">
-          <h2 className="text-lg font-bold text-slate-900">Event details</h2>
-          <p className="text-sm text-slate-600">Update core fields, payments, recurrence, and email settings.</p>
-        </div>
+      <AdminViewSectionCard
+        title="Event details"
+        subtitle="Update core fields, payments, recurrence, and email settings."
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
         <EventForm
           event={event}
           eventTypes={eventTypes}
@@ -199,7 +218,7 @@ export default function EventEditClient({
           loading={loading}
           initialEmailAddresses={initialEmailAddresses}
         />
-      </div>
+      </AdminViewSectionCard>
 
       <SaveStatusDialog
         isOpen={saveStatus !== 'idle'}

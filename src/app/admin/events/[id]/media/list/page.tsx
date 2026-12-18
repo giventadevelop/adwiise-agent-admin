@@ -1,4 +1,7 @@
 "use client";
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import React, { useRef, useState, useEffect, useCallback, useTransition } from "react";
@@ -722,26 +725,46 @@ export default function EventMediaListPage() {
   return (
     <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
-      <EventSectionTiles eventId={eventId} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts={false} />
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Media Files', tone: 'amber' },
+        ]}
+      />
 
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Media Files for Event</h1>
-        <div className="flex space-x-2">
-          <Link
-            href={`/admin/events/${eventId}/media`}
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Upload New Media"
-            aria-label="Upload New Media"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Upload New Media</span>
-          </Link>
-        </div>
-      </div>
+      <AdminPageHero
+        tone="amber-rose"
+        title="Media Files for Event"
+        description="Browse, filter, edit metadata, and preview uploaded media and official documents."
+        badges={[
+          { label: 'Media Library', tone: 'amber', uppercase: true },
+          ...(eventDetails?.title ? [{ label: eventDetails.title, tone: 'violet' as const }] : []),
+          { label: `${totalCount} total`, tone: 'sky' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <Link
+              href={`/admin/events/${eventId}/media`}
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Upload New Media"
+              aria-label="Upload New Media"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Upload New Media</span>
+            </Link>
+          </>
+        }
+      />
+
+      <EventSectionTiles eventId={eventId || undefined} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts={false} />
 
       <EventDetailsTable event={eventDetails} />
 

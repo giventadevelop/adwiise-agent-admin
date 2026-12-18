@@ -18,6 +18,9 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   fetchEventSponsorsServer,
   fetchEventSponsorsJoinServer,
@@ -559,27 +562,46 @@ export default function EventSponsorsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <div className="flex items-center">
-          <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Event Sponsors
-              {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-            </h1>
-            <p className="text-gray-600">Manage sponsor assignments for this specific event only</p>
-          </div>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Sponsors', tone: 'amber' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        badges={[
+          { label: 'Sponsorships', tone: 'amber', uppercase: true },
+          { label: `${filteredEventSponsors.length} Assigned`, tone: 'emerald' },
+          { label: `${availableSponsorsTotalElements} Available`, tone: 'sky' },
+        ]}
+        title="Event Sponsors"
+        description={event ? `Manage sponsor assignments for ${event.title}` : 'Manage sponsor assignments for this specific event only'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Create New Sponsor"
+              intent="create"
+              onClick={() => setIsCreateSponsorModalOpen(true)}
+            />
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
-        <div className={`mb-4 p-4 rounded-lg ${toastMessage.type === 'success'
-          ? 'bg-green-50 border border-green-200 text-green-700'
-          : 'bg-red-50 border border-red-200 text-red-700'
+        <div className={`p-4 rounded-xl border-2 ${toastMessage.type === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}>
           {toastMessage.message}
         </div>
@@ -588,7 +610,16 @@ export default function EventSponsorsPage() {
       <EventSectionTiles eventId={eventId} current="sponsors" showTickets showDiscounts  />
 
       {/* Search and Filter Bar */}
-      <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+      <AdminViewSectionCard
+        title="Search Assigned Sponsors"
+        subtitle="Filter sponsors assigned to this event"
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
         <AdminFilterToolbar>
           <div className="w-full min-w-0">
             <div className="relative">
@@ -606,19 +637,25 @@ export default function EventSponsorsPage() {
             </div>
           </div>
         </AdminFilterToolbar>
-      </div>
+      </AdminViewSectionCard>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-sm font-medium">
           {error}
         </div>
       )}
 
       {/* Event Sponsors Section - Moved to top */}
-      <div className="mb-8">
-        <h2 className="text-xl font-semibold mb-4">
-          Event Sponsors for this Event Event ID {eventId} ({filteredEventSponsors.length})
-        </h2>
+      <AdminViewSectionCard
+        title={`Assigned Event Sponsors (${filteredEventSponsors.length})`}
+        subtitle={`Event ID: ${eventId}`}
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        }
+      >
         <AdminMobileCardList>
           {loading ? (
             <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
@@ -686,25 +723,29 @@ export default function EventSponsorsPage() {
             emptyMessage="No sponsors assigned to this event yet. Assign sponsors from the available sponsors below."
           />
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Available Sponsors Section */}
-      <div className="mb-8">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <h2 className="text-xl font-semibold">Available Sponsors to Assign</h2>
-            <p className="text-gray-600 text-sm mt-1">
-              Select from existing sponsors to assign them to this event, or create a new sponsor.
-              Showing {availableSponsors.length > 0 ? (availableSponsorsPage * 20) + 1 : 0} to {availableSponsors.length > 0 ? (availableSponsorsPage * 20) + availableSponsors.length : 0} of {availableSponsorsTotalElements} available sponsors
-            </p>
-          </div>
-          <button
+      <AdminViewSectionCard
+        title="Available Sponsors to Assign"
+        subtitle={`Showing ${availableSponsors.length > 0 ? (availableSponsorsPage * 20) + 1 : 0} to ${availableSponsors.length > 0 ? (availableSponsorsPage * 20) + availableSponsors.length : 0} of ${availableSponsorsTotalElements} available sponsors`}
+        tone={ADMIN_VIEW_TONES.emerald}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+          </svg>
+        }
+      >
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <p className="text-gray-600 text-sm">
+            Select from existing sponsors to assign them to this event, or create a new sponsor.
+          </p>
+          <AdminLabeledIconButton
+            label="Create New Sponsor"
+            intent="save"
+            size="sm"
             onClick={() => setIsCreateSponsorModalOpen(true)}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg shadow font-bold flex items-center gap-2 hover:bg-green-700 transition"
-          >
-            <FaPlus />
-            Create New Sponsor
-          </button>
+          />
         </div>
 
         {/* Search Bar for Available Sponsors */}
@@ -743,7 +784,7 @@ export default function EventSponsorsPage() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => openEditSponsorModal(sponsor)}
-                          className="bg-gray-600 text-white px-3 py-1 rounded text-sm hover:bg-gray-700 transition"
+                          className="bg-blue-100 text-blue-700 font-semibold px-3 py-1 rounded text-sm hover:bg-blue-200 transition"
                         >
                           Edit
                         </button>
@@ -828,7 +869,7 @@ export default function EventSponsorsPage() {
             </>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
 
       {/* Assign Sponsor Modal */}

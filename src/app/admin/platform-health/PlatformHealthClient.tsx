@@ -2,6 +2,9 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import type { HealthStatus } from './catalog';
 import { fetchPlatformHealthServer, type HealthRow } from './ApiServerActions';
 
@@ -132,34 +135,79 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-4">
-          <AdminBackButton href="/admin" label="Back to Admin" />
-          <h1 className="text-2xl font-semibold text-gray-900">Platform health</h1>
-        </div>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={pending}
-          className="h-14 px-6 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-semibold disabled:opacity-60"
-        >
-          {pending ? 'Checking…' : 'Refresh'}
-        </button>
-      </div>
-      <p className="text-sm text-gray-600 mb-6">
-        Every Amplify app in us-east-2, plus the Adwiise Agent service, batch jobs, and the AI engine in Dev and Prod.
-        {checkedAt ? ` Last check ${new Date(checkedAt).toLocaleString()}.` : ''}
-      </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-10 space-y-6">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className="mb-2"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          {
+            label: 'Platform health',
+            tone: 'emerald',
+            icon: (
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <CountCard label="Healthy" value={counts.healthy} className="bg-emerald-50 text-emerald-800" active={filter === 'healthy'} onClick={() => chooseFilter('healthy')} />
-        <CountCard label="Failed" value={counts.failed} className="bg-red-50 text-red-800" active={filter === 'failed'} onClick={() => chooseFilter('failed')} />
-        <CountCard label="Not running" value={counts.not_running} className="bg-amber-50 text-amber-800" active={filter === 'not_running'} onClick={() => chooseFilter('not_running')} />
-        <CountCard label="Check unavailable" value={counts.unknown} className="bg-violet-50 text-violet-800" active={filter === 'unknown'} onClick={() => chooseFilter('unknown')} />
+      <AdminPageHero
+        tone="emerald-teal"
+        className="mb-0"
+        title="Platform health"
+        description={
+          <>
+            Every Amplify app in us-east-2, plus the Adwiise Agent service, batch jobs, and the AI engine in Dev and Prod.
+            {checkedAt ? ` Last check ${new Date(checkedAt).toLocaleString()}.` : ''}
+          </>
+        }
+        badges={[
+          { label: 'Operations', tone: 'emerald', uppercase: true },
+          { label: 'Super admin only', tone: 'amber' },
+          { label: `${rows.length} service${rows.length === 1 ? '' : 's'}`, tone: 'teal' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={pending}
+              className="flex-shrink-0 h-14 px-6 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 text-teal-800 font-semibold transition-all duration-300 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
+              title="Refresh health checks"
+              aria-label="Refresh health checks"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                <svg className={`w-6 h-6 text-teal-700 ${pending ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </div>
+              <span>{pending ? 'Checking…' : 'Refresh'}</span>
+            </button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <CountCard label="Healthy" value={counts.healthy} className="bg-emerald-50 text-emerald-800 border-2 border-emerald-200" active={filter === 'healthy'} onClick={() => chooseFilter('healthy')} />
+        <CountCard label="Failed" value={counts.failed} className="bg-red-50 text-red-800 border-2 border-red-200" active={filter === 'failed'} onClick={() => chooseFilter('failed')} />
+        <CountCard label="Not running" value={counts.not_running} className="bg-amber-50 text-amber-800 border-2 border-amber-200" active={filter === 'not_running'} onClick={() => chooseFilter('not_running')} />
+        <CountCard label="Check unavailable" value={counts.unknown} className="bg-violet-50 text-violet-800 border-2 border-violet-200" active={filter === 'unknown'} onClick={() => chooseFilter('unknown')} />
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3 mb-6">
+      <AdminViewSectionCard
+        title="Filter services"
+        subtitle="Search by name, domain, region, database, bucket, or status."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
+      <div className="flex flex-col md:flex-row gap-3">
         <input
           type="search"
           value={query}
@@ -180,7 +228,7 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
                 setFilter(item.id);
                 setPage(0);
               }}
-              className={`px-4 py-2 rounded-lg font-semibold ${filter === item.id ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-800'}`}
+              className={`px-4 py-2 rounded-lg font-semibold ${filter === item.id ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100'}`}
               aria-pressed={filter === item.id}
             >
               {item.label}
@@ -188,8 +236,20 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
           ))}
         </div>
       </div>
+      </AdminViewSectionCard>
 
-      {error && <p className="mb-4 text-red-700">{error}</p>}
+      {error && <p className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-4 text-sm">{error}</p>}
+
+      <AdminViewSectionCard
+        title="Service status"
+        subtitle={`Showing ${visible.length} matching service${visible.length === 1 ? '' : 's'}.`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+          </svg>
+        }
+      >
 
       <div className="overflow-x-auto border border-gray-200 rounded-xl">
         <table className="min-w-full text-sm">
@@ -303,6 +363,7 @@ export default function PlatformHealthClient({ initialRows }: { initialRows: Hea
           )}
         </div>
       </div>
+      </AdminViewSectionCard>
     </div>
   );
 }

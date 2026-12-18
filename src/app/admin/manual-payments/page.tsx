@@ -1,5 +1,8 @@
 import { Suspense } from 'react';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import ManualPaymentsTicketsGuidance from '@/components/admin/ManualPaymentsTicketsGuidance';
 import ManualPaymentsClient from './ManualPaymentsClient';
 import { fetchManualPaymentsServer, fetchManualPaymentSummaryServer } from './ApiServerActions';
@@ -45,28 +48,46 @@ export default async function ManualPaymentsPage({
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation contextLine="Manual / offline payment requests for events in this tenant." />
-      <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Manual Payments</h1>
-          <ManualPaymentsTicketsGuidance
-            className="flex justify-center sm:justify-end"
-            title="Manual payments help"
-            ariaLabel="Help: Manual payments vs tickets list"
-          />
-        </div>
-        <Suspense fallback={<div className="text-center py-8">Loading manual payments...</div>}>
-          <ManualPaymentsClient
-            initialEventId={eventId}
-            initialStartDate={startDate}
-            initialEndDate={endDate}
-            initialPayments={payments}
-            initialSummary={summary}
-            initialError={error}
-          />
-        </Suspense>
-      </div>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manual Payments', tone: 'amber' },
+        ]}
+      />
+      <AdminPageHero
+        tone="amber-rose"
+        className=""
+        title="Manual Payments"
+        description="Track offline Zelle, Venmo, cash, and check payment requests for events in this tenant."
+        badges={[
+          { label: 'Manual payments', tone: 'amber', uppercase: true },
+          ...(eventId ? [{ label: `Event #${eventId}`, tone: 'sky' as const }] : [{ label: 'Select event', tone: 'indigo' as const }]),
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <ManualPaymentsTicketsGuidance
+              className="flex justify-center sm:justify-end"
+              title="Manual payments help"
+              ariaLabel="Help: Manual payments vs tickets list"
+            />
+          </>
+        }
+      />
+      <Suspense fallback={<div className="text-center py-8 text-gray-600">Loading manual payments...</div>}>
+        <ManualPaymentsClient
+          initialEventId={eventId}
+          initialStartDate={startDate}
+          initialEndDate={endDate}
+          initialPayments={payments}
+          initialSummary={summary}
+          initialError={error}
+        />
+      </Suspense>
     </AdminPageShell>
   );
 }

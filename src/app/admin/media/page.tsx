@@ -1,5 +1,8 @@
 "use client";
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import React, { useRef, useState, useEffect, useCallback, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -760,48 +763,72 @@ export default function AdminMediaPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full">
-      <div className="mb-8">
-        <div className="bg-white rounded-lg shadow-md p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 justify-items-center mx-auto max-w-6xl">
-            <Link href="/admin" className="w-full max-w-xs flex flex-col items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
-              <FaHome className="text-base sm:text-lg mb-1.5 text-blue-600" />
-              <span className="font-semibold text-center leading-tight">Admin Home</span>
-            </Link>
-            <Link href="/admin/manage-usage" className="w-full max-w-xs flex flex-col items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
-              <FaUsers className="text-base sm:text-lg mb-1.5 text-indigo-600" />
-              <span className="font-semibold text-center leading-tight">Manage Users [Usage]</span>
-            </Link>
-            <Link href="/admin/manage-events" className="w-full max-w-xs flex flex-col items-center justify-center bg-green-50 hover:bg-green-100 text-green-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
-              <FaCalendarAlt className="text-base sm:text-lg mb-1.5 text-green-600" />
-              <span className="font-semibold text-center leading-tight">Manage Events</span>
-            </Link>
-            <Link href="/admin/media" className="w-full max-w-xs flex flex-col items-center justify-center bg-cyan-50 hover:bg-cyan-100 text-cyan-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
-              <FaPhotoVideo className="text-base sm:text-lg mb-1.5 text-cyan-600" />
-              <span className="font-semibold text-center leading-tight">Manage Media</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-      <div className="flex justify-between items-center mb-8 gap-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex-1 min-w-0">Manage Media Files</h1>
-        <div className="flex space-x-2">
-          <Link
-            href="/admin/media"
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
-            title="Upload New Media"
-            aria-label="Upload New Media"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <FaUpload className="w-10 h-10 text-blue-600 p-2" />
-            </div>
-            <span className="font-semibold text-blue-700 hidden sm:inline">Upload New Media</span>
+    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full space-y-6">
+      <div className="bg-white rounded-xl shadow-md border border-slate-200 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 justify-items-center mx-auto max-w-6xl">
+          <Link href="/admin" className="w-full max-w-xs flex flex-col items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
+            <FaHome className="text-base sm:text-lg mb-1.5 text-blue-600" />
+            <span className="font-semibold text-center leading-tight">Admin Home</span>
+          </Link>
+          <Link href="/admin/manage-usage" className="w-full max-w-xs flex flex-col items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
+            <FaUsers className="text-base sm:text-lg mb-1.5 text-indigo-600" />
+            <span className="font-semibold text-center leading-tight">Manage Users [Usage]</span>
+          </Link>
+          <Link href="/admin/manage-events" className="w-full max-w-xs flex flex-col items-center justify-center bg-green-50 hover:bg-green-100 text-green-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
+            <FaCalendarAlt className="text-base sm:text-lg mb-1.5 text-green-600" />
+            <span className="font-semibold text-center leading-tight">Manage Events</span>
+          </Link>
+          <Link href="/admin/media" className="w-full max-w-xs flex flex-col items-center justify-center bg-cyan-50 hover:bg-cyan-100 text-cyan-800 rounded-lg shadow-sm hover:shadow-md p-2 sm:p-3 text-xs sm:text-sm transition-all duration-200">
+            <FaPhotoVideo className="text-base sm:text-lg mb-1.5 text-cyan-600" />
+            <span className="font-semibold text-center leading-tight">Manage Media</span>
           </Link>
         </div>
       </div>
 
-      <div className="mb-8 bg-white p-6 rounded-lg shadow-md">
-        <h2 className="text-xl font-bold text-gray-800 mb-4">Search Media</h2>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Media Files', tone: 'indigo' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="blue-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'Media Library', tone: 'blue', uppercase: true },
+          { label: `${totalCount} ${totalCount === 1 ? 'file' : 'files'}`, tone: 'indigo' },
+          ...(eventFlyerOnly ? [{ label: 'Flyers Only', tone: 'amber' as const }] : []),
+        ]}
+        title="Manage Media Files"
+        description="Search, preview, edit, and organize uploaded event media assets and flyers across your workspace."
+        actions={
+          <Link
+            href="/admin/media"
+            className="flex-shrink-0 h-14 rounded-xl bg-purple-100 hover:bg-purple-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
+            title="Upload New Media"
+            aria-label="Upload New Media"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-200 flex items-center justify-center">
+              <FaUpload className="w-5 h-5 text-purple-600" />
+            </div>
+            <span className="font-semibold text-purple-700 hidden sm:inline">Upload New Media</span>
+          </Link>
+        }
+      />
+
+      <AdminViewSectionCard
+        title="Search & Filter Media"
+        subtitle="Filter by title or all fields, jump to a serial number, or view event flyers only"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
 
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
           <div>
@@ -895,11 +922,20 @@ export default function AdminMediaPage() {
             </label>
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
-      <div className={`mb-4 text-sm border rounded-lg px-4 py-3 ${isTooltipClosed ? 'text-orange-700 bg-orange-50 border-orange-200' : 'text-blue-700 bg-blue-50 border-blue-200'}`}>
+      <div className={`text-sm border rounded-xl px-4 py-3 ${isTooltipClosed ? 'text-orange-700 bg-orange-50 border-orange-200' : 'text-blue-700 bg-blue-50 border-blue-200'}`}>
         <div className="flex items-center gap-2">
-          <span className="font-semibold">{isTooltipClosed ? '⏳' : '💡'} Tip:</span>
+          {isTooltipClosed ? (
+            <svg className="w-5 h-5 flex-shrink-0 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5 flex-shrink-0 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          )}
+          <span className="font-semibold">Tip:</span>
           <span>
             {isTooltipClosed
               ? 'Tooltips temporarily disabled. Please wait a moment before hovering over images again.'

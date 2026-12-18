@@ -1,11 +1,11 @@
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import { listSuspensionOrganizations, listSuspensions } from './ApiServerActions';
 import type { SuspensionOrganizationOption } from '@/types/tenantSuspension';
 import SuspensionsClient from './SuspensionsClient';
 import { AdminViewStatTile } from '@/components/admin/AdminViewSectionCard';
-import Link from 'next/link';
 
 type SearchParams = { tenant?: string; organization?: string };
 
@@ -40,30 +40,13 @@ export default async function SuspensionsPage({ searchParams }: PageProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style={adminPageTopStyle}>
-      <nav className="flex mb-6" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
-            >
-              Admin Dashboard
-            </Link>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2">Suspensions</span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Suspensions', tone: 'rose' },
+        ]}
+      />
 
       <header className="mb-8 rounded-3xl border-2 border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 sm:p-7 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">

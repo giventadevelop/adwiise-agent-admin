@@ -34,6 +34,8 @@ import {
   uploadWhatsAppImageServer,
 } from './ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 
 const MAX_BODY = 1600;
 
@@ -363,24 +365,34 @@ export default function WhatsAppSendClient() {
   return (
     <AdminPageShell maxWidth="6xl">
       <AdminNavigation contextLine="Send WhatsApp messages and images for this tenant." />
-
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <h1 className="font-['DM_Serif_Display'] text-5xl font-semibold text-emerald-900 mb-2 tracking-tight">WhatsApp</h1>
-          <p className="font-['Plus_Jakarta_Sans'] text-lg text-teal-800 leading-relaxed">
-            Send a test to one number first, then send to many. Images go out with the message.
-          </p>
-        </div>
-        <Link
-          href="/admin/tenant-management/settings"
-          title="WhatsApp on or off: Tenant Settings, Integrations"
-          aria-label="WhatsApp on or off: Tenant Settings, Integrations"
-          className="flex-shrink-0 h-14 rounded-xl bg-indigo-200 hover:bg-indigo-300 border-2 border-indigo-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
-        >
-          <ActionIcon color="indigo" path={ICON_SETTINGS} />
-          <span className="font-['DM_Serif_Display'] font-semibold text-lg text-indigo-900">Tenant Settings</span>
-        </Link>
-      </div>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'WhatsApp Dashboard', href: '/admin/whatsapp/dashboard', tone: 'emerald' },
+          { label: 'Send Message', tone: 'teal' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        badges={[
+          { label: 'WhatsApp', tone: 'emerald', uppercase: true },
+          { label: 'Single & bulk send', tone: 'teal' },
+        ]}
+        title="WhatsApp"
+        description="Send a test to one number first, then send to many. Images go out with the message."
+        actions={
+          <Link
+            href="/admin/tenant-management/settings"
+            title="WhatsApp on or off: Tenant Settings, Integrations"
+            aria-label="WhatsApp on or off: Tenant Settings, Integrations"
+            className="flex-shrink-0 h-14 rounded-xl bg-indigo-200 hover:bg-indigo-300 border-2 border-indigo-500 shadow-md flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
+          >
+            <ActionIcon color="indigo" path={ICON_SETTINGS} />
+            <span className="font-semibold text-base text-indigo-900">Tenant Settings</span>
+          </Link>
+        }
+      />
 
       {pageError && (
         <div className="mb-6 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-base font-['Plus_Jakarta_Sans'] text-red-800">{pageError}</div>

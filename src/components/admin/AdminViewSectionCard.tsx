@@ -142,6 +142,7 @@ export function AdminViewSectionCard({
   children,
   id,
   className = '',
+  bodyClassName = '',
 }: {
   title: string;
   subtitle?: string;
@@ -150,6 +151,7 @@ export function AdminViewSectionCard({
   children: ReactNode;
   id?: string;
   className?: string;
+  bodyClassName?: string;
 }) {
   return (
     <section
@@ -168,7 +170,7 @@ export function AdminViewSectionCard({
           {subtitle ? <p className={`mt-0.5 text-sm ${tone.subtitle}`}>{subtitle}</p> : null}
         </div>
       </div>
-      <div className="px-5 py-5 bg-white/90 space-y-4">{children}</div>
+      <div className={`px-5 py-5 bg-white/90 space-y-4 ${bodyClassName}`.trim()}>{children}</div>
     </section>
   );
 }

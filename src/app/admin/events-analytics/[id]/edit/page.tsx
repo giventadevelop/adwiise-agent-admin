@@ -7,6 +7,10 @@ import { EventForm } from '@/components/EventForm';
 import type { EventDetailsDTO, EventTypeDetailsDTO } from '@/types';
 import { fetchEventDetailsServer, fetchEventTypesServer, updateEventServer } from '@/app/admin/ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default function EditEventPage() {
   const router = useRouter();
@@ -45,8 +49,31 @@ export default function EditEventPage() {
   if (!event) return <div className="p-8">Loading event details...</div>;
 
   return (
-    <AdminPageShell maxWidth="5xl">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
       <AdminRecordTenantLabel />
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: `Event #${eventId}`, tone: 'violet' },
+          { label: 'Edit', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="blue-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'Event Settings', tone: 'blue', uppercase: true },
+          { label: `ID: ${eventId}`, tone: 'indigo' },
+        ]}
+        title={`Edit Event - ID: ${eventId}`}
+        description={event.title || 'Update event details, schedule, and configuration.'}
+        actions={<AdminBackButton href="/admin" label="Back to Admin" />}
+      />
+
       <EventSectionTiles
         eventId={eventId}
         eventsHref="/admin"
@@ -56,12 +83,26 @@ export default function EditEventPage() {
         showAgenda={false}
       />
 
+      {error && (
+        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+          {error}
+        </div>
+      )}
 
-      <h1 className="text-2xl font-bold mb-4">Edit Event - ID: {eventId}</h1>
-      {error && <div className="bg-red-50 text-red-500 p-3 rounded mb-4">{error}</div>}
-      <div className="border rounded p-4 bg-white shadow-sm min-h-[200px]">
-        <EventForm event={event} eventTypes={eventTypes} onSubmit={handleSubmit} loading={loading} />
-      </div>
+      <AdminViewSectionCard
+        title="Event Details Form"
+        subtitle="Modify core information, dates, location, and registration options"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
+        <div className="min-h-[200px]">
+          <EventForm event={event} eventTypes={eventTypes} onSubmit={handleSubmit} loading={loading} />
+        </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

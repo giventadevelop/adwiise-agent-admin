@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
@@ -285,22 +288,44 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
     return (
       <>
         <AdminNavigation />
-        <div className="space-y-8 mt-2">
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <AdminBackButton onClick={backToList} label="Back to matches" />
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{form.id ? 'Edit match' : 'Add match'}</h1>
-              <p className="mt-1 text-sm text-gray-600">Fixtures and results shown on the club site&apos;s homepage and Matches page.</p>
-            </div>
-          </div>
+        <div className="space-y-6 mt-2">
+          <AdminBreadcrumb
+            accent="blue-cyan"
+            className="mb-2"
+            items={[
+              { label: 'Admin Dashboard', href: '/admin' },
+              { label: 'Matches & fixtures', href: '/admin/match-cards', tone: 'blue' },
+              { label: form.id ? 'Edit match' : 'Add match', tone: 'cyan' },
+            ]}
+          />
+
+          <AdminPageHero
+            tone="blue-indigo"
+            className="mb-0"
+            title={form.id ? 'Edit match' : 'Add match'}
+            description="Fixtures and results shown on the club site's homepage and Matches page."
+            badges={[
+              { label: 'Sports', tone: 'blue', uppercase: true },
+              { label: form.matchKind === 'UPCOMING' ? 'Fixture' : 'Result', tone: form.matchKind === 'UPCOMING' ? 'sky' : 'emerald' },
+            ]}
+            actions={<AdminBackButton onClick={backToList} label="Back to matches" />}
+          />
 
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700 whitespace-pre-wrap">{error}</div>
           )}
 
-          <form onSubmit={onSave} className="bg-white rounded-lg shadow-md p-6 space-y-6">
-            <section className="space-y-4">
-              <h2 className="text-xl font-semibold text-gray-900">Teams</h2>
+          <form onSubmit={onSave} className="space-y-6">
+            <AdminViewSectionCard
+              title="Teams"
+              subtitle="Enter home and away team names and logo image URLs."
+              tone={ADMIN_VIEW_TONES.blue}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              }
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">Home team</label>
@@ -325,10 +350,18 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
                   </div>
                 </div>
               </div>
-            </section>
+            </AdminViewSectionCard>
 
-            <section className="space-y-4">
-              <h2 className="text-xl font-semibold text-gray-900">Date and kickoff</h2>
+            <AdminViewSectionCard
+              title="Date and kickoff"
+              subtitle="Set the match date, optional kickoff time, and time zone."
+              tone={ADMIN_VIEW_TONES.teal}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              }
+            >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">Match date</label>
@@ -361,10 +394,18 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
                   ? <>The site will show <span className="font-semibold text-gray-900">{isoToLabel(form.matchDate) || 'the date'} · {preview}</span>. Daylight saving (EST/EDT) follows the match date.</>
                   : 'Leave the time empty when only the date is known; the site then shows the date only.'}
               </p>
-            </section>
+            </AdminViewSectionCard>
 
-            <section className="space-y-4">
-              <h2 className="text-xl font-semibold text-gray-900">Match details</h2>
+            <AdminViewSectionCard
+              title="Match details"
+              subtitle="League label, match type, scores, display order, and active toggle."
+              tone={ADMIN_VIEW_TONES.violet}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              }
+            >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700">League or competition</label>
@@ -398,29 +439,36 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
                 <input type="checkbox" className="h-6 w-6 rounded border-gray-400" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
                 <span className="text-sm font-semibold text-gray-700">Active (shown on the site)</span>
               </label>
-            </section>
+            </AdminViewSectionCard>
 
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 disabled={busy}
                 type="submit"
-                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
+                className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
                 title="Save match"
                 aria-label="Save match"
               >
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <span className="font-semibold text-blue-700">{busy ? 'Saving…' : 'Save match'}</span>
+                <span className="font-semibold text-green-700">{busy ? 'Saving…' : 'Save match'}</span>
               </button>
               <button
                 type="button"
                 onClick={backToList}
-                className="flex-shrink-0 h-14 rounded-xl bg-gray-100 hover:bg-gray-200 px-6 font-semibold text-gray-700 transition-all duration-300"
+                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105"
+                title="Cancel"
+                aria-label="Cancel"
               >
-                Cancel
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-blue-700">Cancel</span>
               </button>
             </div>
           </form>
@@ -433,48 +481,108 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
     <>
       <AdminNavigation />
       <div className="space-y-6 mt-2">
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <AdminBackButton href="/admin" label="Back to Admin" />
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Matches &amp; fixtures</h1>
-              <p className="mt-1 text-sm text-gray-600">Upcoming fixtures and results shown on a sports club site, with kickoff time and time zone</p>
-            </div>
+        <AdminBreadcrumb
+          accent="blue-cyan"
+          className="mb-2"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            {
+              label: 'Matches & fixtures',
+              tone: 'cyan',
+              icon: (
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              ),
+            },
+          ]}
+        />
+
+        <AdminPageHero
+          tone="blue-indigo"
+          className="mb-0"
+          title="Matches & fixtures"
+          description="Upcoming fixtures and results shown on a sports club site, with kickoff time and time zone."
+          badges={[
+            { label: 'Sports', tone: 'blue', uppercase: true },
+            { label: `${cards.length} total`, tone: 'cyan' },
+          ]}
+          actions={
+            <>
+              <AdminBackButton href="/admin" label="Back to Admin" />
+              <button
+                type="button"
+                onClick={startCreate}
+                className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                title="Add match"
+                aria-label="Add match"
+              >
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-blue-700">Add match</span>
+              </button>
+            </>
+          }
+        />
+
+        <AdminViewSectionCard
+          title="Filter matches"
+          subtitle="Scope by tenant and toggle between all matches, upcoming fixtures, or past results."
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
+          <AdminTenantFilterBar />
+
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter matches">
+            {(['ALL', 'UPCOMING', 'PAST'] as const).map((key) => {
+              const active = filter === key;
+              const inactiveClass =
+                key === 'ALL'
+                  ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-200'
+                  : key === 'UPCOMING'
+                  ? 'bg-sky-100 text-sky-800 hover:bg-sky-200'
+                  : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200';
+              const activeClass =
+                key === 'ALL'
+                  ? 'bg-indigo-600 text-white'
+                  : key === 'UPCOMING'
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-emerald-600 text-white';
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(key)}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${active ? activeClass : inactiveClass}`}
+                >
+                  {key === 'ALL' ? 'All' : key === 'UPCOMING' ? 'Fixtures' : 'Results'}
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={startCreate}
-            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Add match"
-            aria-label="Add match"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Add match</span>
-          </button>
-        </div>
-
-        <AdminTenantFilterBar />
-
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter matches">
-          {(['ALL', 'UPCOMING', 'PAST'] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={filter === key}
-              onClick={() => setFilter(key)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${filter === key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-            >
-              {key === 'ALL' ? 'All' : key === 'UPCOMING' ? 'Fixtures' : 'Results'}
-            </button>
-          ))}
-        </div>
+        </AdminViewSectionCard>
 
         {error && <p className="text-red-600 text-sm whitespace-pre-wrap">{error}</p>}
+
+        <AdminViewSectionCard
+          title="Fixtures & results"
+          subtitle={`Showing ${visible.length} match${visible.length === 1 ? '' : 'es'}.`}
+          tone={ADMIN_VIEW_TONES.indigo}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+          }
+        >
 
         {!loading && visible.length > 0 ? (
           <AdminMobileCardList>
@@ -548,6 +656,7 @@ export default function MatchCardsAdminClient({ initialCards = [] }: { initialCa
             </tbody>
           </table>
         </div>
+        </AdminViewSectionCard>
       </div>
     </>
   );

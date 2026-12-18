@@ -58,6 +58,9 @@ export default async function TenantPlatformBillingPage({
       lockedNotice={desk.rows.some((row) => row.status === 'LOCKED')}
       shopPackCode={shopPack.code}
       shopPackLabel={shopPack.label}
+      backHref="/admin/platform-billing"
+      backLabel="Back to Platform Billing"
+      parentLabel="Platform Billing"
     />
   );
 }

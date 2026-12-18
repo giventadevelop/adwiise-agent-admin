@@ -1,6 +1,12 @@
 import { notFound } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import {
   fetchTenantIdOptionsServer,
   fetchUserProfileByIdServer,
@@ -36,36 +42,59 @@ export default async function ManageUsageEditUserPage({ params }: PageProps) {
     }))
     .filter((r) => r.code);
 
+  const displayName = [profile.firstName, profile.lastName].filter(Boolean).join(' ');
+
   return (
     <div className="max-w-6xl min-[1440px]:max-w-[90rem] min-[1920px]:max-w-[105rem] min-[2560px]:max-w-[120rem] mx-auto px-[clamp(0.75rem,1.5vw,1.25rem)] py-8">
       <AdminNavigation
         tenantId={profile.tenantId}
         contextLine="Edit one user profile. Roles are stored on this profile via user_profile_access_role — not as extra profile rows."
       />
-      <div className="mb-6 space-y-2">
-        <div className="flex flex-wrap items-center gap-4">
-          <AdminBackButton href="/admin/manage-usage" label="Back to Manage Usage" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Edit user
-            {profile.firstName || profile.lastName
-              ? `: ${[profile.firstName, profile.lastName].filter(Boolean).join(' ')}`
-              : ''}
-          </h1>
-        </div>
-        <p className="text-sm text-gray-600 pl-0 sm:pl-1">
-          {profile.email ? <span>{profile.email}</span> : <span className="italic text-gray-400">No email</span>}
-          <span className="text-gray-400"> · </span>
-          Profile #{profile.id}
-          <span className="text-gray-400"> · </span>
-          Tenant <span className="font-mono text-gray-800">{profile.tenantId || 'N/A'}</span>
-        </p>
-      </div>
-      <UserProfileEditClient
-        profile={profile}
-        roleOptions={roles}
-        isPlatformSuperAdmin={access.isPlatformSuperAdmin}
-        tenantIdOptions={tenantIdOptions}
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Users', href: '/admin/manage-usage', tone: 'indigo' },
+          {
+            label: displayName || `Profile #${profile.id}`,
+            tone: 'violet',
+          },
+        ]}
       />
+      <AdminPageHero
+        tone="blue-indigo"
+        badges={[
+          { label: 'User profile', tone: 'indigo', uppercase: true },
+          { label: `Profile #${profile.id}`, tone: 'sky' },
+          ...(profile.tenantId ? [{ label: `Tenant: ${profile.tenantId}`, tone: 'teal' as const }] : []),
+        ]}
+        title={displayName ? `Edit user: ${displayName}` : 'Edit user'}
+        description={
+          profile.email
+            ? `Email: ${profile.email} · Update profile fields, status, and assigned access roles.`
+            : 'No email on record · Update profile fields, status, and assigned access roles.'
+        }
+        actions={
+          <AdminBackButton href="/admin/manage-usage" label="Back to Manage Usage" />
+        }
+      />
+      <AdminViewSectionCard
+        title="Profile & Access Roles"
+        subtitle="Roles are stored on this profile via user_profile_access_role rather than creating extra profile rows."
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        }
+      >
+        <UserProfileEditClient
+          profile={profile}
+          roleOptions={roles}
+          isPlatformSuperAdmin={access.isPlatformSuperAdmin}
+          tenantIdOptions={tenantIdOptions}
+        />
+      </AdminViewSectionCard>
     </div>
   );
 }

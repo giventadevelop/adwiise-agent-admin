@@ -15,6 +15,9 @@ import { useAdminTenantId } from '../../AdminTenantContext';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import SuccessDialog from '@/components/SuccessDialog';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 interface SponsorEditClientProps {
   sponsor: EventSponsorsDTO;
@@ -125,25 +128,32 @@ export default function SponsorEditClient({
   ];
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <AdminBackButton href="/admin/event-sponsors" label="Back to Sponsors" />
-        </div>
-      </div>
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <AdminNavigation currentPage="event-sponsors" />
 
-      <h1 className="font-heading font-semibold text-3xl text-foreground mb-2">Edit Sponsor</h1>
-      <p className="font-body text-muted-foreground mb-2">
-        {sponsor.name || 'Sponsor Details'}
-      </p>
-      <AdminTenantIdBanner
-        tenantId={sponsor.tenantId}
-        entityLabel="sponsor"
-        className="mb-8"
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Global Sponsors', href: '/admin/event-sponsors', tone: 'indigo' },
+          { label: sponsor.name || `Sponsor #${sponsor.id}`, tone: 'teal' },
+        ]}
       />
 
-      <AdminNavigation currentPage="event-sponsors" />
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Sponsor', tone: 'indigo', uppercase: true },
+          ...(sponsor.type ? [{ label: sponsor.type, tone: 'amber' as const }] : []),
+          { label: sponsor.isActive ? 'Active' : 'Inactive', tone: sponsor.isActive ? 'emerald' : 'rose' },
+        ]}
+        title="Edit Sponsor"
+        description={sponsor.name || 'Sponsor Details'}
+        actions={<AdminBackButton href="/admin/event-sponsors" label="Back to Sponsors" />}
+        footer={<AdminTenantIdBanner tenantId={sponsor.tenantId} entityLabel="sponsor" />}
+      />
 
       {/* Toast Message */}
       {toastMessage && (
@@ -472,32 +482,36 @@ export default function SponsorEditClient({
             <button
               type="submit"
               disabled={loading}
-              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
               title={loading ? 'Saving...' : 'Update Sponsor'}
               aria-label={loading ? 'Saving...' : 'Update Sponsor'}
             >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
                 {loading ? (
-                  <FaSpinner className="animate-spin w-6 h-6 text-blue-600" />
+                  <FaSpinner className="animate-spin w-6 h-6 text-green-600" />
                 ) : (
-                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 )}
               </div>
-              <span className="font-semibold text-blue-700">{loading ? 'Saving...' : 'Update Sponsor'}</span>
+              <span className="font-semibold text-green-700">{loading ? 'Saving...' : 'Update Sponsor'}</span>
             </button>
           </div>
         </form>
       </div>
 
       {/* Overview Section with Paginated Media Files */}
-      <div className="bg-card rounded-lg sacred-shadow p-6">
-        <h2 className="font-heading font-semibold text-2xl text-foreground mb-4">Overview</h2>
-        <p className="font-body text-muted-foreground mb-6">
-          Media files associated with this sponsor. Files are sorted by priority ranking (lower = higher priority).
-        </p>
-
+      <AdminViewSectionCard
+        title="Media Overview"
+        subtitle="Media files associated with this sponsor. Sorted by priority ranking (lower = higher priority)."
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
         <PaginatedMediaList
           sponsorId={sponsor.id!}
           initialMediaList={initialMediaList}
@@ -508,7 +522,7 @@ export default function SponsorEditClient({
           totalPages={totalPages}
           refreshKey={mediaRefreshKey}
         />
-      </div>
+      </AdminViewSectionCard>
 
       {/* Image Upload Dialogs */}
       {sponsor.id && (

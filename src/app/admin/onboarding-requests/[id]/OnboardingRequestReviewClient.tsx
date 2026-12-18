@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard, AdminViewStatTile } from '@/components/admin/AdminViewSectionCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -662,53 +665,79 @@ export default function OnboardingRequestReviewClient({
   const folderHint = suggestFolderFromHostname(wwwHost);
 
   return (
-    <AdminPageShell maxWidth="5xl">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
         <AdminNavigation
           currentPage="onboarding-requests"
           contextLine="Review and provision this tenant onboarding request."
         />
 
-        <div className="mt-6 sm:mt-8 space-y-6">
-          <div className="bg-white rounded-lg shadow p-6">
-            <AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mt-2">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">{request.organizationName}</h1>
-                <p className="text-gray-600 font-mono text-sm">{request.requestCode}</p>
+        <div className="space-y-6">
+          <AdminBreadcrumb
+            accent="indigo-teal"
+            className=""
+            items={[
+              { label: 'Admin Dashboard', href: '/admin' },
+              { label: 'Onboarding Requests', href: '/admin/onboarding-requests', tone: 'sky' },
+              { label: request.requestCode || request.organizationName || 'Review', tone: 'teal' },
+            ]}
+          />
+          <AdminPageHero
+            tone="sky-indigo"
+            className=""
+            title={request.organizationName}
+            description={
+              request.adminComments && !editable ? (
+                <>
+                  <span className="font-mono">{request.requestCode}</span> —{' '}
+                  <span className="font-semibold">Reviewer comments:</span> {request.adminComments}
+                </>
+              ) : (
+                <span className="font-mono">{request.requestCode}</span>
+              )
+            }
+            badges={[
+              { label: 'Onboarding review', tone: 'sky', uppercase: true },
+              ...(request.requestCode ? [{ label: request.requestCode, tone: 'indigo' as const }] : []),
+              ...(request.status
+                ? [
+                    {
+                      label: request.status,
+                      tone:
+                        request.status === 'APPROVED'
+                          ? ('emerald' as const)
+                          : request.status === 'REJECTED' || request.status === 'FAILED'
+                            ? ('rose' as const)
+                            : ('amber' as const),
+                    },
+                  ]
+                : []),
+            ]}
+            actions={<AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />}
+            footer={
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <AdminViewStatTile
+                  label="Source"
+                  value={request.source === 'ADMIN_MANUAL' ? 'Entered by admin' : 'Public form'}
+                  tone="bg-sky-50 border-sky-200 text-sky-950"
+                />
+                <AdminViewStatTile
+                  label="Submitted"
+                  value={formatDate(request.createdAt)}
+                  tone="bg-indigo-50 border-indigo-200 text-indigo-950"
+                />
+                <AdminViewStatTile
+                  label="Reviewed"
+                  value={`${formatDate(request.reviewedAt)}${request.reviewedByEmail ? ` by ${request.reviewedByEmail}` : ''}`}
+                  tone="bg-teal-50 border-teal-200 text-teal-950"
+                />
+                <AdminViewStatTile
+                  label="Submitter IP"
+                  value={request.submitterIp || '—'}
+                  tone="bg-amber-50 border-amber-200 text-amber-950"
+                />
               </div>
-              {request.status && (
-                <span className={`inline-flex px-3 py-1 rounded-full border text-sm font-semibold ${ONBOARDING_STATUS_STYLES[request.status]}`}>
-                  {request.status}
-                </span>
-              )}
-            </div>
-            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 text-sm">
-              <div>
-                <dt className="text-gray-500">Source</dt>
-                <dd className="text-gray-900">{request.source === 'ADMIN_MANUAL' ? 'Entered by admin' : 'Public form'}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Submitted</dt>
-                <dd className="text-gray-900">{formatDate(request.createdAt)}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Reviewed</dt>
-                <dd className="text-gray-900">
-                  {formatDate(request.reviewedAt)}
-                  {request.reviewedByEmail ? ` by ${request.reviewedByEmail}` : ''}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Submitter IP</dt>
-                <dd className="text-gray-900 font-mono">{request.submitterIp || '—'}</dd>
-              </div>
-            </dl>
-            {request.adminComments && !editable && (
-              <p className="mt-4 text-sm text-gray-700">
-                <span className="font-semibold">Reviewer comments:</span> {request.adminComments}
-              </p>
-            )}
-          </div>
+            }
+          />
 
           {message && (
             <div className={`p-4 border rounded-lg ${messageStyles[message.kind]}`} role="status">
@@ -725,8 +754,16 @@ export default function OnboardingRequestReviewClient({
           )}
 
           {request.status === 'APPROVED' && (
-            <div className="bg-white rounded-lg shadow p-6 space-y-4">
-              <h2 className="text-xl font-semibold text-gray-900">Tenant created</h2>
+            <AdminViewSectionCard
+              title="Tenant created"
+              subtitle="Provisioned tenant identifiers, admin access, and environment template."
+              tone={ADMIN_VIEW_TONES.emerald}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              }
+            >
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div><dt className="text-gray-500">Tenant ID</dt><dd className="font-mono text-gray-900">{tenantIdForLinks}</dd></div>
                 <div><dt className="text-gray-500">Satellite key</dt><dd className="font-mono text-gray-900">{request.satelliteKey}</dd></div>
@@ -886,12 +923,20 @@ NEXT_PUBLIC_TENANT_ID=${tenantIdForLinks || '<tenant_id>'}
 NEXT_PUBLIC_API_BASE_URL=<leave as template / set per environment>`}
                 </pre>
               </div>
-            </div>
+            </AdminViewSectionCard>
           )}
 
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">Request details</h2>
+          <AdminViewSectionCard
+            title="Request details"
+            subtitle="Organization and website metadata submitted for this onboarding request."
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            }
+          >
+            <div className="flex items-center justify-end">
               {editable && (
                 <button
                   type="button"
@@ -916,13 +961,22 @@ NEXT_PUBLIC_API_BASE_URL=<leave as template / set per environment>`}
               selectExistingOnly={editable}
               tenantIdForLogoUpload={prov.tenantId || request.assignedTenantId || undefined}
             />
-          </div>
+          </AdminViewSectionCard>
 
           {editable && (
-            <div className="bg-white rounded-lg shadow p-6 space-y-4">
+            <AdminViewSectionCard
+              title="Provisioning"
+              subtitle="Configure the tenant ID, domain, and subscription before approving."
+              tone={ADMIN_VIEW_TONES.teal}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              }
+            >
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">Provisioning</h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-gray-600">
                   Approve stores this tenant on the organization selected above, then creates tenant settings, contact/info/no-reply email
                   addresses, and the satellite domain, and copies the platform admins, all in one transaction. Empty optional fields use defaults.
                 </p>
@@ -1029,7 +1083,7 @@ NEXT_PUBLIC_API_BASE_URL=<leave as template / set per environment>`}
                   <span className="font-semibold text-green-700">{request.status === 'FAILED' ? 'Retry approval' : 'Approve'}</span>
                 </button>
               </div>
-            </div>
+            </AdminViewSectionCard>
           )}
         </div>
 

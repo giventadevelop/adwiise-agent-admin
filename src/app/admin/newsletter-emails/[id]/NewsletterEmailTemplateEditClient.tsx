@@ -28,6 +28,12 @@ import type { TenantOrganizationDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 // Event selection is no longer editable for newsletter templates.
 
 interface NewsletterEmailTemplateEditClientProps {
@@ -467,18 +473,33 @@ export default function NewsletterEmailTemplateEditClient({
     <AdminPageShell maxWidth="5xl">
       <AdminNavigation currentPage="promotion-emails" />
 
-      <div className="mb-6">
-        <div className="flex items-center gap-4">
-          <AdminBackButton href="/admin/promotion-emails" label="Back to Promotion Emails" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Edit Newsletter Email Template
-          </h1>
-        </div>
-        <AdminTenantIdBanner
-          tenantId={template.tenantId}
-          entityLabel="newsletter template"
-        />
-      </div>
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Newsletter Emails', href: '/admin/newsletter-emails', tone: 'blue' },
+          { label: template.templateName || `Template #${template.id}`, tone: 'cyan' },
+        ]}
+      />
+      <AdminPageHero
+        tone="sky-indigo"
+        badges={[
+          { label: 'Newsletter template', tone: 'blue', uppercase: true },
+          ...(template.id ? [{ label: `#${template.id}`, tone: 'cyan' as const }] : []),
+          ...(template.tenantId ? [{ label: `Tenant: ${template.tenantId}`, tone: 'teal' as const }] : []),
+        ]}
+        title="Edit Newsletter Email Template"
+        description={template.templateName ? `Editing “${template.templateName}” — update subject, sender metadata, and content.` : 'Update subject, sender metadata, and HTML content for this newsletter template.'}
+        actions={
+          <AdminBackButton href="/admin/newsletter-emails" label="Back to Newsletter Emails" />
+        }
+        footer={
+          <AdminTenantIdBanner
+            tenantId={template.tenantId}
+            entityLabel="newsletter template"
+          />
+        }
+      />
 
       {successMessage && (
         <div className="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md">
@@ -492,7 +513,16 @@ export default function NewsletterEmailTemplateEditClient({
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <AdminViewSectionCard
+        title="Template Configuration & Content"
+        subtitle="Configure sender details, subject line, and newsletter body."
+        tone={ADMIN_VIEW_TONES.blue}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
         {/* Info Tip about Configuration */}
         <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
           <div className="flex items-start">
@@ -887,7 +917,7 @@ export default function NewsletterEmailTemplateEditClient({
             </Link>
           </div>
         </form>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Save Status Dialog */}
       <SaveStatusDialog

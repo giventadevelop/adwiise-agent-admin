@@ -157,9 +157,12 @@ async function ensureTicketType(page, baseUrl, tenantId, eventId, tracker) {
   await safeGoto(page, `${baseUrl}${listPath}`, { timeout: 45000, settleMs: 500 });
   await ensureTenantContextOnPage(page, tenantId);
 
-  const existing = page.locator('text=/General|VIP|Adult|Child|[E2E]/i').first();
+  // Rows in the ticket types table (the old text regex `[E2E]` was a character class and matched almost anything).
+  const existing = page.locator('table tbody tr').filter({ hasNotText: /No ticket types found/i });
   // Always create a tagged type so sold-ticket has a known option
   const openSelectors = [
+    'button[aria-label*="Add New Ticket Type" i]',
+    'button:has-text("Add New Ticket Type")',
     'button[aria-label*="Add Ticket" i]',
     'button:has-text("Add Ticket Type")',
     'button:has-text("Create")',
@@ -209,16 +212,39 @@ async function ensureTicketType(page, baseUrl, tenantId, eventId, tracker) {
   if ((await priceInput.count()) > 0) {
     await priceInput.fill('1.00');
   }
+  // Other required fields on the ticket type form (description, quantities).
+  const requiredDefaults = [
+    ['textarea[name="description"]', `${E2E_PREFIX} sold-ticket test type (auto-removed)`],
+    ['input[name="availableQuantity"]', '100'],
+    ['input[name="minQuantityPerOrder"]', '1'],
+    ['input[name="maxQuantityPerOrder"]', '10'],
+  ];
+  for (const [sel, val] of requiredDefaults) {
+    const el = page.locator(sel).first();
+    if ((await el.count()) === 0) continue;
+    const cur = ((await el.inputValue().catch(() => '')) || '').trim();
+    if (!cur || (sel.includes('Quantity') && Number(cur) <= 0)) await el.fill(val).catch(() => {});
+  }
 
+  // Prefer modal-specific submit buttons (avoid clicking the page's Search button[type="submit"] behind the overlay)
   const saveBtn = page
     .locator(
-      'button:has-text("Create Ticket Type"), button:has-text("Save Changes"), button:has-text("Save"), button[type="submit"]'
+      'button:has-text("Create Ticket Type"), button:has-text("Save Changes"), button:has-text("Save"), [role="dialog"] button[type="submit"], div.fixed button[type="submit"]'
     )
     .first();
   await saveBtn.click({ timeout: 8000 });
-  await page.waitForTimeout(1500);
-
-  const createdVisible = await page.locator(`text=${E2E_PREFIX}`).first().isVisible().catch(() => false);
+  // The list must really show the new type (checked in table rows, not anywhere on the page).
+  const createdVisible = await page
+    .locator('table tbody tr', { hasText: E2E_TICKET_TYPE_NAME })
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(() => true, () => false);
+  if (!createdVisible) {
+    const formErrors = (await page.locator('.text-red-500, .text-red-600, .text-red-700').allInnerTexts().catch(() => []))
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (formErrors.length) console.log(`  ! ticket type form errors: ${formErrors.join(' | ').slice(0, 300)}`);
+  }
   tracker.record({
     path: listPath,
     status: createdVisible || (await existing.count()) > 0 ? 'pass' : 'fail',
@@ -270,14 +296,16 @@ async function addSoldTicket(page, baseUrl, tenantId, eventId, tracker) {
   }
 
   await addBtn.click();
-  await page.waitForTimeout(500);
+  // The tickets list has its own search filters (email, status) behind the modal; scope every field to the modal form.
+  const form = page.locator('form:has(input[name="firstName"])').first();
+  await form.waitFor({ timeout: 10000 });
 
-  await page.locator('input[name="firstName"]').fill('E2E');
-  await page.locator('input[name="lastName"]').fill('SoldTicket');
+  await form.locator('input[name="firstName"]').fill('E2E');
+  await form.locator('input[name="lastName"]').fill('SoldTicket');
   // The tickets list also has a "Search by email" box named email (type=text); target the form field.
-  await page.locator('input[name="email"][type="email"]').fill(E2E_EMAIL);
+  await form.locator('input[name="email"]').fill(E2E_EMAIL);
 
-  const typeSelect = page.locator('select[name="ticketTypeId"]');
+  const typeSelect = form.locator('select[name="ticketTypeId"]');
   const optionCount = await typeSelect.locator('option').count();
   if (optionCount < 2) {
     tracker.record({
@@ -299,14 +327,14 @@ async function addSoldTicket(page, baseUrl, tenantId, eventId, tracker) {
     await typeSelect.selectOption({ index: 1 });
   }
 
-  await page.locator('input[name="quantity"]').fill('1');
-  await page.locator('select[name="status"]').selectOption('COMPLETED');
-  await page.locator('select[name="paymentMethod"]').selectOption('CASH').catch(async () => {
+  await form.locator('input[name="quantity"]').fill('1');
+  await form.locator('select[name="status"]').selectOption('COMPLETED');
+  await form.locator('select[name="paymentMethod"]').selectOption('CASH').catch(async () => {
     // enum may differ; leave default
   });
-  await page.locator('input[name="paymentReference"]').fill(`E2E-REF-${stamp}`);
+  await form.locator('input[name="paymentReference"]').fill(`E2E-REF-${stamp}`);
 
-  await page.locator('button:has-text("Create Sold Ticket")').click();
+  await page.locator('button:has-text("Create Sold Ticket")').filter({ visible: true }).last().click();
   await page.waitForTimeout(2500);
 
   const saveError = page.locator('.text-red-700, .bg-red-50').filter({
@@ -352,6 +380,36 @@ async function addSoldTicket(page, baseUrl, tenantId, eventId, tracker) {
     meta: { tenantId, eventId, email: E2E_EMAIL },
   });
   return true;
+}
+
+/** Remove the [E2E] sold ticket and ticket type this run created (best effort). */
+async function cleanupE2eRows(page, baseUrl, eventId) {
+  if (!eventId) return;
+  const del = async (resource, id) => {
+    const res = await page.request.delete(`${baseUrl}/api/proxy/${resource}/${id}`).catch(() => null);
+    const ok = res && (res.ok() || res.status() === 404);
+    console.log(`  ${ok ? '✓' : '!'} cleanup ${resource}/${id}${ok ? '' : ` HTTP ${res?.status?.() ?? 'n/a'}`}`);
+  };
+  const tx = await fetchJson(
+    page,
+    baseUrl,
+    `/api/proxy/event-ticket-transactions?eventId.equals=${eventId}&email.contains=${encodeURIComponent('e2e.sold.')}&size=50`
+  );
+  // This run's sold ticket plus any left by an earlier aborted run (test-only emails).
+  for (const row of asArray(tx.data).filter((r) => /^e2e\.sold\.\d+@example\.test$/i.test(r?.email || ''))) {
+    const items = await fetchJson(page, baseUrl, `/api/proxy/event-ticket-transaction-items?transactionId.equals=${row.id}&size=50`);
+    for (const item of asArray(items.data)) if (item?.id != null) await del('event-ticket-transaction-items', item.id);
+    if (row?.id != null) await del('event-ticket-transactions', row.id);
+  }
+  const types = await fetchJson(
+    page,
+    baseUrl,
+    `/api/proxy/event-ticket-types?eventId.equals=${eventId}&name.contains=${encodeURIComponent('SoldTT')}&size=50`
+  );
+  const ttPrefix = `${E2E_PREFIX} SoldTT `;
+  for (const row of asArray(types.data)) {
+    if (row?.id != null && String(row.name || '').startsWith(ttPrefix)) await del('event-ticket-types', row.id);
+  }
 }
 
 async function recordTenantDomainContext(page, baseUrl, tenantId, tracker) {
@@ -467,7 +525,25 @@ async function main() {
       await ensureTicketType(page, config.baseUrl, tenantId, eventId, tracker);
 
       console.log('[ticket-sold] 4) Add Sold Ticket (hard assert)…');
-      await addSoldTicket(page, config.baseUrl, tenantId, eventId, tracker);
+      try {
+        await addSoldTicket(page, config.baseUrl, tenantId, eventId, tracker);
+      } catch (err) {
+        tracker.record({
+          path: withTenantQuery(`/admin/events/${eventId}/tickets/list`, tenantId),
+          status: 'fail',
+          kind: 'ticket-flow',
+          message: `Add Sold Ticket threw: ${String(err.message || err).split('\n')[0].slice(0, 300)}`,
+          meta: { tenantId, eventId },
+        });
+        console.log(`  ✗ Add Sold Ticket threw: ${String(err.message || err).split('\n')[0]}`);
+      }
+
+      if (process.env.E2E_KEEP_SEED === '1' || process.argv.includes('--keep-seed')) {
+        console.log('[ticket-sold] 5) Cleanup skipped (--keep-seed)');
+      } else {
+        console.log('[ticket-sold] 5) Cleanup [E2E] sold ticket + ticket type…');
+        await cleanupE2eRows(page, config.baseUrl, eventId).catch((e) => console.log(`  ! cleanup error: ${e.message}`));
+      }
     }
 
     await page.close();

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { FaFileExcel, FaSearch } from 'react-icons/fa';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import BillingPagination from './BillingPagination';
 import type { PlatformBillingPortfolioRow, PlatformBillingReport } from './reportActions';
 import { billingStatusLabel, billingStatusMeaning } from '@/lib/platformBilling/statusLabel';
@@ -116,63 +117,83 @@ export default function PlatformBillingHome({
         })}
       </div>
       {report.notice && <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4 text-sm text-amber-800">{report.notice}</div>}
-      <form
-        className="bg-white rounded-lg shadow-md p-6 flex flex-wrap gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const next = text.trim();
-          router.push(next ? `/admin/platform-billing?q=${encodeURIComponent(next)}` : '/admin/platform-billing');
-        }}
+      <AdminViewSectionCard
+        title="Search portfolio"
+        subtitle="Find an organization by name, website, email, or Stripe identifier."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
       >
-        <input
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Organization, website, email, customer, subscription, or invoice"
-          className="flex-1 min-w-[16rem] border border-gray-400 rounded-xl px-4 py-3"
-          aria-label="Search billing"
-        />
-        <button type="submit" className="h-14 rounded-xl bg-blue-100 hover:bg-blue-200 px-6 font-semibold text-blue-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105" title="Search" aria-label="Search">
-          <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center"><FaSearch className="w-5 h-5 text-blue-600" /></span>
-          Search
-        </button>
-      </form>
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="h-14 rounded-xl bg-green-100 hover:bg-green-200 px-6 font-semibold text-green-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105"
-          title="Export portfolio"
-          aria-label="Export portfolio"
-          onClick={() =>
-            downloadSheet('billing-portfolio', [
-              ['Organization', 'Scope', 'Amount', 'Status', 'Stripe customer', 'Last payment', 'Next period', 'Covered websites', 'Websites'],
-              ...report.rows.map((row) => [
-                row.name,
-                row.billingScope,
-                row.amountUsd ?? '',
-                row.status,
-                row.stripeCustomerId,
-                row.lastPayment,
-                row.nextPeriod,
-                row.coveredCount,
-                row.websites.join(', '),
-              ]),
-            ])
-          }
+        <form
+          className="flex flex-wrap gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const next = text.trim();
+            router.push(next ? `/admin/platform-billing?q=${encodeURIComponent(next)}` : '/admin/platform-billing');
+          }}
         >
-          <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center"><FaFileExcel className="w-5 h-5 text-green-600" /></span>
-          Export portfolio
-        </button>
-        <Link
-          href="/admin/platform-billing/charges"
-          className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105"
-          title="Search charges and billing changes"
-          aria-label="Search charges and billing changes"
-        >
-          <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center"><FaSearch className="w-5 h-5 text-indigo-600" /></span>
-          Search charges and history
-        </Link>
-      </div>
-      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+          <input
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Organization, website, email, customer, subscription, or invoice"
+            className="flex-1 min-w-[16rem] border border-gray-400 rounded-xl px-4 py-3 bg-white"
+            aria-label="Search billing"
+          />
+          <button type="submit" className="h-14 rounded-xl bg-teal-100 hover:bg-teal-200 px-6 font-semibold text-teal-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105" title="Search" aria-label="Search">
+            <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center"><FaSearch className="w-5 h-5 text-teal-600" /></span>
+            Search
+          </button>
+        </form>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <button
+            type="button"
+            className="h-14 rounded-xl bg-green-100 hover:bg-green-200 px-6 font-semibold text-green-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105"
+            title="Export portfolio"
+            aria-label="Export portfolio"
+            onClick={() =>
+              downloadSheet('billing-portfolio', [
+                ['Organization', 'Scope', 'Amount', 'Status', 'Stripe customer', 'Last payment', 'Next period', 'Covered websites', 'Websites'],
+                ...report.rows.map((row) => [
+                  row.name,
+                  row.billingScope,
+                  row.amountUsd ?? '',
+                  row.status,
+                  row.stripeCustomerId,
+                  row.lastPayment,
+                  row.nextPeriod,
+                  row.coveredCount,
+                  row.websites.join(', '),
+                ]),
+              ])
+            }
+          >
+            <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center"><FaFileExcel className="w-5 h-5 text-green-600" /></span>
+            Export portfolio
+          </button>
+          <Link
+            href="/admin/platform-billing/charges"
+            className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 inline-flex items-center gap-3 transition-all duration-300 hover:scale-105"
+            title="Search charges and billing changes"
+            aria-label="Search charges and billing changes"
+          >
+            <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center"><FaSearch className="w-5 h-5 text-indigo-600" /></span>
+            Search charges and history
+          </Link>
+        </div>
+      </AdminViewSectionCard>
+      <AdminViewSectionCard
+        title="Organizations"
+        subtitle={`${report.totalCount} total organization${report.totalCount === 1 ? '' : 's'} in portfolio`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
+          </svg>
+        }
+      >
         {report.rows.length === 0 ? (
           <div className="md:hidden py-6 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
@@ -322,7 +343,7 @@ export default function PlatformBillingHome({
           itemLabel="organizations"
           onPage={(next) => router.push(searchHref(next))}
         />
-      </div>
+      </AdminViewSectionCard>
     </div>
   );
 }

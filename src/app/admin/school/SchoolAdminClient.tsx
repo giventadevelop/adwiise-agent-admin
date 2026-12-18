@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  ADMIN_VIEW_TONES,
+  AdminViewSectionCard,
+  type AdminViewToneName,
+} from '@/components/admin/AdminViewSectionCard';
 import {
   deleteSchoolRecordServer,
   fetchSchoolRecordsServer,
@@ -217,6 +224,47 @@ const TABS: TabDef[] = [
 
 const PAGE_SIZE = 20;
 
+const TAB_TONE: Record<string, AdminViewToneName> = {
+  staff: 'indigo',
+  departments: 'teal',
+  facilities: 'sky',
+  activities: 'emerald',
+  pages: 'violet',
+  highlights: 'amber',
+  fees: 'rose',
+};
+
+const TAB_BUTTON_STYLE: Record<string, { active: string; inactive: string }> = {
+  staff: {
+    active: 'bg-indigo-600 text-white border-indigo-700 ring-2 ring-indigo-300',
+    inactive: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200',
+  },
+  departments: {
+    active: 'bg-teal-600 text-white border-teal-700 ring-2 ring-teal-300',
+    inactive: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200',
+  },
+  facilities: {
+    active: 'bg-sky-600 text-white border-sky-700 ring-2 ring-sky-300',
+    inactive: 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200',
+  },
+  activities: {
+    active: 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-300',
+    inactive: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200',
+  },
+  pages: {
+    active: 'bg-violet-600 text-white border-violet-700 ring-2 ring-violet-300',
+    inactive: 'bg-violet-50 hover:bg-violet-100 text-violet-800 border-violet-200',
+  },
+  highlights: {
+    active: 'bg-amber-600 text-white border-amber-700 ring-2 ring-amber-300',
+    inactive: 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200',
+  },
+  fees: {
+    active: 'bg-rose-600 text-white border-rose-700 ring-2 ring-rose-300',
+    inactive: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200',
+  },
+};
+
 function formatMoney(amount: number, currency = 'INR') {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -356,106 +404,185 @@ export default function SchoolAdminClient() {
     });
   }
 
+  const activeToneName: AdminViewToneName = TAB_TONE[tab.key] ?? 'teal';
+  const activeTone = ADMIN_VIEW_TONES[activeToneName];
+  const singularLabel = tab.label.replace(/s$/, '');
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center gap-4 mb-6">
-        <AdminBackButton href="/admin" label="Back to Admin" />
-        <h1 className="font-heading text-3xl text-foreground">School site</h1>
-      </div>
-      <p className="text-sm text-gray-600 mb-6">
-        Staff, departments, facilities, activities, pages, merit highlights, and fee invoices for a school tenant.
-        Lower priority or sort numbers appear first.
-      </p>
-      <div className="flex flex-wrap gap-2 mb-6">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => {
-              setTabKey(item.key);
-              setPage(0);
-              setEditing(null);
-            }}
-            className={`px-4 py-2 rounded-lg font-semibold ${
-              item.key === tab.key ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        onClick={openNew}
-        className="mb-6 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105"
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'School site', tone: 'violet' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'School management', tone: 'indigo', uppercase: true },
+          { label: tab.label, tone: activeToneName },
+          { label: `${totalCount} record${totalCount === 1 ? '' : 's'}`, tone: 'emerald' },
+        ]}
+        title="School site"
+        description="Staff, departments, facilities, activities, pages, merit highlights, and fee invoices for a school tenant. Lower priority or sort numbers appear first."
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <AdminLabeledIconButton label={`Add ${singularLabel}`} intent="create" onClick={openNew} />
+          </>
+        }
+      />
+
+      <AdminViewSectionCard
+        title="Content sections"
+        subtitle="Switch between school site collections"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+        }
       >
-        <span className="font-semibold text-blue-700">Add {tab.label.replace(/s$/, '')}</span>
-      </button>
-      {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-      {loading ? (
-        <p className="text-gray-600">Loading…</p>
-      ) : (
-        grouped.map((group) => (
-          <section key={group.label || 'all'} className="mb-8">
-            {group.label && <h2 className="text-lg font-semibold text-gray-800 mb-3">{group.label}</h2>}
-            <div className="grid gap-3">
-              {group.rows.map((row) => {
-                const record = row as Record<string, unknown>;
-                const amount = typeof record.amountDue === 'number' ? record.amountDue : null;
-                return (
-                  <div key={String(row.id)} className="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-semibold text-gray-900">{rowTitle(row, tab)}</p>
-                      {amount != null && (
-                        <p className="text-sm text-gray-600">{formatMoney(amount, String(record.currency || 'INR'))}</p>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => openEdit(row)} className="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 font-semibold" title="Edit" aria-label="Edit">
-                        Edit
-                      </button>
-                      <AdminLabeledIconButton
-                        label="Delete"
-                        intent="delete"
-                        size="sm"
-                        onClick={() => void onDelete(row)}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-              {group.rows.length === 0 && <p className="text-gray-500">No records on this page.</p>}
-            </div>
-          </section>
-        ))
-      )}
-      <div className="mt-8">
-        <div className="flex justify-between items-center">
-          <button
-            type="button"
-            onClick={() => setPage((current) => Math.max(0, current - 1))}
-            disabled={page === 0 || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed"
-            title="Previous Page"
-            aria-label="Previous Page"
-          >
-            Previous
-          </button>
-          <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-sm font-bold text-blue-700">
-            Page <span className="text-blue-600">{page + 1}</span> of <span className="text-blue-600">{totalPages}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPage((current) => current + 1)}
-            disabled={page >= totalPages - 1 || loading}
-            className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed"
-            title="Next Page"
-            aria-label="Next Page"
-          >
-            Next
-          </button>
+        <div className="flex flex-wrap gap-2.5">
+          {TABS.map((item) => {
+            const isActive = item.key === tab.key;
+            const style = TAB_BUTTON_STYLE[item.key] ?? TAB_BUTTON_STYLE.staff;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => {
+                  setTabKey(item.key);
+                  setPage(0);
+                  setEditing(null);
+                }}
+                className={`px-4 py-2.5 rounded-xl border-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer ${
+                  isActive ? style.active : style.inactive
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title={tab.label}
+        subtitle={loading ? 'Loading records…' : `${totalCount} total · Page ${page + 1} of ${totalPages}`}
+        tone={activeTone}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        }
+      >
+        {error && (
+          <div className="rounded-xl border-2 border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+            {error}
+          </div>
+        )}
+        {loading ? (
+          <p className="py-6 text-center text-slate-600 font-medium">Loading…</p>
+        ) : (
+          <div className="space-y-6">
+            {grouped.map((group) => (
+              <div key={group.label || 'all'} className="space-y-3">
+                {group.label && (
+                  <h3 className={`text-sm font-bold uppercase tracking-wide ${activeTone.title}`}>
+                    {group.label}
+                  </h3>
+                )}
+                <div className="grid gap-3">
+                  {group.rows.map((row) => {
+                    const record = row as Record<string, unknown>;
+                    const amount = typeof record.amountDue === 'number' ? record.amountDue : null;
+                    return (
+                      <div
+                        key={String(row.id)}
+                        className="bg-white border-2 border-slate-200 hover:border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 break-words">{rowTitle(row, tab)}</p>
+                          {amount != null && (
+                            <p className="text-sm font-medium text-slate-600 mt-0.5">
+                              {formatMoney(amount, String(record.currency || 'INR'))}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2 justify-end flex-shrink-0">
+                          <AdminLabeledIconButton
+                            label="Edit"
+                            intent="edit"
+                            size="sm"
+                            onClick={() => openEdit(row)}
+                          />
+                          <AdminLabeledIconButton
+                            label="Delete"
+                            intent="delete"
+                            size="sm"
+                            onClick={() => void onDelete(row)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {group.rows.length === 0 && (
+                    <div className="rounded-xl border-2 border-orange-200 bg-orange-50 px-4 py-5 text-center text-sm font-medium text-orange-800">
+                      No records on this page.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="pt-4 border-t border-slate-200">
+          <div className="flex justify-between items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+              disabled={page === 0 || loading}
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              title="Previous Page"
+              aria-label="Previous Page"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>Previous</span>
+            </button>
+            <div className="px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm text-sm font-bold text-blue-700">
+              Page <span className="text-blue-600">{page + 1}</span> of <span className="text-blue-600">{totalPages}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={page >= totalPages - 1 || loading}
+              className="px-5 py-2.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg shadow-sm border-2 border-blue-400 hover:border-blue-500 disabled:bg-blue-100 disabled:border-blue-300 disabled:text-blue-500 disabled:cursor-not-allowed flex items-center gap-2 transition-all duration-300 hover:scale-105 hover:shadow-md"
+              title="Next Page"
+              aria-label="Next Page"
+            >
+              <span>Next</span>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div className="text-center mt-3">
+            <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm">
+              <span className="text-sm text-slate-700">
+                <span className="font-bold text-blue-600">{totalCount}</span> {tab.label.toLowerCase()} total
+              </span>
+            </div>
+          </div>
+        </div>
+      </AdminViewSectionCard>
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center overflow-y-auto p-6">
           <form

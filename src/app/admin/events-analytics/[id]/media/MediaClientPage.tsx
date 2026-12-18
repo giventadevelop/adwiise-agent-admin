@@ -11,6 +11,10 @@ import Link from 'next/link';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 interface MediaClientPageProps {
   eventId: string;
@@ -679,56 +683,78 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
   }
 
   return (
-    <AdminPageShell maxWidth="5xl"><div className="bg-white rounded shadow p-4 sm:p-8">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={eventTenantId} />
-      <div className="mb-8">
-        <div className="bg-white rounded-lg shadow-md p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link href="/admin/manage-usage" className="flex flex-col items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-lg p-4 transition duration-300 font-semibold">
-              <FaUsers className="text-3xl mb-2" />
-              <span>Manage Users [Usage]</span>
-            </Link>
-            <Link href="/admin" className="flex flex-col items-center justify-center bg-green-50 hover:bg-green-100 text-green-800 rounded-lg p-4 transition duration-300 font-semibold">
-              <FaCalendarAlt className="text-3xl mb-2" />
-              <span>Manage Events</span>
-            </Link>
-            <Link href={`/admin/events/${eventId}/ticket-types/list`} className="flex flex-col items-center justify-center bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-lg p-4 transition duration-300 font-semibold">
-              <FaTicketAlt className="text-3xl mb-2" />
-              <span>Manage Ticket Types</span>
-            </Link>
-            <Link href={`/admin/events/${eventId}/media/list`} className="flex flex-col items-center justify-center bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-lg p-4 transition duration-300 font-semibold">
-              <FaPhotoVideo className="text-3xl mb-2" />
-              <span>Manage Media Files</span>
-            </Link>
-          </div>
-        </div>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Upload Media', tone: 'amber' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        badges={[
+          { label: 'Media Upload', tone: 'amber', uppercase: true },
+          { label: `${mediaList.length} Uploaded`, tone: 'orange' },
+          { label: `${officialDocsList.length} Official Docs`, tone: 'teal' },
+        ]}
+        title="Upload Media Files"
+        description={eventDetails?.title ? `Upload and manage photos, videos, and documents for ${eventDetails.title}` : 'Upload media files for this event'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Upload Files"
+              intent="save"
+              onClick={() => uploadFormDivRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            />
+            <AdminLabeledIconButton
+              label="View Uploaded Media"
+              intent="amber"
+              onClick={() => uploadedMediaSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            />
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link href="/admin/manage-usage" className="flex flex-col items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl shadow-sm border border-indigo-200 p-4 transition duration-300 font-semibold">
+          <FaUsers className="text-2xl mb-2 text-indigo-600" />
+          <span>Manage Users [Usage]</span>
+        </Link>
+        <Link href="/admin" className="flex flex-col items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl shadow-sm border border-emerald-200 p-4 transition duration-300 font-semibold">
+          <FaCalendarAlt className="text-2xl mb-2 text-emerald-600" />
+          <span>Manage Events</span>
+        </Link>
+        <Link href={`/admin/events/${eventId}/ticket-types/list`} className="flex flex-col items-center justify-center bg-violet-50 hover:bg-violet-100 text-violet-800 rounded-xl shadow-sm border border-violet-200 p-4 transition duration-300 font-semibold">
+          <FaTicketAlt className="text-2xl mb-2 text-violet-600" />
+          <span>Manage Ticket Types</span>
+        </Link>
+        <Link href={`/admin/events/${eventId}/media/list`} className="flex flex-col items-center justify-center bg-orange-50 hover:bg-orange-100 text-orange-800 rounded-xl shadow-sm border border-orange-200 p-4 transition duration-300 font-semibold">
+          <FaPhotoVideo className="text-2xl mb-2 text-orange-600" />
+          <span>Manage Media Files</span>
+        </Link>
       </div>
-      {/* Upload Files and Go to Uploaded Media buttons at the top */}
-      <div className="flex justify-end mb-4 gap-2">
-        <button
-          type="button"
-          className="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 rounded shadow-sm border border-green-700 transition-colors flex items-center gap-2"
-          onClick={() => uploadFormDivRef.current?.scrollIntoView({ behavior: 'smooth' })}
-        >
-          <FaUpload className="w-5 h-5 mr-1" />
-          Upload Files
-        </button>
-        <button
-          type="button"
-          className="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold px-4 py-2 rounded shadow-sm border border-yellow-700 transition-colors flex items-center gap-2"
-          onClick={() => uploadedMediaSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-        >
-          <FaPhotoVideo className="w-5 h-5 mr-1" />
-          <span className="text-left">
-            Go to / View<br />Uploaded Media Files<br />Full Files List
-          </span>
-        </button>
-      </div>
-      <h1 className="text-2xl font-bold mb-4">
-        Upload Media Files for Event
-        <div className="mt-3 mb-2 flex items-center gap-4 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 shadow-sm text-lg font-semibold text-blue-900">
+
+      <AdminViewSectionCard
+        title="Event Summary"
+        subtitle={eventDetails ? `Event ID: ${eventDetails.id}` : 'Event lookup'}
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
+        <div className="flex items-center gap-4 text-sm font-semibold text-blue-900">
           {eventDetails ? (
-            <div className="mt-2 w-full max-w-2xl">
+            <div className="w-full max-w-2xl">
               <table className="min-w-full border border-blue-200 rounded bg-blue-50 text-xs md:text-sm">
                 <tbody>
                   <tr>
@@ -768,11 +794,20 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             <span className="text-red-600 text-base font-medium">Event not found</span>
           )}
         </div>
-      </h1>
+      </AdminViewSectionCard>
 
       {/* Upload form */}
-      <div ref={uploadFormDivRef} className="mt-8 mb-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm">
-        <div className="text-xl font-bold mb-4">Media File Upload Form</div>
+      <div ref={uploadFormDivRef}>
+      <AdminViewSectionCard
+        title="Media File Upload Form"
+        subtitle="Drag and drop files or browse to attach images, videos, and documents"
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+        }
+      >
         <AdminRecordTenantLabel tenantId={eventTenantId} />
 
         {/* Hero Image Specifications Tip */}
@@ -784,7 +819,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
               </svg>
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-semibold text-blue-800 mb-2">📸 Hero Image Specifications</h3>
+              <h3 className="text-sm font-semibold text-blue-800 mb-2">Hero Image Specifications</h3>
               <div className="text-sm text-blue-700 space-y-2">
                 <p><strong>For Hero Images:</strong> Use 800×1200px (2:3 aspect ratio) for optimal display in the charity theme hero section.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -823,7 +858,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
               </svg>
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-semibold text-green-800 mb-2">🎯 Featured Event Image Specifications</h3>
+              <h3 className="text-sm font-semibold text-green-800 mb-2">Featured Event Image Specifications</h3>
               <div className="text-sm text-green-700 space-y-2">
                 <p><strong>For Featured Event Images:</strong> Use 1920×1080px (16:9 aspect ratio) for optimal display in the featured events section.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -1180,14 +1215,23 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             </div>
           )}
         </form>
+      </AdminViewSectionCard>
       </div>
 
       {/* Official Documents Table */}
-      <div className="mt-8">
-        <div className="mb-2 text-sm text-blue-700 bg-blue-50 border border-blue-200 rounded px-4 py-2">
+      <AdminViewSectionCard
+        title="Official Documents"
+        subtitle={`${officialDocsList.length} document${officialDocsList.length === 1 ? '' : 's'} uploaded`}
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
+        <div className="mb-3 text-sm text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
           Mouse over the first 2 columns (Title, Type) to see full details about the item. Use the × button to close the tooltip.
         </div>
-        <h2 className="text-lg font-semibold mb-2">Official Documents</h2>
         {officialDocsList.length === 0 ? (
           <div className="text-gray-500">No official documents uploaded yet.</div>
         ) : (
@@ -1292,15 +1336,24 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             </div>
           </div>
         )}
-      </div>
+      </AdminViewSectionCard>
 
       {/* Uploaded Media Table */}
-      <div ref={uploadedMediaSectionRef} className="mt-8">
-        <div className="mb-2 text-sm text-blue-700 bg-blue-50 border border-blue-200 rounded px-4 py-2">
+      <div ref={uploadedMediaSectionRef}>
+      <AdminViewSectionCard
+        title="Uploaded Media Files"
+        subtitle={`${filteredMediaList.length} media file${filteredMediaList.length === 1 ? '' : 's'} shown`}
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
+        <div className="mb-3 text-sm text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
           Mouse over the first 2 columns (Title, Type) to see full details about the item. Use the × button to close the tooltip.
         </div>
-        <div className="mb-4 flex justify-between items-center">
-          <h2 className="text-2xl font-bold text-gray-900">Uploaded Media Files</h2>
+        <div className="mb-4 flex justify-end items-center">
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2">
               <input
@@ -1408,6 +1461,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             </div>
           </div>
         )}
+      </AdminViewSectionCard>
       </div>
       {mounted && (
         <MediaDetailsTooltip
@@ -1426,6 +1480,6 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
           onSave={handleEditSave}
         />
       )}
-    </div></AdminPageShell>
+    </AdminPageShell>
   );
 }

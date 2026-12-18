@@ -314,6 +314,10 @@ export type AdminLabeledIconButtonProps = {
   /** Override default intent SVG */
   icon?: ReactNode;
   type?: 'button' | 'submit';
+  /** Optional tooltip text; defaults to visible label */
+  title?: string;
+  /** Optional accessible label; defaults to title or visible label */
+  ariaLabel?: string;
 };
 
 /**
@@ -330,6 +334,8 @@ export default function AdminLabeledIconButton({
   className = '',
   icon,
   type = 'button',
+  title,
+  ariaLabel,
 }: AdminLabeledIconButtonProps) {
   const colors = INTENT_STYLES[intent];
   const height = size === 'sm' ? 'h-11' : 'h-14';
@@ -348,16 +354,19 @@ export default function AdminLabeledIconButton({
     </>
   );
 
+  const resolvedTitle = title ?? label;
+  const resolvedAriaLabel = ariaLabel ?? resolvedTitle;
+
   if (href && !disabled) {
     return (
-      <Link href={href} onClick={onClick} className={classes} title={label} aria-label={label}>
+      <Link href={href} onClick={onClick} className={classes} title={resolvedTitle} aria-label={resolvedAriaLabel}>
         {content}
       </Link>
     );
   }
 
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={classes} title={label} aria-label={label}>
+    <button type={type} onClick={onClick} disabled={disabled} className={classes} title={resolvedTitle} aria-label={resolvedAriaLabel}>
       {content}
     </button>
   );

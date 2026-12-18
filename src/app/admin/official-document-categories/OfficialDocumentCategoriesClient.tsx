@@ -14,6 +14,9 @@ import {
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import { getClientTenantId } from '@/lib/env';
@@ -260,56 +263,89 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
   const displayTenantLabel = adminTenantId || props.tenantLabel;
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation contextLine="Official document category slugs for this tenant — used by uploads and year bundles." />
-      <nav className="mb-8 flex flex-wrap items-center gap-4 text-sm">
-        <Link
-          href={
-            adminTenantId
+
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          {
+            label: 'Official Documents',
+            href: adminTenantId
               ? `/admin/official-documents?tenant=${encodeURIComponent(adminTenantId)}`
-              : '/admin/official-documents'
-          }
-          className="text-blue-600 hover:text-blue-800 font-medium"
-        >
-          Official documents (upload)
-        </Link>
-      </nav>
+              : '/admin/official-documents',
+            tone: 'indigo',
+          },
+          { label: 'Categories', tone: 'violet' },
+        ]}
+      />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between mb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Official document categories</h1>
-          <p className="text-gray-600 text-sm">
-            Manage category slugs used for bulk upload and year bundles. Filter and CRUD by Tenant ID.
-          </p>
-        </div>
-        {isApi && (
-          <button
-            type="button"
-            onClick={openAdd}
-            disabled={listLoading}
-            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
-            title="Add category"
-            aria-label="Add category"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Add category</span>
-          </button>
-        )}
-      </div>
+      <AdminPageHero
+        tone="violet-fuchsia"
+        className="mb-0"
+        badges={[
+          { label: 'Categories', tone: 'violet', uppercase: true },
+          { label: `${totalElements} Total`, tone: 'fuchsia' },
+        ]}
+        title="Official Document Categories"
+        description="Manage category slugs used for bulk upload and year bundles. Filter and CRUD by Tenant ID."
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={
+                adminTenantId
+                  ? `/admin/official-documents?tenant=${encodeURIComponent(adminTenantId)}`
+                  : '/admin/official-documents'
+              }
+              className="flex-shrink-0 h-14 min-h-[44px] rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-teal-700">Official Documents</span>
+            </Link>
+            {isApi && (
+              <button
+                type="button"
+                onClick={openAdd}
+                disabled={listLoading}
+                className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50"
+                title="Add category"
+                aria-label="Add category"
+              >
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-indigo-700">Add category</span>
+              </button>
+            )}
+          </div>
+        }
+      />
 
-      <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
-        <div className="text-base font-semibold text-blue-800 mb-4">Search &amp; filters</div>
+      <AdminViewSectionCard
+        title="Search & Filters"
+        subtitle="Select a Tenant ID to list categories for that tenant"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-end">
           <AdminTenantFilterField />
           <div className="text-sm text-gray-600 md:col-span-2">
             Select a Tenant ID to list categories for that tenant. Add / edit / delete use the selected (or form) tenant.
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {props.mode === 'fallback' && props.message && (
         <div
@@ -355,18 +391,16 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
           : 'CRUD is disabled until GET /api/official-document-categories returns data from your backend.'}
       </p>
 
-      <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-gray-700">
-            {totalElements} categor{totalElements === 1 ? 'y' : 'ies'}
-            {listLoading && <span className="ml-2 text-xs text-gray-500">Loading…</span>}
-            {props.mode === 'fallback' && (
-              <span className="ml-2 text-xs text-amber-800">
-                ({props.source === 'fallback' ? 'fallback' : 'read-only'})
-              </span>
-            )}
-          </span>
-        </div>
+      <AdminViewSectionCard
+        title="Category Directory"
+        subtitle={`${totalElements} categor${totalElements === 1 ? 'y' : 'ies'}${listLoading ? ' · Loading…' : ''}${props.mode === 'fallback' ? ` (${props.source === 'fallback' ? 'fallback' : 'read-only'})` : ''}`}
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+        }
+      >
         {content.length > 0 ? (
           <AdminMobileCardList className="p-4">
             {content.map((c) => (
@@ -550,7 +584,7 @@ export default function OfficialDocumentCategoriesClient(props: Props) {
             </div>
           </div>
         )}
-      </div>
+      </AdminViewSectionCard>
 
       <Modal isOpen={addOpen} onClose={() => !saveBusy && setAddOpen(false)} title="Add category">
         <form onSubmit={handleCreate} className="space-y-4">

@@ -6,9 +6,14 @@ import { format } from 'date-fns-tz';
 import { eventMediaService } from "../../../../../../services/eventMediaService";
 import { useAuth } from "@clerk/nextjs";
 import type { UserProfileDTO } from "@/types";
-import { FaUsers, FaPhotoVideo, FaCalendarAlt } from 'react-icons/fa';
+import { FaUsers, FaCalendarAlt } from 'react-icons/fa';
 import Link from "next/link";
 import AdminTenantIdBanner from "@/components/admin/AdminTenantIdBanner";
+import AdminPageShell from "@/components/admin/AdminPageShell";
+import AdminBreadcrumb from "@/components/admin/AdminBreadcrumb";
+import AdminPageHero from "@/components/admin/AdminPageHero";
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from "@/components/admin/AdminViewSectionCard";
+import AdminBackButton from "@/components/admin/AdminBackButton";
 
 export default function EditMediaPage() {
   const router = useRouter();
@@ -147,61 +152,99 @@ export default function EditMediaPage() {
   if (!media) return <div className="p-8 pt-24 text-red-500">Media file not found.</div>;
 
   return (
-    <div className="max-w-xl mx-auto p-8 pt-24 bg-white rounded shadow">
-      {/* Dashboard Card with Grid Buttons */}
-      <div className="flex justify-center mb-8">
-        <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            <Link href="/admin/manage-usage" className="flex flex-col items-center justify-center bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg shadow-sm px-4 py-4 transition font-semibold text-sm cursor-pointer">
-              <FaUsers className="mb-2 text-2xl" />
-              <span>Manage Users [Usage]</span>
-            </Link>
-            <Link href="/admin/manage-events" className="flex flex-col items-center justify-center bg-green-50 hover:bg-green-100 text-green-700 rounded-lg shadow-sm px-4 py-4 transition font-semibold text-sm cursor-pointer">
-              <FaCalendarAlt className="mb-2 text-2xl" />
-              Manage Events
-            </Link>
-          </div>
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
+      {/* Quick Navigation Card */}
+      <div className="bg-white rounded-xl shadow-md border border-slate-200 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <Link href="/admin/manage-usage" className="flex flex-col items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg shadow-sm px-4 py-4 transition font-semibold text-sm cursor-pointer">
+            <FaUsers className="mb-2 text-2xl" />
+            <span>Manage Users [Usage]</span>
+          </Link>
+          <Link href="/admin/manage-events" className="flex flex-col items-center justify-center bg-green-50 hover:bg-green-100 text-green-700 rounded-lg shadow-sm px-4 py-4 transition font-semibold text-sm cursor-pointer">
+            <FaCalendarAlt className="mb-2 text-2xl" />
+            Manage Events
+          </Link>
         </div>
       </div>
-      {/* Header details table */}
-      <div className="mb-4 overflow-x-auto">
-        <table className="min-w-full border border-gray-300 rounded text-sm bg-blue-50">
-          <tbody>
-            <tr>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Media File ID</td>
-              <td className="border px-2 py-1 font-mono text-blue-700">{media.id}</td>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Event ID</td>
-              <td className="border px-2 py-1 font-mono text-blue-700">{media.eventId}</td>
-            </tr>
-            <tr>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Media Type</td>
-              <td className="border px-2 py-1">{media.eventMediaType}</td>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Storage Type</td>
-              <td className="border px-2 py-1">{media.storageType}</td>
-            </tr>
-            <tr>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">File Size</td>
-              <td className="border px-2 py-1">{media.fileSize}</td>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Created At</td>
-              <td className="border px-2 py-1">{media.createdAt ? new Date(media.createdAt).toLocaleString() : ''}</td>
-            </tr>
-            <tr>
-              <td className="border px-2 py-1 font-semibold bg-blue-100">Updated At</td>
-              <td className="border px-2 py-1" colSpan={3}>{media.updatedAt ? new Date(media.updatedAt).toLocaleString() : ''}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div className="flex justify-center">
-        <h1 className="text-2xl font-bold mb-2 text-white bg-blue-600 rounded px-6 py-3 w-full text-center">Edit Media File</h1>
-      </div>
-      <AdminTenantIdBanner
-        tenantId={media.tenantId}
-        entityLabel="media file"
-        className="mb-6"
+
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Media Files', href: '/admin/media', tone: 'indigo' },
+          { label: `Edit #${media.id}`, tone: 'teal' },
+        ]}
       />
-      {error && <div className="bg-red-50 text-red-500 p-3 rounded mb-4">{error}</div>}
-      <form onSubmit={handleSubmit} className="space-y-4">
+
+      <AdminPageHero
+        tone="blue-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'Media File', tone: 'blue', uppercase: true },
+          ...(media.eventMediaType ? [{ label: media.eventMediaType, tone: 'indigo' as const }] : []),
+          { label: media.isPublic ? 'Public' : 'Private', tone: media.isPublic ? 'emerald' : 'amber' },
+        ]}
+        title="Edit Media File"
+        description={media.title || `Media ID ${media.id}`}
+        actions={<AdminBackButton href="/admin/media" label="Back to Media" />}
+        footer={<AdminTenantIdBanner tenantId={media.tenantId} entityLabel="media file" />}
+      />
+
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm">{error}</div>}
+
+      {/* Header details table */}
+      <AdminViewSectionCard
+        title="File Metadata"
+        subtitle="Read-only identifiers, storage type, size, and timestamps"
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
+        <div className="overflow-x-auto">
+          <table className="min-w-full border border-sky-200 rounded-lg text-sm bg-sky-50/40">
+            <tbody>
+              <tr>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Media File ID</td>
+                <td className="border border-sky-200 px-3 py-2 font-mono text-blue-700">{media.id}</td>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Event ID</td>
+                <td className="border border-sky-200 px-3 py-2 font-mono text-blue-700">{media.eventId}</td>
+              </tr>
+              <tr>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Media Type</td>
+                <td className="border border-sky-200 px-3 py-2">{media.eventMediaType}</td>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Storage Type</td>
+                <td className="border border-sky-200 px-3 py-2">{media.storageType}</td>
+              </tr>
+              <tr>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">File Size</td>
+                <td className="border border-sky-200 px-3 py-2">{media.fileSize}</td>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Created At</td>
+                <td className="border border-sky-200 px-3 py-2">{media.createdAt ? new Date(media.createdAt).toLocaleString() : ''}</td>
+              </tr>
+              <tr>
+                <td className="border border-sky-200 px-3 py-2 font-semibold bg-sky-100 text-sky-900">Updated At</td>
+                <td className="border border-sky-200 px-3 py-2" colSpan={3}>{media.updatedAt ? new Date(media.updatedAt).toLocaleString() : ''}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Media Details & Flags"
+        subtitle="Update title, description, alt text, scheduling, and placement flags"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
         <input type="hidden" name="eventId" value={media.eventId ?? ''} />
         <input type="hidden" name="uploadedById" value={media.uploadedById ?? ''} />
         <div>
@@ -270,10 +313,33 @@ export default function EditMediaPage() {
             </div>
           ))}
         </div>
-        <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50" disabled={saving}>
-          {saving ? "Saving..." : "Save Changes"}
-        </button>
-      </form>
-    </div>
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <Link
+            href="/admin/media"
+            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <span className="font-semibold text-blue-700">Cancel</span>
+          </Link>
+          <button
+            type="submit"
+            className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            disabled={saving}
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="font-semibold text-green-700">{saving ? "Saving..." : "Save Changes"}</span>
+          </button>
+        </div>
+        </form>
+      </AdminViewSectionCard>
+    </AdminPageShell>
   );
 }

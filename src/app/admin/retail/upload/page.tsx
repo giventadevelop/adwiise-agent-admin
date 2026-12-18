@@ -3,6 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import RetailBusyDialog from '@/components/retail/RetailBusyDialog';
 import { ActionButton, FilePickButton, RetailNav, fieldClass, labelClass } from '@/components/retail/RetailUi';
 import { useAdminTenantId } from '../../AdminTenantContext';
@@ -174,139 +178,195 @@ export default function RetailUploadPage() {
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6">
         <AdminNavigation currentPage="retail" />
       </div>
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4">
-        <h1 className="text-2xl font-bold text-gray-900">Upload day</h1>
-        <p className="mt-2 text-base text-gray-800 max-w-3xl">
-          Upload the register file for a store and date. Gas stations also need a fuel file. The day is saved to the
-          retail tables. Uploading the same date again overwrites that day.
-        </p>
-        <div className="mt-6">
-          <RetailNav tenantQuery={tenantQuery} current="upload" />
-        </div>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+        <AdminBreadcrumb
+          accent="sky-emerald"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Retail', href: `/admin/retail${tenantQuery}`, tone: 'teal' },
+            { label: 'Upload day', tone: 'sky' },
+          ]}
+        />
 
-        <div className="mt-6 bg-white rounded-lg shadow-md p-6 grid gap-4 sm:grid-cols-2">
-          <label className={labelClass}>
-            Store
-            <select
-              className={fieldClass}
-              value={locationId || ''}
-              disabled={loadingStores || locations.length === 0}
-              onChange={event => setLocationId(Number(event.target.value))}
-            >
-              {loadingStores && <option value="">Loading stores…</option>}
-              {!loadingStores && locations.length === 0 && <option value="">No stores</option>}
-              {locations.map(location => (
-                <option key={location.id} value={location.id}>
-                  {location.locationCode} — {location.locationName} ({location.retailerTypeCode})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={labelClass}>
-            Business date
-            <input
-              className={fieldClass}
-              type="date"
-              value={metricDate}
-              onChange={event => setMetricDate(event.target.value)}
-            />
-          </label>
-          <div>
-            <span className={labelClass}>Register file</span>
-            <FilePickButton
-              tone="blue"
-              icon="register"
-              label="Choose register file"
-              accept=".csv,text/csv"
-              fileName={registerFile?.name}
-              onChange={setRegisterFile}
-            />
-          </div>
-          {gasStore && (
+        <AdminPageHero
+          tone="sky-indigo"
+          className="mb-0"
+          badges={[
+            { label: 'Retail operations', tone: 'indigo', uppercase: true },
+            { label: 'Manual upload', tone: 'sky' },
+            gasStore
+              ? { label: 'Register + Fuel CSV', tone: 'amber' }
+              : { label: 'Register CSV', tone: 'emerald' },
+            ...(tenantId ? [{ label: tenantId, tone: 'teal' as const }] : []),
+          ]}
+          title="Upload day"
+          description="Upload the register file for a store and date. Gas stations also need a fuel file. The day is saved to the retail tables. Uploading the same date again overwrites that day."
+          actions={<AdminBackButton href={`/admin/retail${tenantQuery}`} label="Back to Retail" />}
+        />
+
+        <RetailNav tenantQuery={tenantQuery} current="upload" />
+
+        <AdminViewSectionCard
+          title="Upload store files"
+          subtitle="Choose a store, business date, and CSV export files to import"
+          tone={ADMIN_VIEW_TONES.blue}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className={labelClass}>
+              Store
+              <select
+                className={fieldClass}
+                value={locationId || ''}
+                disabled={loadingStores || locations.length === 0}
+                onChange={event => setLocationId(Number(event.target.value))}
+              >
+                {loadingStores && <option value="">Loading stores…</option>}
+                {!loadingStores && locations.length === 0 && <option value="">No stores</option>}
+                {locations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.locationCode} — {location.locationName} ({location.retailerTypeCode})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={labelClass}>
+              Business date
+              <input
+                className={fieldClass}
+                type="date"
+                value={metricDate}
+                onChange={event => setMetricDate(event.target.value)}
+              />
+            </label>
             <div>
-              <span className={labelClass}>Fuel file</span>
+              <span className={labelClass}>Register file</span>
               <FilePickButton
-                tone="amber"
-                icon="fuel"
-                label="Choose fuel file"
+                tone="blue"
+                icon="register"
+                label="Choose register file"
                 accept=".csv,text/csv"
-                fileName={fuelFile?.name}
-                onChange={setFuelFile}
+                fileName={registerFile?.name}
+                onChange={setRegisterFile}
               />
             </div>
-          )}
-          {error && <p className="sm:col-span-2 text-sm text-red-700">{error}</p>}
-          {!loadingStores && tenantId && locations.length === 0 && (
-            <p className="sm:col-span-2 text-sm text-gray-700">
-              No stores are available for tenant {tenantId}. Add a store on Locations before uploading a day.
-            </p>
-          )}
-          <div className="sm:col-span-2 pt-3 border-t-2 border-emerald-300">
-            <ActionButton
-              tone="emerald"
-              icon="upload"
-              label={loading ? 'Uploading…' : 'Upload and save'}
-              emphasized
-              disabled={loading || loadingStores || locations.length === 0}
-              onClick={upload}
-            />
+            {gasStore && (
+              <div>
+                <span className={labelClass}>Fuel file</span>
+                <FilePickButton
+                  tone="amber"
+                  icon="fuel"
+                  label="Choose fuel file"
+                  accept=".csv,text/csv"
+                  fileName={fuelFile?.name}
+                  onChange={setFuelFile}
+                />
+              </div>
+            )}
+            {error && (
+              <p className="sm:col-span-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+                {error}
+              </p>
+            )}
+            {!loadingStores && tenantId && locations.length === 0 && (
+              <p className="sm:col-span-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                No stores are available for tenant {tenantId}. Add a store on Locations before uploading a day.
+              </p>
+            )}
+            <div className="sm:col-span-2 pt-3 border-t-2 border-emerald-300">
+              <ActionButton
+                tone="emerald"
+                icon="upload"
+                label={loading ? 'Uploading…' : 'Upload and save'}
+                emphasized
+                disabled={loading || loadingStores || locations.length === 0}
+                onClick={upload}
+              />
+            </div>
           </div>
-        </div>
+        </AdminViewSectionCard>
 
-        <div className="mt-6 bg-sky-200 border-l-4 border-sky-700 rounded-xl p-6 text-sky-950">
-          <p className="text-base font-medium">Example files</p>
-          <ul className="mt-2 list-disc pl-5 text-base space-y-1">
+        <AdminViewSectionCard
+          title="Example files"
+          subtitle="Sample CSV files dated 2026-07-08 for testing or formatting reference"
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          }
+        >
+          <ul className="list-disc pl-5 text-base text-sky-950 space-y-1.5">
             <li>
-              <a className="underline" href="/samples/manual-upload/gas-register.csv">
+              <a className="underline font-medium hover:text-sky-700" href="/samples/manual-upload/gas-register.csv">
                 gas-register.csv
               </a>{' '}
               and{' '}
-              <a className="underline" href="/samples/manual-upload/gas-fuel.csv">
+              <a className="underline font-medium hover:text-sky-700" href="/samples/manual-upload/gas-fuel.csv">
                 gas-fuel.csv
               </a>{' '}
               for a gas station
             </li>
             <li>
-              <a className="underline" href="/samples/manual-upload/liquor-register.csv">
+              <a className="underline font-medium hover:text-sky-700" href="/samples/manual-upload/liquor-register.csv">
                 liquor-register.csv
               </a>
-              {" · "}
-              <a className="underline" href="/samples/manual-upload/liquor-register-departments.csv">
+              {' · '}
+              <a className="underline font-medium hover:text-sky-700" href="/samples/manual-upload/liquor-register-departments.csv">
                 liquor-register-departments.csv
               </a>{' '}
               for a liquor store (no fuel file)
             </li>
           </ul>
-          <p className="mt-3 text-base">
+          <p className="text-sm sm:text-base text-sky-900">
             The sample files stay dated 2026-07-08. The business date you choose above becomes the day that is saved.
           </p>
-        </div>
+        </AdminViewSectionCard>
 
         {result && (
-          <div className="mt-6 bg-white rounded-lg shadow-md p-6 text-base text-gray-900 space-y-2">
-            <p className="font-semibold">Day saved</p>
-            <p>
-              Store {result.stationCode || '—'}
-              {result.locationName ? ` (${result.locationName})` : ''} on {result.metricDate || '—'}.
-            </p>
-            <p>Posted to retail tables: {result.posted ? 'yes' : 'no'}.</p>
-            <p>Cards: {(result.recommendations || []).length}.</p>
-            {result.controllerGallons != null && <p>Controller gallons: {result.controllerGallons}.</p>}
-            {result.s3Prefix && (
+          <AdminViewSectionCard
+            title="Day saved"
+            subtitle={`Store ${result.stationCode || '—'}${result.locationName ? ` (${result.locationName})` : ''} · ${result.metricDate || '—'}`}
+            tone={ADMIN_VIEW_TONES.emerald}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
+          >
+            <div className="text-base text-emerald-950 space-y-2">
               <p>
-                Inbox prefix: <code className="text-sm">{result.s3Prefix}</code>
+                Store <span className="font-semibold">{result.stationCode || '—'}</span>
+                {result.locationName ? ` (${result.locationName})` : ''} on <span className="font-semibold">{result.metricDate || '—'}</span>.
               </p>
-            )}
-            {result.featureS3Key && (
-              <p>
-                Feature file: <code className="text-sm">{result.featureS3Key}</code>
-              </p>
-            )}
-            {result.overwritten && <p>This date was overwritten.</p>}
-            {result.storage === 'local' && (
-              <p>Files were stored on the engine host. Cloud uploads use the S3 feature store.</p>
-            )}
-          </div>
+              <p>Posted to retail tables: <span className="font-semibold">{result.posted ? 'yes' : 'no'}</span>.</p>
+              <p>Cards: <span className="font-semibold">{(result.recommendations || []).length}</span>.</p>
+              {result.controllerGallons != null && (
+                <p>Controller gallons: <span className="font-semibold">{result.controllerGallons}</span>.</p>
+              )}
+              {result.s3Prefix && (
+                <p>
+                  Inbox prefix: <code className="text-sm rounded bg-emerald-100 px-1.5 py-0.5">{result.s3Prefix}</code>
+                </p>
+              )}
+              {result.featureS3Key && (
+                <p>
+                  Feature file: <code className="text-sm rounded bg-emerald-100 px-1.5 py-0.5">{result.featureS3Key}</code>
+                </p>
+              )}
+              {result.overwritten && (
+                <p className="font-semibold text-amber-800">This date was overwritten.</p>
+              )}
+              {result.storage === 'local' && (
+                <p className="text-sm text-emerald-900">Files were stored on the engine host. Cloud uploads use the S3 feature store.</p>
+              )}
+            </div>
+          </AdminViewSectionCard>
         )}
       </div>
 

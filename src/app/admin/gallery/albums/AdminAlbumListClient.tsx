@@ -17,6 +17,9 @@ import AdminTenantFilterField from '../../AdminTenantFilterField';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { useAdminTenantId } from '../../AdminTenantContext';
 import type { GalleryCategoryDTO } from '@/types';
 import { fetchGalleryCategoriesServer } from '../categories/ApiServerActions';
@@ -329,70 +332,31 @@ function AdminAlbumListClientInner({
 
   return (
     <div className="space-y-6">
-      <nav className="flex mb-8" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Admin Dashboard"
-              aria-label="Admin Dashboard"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <span className="font-semibold text-indigo-700">Admin Dashboard</span>
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-gray-500 md:ml-2">Gallery</span>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-gray-500 md:ml-2">Albums</span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Gallery', tone: 'indigo' },
+          { label: 'Albums', tone: 'violet' },
+        ]}
+      />
 
-      <div className="mb-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-start">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
-                <svg className="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900">Gallery albums</h1>
-            </div>
-            <p className="mt-1 text-sm text-gray-600 max-w-2xl">
-              Standalone albums for the public Gallery → <strong>Albums</strong> tab.
-              Event photos are managed under each event&apos;s media — not listed here.
-            </p>
-            <p className="mt-2 text-sm text-indigo-700">
-              <Link
-                href="/admin/manage-events"
-                className="inline-flex items-center gap-1.5 font-semibold hover:underline"
-                title="Manage Events — open an event to manage its media gallery"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Manage event media via Manage Events
-              </Link>
-            </p>
-          </div>
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Gallery', tone: 'indigo', uppercase: true },
+          { label: `${totalCount} Album${totalCount === 1 ? '' : 's'}`, tone: 'teal' },
+        ]}
+        title="Gallery Albums"
+        description={
+          <>
+            Standalone albums for the public Gallery → <strong>Albums</strong> tab. Event photos are managed under each
+            event&apos;s media — not listed here.
+          </>
+        }
+        actions={
           <div className="flex flex-col sm:flex-row flex-shrink-0 gap-2 w-full sm:w-auto">
             <Link
               href={
@@ -411,26 +375,46 @@ function AdminAlbumListClientInner({
               </div>
               <span className="font-semibold text-emerald-800">Manage categories</span>
             </Link>
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Create New Album"
-            aria-label="Create New Album"
-            type="button"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Create New Album</span>
-          </button>
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 min-h-[44px] w-full sm:w-auto rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Create New Album"
+              aria-label="Create New Album"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-indigo-700">Create New Album</span>
+            </button>
           </div>
-        </div>
-      </div>
+        }
+        footer={
+          <Link
+            href="/admin/manage-events"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline"
+            title="Manage Events — open an event to manage its media gallery"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Manage event media via Manage Events
+          </Link>
+        }
+      />
 
-      <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
-        <div className="text-base font-semibold text-blue-800 mb-4">Search &amp; filters</div>
+      <AdminViewSectionCard
+        title="Search & Filters"
+        subtitle="Filter albums by tenant, text field, visibility, or sort order"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <AdminFilterToolbar>
           <AdminTenantFilterField />
 
@@ -501,7 +485,7 @@ function AdminAlbumListClientInner({
             </select>
           </div>
         </AdminFilterToolbar>
-      </div>
+      </AdminViewSectionCard>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-md p-4">

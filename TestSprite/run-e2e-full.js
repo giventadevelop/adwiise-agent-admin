@@ -76,7 +76,8 @@ function run(label, scriptRel, extra = []) {
       stdio: 'inherit',
       cwd: ROOT,
       shell: false,
-      env: process.env,
+      // Child suites skip their own global rollup; it is written once at the end of this run.
+      env: { ...process.env, E2E_AUTO_CONSOLIDATED: 'false' },
     }
   );
   const code = result.status ?? 1;
@@ -220,7 +221,11 @@ async function main() {
   );
 
   try {
-    writeConsolidatedCoverageReport();
+    const global = writeConsolidatedCoverageReport();
+    if (global?.summary) {
+      const t = global.summary;
+      console.log(`\nGlobal totals (all suites): pass ${t.pass}, fail ${t.fail}, skip ${t.skip}, todo ${t.todo}`);
+    }
   } catch (err) {
     console.warn(`[e2e-full] Consolidated report skipped: ${err.message || err}`);
   }

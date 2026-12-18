@@ -564,7 +564,14 @@ async function runUi({ record, check, blackoutFirst, blackoutLast, dayAfter, hub
 
         for (const [tab, needle] of [['spaces', SPACE_NAME], ['rates', `${E2E_PREFIX} hourly`], ['bookings', `${E2E_PREFIX} Renter`]]) {
           await safeGoto(page, url(tab), { timeout });
-          const seen = await page.getByText(needle, { exact: false }).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+          // Lists render hidden phone cards (mobileCards) and <option>s before the desktop table,
+          // so only count a visible match.
+          const seen = await page
+            .getByText(needle, { exact: false })
+            .filter({ visible: true })
+            .first()
+            .waitFor({ timeout: 20000 })
+            .then(() => true, () => false);
           check(`Admin ${tab} tab shows E2E data`, seen, `"${needle}" not visible`, 'ui-admin');
         }
       }

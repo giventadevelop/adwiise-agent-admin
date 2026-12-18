@@ -2,7 +2,13 @@ import { auth } from '@clerk/nextjs/server';
 import { notFound, redirect } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import { getCurrentAdminAccess } from '../../adminAccessServer';
 import AccessCatalogsClient, { type AccessCatalogSection } from '../AccessCatalogsClient';
 import {
@@ -57,22 +63,49 @@ export default async function AccessCatalogSectionPage({
         currentPage="admin"
         contextLine={`${title} catalog entries used across tenants.`}
       />
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <AdminBackButton href="/admin/access-catalogs" label="Back to Access catalogs" />
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{title}</h1>
-      </div>
-      <AccessCatalogsClient
-        initialRoles={roles}
-        initialRetailers={retailers}
-        initialSiteTypes={siteTypes}
-        initialPlans={plans}
-        initialOwnerships={ownerships}
-        initialSizeBands={sizeBands}
-        initialCategories={categories}
-        initialPacks={packs}
-        canEditGlobal={access.isPlatformSuperAdmin}
-        only={section as AccessCatalogSection}
+      <AdminBreadcrumb
+        accent="sky-emerald"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Access Catalogs', href: '/admin/access-catalogs', tone: 'sky' },
+          { label: title, tone: 'teal' },
+        ]}
       />
+      <AdminPageHero
+        tone="indigo-teal"
+        badges={[
+          { label: 'Catalog section', tone: 'teal', uppercase: true },
+          ...(access.isPlatformSuperAdmin ? [{ label: 'Super admin editing', tone: 'amber' as const }] : []),
+        ]}
+        title={title}
+        description={`${title} catalog entries used across tenants. Search, paginate, add, edit, and remove entries below.`}
+        actions={
+          <AdminBackButton href="/admin/access-catalogs" label="Back to Access catalogs" />
+        }
+      />
+      <AdminViewSectionCard
+        title={`${title} Entries`}
+        subtitle="Manage catalog records and status."
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        }
+      >
+        <AccessCatalogsClient
+          initialRoles={roles}
+          initialRetailers={retailers}
+          initialSiteTypes={siteTypes}
+          initialPlans={plans}
+          initialOwnerships={ownerships}
+          initialSizeBands={sizeBands}
+          initialCategories={categories}
+          initialPacks={packs}
+          canEditGlobal={access.isPlatformSuperAdmin}
+          only={section as AccessCatalogSection}
+        />
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

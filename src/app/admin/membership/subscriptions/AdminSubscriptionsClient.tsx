@@ -13,6 +13,9 @@ import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 interface AdminSubscriptionsClientProps {
@@ -180,17 +183,27 @@ export function AdminSubscriptionsClient({
   }
 
   return (
-    <AdminPageShell maxWidth="5xl">
-      {/* Header with back button */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center mb-8">
-        <AdminBackButton href="/admin" label="Back to Admin" />
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">User Subscriptions</h1>
-          <p className="text-gray-600">
-            View and manage all user subscriptions in the system.
-          </p>
-        </div>
-      </div>
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'User Subscriptions', tone: 'rose' },
+        ]}
+      />
+      <AdminPageHero
+        tone="violet-fuchsia"
+        className=""
+        title="User Subscriptions"
+        description="View and manage all user subscriptions in the system."
+        badges={[
+          { label: 'Membership', tone: 'violet', uppercase: true },
+          { label: `${totalCount} subscription${totalCount === 1 ? '' : 's'}`, tone: 'rose' },
+          ...(currentStatus ? [{ label: currentStatus.replace('_', ' '), tone: 'sky' as const }] : []),
+        ]}
+        actions={<AdminBackButton href="/admin" label="Back to Admin" />}
+      />
 
       {/* Admin Navigation */}
       <AdminNavigation
@@ -198,28 +211,45 @@ export function AdminSubscriptionsClient({
         contextLine="Membership subscriptions for this tenant — who is active, pending, or canceled."
       />
 
-      <div className="mb-4 bg-white rounded-xl shadow border border-gray-200 p-4">
+      <AdminViewSectionCard
+        title="Filter subscriptions"
+        subtitle="Scope by tenant and subscription lifecycle status."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <AdminTenantFilterField />
-      </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 pt-1">
+          <label className="text-sm font-medium text-gray-700">Filter by Status:</label>
+          <select
+            value={currentStatus}
+            onChange={(e) => handleStatusFilter(e.target.value)}
+            className="border border-gray-400 rounded-xl px-4 py-2 text-base bg-white focus:border-blue-500 focus:ring-blue-500 w-full sm:w-auto min-h-[44px]"
+          >
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="TRIAL">Trial</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="PAST_DUE">Past Due</option>
+            <option value="EXPIRED">Expired</option>
+            <option value="SUSPENDED">Suspended</option>
+          </select>
+        </div>
+      </AdminViewSectionCard>
 
-      {/* Status Filter */}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <label className="text-sm font-medium text-gray-700">Filter by Status:</label>
-        <select
-          value={currentStatus}
-          onChange={(e) => handleStatusFilter(e.target.value)}
-          className="border border-gray-400 rounded-xl px-4 py-2 text-base focus:border-blue-500 focus:ring-blue-500 w-full sm:w-auto min-h-[44px]"
-        >
-          <option value="">All Statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="TRIAL">Trial</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="PAST_DUE">Past Due</option>
-          <option value="EXPIRED">Expired</option>
-          <option value="SUSPENDED">Suspended</option>
-        </select>
-      </div>
-
+      <AdminViewSectionCard
+        title="Subscriptions"
+        subtitle={`${totalCount} matching subscription${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.rose}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        }
+      >
       {subscriptions.length === 0 ? (
         <div className="bg-white rounded-lg shadow-md p-6 text-center">
           <p className="font-body text-muted-foreground">No subscriptions found.</p>
@@ -372,6 +402,7 @@ export function AdminSubscriptionsClient({
           </div>
         </>
       )}
+      </AdminViewSectionCard>
 
       {/* Details Modal */}
       {showDetailsModal && selectedSubscription && (

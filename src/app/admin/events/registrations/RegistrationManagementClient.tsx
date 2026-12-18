@@ -28,7 +28,9 @@ import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface RegistrationManagementClientProps {
@@ -368,6 +370,45 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
 
   return (
     <AdminPageShell maxWidth="7xl">
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          ...(selectedEvent?.id
+            ? [{ label: selectedEvent.title || `Event #${selectedEvent.id}`, href: `/admin/events/${selectedEvent.id}`, tone: 'violet' as const }]
+            : []),
+          { label: 'Registrations', tone: 'indigo' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="blue-indigo"
+        title="Registration Management"
+        description={
+          selectedEvent ? (
+            <>
+              Manage registrations for{' '}
+              <span className="text-indigo-700 font-semibold">{selectedEvent.title}</span>.
+            </>
+          ) : (
+            'Search by event to view and manage attendee registrations.'
+          )
+        }
+        badges={[
+          { label: 'Attendees', tone: 'blue', uppercase: true },
+          ...(selectedEvent
+            ? [{ label: `${totalCount} ${totalCount === 1 ? 'registrant' : 'registrants'}`, tone: 'indigo' as const }]
+            : [{ label: 'Select an event', tone: 'amber' as const }]),
+        ]}
+        actions={
+          <AdminBackButton
+            href={selectedEvent?.id ? `/admin/events/${selectedEvent.id}` : '/admin/manage-events'}
+            label={selectedEvent?.id ? 'Back to Event' : 'Back to Manage Events'}
+          />
+        }
+      />
+
       <div className="mb-6 sm:mb-8">
         <AdminNavigation
           currentPage="event-registrations"
@@ -375,23 +416,6 @@ export default function RegistrationManagementClient({ data }: RegistrationManag
         />
       </div>
       <div>
-        {/* Header with back button - Moved to top, single line on mobile */}
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
-          <AdminBackButton href="/admin" label="Back to Admin" />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-sm sm:text-base md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white truncate">Registration Management</h1>
-            <p className="text-[10px] sm:text-xs md:text-sm text-gray-600 dark:text-gray-400 truncate hidden sm:block">
-              {selectedEvent ? (
-                <>
-                  Manage registrations for{' '}
-                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{selectedEvent.title}</span>
-                </>
-              ) : (
-                'Search by event to view registrations'
-              )}
-            </p>
-          </div>
-        </div>
 
         {/* Quick Action Buttons */}
         <div className="w-full mb-6 sm:mb-8">

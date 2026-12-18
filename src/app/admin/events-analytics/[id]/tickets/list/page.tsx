@@ -10,6 +10,14 @@ import { fetchEventDetailsServer } from '@/app/admin/ApiServerActions';
 import { formatInTimeZone } from 'date-fns-tz';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import {
+  AdminViewSectionCard,
+  AdminViewStatTile,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 interface SearchParams {
   page?: string;
@@ -181,11 +189,43 @@ export default async function TicketListPage({ params, searchParams }: { params:
   const endItemControl = (currentPage - 1) * pageSize + rows.length;
 
   return (
-    <AdminPageShell maxWidth="6xl">
+    <AdminPageShell maxWidth="6xl" className="space-y-6">
       <AdminRecordTenantLabel />
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Tickets Sold', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="emerald-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Ticket Sales', tone: 'teal', uppercase: true },
+          { label: `${totalCount} Transaction${totalCount === 1 ? '' : 's'}`, tone: 'emerald' },
+        ]}
+        title="Tickets Sold"
+        description={eventDetails?.title ? `Ticket sales statistics, inventory breakdown, and transactions for ${eventDetails.title}` : 'Ticket sales and transactions for this event'}
+        actions={<AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />}
+      />
+
       {/* Concise Event Summary */}
       {eventDetails && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <AdminViewSectionCard
+          title="Event Summary"
+          subtitle={`Event ID: ${eventDetails.id}`}
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          }
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm text-gray-700">
             <div><span className="font-semibold text-gray-600">Event ID:</span> {eventDetails.id}</div>
             <div className="sm:col-span-2"><span className="font-semibold text-gray-600">Title:</span> {eventDetails.title}</div>
@@ -193,55 +233,67 @@ export default async function TicketListPage({ params, searchParams }: { params:
             <div><span className="font-semibold text-gray-600">End Date:</span> {formatInTimeZone(eventDetails.endDate || eventDetails.startDate, eventDetails.timezone, 'EEEE, MMMM d, yyyy')}</div>
             <div><span className="font-semibold text-gray-600">Time:</span> {eventDetails.startTime} {eventDetails.endTime ? `- ${eventDetails.endTime}` : ''} ({formatInTimeZone(eventDetails.startDate, eventDetails.timezone, 'zzz')})</div>
           </div>
-        </div>
+        </AdminViewSectionCard>
       )}
       <EventSectionTiles eventId={eventId} current="tickets" showTickets showDiscounts  />
 
       {/* Statistics Dashboard */}
-      <div className="mb-6">
-        <div className="bg-gradient-to-r from-teal-100 to-blue-100 rounded-lg shadow flex flex-wrap gap-6 p-4 items-center justify-between">
-          <div className="flex flex-col items-center min-w-[120px]">
-            <span className="text-xs text-gray-500">Total Tickets Sold</span>
-            <span className="text-2xl font-bold text-teal-700">{statistics ? statistics.totalTicketsSold : '--'}</span>
-          </div>
-          <div className="flex flex-col items-center min-w-[120px]">
-            <span className="text-xs text-gray-500">Number of Purchases</span>
-            <span className="text-2xl font-bold text-orange-700">
-              {statistics ? (statistics.totalPurchases ?? 0) : '--'}
-            </span>
-          </div>
-          <div className="flex flex-col items-center min-w-[120px]">
-            <span className="text-xs text-gray-500">Total Amount</span>
-            <span className="text-2xl font-bold text-blue-700">{statistics ? `$${statistics.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'}</span>
-          </div>
-          <div className="flex flex-col items-center min-w-[120px]">
-            <span className="text-xs text-gray-500">Net Amount</span>
-            <span className="text-2xl font-bold text-green-700">{statistics ? `$${statistics.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'}</span>
-          </div>
-          <div className="flex flex-col items-center min-w-[120px]">
-            <span className="text-xs text-gray-500">By Status</span>
-            {statistics ? (
-              <div className="flex flex-col gap-1 text-sm mt-1">
-                {Object.entries(statistics.ticketsByStatus).map(([status, count]) => (
-                  <span key={status} className="text-gray-700">{status}: <span className="font-semibold">{count}</span> ({statistics.amountByStatus[status] !== undefined ? `$${statistics.amountByStatus[status].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'})</span>
-                ))}
-              </div>
-            ) : (
-              <span className="text-gray-400">--</span>
-            )}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <AdminViewStatTile
+          label="Total Tickets Sold"
+          value={statistics ? String(statistics.totalTicketsSold) : '--'}
+          tone="bg-teal-50 border-teal-300 text-teal-950"
+        />
+        <AdminViewStatTile
+          label="Number of Purchases"
+          value={statistics ? String(statistics.totalPurchases ?? 0) : '--'}
+          tone="bg-orange-50 border-orange-300 text-orange-950"
+        />
+        <AdminViewStatTile
+          label="Total Amount"
+          value={statistics ? `$${statistics.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'}
+          tone="bg-blue-50 border-blue-300 text-blue-950"
+        />
+        <AdminViewStatTile
+          label="Net Amount"
+          value={statistics ? `$${statistics.netAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'}
+          tone="bg-emerald-50 border-emerald-300 text-emerald-950"
+        />
       </div>
+
+      {statistics && Object.keys(statistics.ticketsByStatus).length > 0 && (
+        <AdminViewSectionCard
+          title="Sales By Status"
+          subtitle="Breakdown of tickets and amounts by transaction status"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          }
+        >
+          <div className="flex flex-wrap gap-3 text-sm">
+            {Object.entries(statistics.ticketsByStatus).map(([status, count]) => (
+              <span key={status} className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-teal-900">
+                <span className="font-semibold">{status}:</span> {count} ({statistics.amountByStatus[status] !== undefined ? `$${statistics.amountByStatus[status].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--'})
+              </span>
+            ))}
+          </div>
+        </AdminViewSectionCard>
+      )}
 
       {/* Ticket Type Breakdown */}
       {ticketTypes.length > 0 ? (
-        <div className="mb-6">
-          <div className="bg-gradient-to-r from-purple-100 to-indigo-100 rounded-lg shadow p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <FaTags className="text-purple-600 text-lg" />
-              <h3 className="text-lg font-semibold text-purple-800">Ticket Type Breakdown</h3>
-              <FaInfoCircle className="text-purple-500 text-sm" title="Detailed breakdown of each ticket type with remaining quantities and sales status" />
-            </div>
+        <AdminViewSectionCard
+          title="Ticket Type Breakdown"
+          subtitle="Detailed breakdown of each ticket type with remaining quantities and sales status"
+          tone={ADMIN_VIEW_TONES.violet}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+          }
+        >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {ticketTypes.map((ticketType) => {
                 const soldQuantity = ticketType.soldQuantity ?? 0;
@@ -382,16 +434,19 @@ export default async function TicketListPage({ params, searchParams }: { params:
                 );
               })}
             </div>
-          </div>
-        </div>
+        </AdminViewSectionCard>
       ) : null}
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-4">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <FaTicketAlt className="text-teal-500" /> Tickets Sold
-        </h1>
-      </div>
-      <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
+      <AdminViewSectionCard
+        title="Search & Filter Transactions"
+        subtitle="Filter ticket transactions by email, name, transaction ID, or status"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
         <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" method="get">
           <input type="hidden" name="page" value="0" />
           <div className="flex-1 min-w-[220px]">
@@ -491,8 +546,18 @@ export default async function TicketListPage({ params, searchParams }: { params:
           </button>
           <AdminLabeledIconButton label="Clear" intent="clear" href="?" />
         </form>
-      </div>
-      <div className="bg-white rounded-lg shadow p-4 overflow-x-auto">
+      </AdminViewSectionCard>
+      <AdminViewSectionCard
+        title="Ticket Transactions"
+        subtitle={`${totalCount} total ticket transaction${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.emerald}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+        }
+      >
+        <div className="overflow-x-auto">
         {error && (
           <div className="text-red-500 font-semibold mb-4">
             {error}
@@ -537,7 +602,8 @@ export default async function TicketListPage({ params, searchParams }: { params:
             )}
           </div>
         </div>
-      </div>
+        </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

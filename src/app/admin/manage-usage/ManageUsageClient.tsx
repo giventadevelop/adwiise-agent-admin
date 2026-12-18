@@ -21,6 +21,12 @@ import ManageUsageAdminGuidance from '@/components/admin/ManageUsageAdminGuidanc
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 const FALLBACK_ACCESS_ROLES = [
   { code: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -934,60 +940,88 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             : 'User profiles for this tenant — roles, approval status, and contact details.'
         }
       />
-      {/* Page Header */}
-      <div className="mb-4 sm:mb-6 md:mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 text-center sm:text-left">
-            Manage Users
-          </h1>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Users', tone: 'indigo' },
+        ]}
+      />
+      <AdminPageHero
+        tone="indigo-teal"
+        badges={[
+          { label: 'User management', tone: 'indigo', uppercase: true },
+          ...(listingAllTenants
+            ? [{ label: 'All tenants', tone: 'teal' as const }]
+            : tenantId
+              ? [{ label: `Tenant: ${tenantId}`, tone: 'sky' as const }]
+              : []),
+          { label: `${totalUsers} total`, tone: 'emerald' },
+        ]}
+        title="Manage Users"
+        titleAddon={
           <ManageUsageAdminGuidance showHelp showBanner={false} className="flex justify-center sm:justify-end" />
-        </div>
-        <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left mb-3">
-          Manage user profiles, roles, and statuses for your organization
-        </p>
+        }
+        description="Manage user profiles, roles, and statuses for your organization."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={bulkLoading || listingAllTenants}
+              className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              title={listingAllTenants ? 'Select a Tenant ID first. Uploaded users are added to one tenant.' : 'Bulk Upload User List'}
+              aria-label="Bulk Upload User List"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-green-700">{bulkLoading ? 'Uploading...' : 'Bulk Upload User List'}</span>
+            </button>
+            <input type="file" ref={fileInputRef} onChange={handleBulkUpload} className="hidden" accept=".xlsx" />
+            <a
+              href="https://eventapp-media-bucket.s3.us-east-2.amazonaws.com/media/users_profile_list_bulk_upload_template/users_profile_list_bulk_upload_template.xlsx"
+              download="users_profile_list_bulk_upload_template.xlsx"
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Download Bulk Upload Template File"
+              aria-label="Download Bulk Upload Template File"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Download Bulk Upload Template File</span>
+            </a>
+          </div>
+        }
+        footer={
+          listingAllTenants ? (
+            <p className="text-sm text-indigo-900/90">
+              Showing users from all tenants. Search by name, email, or phone across every tenant, or pick a Tenant ID to narrow the list. Bulk upload needs a Tenant ID.
+            </p>
+          ) : undefined
+        }
+      />
+
+      <div className="mb-6">
         <ManageUsageAdminGuidance showHelp={false} showBanner />
       </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={bulkLoading || listingAllTenants}
-            className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            title={listingAllTenants ? 'Select a Tenant ID first. Uploaded users are added to one tenant.' : 'Bulk Upload User List'}
-            aria-label="Bulk Upload User List"
-            type="button"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-            </div>
-            <span className="font-semibold text-green-700">{bulkLoading ? 'Uploading...' : 'Bulk Upload User List'}</span>
-          </button>
-          <input type="file" ref={fileInputRef} onChange={handleBulkUpload} className="hidden" accept=".xlsx" />
-          <a
-            href="https://eventapp-media-bucket.s3.us-east-2.amazonaws.com/media/users_profile_list_bulk_upload_template/users_profile_list_bulk_upload_template.xlsx"
-            download="users_profile_list_bulk_upload_template.xlsx"
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Download Bulk Upload Template File"
-            aria-label="Download Bulk Upload Template File"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700">Download Bulk Upload Template File</span>
-          </a>
-        </div>
-        {listingAllTenants && (
-          <p className="mt-2 mb-4 text-sm text-gray-600">
-            Showing users from all tenants. Search by name, email, or phone across every tenant, or pick a Tenant ID to
-            narrow the list. Bulk upload needs a Tenant ID.
-          </p>
-        )}
 
       {/* Filter and Action Controls */}
-      <div className="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-6">
+      <AdminViewSectionCard
+        title="Search & Filter Users"
+        subtitle="Combine tenant filter, search query, role, and approval status."
+        tone={ADMIN_VIEW_TONES.sky}
+        className="mb-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-end">
           {/* Tenant ID Filter – combine with other fields for "e.g. first name in this tenant" */}
           <AdminTenantFilterField />
@@ -1100,10 +1134,19 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
           )}
         </div>
         {bulkMessage && <p className="mt-2 text-sm text-center text-red-600">{bulkMessage}</p>}
-      </div>
+      </AdminViewSectionCard>
 
       {/* Users Table */}
-      <div className="bg-white shadow-md rounded-lg overflow-hidden">
+      <AdminViewSectionCard
+        title="User Profiles"
+        subtitle={`Showing ${users.length} of ${totalUsers} matching user profiles.`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        }
+      >
         {/* Rainbow Gradient Scrollbar CSS */}
         <style dangerouslySetInnerHTML={{
           __html: `
@@ -1557,7 +1600,7 @@ export default function ManageUsageClient({ adminProfile }: { adminProfile: User
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {popoverUser && (
         <div

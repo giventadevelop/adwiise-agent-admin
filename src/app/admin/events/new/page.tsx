@@ -1,5 +1,9 @@
 'use client';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -156,27 +160,59 @@ export default function CreateEventPage() {
 
   return (
     <AdminPageShell maxWidth="5xl">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: copyFromId ? 'Create Event (Copy)' : 'Create Event', tone: 'emerald' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="emerald-teal"
+        title={copyFromId ? 'Create Event (Copy)' : 'Create Event'}
+        description={
+          copyFromId
+            ? `Pre-populated from Event #${copyFromId}. Review details and save to create a new event.`
+            : 'Configure event details, schedule, venue, admission, and payment options.'
+        }
+        badges={[
+          { label: copyFromId ? 'Copy Event' : 'New Event', tone: 'emerald', uppercase: true },
+          ...(copyFromId ? [{ label: `Source #${copyFromId}`, tone: 'teal' as const }] : []),
+        ]}
+        actions={<AdminBackButton href="/admin/manage-events" label="Back to Manage Events" />}
+      />
+
       <EventSectionTiles kind="new-event" />
 
-      <h1 className="text-2xl font-bold mb-4">
-        {copyFromId ? 'Create Event (Copy)' : 'Create Event'}
-      </h1>
       {copyFromId && initialEvent && (
-        <div className="bg-blue-50 text-blue-800 p-3 rounded mb-4 border border-blue-200">
+        <div className="bg-sky-50 text-sky-900 p-4 rounded-xl mb-6 border-2 border-sky-200">
           <p className="text-sm">
             <strong>Copying from Event ID {copyFromId}:</strong> All fields have been pre-populated.
-            Start date set to today and end date set to tomorrow. Please review and update as needed.
+            Please review dates and settings and update as needed.
           </p>
         </div>
       )}
-      <div className="border rounded p-4 bg-white shadow-sm min-h-[200px]">
-        <EventForm
-          event={initialEvent || defaultEvent}
-          eventTypes={eventTypes}
-          onSubmit={handleSubmit}
-          loading={loading}
-        />
-      </div>
+      <AdminViewSectionCard
+        title="Event Details"
+        subtitle="Complete the fields below and submit to publish or draft your event"
+        tone={ADMIN_VIEW_TONES.blue}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        }
+      >
+        <div className="min-h-[200px]">
+          <EventForm
+            event={initialEvent || defaultEvent}
+            eventTypes={eventTypes}
+            onSubmit={handleSubmit}
+            loading={loading}
+          />
+        </div>
+      </AdminViewSectionCard>
 
       {/* Save Status Dialog */}
       <SaveStatusDialog

@@ -14,6 +14,10 @@ import { Modal } from "@/components/Modal";
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { getTenantId } from '@/lib/env';
 import { formatInTimeZone } from 'date-fns-tz';
 
@@ -418,7 +422,7 @@ function EditMediaModal({ media, onClose, onSave, loading }: EditMediaModalProps
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 text-base font-medium shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-base font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={loading}
             title="Cancel"
             aria-label="Cancel"
@@ -669,24 +673,65 @@ export default function EventMediaListPage() {
   const endItem = Math.min((page + 1) * pageSize, totalCount);
 
   return (
-    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full">
+    <AdminPageShell maxWidth="none"><div ref={pageTopRef} className="w-full space-y-6">
       <AdminRecordTenantLabel />
-      <EventSectionTiles eventId={eventId} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts />
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Media Library', tone: 'amber' },
+        ]}
+      />
 
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Media Files for Event</h1>
-        <div className="flex space-x-2">
-          <Link href={`/admin/events/${eventId}/media`} className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 flex items-center gap-2">
-            <FaUpload />
-            Upload New Media
-          </Link>
-        </div>
-      </div>
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        badges={[
+          { label: 'Media Library', tone: 'amber', uppercase: true },
+          { label: `${totalCount} File${totalCount === 1 ? '' : 's'}`, tone: 'orange' },
+        ]}
+        title="Media Files for Event"
+        description={eventDetails?.title ? `Browse, filter, preview, and edit media files for ${eventDetails.title}` : 'Browse and manage media files for this event'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Upload New Media"
+              intent="upload"
+              href={`/admin/events/${eventId}/media`}
+            />
+          </>
+        }
+      />
 
-      <EventDetailsTable event={eventDetails} />
+      <EventSectionTiles eventId={eventId || undefined} current="media" showTickets={eventDetails?.admissionType === 'ticketed'} showDiscounts />
 
-      <div className="mb-8 bg-white p-6 rounded-lg shadow-md">
-        <h2 className="text-xl font-bold text-gray-800 mb-4">Search Media</h2>
+      <AdminViewSectionCard
+        title="Event Summary"
+        subtitle={eventDetails ? `Event ID: ${eventDetails.id}` : 'Event details'}
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
+        <EventDetailsTable event={eventDetails} />
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Search & Filter Media"
+        subtitle="Filter by title, jump to serial number, or view event flyers only"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
 
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
           <div>
@@ -776,11 +821,28 @@ export default function EventMediaListPage() {
             </label>
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
+      <AdminViewSectionCard
+        title="Media Gallery"
+        subtitle={`${totalCount} total file${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
       <div className={`mb-4 text-sm border rounded-lg px-4 py-3 ${isTooltipClosed ? 'text-orange-700 bg-orange-50 border-orange-200' : 'text-blue-700 bg-blue-50 border-blue-200'}`}>
         <div className="flex items-center gap-2">
-          <span className="font-semibold">{isTooltipClosed ? '⏳' : '💡'} Tip:</span>
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            {isTooltipClosed ? (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            ) : (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            )}
+          </svg>
+          <span className="font-semibold">Tip:</span>
           <span>
             {isTooltipClosed
               ? 'Tooltips temporarily disabled. Please wait a moment before hovering over images again.'
@@ -885,6 +947,7 @@ export default function EventMediaListPage() {
           </div>
         </div>
       )}
+      </AdminViewSectionCard>
 
       {deletingMedia && (
         <Modal open={!!deletingMedia} onClose={() => setDeletingMedia(null)} title="Confirm Deletion">

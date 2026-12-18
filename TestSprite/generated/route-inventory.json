@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-14T03:28:12.914Z",
+  "generatedAt": "2026-12-18T19:55:26.619Z",
   "root": "src/app",
-  "totalPages": 235,
-  "totalUniqueRoutes": 235,
+  "totalPages": 238,
+  "totalUniqueRoutes": 238,
   "byKind": {
     "public": 85,
-    "admin": 150
+    "admin": 153
   },
   "routes": [
     {
@@ -616,6 +616,13 @@
       "sourceFile": "src/app/admin/gallery/albums/[id]/media/page.tsx"
     },
     {
+      "path": "/admin/gallery/categories",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/gallery/categories/page.tsx"
+    },
+    {
       "path": "/admin/gas-station",
       "kind": "admin",
       "dynamic": false,
@@ -709,6 +716,13 @@
         "id"
       ],
       "sourceFile": "src/app/admin/manual-payments/[id]/page.tsx"
+    },
+    {
+      "path": "/admin/match-cards",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/match-cards/page.tsx"
     },
     {
       "path": "/admin/media",
@@ -992,6 +1006,13 @@
       "dynamic": false,
       "dynamicParams": [],
       "sourceFile": "src/app/admin/team-members/page.tsx"
+    },
+    {
+      "path": "/admin/tenant-contacts",
+      "kind": "admin",
+      "dynamic": false,
+      "dynamicParams": [],
+      "sourceFile": "src/app/admin/tenant-contacts/page.tsx"
     },
     {
       "path": "/admin/tenant-email-addresses",

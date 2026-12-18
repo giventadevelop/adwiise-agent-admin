@@ -42,15 +42,13 @@ export default async function ManualPaymentDetailPage({ params, searchParams }: 
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8">
-        <Suspense fallback={<div className="text-center py-8">Loading payment details...</div>}>
-          <ManualPaymentDetailClient
-            initialPayment={payment}
-            initialError={error}
-          />
-        </Suspense>
-      </div>
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <Suspense fallback={<div className="text-center py-8 text-gray-600">Loading payment details...</div>}>
+        <ManualPaymentDetailClient
+          initialPayment={payment}
+          initialError={error}
+        />
+      </Suspense>
     </AdminPageShell>
   );
 }

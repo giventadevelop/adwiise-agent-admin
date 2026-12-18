@@ -12,6 +12,13 @@ import {
   type UserProfileSummary,
 } from './ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -32,7 +39,7 @@ export default async function ManageGroupMembersPage(
     searchParams?: Promise<{ page?: string; size?: string }> | { page?: string; size?: string };
   }
 ) {
-  const params = typeof props.params.then === 'function' ? await props.params : props.params;
+  const params = await Promise.resolve(props.params);
   const rawSearch = props.searchParams;
   const searchParams: { page?: string; size?: string } =
     rawSearch && typeof (rawSearch as Promise<unknown>).then === 'function'
@@ -79,29 +86,77 @@ export default async function ManageGroupMembersPage(
         tenantId={group?.tenantId}
         contextLine="Members of this focus group — roles and status."
       />
-      <div className="mb-4 sm:mb-6 md:mb-8">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2 text-center sm:text-left">
-          Manage Members for: {group?.name ?? 'Focus Group'}
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
-          Search for an existing user by name or email, then set role and status.
-          Use ORGANISER or EXECUTIVE for Contact Organisers on the public page. Status ACTIVE means they count as current members.
-        </p>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Focus Groups', href: '/admin/focus-groups', tone: 'violet' },
+          { label: typeof group?.name === 'string' && group.name ? group.name : `Group #${params.id}`, href: `/admin/focus-groups/${params.id}/edit`, tone: 'indigo' },
+          { label: 'Members', tone: 'teal' },
+        ]}
+      />
+      <AdminPageHero
+        tone="indigo-teal"
+        badges={[
+          { label: 'Focus group members', tone: 'teal', uppercase: true },
+          { label: `${totalCount} members`, tone: 'indigo' },
+          ...(group?.tenantId ? [{ label: `Tenant: ${group.tenantId}`, tone: 'sky' as const }] : []),
+        ]}
+        title={`Manage Members for: ${group?.name ?? 'Focus Group'}`}
+        description="Search for an existing user by name or email, then set role and status. Use ORGANISER or EXECUTIVE for Contact Organisers on the public page. Status ACTIVE means they count as current members."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <AdminBackButton href="/admin/focus-groups" label="Back to Focus Groups" />
+            <Link
+              href={`/admin/focus-groups/${params.id}/edit`}
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
+              title="Edit Group"
+              aria-label="Edit Group"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Edit Group</span>
+            </Link>
+          </div>
+        }
+      />
 
-      <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-        <h2 className="text-lg font-medium text-gray-900 mb-4">Add Member</h2>
+      <AdminViewSectionCard
+        title="Add Member"
+        subtitle="Find an existing user profile and assign their group role and status."
+        tone={ADMIN_VIEW_TONES.emerald}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+          </svg>
+        }
+      >
         <AddMemberForm focusGroupId={focusGroupId} />
-      </div>
+      </AdminViewSectionCard>
 
-      <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 className="text-lg font-medium text-gray-900">Members</h2>
+      <AdminViewSectionCard
+        title="Members"
+        subtitle={`Showing ${startItem} to ${endItem} of ${totalCount} member${totalCount === 1 ? '' : 's'}.`}
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        }
+      >
+        <div className="flex flex-wrap items-center justify-end gap-2 mb-4">
           <Link
             href={`/admin/focus-groups/${params.id}/members`}
-            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+            className="inline-flex items-center gap-2 rounded-lg bg-teal-100 hover:bg-teal-200 px-3 py-1.5 text-sm text-teal-800 font-semibold transition-colors"
           >
-            Refresh list
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Refresh list</span>
           </Link>
         </div>
         <div className="overflow-x-auto">
@@ -207,7 +262,7 @@ export default async function ManageGroupMembersPage(
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

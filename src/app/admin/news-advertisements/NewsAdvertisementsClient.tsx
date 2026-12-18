@@ -11,6 +11,9 @@ import {
 } from './newsAdSlots';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 function Switch({
   on,
@@ -116,19 +119,40 @@ export default function NewsAdvertisementsClient() {
   }
 
   return (
-    <AdminPageShell maxWidth="5xl">
-      <div className="mb-6">
-        <AdminBackButton href={tenantId ? `/admin?tenant=${encodeURIComponent(tenantId)}` : '/admin'} label="Back to admin home" />
-        <AdminTenantIdBanner
-          tenantId={tenantId}
-          contextLine="News page advertisement slots and master switch for this tenant."
-          className="mt-4"
-        />
-        <h1 className="mt-3 text-2xl sm:text-3xl font-bold text-indigo-800">News advertisements</h1>
-        <p className="mt-2 max-w-3xl text-sm text-gray-600">
-          The highlighted switch controls every advertisement on this tenant&apos;s news page. Each row is one advertisement already published there.
-        </p>
-      </div>
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="sky-emerald"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: tenantId ? `/admin?tenant=${encodeURIComponent(tenantId)}` : '/admin' },
+          { label: 'News Advertisements', tone: 'sky' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="sky-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'News Page', tone: 'sky', uppercase: true },
+          ...(settings
+            ? [{ label: settings.adsEnabled ? 'Ads Enabled' : 'Ads Off', tone: (settings.adsEnabled ? 'emerald' : 'amber') as 'emerald' | 'amber' }]
+            : []),
+        ]}
+        title="News Advertisements"
+        description="The highlighted switch controls every advertisement on this tenant's news page. Each row is one advertisement already published there."
+        actions={
+          <AdminBackButton
+            href={tenantId ? `/admin?tenant=${encodeURIComponent(tenantId)}` : '/admin'}
+            label="Back to admin home"
+          />
+        }
+        footer={
+          <AdminTenantIdBanner
+            tenantId={tenantId}
+            contextLine="News page advertisement slots and master switch for this tenant."
+          />
+        }
+      />
 
       {!tenantId && (
         <div className="bg-white rounded-lg shadow-md p-6 text-gray-700">
@@ -166,13 +190,18 @@ export default function NewsAdvertisementsClient() {
           </section>
 
           {settings.adsEnabled && (
-            <section className="overflow-hidden rounded-lg bg-white shadow-md">
-              <div className="border-b border-gray-200 px-6 py-4">
-                <h2 className="text-lg font-semibold text-gray-900">Ad slots</h2>
-                <p className="text-sm text-gray-500">One row for each advertisement already on the news page.</p>
-              </div>
+            <AdminViewSectionCard
+              title="Ad Slots"
+              subtitle="One row for each advertisement already on the news page"
+              tone={ADMIN_VIEW_TONES.indigo}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+                </svg>
+              }
+            >
               {slots.length === 0 ? (
-                <p className="px-6 py-6 text-sm text-gray-600">No advertisements are published on this tenant&apos;s news page.</p>
+                <p className="py-4 text-sm text-gray-600">No advertisements are published on this tenant&apos;s news page.</p>
               ) : (
                 <>
                   <AdminMobileCardList className="px-4 py-4">
@@ -276,7 +305,7 @@ export default function NewsAdvertisementsClient() {
                   </div>
                 </>
               )}
-            </section>
+            </AdminViewSectionCard>
           )}
 
         </div>

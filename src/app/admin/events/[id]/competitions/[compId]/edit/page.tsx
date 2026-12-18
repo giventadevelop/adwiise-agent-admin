@@ -4,8 +4,11 @@ import EventCompetitionForm from '@/components/admin/competitions/EventCompetiti
 import { fetchCompetitionByIdServer, fetchCompetitionDaysForEventServer } from '../../ApiServerActions';
 import { notFound } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default async function EditCompetitionPage(props: {
   params: Promise<{ id: string; compId: string }> | { id: string; compId: string };
@@ -24,10 +27,42 @@ export default async function EditCompetitionPage(props: {
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
-      <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to list" />
-      <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-6">Edit competition</h1>
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Competitions', href: `/admin/events/${eventId}/competitions/list`, tone: 'indigo' },
+          { label: 'Edit Competition', tone: 'blue' },
+        ]}
+      />
+      <AdminPageHero
+        tone="sky-indigo"
+        title="Edit Competition"
+        description="Update competition settings, eligibility rules, fees, and schedule day assignment."
+        badges={[
+          { label: 'Editor', tone: 'blue', uppercase: true },
+          { label: `ID ${compId}`, tone: 'sky' },
+        ]}
+        actions={
+          <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to list" />
+        }
+      />
       <CompetitionAdminNav eventId={eventId} />
-      <EventCompetitionForm eventId={eventId} days={days} competition={competition} />
+      <AdminViewSectionCard
+        title="Competition Details"
+        subtitle="Modify contest configuration and save your changes"
+        tone={ADMIN_VIEW_TONES.blue}
+        className="mt-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
+        <EventCompetitionForm eventId={eventId} days={days} competition={competition} />
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

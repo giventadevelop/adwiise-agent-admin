@@ -3,8 +3,11 @@ import CompetitionAdminNav from '@/components/admin/competitions/CompetitionAdmi
 import EventCompetitionForm from '@/components/admin/competitions/EventCompetitionForm';
 import { fetchCompetitionDaysForEventServer } from '../../ApiServerActions';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default async function NewCompetitionPage(props: {
   params: Promise<{ id: string }> | { id: string };
@@ -18,10 +21,42 @@ export default async function NewCompetitionPage(props: {
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
-      <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to list" />
-      <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-6">Add competition</h1>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Competitions', href: `/admin/events/${eventId}/competitions/list`, tone: 'indigo' },
+          { label: 'Add Competition', tone: 'emerald' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        title="Add Competition"
+        description="Create a new competition entry and optionally attach it to a schedule day."
+        badges={[
+          { label: 'New', tone: 'emerald', uppercase: true },
+          { label: `${days.length} schedule ${days.length === 1 ? 'day' : 'days'}`, tone: 'teal' },
+        ]}
+        actions={
+          <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to list" />
+        }
+      />
       <CompetitionAdminNav eventId={eventId} />
-      <EventCompetitionForm eventId={eventId} days={days} />
+      <AdminViewSectionCard
+        title="Competition Details"
+        subtitle="Fill in the contest configuration, rules, and schedule assignment"
+        tone={ADMIN_VIEW_TONES.emerald}
+        className="mt-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        }
+      >
+        <EventCompetitionForm eventId={eventId} days={days} />
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

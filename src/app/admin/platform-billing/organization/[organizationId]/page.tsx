@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminRecordMissing from '@/components/admin/AdminRecordMissing';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
@@ -53,49 +54,15 @@ export default async function OrganizationBillingPage({
 
   return (
     <AdminPageShell maxWidth="7xl" className="space-y-6">
-      <nav className="flex" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-blue-600 cursor-pointer transition-colors duration-200"
-            >
-              Admin Dashboard
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <Link
-                href="/admin/platform-billing"
-                className="ml-1 text-sm font-medium text-slate-700 hover:text-blue-600 md:ml-2 cursor-pointer transition-colors duration-200"
-              >
-                Platform Billing
-              </Link>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="ml-1 text-sm font-medium text-slate-500 md:ml-2 truncate max-w-[12rem] sm:max-w-none">
-                {name}
-              </span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Platform Billing', href: '/admin/platform-billing', tone: 'sky' },
+          { label: name, tone: 'teal' },
+        ]}
+      />
 
       <header className="rounded-3xl border-2 border-teal-200 bg-gradient-to-br from-teal-50 via-white to-indigo-50 p-5 sm:p-7 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">

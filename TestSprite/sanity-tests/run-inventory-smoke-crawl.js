@@ -248,7 +248,8 @@ async function runSuperAdminOrganizationFlows(page, baseUrl, tracker, timeout, t
   }
 
   async function clickAndWait(locator, urlPattern) {
-    await locator.first().click({ timeout: 10000 });
+    // Pages render each link twice (hidden md:hidden phone cards + desktop table); click a visible one.
+    await locator.filter({ visible: true }).first().click({ timeout: 10000 });
     await page.waitForURL(urlPattern, { timeout: Math.min(timeout, 30000) });
     await page.waitForLoadState('domcontentloaded', { timeout: 15000 }).catch(() => {});
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});

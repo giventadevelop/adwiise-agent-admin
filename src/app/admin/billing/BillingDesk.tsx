@@ -3,7 +3,11 @@
 import { useState, type ReactNode } from 'react';
 import { FaBan, FaCreditCard, FaSave, FaSyncAlt, FaUniversity } from 'react-icons/fa';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -170,6 +174,9 @@ export default function BillingDesk({
   complimentaryPlan = false,
   shopPackCode = null,
   shopPackLabel = null,
+  backHref = '/admin/billing',
+  backLabel = 'Back to Billing',
+  parentLabel = 'Billing',
 }: {
   tenantId: string;
   canEditSwitch: boolean;
@@ -180,6 +187,9 @@ export default function BillingDesk({
   complimentaryPlan?: boolean;
   shopPackCode?: string | null;
   shopPackLabel?: string | null;
+  backHref?: string;
+  backLabel?: string;
+  parentLabel?: string;
 }) {
   const [rows, setRows] = useState(initialRows);
   const [locationRows, setLocationRows] = useState(locations);
@@ -459,10 +469,29 @@ export default function BillingDesk({
       <AdminNavigation
         showTenantBanner={false}
       />
-      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Platform billing</h1>
-        <p className="text-gray-600 mt-2">Tenant {tenantId}. Cards and US bank accounts. Complimentary until the charge switch is on.</p>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: parentLabel, href: backHref, tone: 'sky' },
+          { label: tenantId, tone: 'teal' },
+        ]}
+      />
+      <AdminPageHero
+        tone="indigo-teal"
+        className=""
+        title="Platform billing"
+        description={`Tenant ${tenantId}. Cards and US bank accounts. Complimentary until the charge switch is on.`}
+        badges={[
+          { label: 'Tenant billing', tone: 'indigo', uppercase: true },
+          { label: tenantId, tone: 'sky' },
+          ...(complimentaryPlan ? [{ label: 'Complimentary plan', tone: 'emerald' as const }] : []),
+          ...(shopPackLabel ? [{ label: shopPackLabel, tone: 'teal' as const }] : []),
+          ...(lockedNotice ? [{ label: 'Locked', tone: 'rose' as const }] : []),
+        ]}
+        actions={<AdminBackButton href={backHref} label={backLabel} />}
+      />
       {lockedNotice && (
         <div className="bg-red-50 border-2 border-red-300 rounded-lg p-4 text-red-800">
           Paid admin tools are locked until this platform fee is paid. The site itself stays online.
@@ -483,14 +512,18 @@ export default function BillingDesk({
         const charged = complimentaryPlan ? false : !!row.chargeEnabled;
         const title = product === 'EVENT_SITE' ? 'Event site' : 'Retail';
         return (
-          <section key={product} className="bg-white rounded-lg shadow-md p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-                {product !== 'EVENT_SITE' && shopPackLabel && (
-                  <p className="text-sm text-gray-600 mt-1">Shop pack: {shopPackLabel}</p>
-                )}
-              </div>
+          <AdminViewSectionCard
+            key={product}
+            title={title}
+            subtitle={product !== 'EVENT_SITE' && shopPackLabel ? `Shop pack: ${shopPackLabel}` : 'Subscription and payment settings'}
+            tone={product === 'EVENT_SITE' ? ADMIN_VIEW_TONES.indigo : ADMIN_VIEW_TONES.teal}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            }
+          >
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${statusClass(row.status || 'COMPLIMENTARY')}`}>
                 {billingStatusLabel(row.status)}
               </span>
@@ -714,16 +747,25 @@ export default function BillingDesk({
                 Charging is allowed. Use a pay link. A review-by date does not start the charge. Unpaid grace locks paid admin tools and leaves the site online.
               </p>
             )}
-          </section>
+          </AdminViewSectionCard>
         );
       })}
       {/* An organization fee that was switched off is not shown. Its subscription is already set to end. */}
       {rows
         .filter((row) => row.product === 'RETAIL' && (row.chargeEnabled || (row.status || 'COMPLIMENTARY') !== 'COMPLIMENTARY'))
         .map((row) => (
-        <section key={row.id || 'retail'} className="bg-white rounded-lg shadow-md p-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold text-gray-900">Organization subscription</h2>
+        <AdminViewSectionCard
+          key={row.id || 'retail'}
+          title="Organization subscription"
+          subtitle="Shared retail subscription across covered websites."
+          tone={ADMIN_VIEW_TONES.violet}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
+            </svg>
+          }
+        >
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${statusClass(row.status || 'COMPLIMENTARY')}`}>
               {billingStatusLabel(row.status)}
             </span>
@@ -736,18 +778,38 @@ export default function BillingDesk({
             {row.stripeSubscriptionId && <DeskButton color="red" icon={<FaBan className="w-5 h-5" />} disabled={busy} title="Cancel at period end" onClick={() => cancelBilling(row, false)}>Cancel at period end</DeskButton>}
             {canEditSwitch && row.stripeSubscriptionId && <DeskButton color="red" icon={<FaBan className="w-5 h-5" />} disabled={busy} title="Cancel now" onClick={() => cancelBilling(row, true)}>Cancel now</DeskButton>}
           </div>
-        </section>
+        </AdminViewSectionCard>
       ))}
-      <TenantChargesTable tenantId={tenantId} showSearchLinks={canEditSwitch} />
+      <AdminViewSectionCard
+        title="Charges & invoices"
+        subtitle="Recent platform charges recorded for this tenant."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+          </svg>
+        }
+      >
+        <TenantChargesTable tenantId={tenantId} showSearchLinks={canEditSwitch} />
+      </AdminViewSectionCard>
       {locationRows.length > 0 && (
-        <section className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Locations counted in the location fee</h2>
+        <AdminViewSectionCard
+          title="Locations counted in the location fee"
+          subtitle={`${locationRows.length} location${locationRows.length === 1 ? '' : 's'} linked to this tenant`}
+          tone={ADMIN_VIEW_TONES.amber}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          }
+        >
           <div className="space-y-3">
             {locationRows.map((location) => {
               const included = location.includedInSubscription !== false;
               const name = location.locationName || 'Location';
               return (
-                <div key={location.id} className="flex flex-wrap items-center justify-between gap-3 border border-blue-100 rounded-lg px-4 py-3">
+                <div key={location.id} className="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-white rounded-lg px-4 py-3">
                   <div>
                     <p className="font-semibold text-gray-900">{name}</p>
                     <p className="text-sm text-gray-600">{included ? 'Included' : 'Not included'}</p>
@@ -770,7 +832,7 @@ export default function BillingDesk({
               ? 'A custom flat fee uses quantity 1. Otherwise the count is active locations marked included. Update the count after you change locations.'
               : 'A custom flat fee uses quantity 1. Otherwise the count is active locations marked included. Ask the platform team to include or remove a location.'}
           </p>
-        </section>
+        </AdminViewSectionCard>
       )}
 
       <AlertDialog open={confirmRequest != null} onOpenChange={(open) => { if (!open) setConfirmRequest(null); }}>

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { FaFileExcel, FaSearch, FaTimes } from 'react-icons/fa';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import BillingPagination from '../BillingPagination';
 import {
   exportPlatformCharges,
@@ -287,8 +288,18 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
 
   return (
     <div className="space-y-6">
+      <AdminViewSectionCard
+        title="Filter charges & history"
+        subtitle="Narrow results by organization, website, fee type, date range, amount, plan, or status."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
       <form
-        className="bg-white rounded-lg shadow-md p-6 space-y-4"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           go(form, tab, 0);
@@ -480,7 +491,18 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
         </div>
         {exportNote && <p className="text-sm text-gray-700">{exportNote}</p>}
       </form>
+      </AdminViewSectionCard>
 
+      <AdminViewSectionCard
+        title={tab === 'charges' ? 'Charges' : 'Change history'}
+        subtitle={tab === 'charges' ? 'Click any charge row to inspect invoice and Stripe details.' : 'Audit trail of billing plan and fee changes.'}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+        }
+      >
       <div>
         <div className="flex gap-2">
           <button type="button" className={tabClass('charges')} onClick={() => go(applied, 'charges', 0)}>
@@ -655,6 +677,7 @@ export default function ChargeSearchClient({ plans }: { plans: PlanOption[] }) {
           )}
         </div>
       </div>
+      </AdminViewSectionCard>
 
       {(detail || detailLoading) && (
         <div

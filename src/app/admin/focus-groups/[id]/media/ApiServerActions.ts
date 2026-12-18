@@ -1,5 +1,5 @@
 'use server';
-import { resolveAdminMutationTenantId } from '@/app/admin/adminAccessServer';
+import { scopedAdminTenantId } from '@/app/admin/adminAccessServer';
 
 import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { getAppUrl, getApiBaseUrl } from '@/lib/env';
@@ -29,14 +29,17 @@ export async function fetchEventFocusGroupsByFocusGroupIdServer(
  */
 export async function fetchMediaByEventAndAssociationServer(
   eventId: number,
-  eventFocusGroupId: number
+  eventFocusGroupId: number,
+  tenantId?: string | null
 ): Promise<EventMediaDTO[]> {
+  const effectiveTenantId =
+    tenantId?.trim() || (await scopedAdminTenantId().catch(() => undefined)) || getTenantId();
   const params = new URLSearchParams({
     'eventId.equals': String(eventId),
     'eventFocusGroupId.equals': String(eventFocusGroupId),
     'isEventManagementOfficialDocument.equals': 'false',
     sort: 'updatedAt,desc',
-    'tenantId.equals': await resolveAdminMutationTenantId(),
+    'tenantId.equals': effectiveTenantId,
     page: '0',
     size: '500',
   });

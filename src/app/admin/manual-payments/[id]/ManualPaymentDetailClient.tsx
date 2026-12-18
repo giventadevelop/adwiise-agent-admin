@@ -11,7 +11,10 @@ import {
 } from '../ApiServerActions';
 import type { ManualPaymentRequestDTO, ManualPaymentStatus, ManualPaymentMethodType } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import {
   FaSpinner,
   FaCheckCircle,
@@ -284,41 +287,56 @@ export default function ManualPaymentDetailClient({
   return (
     <div className="space-y-6">
       <AdminTenantIdBanner contextLine="Review or update this manual payment request." />
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <AdminBackButton href="/admin/manual-payments" label="Back to Manual Payments" />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Manual Payment Request #{payment.id}
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {payment.eventId && (
-                <Link
-                  href={`/admin/events/${payment.eventId}`}
-                  className="text-blue-600 hover:text-blue-800"
-                >
-                  Event ID: {payment.eventId}
-                </Link>
-              )}
-            </p>
-          </div>
-        </div>
-        {!isEditing && (
-          <button
-            onClick={() => setIsEditing(true)}
-            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-            title="Edit Payment"
-            aria-label="Edit Payment"
-            type="button"
-          >
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <FaEdit className="w-6 h-6 text-blue-600" />
-            </div>
-            <span className="font-semibold text-blue-700">Edit Payment</span>
-          </button>
-        )}
-      </div>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manual Payments', href: '/admin/manual-payments', tone: 'sky' },
+          { label: `Request #${payment.id}`, tone: 'amber' },
+        ]}
+      />
+      <AdminPageHero
+        tone="amber-rose"
+        className=""
+        title={`Manual Payment Request #${payment.id}`}
+        description={
+          payment.eventId ? (
+            <Link
+              href={`/admin/events/${payment.eventId}`}
+              className="text-indigo-700 hover:text-indigo-900 font-semibold underline underline-offset-2"
+            >
+              Event ID: {payment.eventId}
+            </Link>
+          ) : (
+            'Review status, payment details, and requester information.'
+          )
+        }
+        badges={[
+          { label: 'Manual payment', tone: 'amber', uppercase: true },
+          ...(payment.status ? [{ label: String(payment.status), tone: payment.status === 'RECEIVED' ? ('emerald' as const) : payment.status === 'VOIDED' || payment.status === 'CANCELLED' ? ('rose' as const) : ('sky' as const) }] : []),
+          ...(payment.manualPaymentMethodType ? [{ label: String(payment.manualPaymentMethodType), tone: 'indigo' as const }] : []),
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin/manual-payments" label="Back to Manual Payments" />
+            {!isEditing && (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+                title="Edit Payment"
+                aria-label="Edit Payment"
+                type="button"
+              >
+                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                  <FaEdit className="w-6 h-6 text-blue-600" />
+                </div>
+                <span className="font-semibold text-blue-700">Edit Payment</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Error Display */}
       {(error || statusUpdateError) && (
@@ -368,9 +386,17 @@ export default function ManualPaymentDetailClient({
       )}
 
       {/* Status Section */}
-      <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Status</h2>
+      <AdminViewSectionCard
+        title="Status"
+        subtitle="Current fulfillment state and status actions."
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
+        <div className="flex items-center justify-end">
           {isEditing && (
             <div className="flex gap-2">
               <button
@@ -389,7 +415,7 @@ export default function ManualPaymentDetailClient({
               <button
                 onClick={handleCancel}
                 disabled={saving}
-                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 type="button"
               >
                 Cancel
@@ -476,11 +502,19 @@ export default function ManualPaymentDetailClient({
             </div>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Payment Details Section */}
-      <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Payment Details</h2>
+      <AdminViewSectionCard
+        title="Payment Details"
+        subtitle="Amount due, payment method, reference handle, and instructions."
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Amount Due */}
           <div>
@@ -621,11 +655,19 @@ export default function ManualPaymentDetailClient({
             </div>
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Requester Information Section */}
-      <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Requester Information</h2>
+      <AdminViewSectionCard
+        title="Requester Information"
+        subtitle="Contact details submitted with this payment request."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Requester Email */}
           <div>
@@ -705,11 +747,19 @@ export default function ManualPaymentDetailClient({
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Additional Information Section */}
-      <div className="bg-white border-2 border-gray-200 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Additional Information</h2>
+      <AdminViewSectionCard
+        title="Additional Information"
+        subtitle="Linked transaction records and audit timestamps."
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Ticket Transaction ID */}
           {payment.ticketTransactionId && (
@@ -764,7 +814,7 @@ export default function ManualPaymentDetailClient({
             </div>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
     </div>
   );
 }

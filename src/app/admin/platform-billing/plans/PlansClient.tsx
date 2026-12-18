@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { FaCheck, FaPlus, FaTimes } from 'react-icons/fa';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import BillingPagination from '../BillingPagination';
 import Modal from '@/components/ui/Modal';
 import SuccessDialog from '@/components/SuccessDialog';
@@ -354,7 +355,16 @@ export default function PlansClient({
         </span>
         Add plan
       </button>
-      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+      <AdminViewSectionCard
+        title="Billing plans catalog"
+        subtitle="Manage recurring and one-time platform software pricing."
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
         {pageRows.length === 0 ? (
           <div className="md:hidden py-6 text-center">
             <span className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border-2 border-orange-300 rounded-lg text-sm font-medium text-orange-700">
@@ -495,7 +505,7 @@ export default function PlansClient({
           itemLabel="plans"
           onPage={setPage}
         />
-      </div>
+      </AdminViewSectionCard>
       <Modal
         isOpen={adding}
         onClose={() => {

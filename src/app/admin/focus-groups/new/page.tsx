@@ -9,6 +9,13 @@ import AdminNavigation from '@/components/AdminNavigation';
 import FocusGroupCoverImageUpload from '@/components/FocusGroupCoverImageUpload';
 import { createFocusGroupServer } from '../ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 interface FormData {
   name: string;
@@ -249,16 +256,35 @@ export default function NewFocusGroupPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="mb-4 sm:mb-6 md:mb-8">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2 text-center sm:text-left">
-            Create Focus Group
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
-            Slug must be URL-safe; active groups appear publicly.
-          </p>
-        </div>
+        <AdminBreadcrumb
+          accent="indigo-violet"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Focus Groups', href: '/admin/focus-groups', tone: 'violet' },
+            { label: 'New Group', tone: 'emerald' },
+          ]}
+        />
+        <AdminPageHero
+          tone="violet-fuchsia"
+          badges={[
+            { label: 'Focus group', tone: 'violet', uppercase: true },
+            { label: 'Create new', tone: 'emerald' },
+          ]}
+          title="Create Focus Group"
+          description="Slug must be URL-safe; active groups appear publicly on the site."
+          actions={<AdminBackButton href="/admin/focus-groups" label="Back to Focus Groups" />}
+        />
 
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <AdminViewSectionCard
+          title="Focus Group Details"
+          subtitle="Enter name, slug, description, cover image, and active status."
+          tone={ADMIN_VIEW_TONES.violet}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          }
+        >
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
@@ -478,7 +504,7 @@ export default function NewFocusGroupPage() {
               </button>
             </div>
           </form>
-        </div>
+        </AdminViewSectionCard>
       </div>
     </AdminPageShell>
   );

@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import type { ManualPaymentMethodType } from '@/types';
 import type { FacilityManualPaymentMethodDTO, FacilitySpaceDTO } from '@/types/facility';
@@ -161,30 +164,61 @@ export default function FacilityManualPaymentMethodsClient({
 
   if (!space) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-10">
-        <AdminBackButton href="/admin/facilities?tab=spaces" label="Back to Spaces" />
-        <p className="mt-6 text-gray-600">Space not found, or you don&apos;t have access to it.</p>
-      </div>
+      <AdminPageShell maxWidth="5xl" className="space-y-6">
+        <AdminBreadcrumb
+          accent="rose-amber"
+          className="mb-2"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Facility Rentals', href: '/admin/facilities?tab=spaces', tone: 'sky' },
+            { label: 'Manual payment methods', tone: 'amber' },
+          ]}
+        />
+        <AdminPageHero
+          tone="amber-rose"
+          className="mb-0"
+          title="Space not found"
+          description="The requested facility space could not be found, or you do not have access to it."
+          badges={[{ label: 'Facility Rentals', tone: 'amber', uppercase: true }]}
+          actions={<AdminBackButton href="/admin/facilities?tab=spaces" label="Back to Spaces" />}
+        />
+      </AdminPageShell>
     );
   }
 
   return (
-    <AdminPageShell maxWidth="5xl">
-      <div className="flex flex-wrap gap-3 mb-6">
-        <AdminBackButton href="/admin/facilities?tab=spaces" label="Back to Spaces" />
-      </div>
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className="mb-2"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Facility Rentals', href: '/admin/facilities?tab=spaces', tone: 'sky' },
+          { label: space.name || `Space #${spaceId}`, tone: 'teal' },
+          { label: 'Manual payment methods', tone: 'emerald' },
+        ]}
+      />
 
-      <h1 className="text-2xl font-bold text-gray-900">Facility manual payment methods</h1>
-      <p className="text-gray-600 mt-1">{space.name}</p>
-      <AdminRecordTenantLabel tenantId={space.tenantId} className="mt-2" />
-
-      <p className="mt-4 text-sm text-gray-700">
-        Turn on the methods this space accepts for deposits and tell requesters where to send the money.
-        Payment flow mode: <strong>{mode}</strong>.
-      </p>
+      <AdminPageHero
+        tone="emerald-teal"
+        className="mb-0"
+        title="Facility manual payment methods"
+        description={
+          <>
+            <strong>{space.name}</strong> — Turn on the methods this space accepts for deposits and tell requesters where to send the money.
+          </>
+        }
+        badges={[
+          { label: 'Facility Rentals', tone: 'sky', uppercase: true },
+          { label: `Mode: ${mode}`, tone: manualOff ? 'amber' : 'emerald' },
+          { label: `${enabledCount} of ${rows.length} accepted`, tone: 'teal' },
+        ]}
+        actions={<AdminBackButton href="/admin/facilities?tab=spaces" label="Back to Spaces" />}
+        footer={<AdminRecordTenantLabel tenantId={space.tenantId} />}
+      />
 
       {manualOff && (
-        <div className="mt-4 rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
+        <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           Manual payments are off for this space (mode {mode}). Set payment flow to Manual only or Hybrid
           on the Spaces tab for requesters to see these methods.
         </div>
@@ -193,17 +227,27 @@ export default function FacilityManualPaymentMethodsClient({
       {message && (
         <div
           role={message.tone === 'error' ? 'alert' : 'status'}
-          className={`mt-4 rounded-lg border p-3 text-sm ${
+          className={`rounded-xl border-2 p-4 text-sm font-medium ${
             message.tone === 'ok'
-              ? 'border-green-300 bg-green-50 text-green-800'
-              : 'border-red-300 bg-red-50 text-red-800'
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              : 'border-rose-300 bg-rose-50 text-rose-900'
           }`}
         >
           {message.text}
         </div>
       )}
 
-      <div className="mt-6 space-y-4">
+      <AdminViewSectionCard
+        title="Accepted payment methods"
+        subtitle="Enable methods, adjust their display order, and enter payment instructions for requesters."
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        }
+      >
+      <div className="space-y-4">
         {rows.map((row, index) => {
           const fields = METHOD_FIELDS.find((f) => f.type === row.paymentMethodType)!;
           const id = `fmpm-${row.paymentMethodType}`;
@@ -234,23 +278,27 @@ export default function FacilityManualPaymentMethodsClient({
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    className="h-9 w-9 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40"
+                    className="h-9 w-9 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 flex items-center justify-center transition-colors disabled:opacity-40"
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
                     aria-label={`Move ${row.label} up`}
                     title="Move up"
                   >
-                    ↑
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                    </svg>
                   </button>
                   <button
                     type="button"
-                    className="h-9 w-9 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-40"
+                    className="h-9 w-9 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 flex items-center justify-center transition-colors disabled:opacity-40"
                     onClick={() => move(index, 1)}
                     disabled={index === rows.length - 1}
                     aria-label={`Move ${row.label} down`}
                     title="Move down"
                   >
-                    ↓
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -313,8 +361,8 @@ export default function FacilityManualPaymentMethodsClient({
         })}
       </div>
 
-      <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-600">
+      <div className="pt-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between border-t border-teal-200/70">
+        <p className="text-sm font-medium text-teal-900">
           {enabledCount} of {rows.length} methods accepted
         </p>
         <button
@@ -322,12 +370,20 @@ export default function FacilityManualPaymentMethodsClient({
           onClick={() => void handleSave()}
           disabled={saving}
           className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
+          title="Save payment methods"
+          aria-label="Save payment methods"
         >
+          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
           <span className="font-semibold text-green-700">
             {saving ? 'Saving…' : 'Save payment methods'}
           </span>
         </button>
       </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

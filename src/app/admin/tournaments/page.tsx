@@ -2,6 +2,10 @@ import { appendAdminTenantFilter, scopedAdminTenantId } from '@/app/admin/adminA
 import { getAppUrl } from '@/lib/env';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminTenantFilterBar from '@/components/admin/AdminTenantFilterBar';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import DeleteTournamentButton from './DeleteTournamentButton';
 import TournamentListFilters from './TournamentListFilters';
 import { fetchTenantSiteTypeServer } from './ApiServerActions';
@@ -71,38 +75,126 @@ export default async function AdminTournamentsPage({
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6">
         <AdminNavigation />
       </div>
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Tournaments</h1>
-          {sports && (
-            <a
-              href={`/admin/tournaments/new${tenantQuery}`}
-              className="h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 px-6 font-semibold text-blue-700"
-            >
-              New tournament
-            </a>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 space-y-6">
+        <AdminBreadcrumb
+          accent="indigo-teal"
+          className="mb-2"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            {
+              label: 'Tournaments',
+              tone: 'teal',
+              icon: (
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7zm-3-5h3m10 0h3a2 2 0 01-2 4h-1M4 7a2 2 0 002 4h1" />
+                </svg>
+              ),
+            },
+          ]}
+        />
+
+        <AdminPageHero
+          tone="indigo-teal"
+          className="mb-0"
+          title="Tournaments"
+          description="Manage sports team tournaments, edition years, header menu visibility, and publishing status."
+          badges={[
+            { label: 'Sports', tone: 'indigo', uppercase: true },
+            ...(tenantId
+              ? [
+                  {
+                    label: sports ? 'Sports site' : siteType || 'Non-sports site',
+                    tone: (sports ? 'emerald' : 'amber') as 'emerald' | 'amber',
+                  },
+                ]
+              : []),
+            ...(sports ? [{ label: `${rows.length} shown`, tone: 'teal' as const }] : []),
+          ]}
+          actions={
+            <>
+              <AdminBackButton href="/admin" label="Back to Admin" />
+              {sports && (
+                <a
+                  href={`/admin/tournaments/new${tenantQuery}`}
+                  className="inline-flex flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 items-center justify-center gap-3 px-6 transition-all duration-300 hover:scale-105"
+                  title="New tournament"
+                  aria-label="New tournament"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-blue-700">New tournament</span>
+                </a>
+              )}
+            </>
+          }
+        />
+
+        <AdminViewSectionCard
+          title="Tenant & filters"
+          subtitle="Select an organization and narrow tournaments by title, year, or status."
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
+          <AdminTenantFilterBar />
+          {sports && tenantId && (
+            <TournamentListFilters
+              tenantId={tenantId}
+              title={title}
+              label={label}
+              year={year}
+              header={header}
+              status={status}
+              published={published}
+            />
           )}
-        </div>
-        <AdminTenantFilterBar />
-        {sports && tenantId && (
-          <TournamentListFilters
-            tenantId={tenantId}
-            title={title}
-            label={label}
-            year={year}
-            header={header}
-            status={status}
-            published={published}
-          />
+        </AdminViewSectionCard>
+
+        {!tenantId && (
+          <AdminViewSectionCard
+            title="Select a tenant"
+            tone={ADMIN_VIEW_TONES.amber}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
+          >
+            <p className="text-sm text-amber-900">Select a tenant to manage tournaments.</p>
+          </AdminViewSectionCard>
         )}
-        {!tenantId && <p className="mt-6 text-sm text-gray-600">Select a tenant to manage tournaments.</p>}
         {tenantId && !sports && (
-          <p className="mt-6 text-sm text-gray-700">
-            Tournaments are available for sports team sites. This tenant is {siteType || 'not a sports team'}.
-          </p>
+          <AdminViewSectionCard
+            title="Sports team sites only"
+            tone={ADMIN_VIEW_TONES.amber}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            }
+          >
+            <p className="text-sm text-amber-900">
+              Tournaments are available for sports team sites. This tenant is {siteType || 'not a sports team'}.
+            </p>
+          </AdminViewSectionCard>
         )}
         {sports && (
-          <div className="mt-6">
+          <AdminViewSectionCard
+            title="Tournaments directory"
+            subtitle="Edit or remove tournaments for the selected tenant."
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+            }
+          >
             <AdminMobileCardList>
               {rows.length > 0 ? (
                 rows.map((row) => (
@@ -192,7 +284,7 @@ export default async function AdminTournamentsPage({
                 </tbody>
               </table>
             </div>
-          </div>
+          </AdminViewSectionCard>
         )}
       </div>
     </AdminPageShell>

@@ -16,6 +16,9 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   fetchEventContactsServer,
   createEventContactServer,
@@ -269,25 +272,45 @@ export default function EventContactsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="5xl">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            📞 Event Contacts
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage contacts for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Contacts', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="emerald-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Event Contacts', tone: 'emerald', uppercase: true },
+          { label: `${contacts.length} Total`, tone: 'teal' },
+        ]}
+        title="Event Contacts"
+        description={event ? `Manage contacts for ${event.title}` : 'Manage contacts for this event'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Add Contact"
+              intent="create"
+              onClick={() => setIsCreateModalOpen(true)}
+            />
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
-        <div className={`mb-4 p-4 rounded-lg ${toastMessage.type === 'success'
-          ? 'bg-green-50 border border-green-200 text-green-700'
-          : 'bg-red-50 border border-red-200 text-red-700'
+        <div className={`p-4 rounded-xl border-2 ${toastMessage.type === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}>
           {toastMessage.message}
         </div>
@@ -296,7 +319,16 @@ export default function EventContactsPage() {
       <EventSectionTiles eventId={eventId} current="contacts" showTickets showDiscounts  />
 
       {/* Search and Filter Bar */}
-      <div className="mb-6 bg-white rounded-lg shadow-md p-6">
+      <AdminViewSectionCard
+        title="Search & Filter"
+        subtitle="Find contacts by name, phone, or email"
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
         <AdminFilterToolbar>
           <div className="w-full min-w-0">
             <div className="relative">
@@ -306,31 +338,39 @@ export default function EventContactsPage() {
                 placeholder="All fields (name, phone, email)…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500 text-base"
+                className="pl-12 pr-10 h-12 w-full text-base border border-gray-400 rounded-xl focus:border-blue-500 focus:ring-blue-500"
               />
               {searchTerm ? (
                 <SearchFieldClearButton label="Clear contact search" onClear={() => setSearchTerm('')} />
               ) : null}
             </div>
           </div>
-          <button
+          <AdminLabeledIconButton
+            label="Add Contact"
+            intent="create"
             onClick={() => setIsCreateModalOpen(true)}
-            className="w-full h-14 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold flex items-center justify-center gap-3 px-6"
-          >
-            <FaPlus />
-            Add Contact
-          </button>
+            className="w-full"
+          />
         </AdminFilterToolbar>
-      </div>
+      </AdminViewSectionCard>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-sm font-medium">
           {error}
         </div>
       )}
 
       {/* Contacts Table */}
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <AdminViewSectionCard
+        title="Contacts Directory"
+        subtitle={`${filteredContacts.length} contact${filteredContacts.length === 1 ? '' : 's'} shown`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+        }
+      >
         <AdminMobileCardList>
           {loading ? (
             <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
@@ -390,7 +430,7 @@ export default function EventContactsPage() {
             emptyMessage="No contacts found for this event"
           />
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal
@@ -481,7 +521,7 @@ function ContactForm({ formData, setFormData, onSubmit, loading, submitText }: C
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label className="block text-sm font-medium text-gray-700">
-            👤 Name *
+            Name *
           </label>
           <input
             type="text"
@@ -495,7 +535,7 @@ function ContactForm({ formData, setFormData, onSubmit, loading, submitText }: C
 
         <div>
           <label className="block text-sm font-medium text-gray-700">
-            📧 Email
+            Email
           </label>
           <input
             type="email"
@@ -508,7 +548,7 @@ function ContactForm({ formData, setFormData, onSubmit, loading, submitText }: C
 
         <div>
           <label className="block text-sm font-medium text-gray-700">
-            📞 Phone *
+            Phone *
           </label>
           <input
             type="tel"

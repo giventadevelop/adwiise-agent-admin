@@ -21,6 +21,9 @@ import AdminHoverDetailsCard, { useAdminHoverDetails } from '@/components/admin/
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 
@@ -221,33 +224,54 @@ export default function GlobalEventEmailsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
         <AdminNavigation currentPage="event-emails" />
 
-        <div className="bg-white rounded-lg shadow">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex justify-between items-center gap-4">
-              <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Global Emails</h1>
-                <p className="text-gray-600 mt-1 text-sm sm:text-base">(You can add or disassociate these items with any events. Please go to the corresponding event page to manage these associated entities.)</p>
-              </div>
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
-                title="Add Email"
-                aria-label="Add Email"
-                type="button"
-              >
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                  <FaPlus className="w-6 h-6 text-blue-600" />
-                </div>
-                <span className="font-semibold text-blue-700 hidden sm:inline">Add Email</span>
-              </button>
-            </div>
-          </div>
+        <AdminBreadcrumb
+          accent="blue-cyan"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Global Emails', tone: 'blue' },
+          ]}
+        />
 
-          <div className="p-6">
-            <AdminFilterToolbar className="mb-6">
+        <AdminPageHero
+          tone="blue-indigo"
+          className="mb-0"
+          badges={[
+            { label: 'Global Directory', tone: 'blue', uppercase: true },
+            { label: `${totalCount} ${totalCount === 1 ? 'email' : 'emails'}`, tone: 'cyan' },
+          ]}
+          title="Global Emails"
+          description="Manage reusable event email addresses. Associate or disassociate emails from any event's management page."
+          actions={
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
+              title="Add Email"
+              aria-label="Add Email"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <FaPlus className="w-5 h-5 text-indigo-600" />
+              </div>
+              <span className="font-semibold text-indigo-700 hidden sm:inline">Add Email</span>
+            </button>
+          }
+        />
+
+        <AdminViewSectionCard
+          title="Search & Filters"
+          subtitle="Filter email addresses by tenant or keyword"
+          tone={ADMIN_VIEW_TONES.cyan}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          }
+        >
+            <AdminFilterToolbar>
               <AdminTenantFilterField className="w-full" />
               <div className="w-full min-w-0">
                 <div className="relative">
@@ -265,7 +289,18 @@ export default function GlobalEventEmailsPage() {
                 </div>
               </div>
             </AdminFilterToolbar>
+        </AdminViewSectionCard>
 
+        <AdminViewSectionCard
+          title="Email Directory"
+          subtitle="Edit email addresses, event links, or remove entries"
+          tone={ADMIN_VIEW_TONES.blue}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          }
+        >
             {/* Data Table */}
             <AdminMobileCardList>
               {paginatedEmails.length > 0 ? (
@@ -389,8 +424,7 @@ export default function GlobalEventEmailsPage() {
                 )}
               </div>
             </div>
-          </div>
-        </div>
+        </AdminViewSectionCard>
 
         {/* Toast Message */}
         {toastMessage && (

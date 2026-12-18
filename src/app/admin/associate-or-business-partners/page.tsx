@@ -23,6 +23,9 @@ import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import { IMAGE_MAX_BYTES, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
@@ -400,24 +403,54 @@ export default function TenantAssociateOrBusinessPartnersPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8">
         <AdminNavigation currentPage="associate-or-business-partners" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="mb-4 sm:mb-6 md:mb-8">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white text-center sm:text-left mb-2">
-            Associates or Business Partners
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center sm:text-left">
-            Manage partners, referrals, vendors, and business partners shown on the public site.
-          </p>
-        </div>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 space-y-6">
+        <AdminBreadcrumb
+          accent="indigo-teal"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Associates & Partners', tone: 'teal' },
+          ]}
+        />
+
+        <AdminPageHero
+          tone="indigo-teal"
+          className="mb-0"
+          badges={[
+            { label: 'Directory', tone: 'teal', uppercase: true },
+            { label: `${totalCount} ${totalCount === 1 ? 'partner' : 'partners'}`, tone: 'indigo' },
+          ]}
+          title="Associates or Business Partners"
+          description="Manage partners, referrals, vendors, and business partners shown on the public site."
+          actions={
+            <button
+              onClick={() => {
+                resetForm();
+                setIsCreateModalOpen(true);
+              }}
+              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Associate or Business Partner"
+              aria-label="Add Associate or Business Partner"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <FaPlus className="w-5 h-5 text-indigo-600" />
+              </div>
+              <span className="font-semibold text-indigo-700 text-sm sm:text-base">
+                Add Partner
+              </span>
+            </button>
+          }
+        />
 
         {toastMessage && (
           <div
-            className={`mb-4 sm:mb-6 p-3 sm:p-4 rounded-lg text-xs sm:text-sm ${
+            className={`p-3 sm:p-4 rounded-xl text-xs sm:text-sm ${
               toastMessage.type === 'success'
                 ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300'
                 : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
@@ -428,10 +461,19 @@ export default function TenantAssociateOrBusinessPartnersPage() {
         )}
 
         {error && !loading && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
         )}
 
-        <div className="mb-4 sm:mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-4 md:p-6">
+        <AdminViewSectionCard
+          title="Search & Filters"
+          subtitle="Filter partners by tenant, keyword, type, or active status"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
           <AdminFilterToolbar>
             <AdminTenantFilterField className="w-full" />
             <div className="w-full min-w-0">
@@ -492,9 +534,20 @@ export default function TenantAssociateOrBusinessPartnersPage() {
               </span>
             </button>
           </AdminFilterToolbar>
-        </div>
+        </AdminViewSectionCard>
 
-        <div className="hidden md:block bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <AdminViewSectionCard
+          title="Partner Directory"
+          subtitle="View, edit, reorder priority, or remove partner listings"
+          tone={ADMIN_VIEW_TONES.indigo}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          }
+          bodyClassName="p-0"
+        >
+        <div className="hidden md:block bg-white dark:bg-gray-800 overflow-hidden">
           <DataTable
             data={sortedAssociates}
             columns={columns}
@@ -508,6 +561,7 @@ export default function TenantAssociateOrBusinessPartnersPage() {
             emptyMessage="No associates or business partners found"
           />
         </div>
+        </AdminViewSectionCard>
 
         <AdminMobileCardList>
           {loading ? (
@@ -794,7 +848,7 @@ function AssociateViewPanel({
         <button
           type="button"
           onClick={onClose}
-          className="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50"
+          className="px-5 py-2.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold transition-all"
         >
           Close
         </button>

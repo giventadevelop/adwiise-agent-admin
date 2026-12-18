@@ -29,6 +29,12 @@ import type { TenantOrganizationDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import { IMAGE_MAX_LABEL } from '@/lib/media/uploadLimits';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 interface PromotionEmailTemplateEditClientProps {
   template: PromotionEmailTemplateDTO | null;
@@ -444,18 +450,33 @@ export default function PromotionEmailTemplateEditClient({
     <AdminPageShell maxWidth="5xl">
       <AdminNavigation currentPage="promotion-emails" />
 
-      <div className="mb-6">
-        <div className="flex items-center gap-4">
+      <AdminBreadcrumb
+        accent="rose-amber"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Promotional Emails', href: '/admin/promotion-emails', tone: 'amber' },
+          { label: template.templateName || `Template #${template.id}`, tone: 'rose' },
+        ]}
+      />
+      <AdminPageHero
+        tone="amber-rose"
+        badges={[
+          { label: 'Promotion template', tone: 'amber', uppercase: true },
+          ...(template.id ? [{ label: `#${template.id}`, tone: 'rose' as const }] : []),
+          ...(template.tenantId ? [{ label: `Tenant: ${template.tenantId}`, tone: 'teal' as const }] : []),
+        ]}
+        title="Edit Promotion Email Template"
+        description={template.templateName ? `Editing “${template.templateName}” — update event link, subject, and promotional body.` : 'Update event link, subject, sender metadata, and promotional HTML body.'}
+        actions={
           <AdminBackButton href="/admin/promotion-emails" label="Back to Promotion Emails" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Edit Promotion Email Template
-          </h1>
-        </div>
-        <AdminTenantIdBanner
-          tenantId={template.tenantId}
-          entityLabel="promotion template"
-        />
-      </div>
+        }
+        footer={
+          <AdminTenantIdBanner
+            tenantId={template.tenantId}
+            entityLabel="promotion template"
+          />
+        }
+      />
 
       {successMessage && (
         <div className="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md">
@@ -469,7 +490,16 @@ export default function PromotionEmailTemplateEditClient({
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <AdminViewSectionCard
+        title="Template Configuration & Content"
+        subtitle="Configure event association, sender details, and email content."
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        }
+      >
         {/* Info Tip about Configuration */}
         <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
           <div className="flex items-start">
@@ -879,7 +909,7 @@ export default function PromotionEmailTemplateEditClient({
             </Link>
           </div>
         </form>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Save Status Dialog */}
       <SaveStatusDialog

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@clerk/nextjs';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
 import Modal from '@/components/ui/Modal';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
@@ -474,32 +475,14 @@ export default function TenantEmailAddressesPage() {
       <AdminNavigation currentPage="tenant-email-addresses" />
 
       {/* Breadcrumb */}
-      <nav className="flex mt-4 mb-5" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center flex-wrap gap-y-1 space-x-1 md:space-x-2">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center text-sm font-medium text-slate-700 hover:text-indigo-700 cursor-pointer transition-colors duration-200"
-            >
-              Admin Dashboard
-            </Link>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span className="ml-1 text-sm font-semibold text-indigo-800 md:ml-2">
-                Tenant Email Addresses
-              </span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mt-4 mb-5"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Tenant Email Addresses', tone: 'teal' },
+        ]}
+      />
 
       {/* Hero Header */}
       <header className="mb-6 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-teal-50 p-5 sm:p-7 shadow-sm">

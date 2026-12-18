@@ -4,7 +4,11 @@ import { fetchAdminAccessForClerkUser, readAdminSessionTenantCookie, resolveSess
 import { isAdminSessionAllTenants } from '@/lib/adminSessionTenant';
 import { loadOrganizationForTenantId } from '@/app/admin/tenant-management/organizations/websiteTenantIdsServer';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import BillingTenantList from './BillingTenantList';
 
 export default async function TenantBillingIndexPage({
@@ -34,23 +38,49 @@ export default async function TenantBillingIndexPage({
   const locked = resolved?.reason === 'locked';
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation showTenantBanner={false} />
-      <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-4">Platform billing</h1>
-      <div className="mt-4 inline-flex flex-col gap-1 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-3 shadow-sm">
-        <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Organization</span>
-        <span className="text-lg font-bold text-indigo-950">{organization?.organizationName || 'Organization'}</span>
-        <span className="text-sm font-semibold text-indigo-800">
-          Database ID {organization?.id != null ? `#${organization.id}` : '—'}
-        </span>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Billing', tone: 'teal' },
+        ]}
+      />
+      <AdminPageHero
+        tone="indigo-teal"
+        className=""
+        title="Platform billing"
+        description="Choose a tenant ID below to review subscriptions, payment methods, and invoices."
+        badges={[
+          { label: 'Organization', tone: 'indigo', uppercase: true },
+          { label: organization?.organizationName || 'Organization', tone: 'sky' },
+          { label: `DB ${organization?.id != null ? `#${organization.id}` : '—'}`, tone: 'teal' },
+          ...(locked ? [{ label: 'Action required', tone: 'rose' as const }] : []),
+        ]}
+        actions={<AdminBackButton href="/admin" label="Back to Admin" />}
+      />
       {locked ? (
-        <p className="mt-4 text-sm text-red-700">Paid admin tools are locked until a platform fee is paid. Open a tenant to see its bill.</p>
+        <div className="bg-red-50 border-2 border-red-300 rounded-xl p-4 text-sm font-medium text-red-800">
+          Paid admin tools are locked until a platform fee is paid. Open a tenant to see its bill.
+        </div>
       ) : null}
       {organization?.id != null ? (
         <BillingTenantList organizationId={organization.id} />
       ) : (
-        <p className="mt-6 text-sm text-gray-600">Select an organization on Admin Home to list its tenant IDs.</p>
+        <AdminViewSectionCard
+          title="No organization selected"
+          subtitle="Select an organization on Admin Home to list its tenant IDs."
+          tone={ADMIN_VIEW_TONES.amber}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          }
+        >
+          <p className="text-sm text-gray-700">Return to Admin Home and select an organization workspace to manage billing.</p>
+        </AdminViewSectionCard>
       )}
     </AdminPageShell>
   );

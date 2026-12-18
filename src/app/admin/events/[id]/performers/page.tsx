@@ -16,8 +16,11 @@ import EventPerformerPosterUploadDialog from '@/components/performers/EventPerfo
 import EventPerformerMediaGallery from '@/components/performers/EventPerformerMediaGallery';
 import type { EventFeaturedPerformersDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
@@ -738,17 +741,45 @@ export default function EventPerformersPage() {
   return (
     <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div className="ml-4">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Event Performers
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage featured performers for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Performers', tone: 'fuchsia' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="violet-fuchsia"
+        title="Event Performers"
+        description="Manage featured performers for this event or associate existing tenant performers."
+        badges={[
+          { label: 'Performers', tone: 'violet', uppercase: true },
+          ...(event?.title ? [{ label: event.title, tone: 'fuchsia' as const }] : []),
+          { label: `${performers.length} assigned`, tone: 'indigo' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-fuchsia-100 hover:bg-fuchsia-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Performer"
+              aria-label="Add Performer"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-fuchsia-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-fuchsia-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-fuchsia-800">Add Performer</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
@@ -804,14 +835,21 @@ export default function EventPerformersPage() {
       )}
 
       {/* Performers Table */}
-      <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+      <AdminViewSectionCard
+        title={`Event Performers (${filteredPerformers.length})`}
+        subtitle="Featured performers currently assigned to this event"
+        tone={ADMIN_VIEW_TONES.violet}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        }
+      >
         <div className="mb-4">
-          <h2 className="text-xl font-semibold mb-2">
-            Event Performers ({filteredPerformers.length})
-          </h2>
           <div className="space-y-2">
             <p className="text-sm text-gray-600">
-              💡 <strong>Tip:</strong> Hover over a performer's name to view detailed information in a tooltip.
+              <strong>Tip:</strong> Hover over a performer&apos;s name to view detailed information in a tooltip.
             </p>
             <div className="text-sm text-gray-600">
               <p className="mb-2"><strong>Action Icons:</strong></p>
@@ -1003,17 +1041,24 @@ export default function EventPerformersPage() {
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Available Performers Section */}
-      <div className="mb-8">
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold">Available Performers to Add</h2>
-          <p className="text-gray-600 text-sm mt-1">
-            Tenant-level performers that are not yet mapped to this event. Click "Add" to associate them with this event.
-            Showing {availablePerformers.length > 0 ? (availablePerformersPage * 20) + 1 : 0} to {availablePerformers.length > 0 ? (availablePerformersPage * 20) + availablePerformers.length : 0} of {availablePerformersTotalElements} available performers
-          </p>
-        </div>
+      <AdminViewSectionCard
+        title={`Available Performers to Add (${availablePerformersTotalElements})`}
+        subtitle="Tenant-level performers not yet mapped to this event"
+        tone={ADMIN_VIEW_TONES.fuchsia}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        }
+      >
+        <p className="text-gray-600 text-sm mb-4">
+          Click &ldquo;Add&rdquo; to associate an existing performer with this event.
+          Showing {availablePerformers.length > 0 ? (availablePerformersPage * 20) + 1 : 0} to {availablePerformers.length > 0 ? (availablePerformersPage * 20) + availablePerformers.length : 0} of {availablePerformersTotalElements} available performers.
+        </p>
 
         {/* Search Bar for Available Performers */}
         <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-6">
@@ -1184,7 +1229,7 @@ export default function EventPerformersPage() {
             </>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal

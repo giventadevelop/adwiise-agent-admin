@@ -18,7 +18,10 @@ import {
 } from '@/lib/payments/tenantPaymentReadiness';
 import { formatInTimeZone } from 'date-fns-tz';
 import { getCurrentAdminAccess } from '@/app/admin/adminAccessServer';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 
 interface SearchParams {
@@ -222,22 +225,36 @@ export default async function TicketListPage({ params, searchParams }: { params:
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
-      {/* Page Header */}
-      <div className="mb-4 sm:mb-6 md:mb-8">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 text-center sm:text-left">
-            Tickets Sold
-          </h1>
-          <ManualPaymentsTicketsGuidance
-            className="flex justify-center sm:justify-end"
-            title="Tickets list help"
-            ariaLabel="Help: Tickets list vs manual payments"
-          />
-        </div>
-        <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
-          Manage and view all ticket transactions for this event
-        </p>
-      </div>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Tickets Sold', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        title="Tickets Sold"
+        description="Manage and review all ticket transactions, refunds, and QR check-in emails for this event."
+        badges={[
+          { label: 'Ticketing', tone: 'teal', uppercase: true },
+          ...(eventDetails?.title ? [{ label: eventDetails.title, tone: 'indigo' as const }] : []),
+          { label: `${totalCount} ${totalCount === 1 ? 'transaction' : 'transactions'}`, tone: 'emerald' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ManualPaymentsTicketsGuidance
+              className="flex justify-center sm:justify-end"
+              title="Tickets list help"
+              ariaLabel="Help: Tickets list vs manual payments"
+            />
+            <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
+          </div>
+        }
+      />
 
       {/* Concise Event Summary */}
       {eventDetails && (

@@ -1,4 +1,6 @@
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
@@ -21,14 +23,27 @@ export default async function PlatformBillingPlansPage() {
     fetchRetailerTypes().catch(() => []),
   ]);
   return (
-    <AdminPageShell maxWidth="7xl" className="space-y-4">
-      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 flex flex-wrap items-center gap-4">
-        <AdminBackButton href="/admin/platform-billing" label="Back to Platform Billing" />
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Platform billing plans</h1>
-          <p className="text-sm text-gray-600 mt-1">Catalog prices for event sites and retail shops. A shop pack such as gas station, liquor store, or Dunkin is optional on a retail plan. These are not ticket prices and not membership plans.</p>
-        </div>
-      </div>
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Platform Billing', href: '/admin/platform-billing', tone: 'sky' },
+          { label: 'Plans', tone: 'emerald' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        className=""
+        title="Platform billing plans"
+        description="Catalog prices for event sites and retail shops. A shop pack such as gas station, liquor store, or Dunkin is optional on a retail plan. These are not ticket prices and not membership plans."
+        badges={[
+          { label: 'Platform billing', tone: 'indigo', uppercase: true },
+          { label: `${plans.length} plan${plans.length === 1 ? '' : 's'}`, tone: 'emerald' },
+        ]}
+        actions={<AdminBackButton href="/admin/platform-billing" label="Back to Platform Billing" />}
+      />
       <PlansClient initialPlans={plans} packs={retailPacks(packs)} />
     </AdminPageShell>
   );

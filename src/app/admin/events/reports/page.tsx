@@ -2,6 +2,11 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import AdminPageShell from '@/components/admin/AdminPageShell';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   FaDownload,
   FaChartBar,
@@ -121,14 +126,28 @@ function AdminEventsReportsContent() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Event Reports & Exports</h1>
-        <p className="text-gray-600">
-          Generate detailed reports and export data for analysis and record-keeping.
-        </p>
-      </div>
+    <AdminPageShell maxWidth="6xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: 'Reports & Exports', tone: 'cyan' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="sky-indigo"
+        className="mb-0"
+        title="Event Reports & Exports"
+        description="Generate detailed reports and export data for analysis and record-keeping."
+        badges={[
+          { label: 'Analytics', tone: 'sky', uppercase: true },
+          { label: `${reportTypes.length} report templates`, tone: 'indigo' },
+        ]}
+        actions={<AdminBackButton href="/admin/manage-events" label="Back to Manage Events" />}
+      />
 
       {/* Admin Navigation */}
       <AdminNavigation
@@ -137,8 +156,16 @@ function AdminEventsReportsContent() {
       />
 
       {/* Quick Actions */}
-      <div className="bg-white rounded-lg shadow p-6 mb-8">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+      <AdminViewSectionCard
+        title="Quick Actions"
+        subtitle="One-click exports for common event and registration datasets"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        }
+      >
         <div className="flex flex-wrap gap-3">
           <button 
             className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
@@ -180,9 +207,19 @@ function AdminEventsReportsContent() {
             <span className="font-semibold text-purple-700">Export to Excel</span>
           </button>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Report Types */}
+      <AdminViewSectionCard
+        title="Available Report Templates"
+        subtitle="Choose a standard report to generate or download"
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {reportTypes.map((report, index) => {
           const IconComponent = report.icon;
@@ -234,10 +271,19 @@ function AdminEventsReportsContent() {
           );
         })}
       </div>
+      </AdminViewSectionCard>
 
       {/* Custom Report Builder */}
-      <div className="mt-8 bg-white rounded-lg shadow p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Custom Report Builder</h2>
+      <AdminViewSectionCard
+        title="Custom Report Builder"
+        subtitle="Combine report type, date range, output format, and event scope"
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -300,7 +346,7 @@ function AdminEventsReportsContent() {
             <span className="font-semibold text-teal-700">Generate Custom Report</span>
           </button>
         </div>
-      </div>
-    </div>
+      </AdminViewSectionCard>
+    </AdminPageShell>
   );
 }

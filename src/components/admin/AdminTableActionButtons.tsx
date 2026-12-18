@@ -49,6 +49,8 @@ export default function AdminTableActionButtons({
         {(viewHref || onView) && (
           <AdminLabeledIconButton
             label={viewLabel}
+            title={viewTitle}
+            ariaLabel={viewTitle}
             intent="view"
             size={btnSize}
             href={viewHref}
@@ -58,6 +60,8 @@ export default function AdminTableActionButtons({
         {(editHref || onEdit) && (
           <AdminLabeledIconButton
             label={editLabel}
+            title={editTitle}
+            ariaLabel={editTitle}
             intent="edit"
             size={btnSize}
             href={editHref}
@@ -65,7 +69,14 @@ export default function AdminTableActionButtons({
           />
         )}
         {onDelete && (
-          <AdminLabeledIconButton label={deleteLabel} intent="delete" size={btnSize} onClick={onDelete} />
+          <AdminLabeledIconButton
+            label={deleteLabel}
+            title={deleteTitle}
+            ariaLabel={deleteTitle}
+            intent="delete"
+            size={btnSize}
+            onClick={onDelete}
+          />
         )}
       </div>
     );

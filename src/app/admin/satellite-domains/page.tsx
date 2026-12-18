@@ -22,6 +22,9 @@ import {
 import SatelliteDomainsGuidance from '@/components/admin/SatelliteDomainsGuidance';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 const emptyFormData: Partial<SatelliteDomainDTO> = {
@@ -380,44 +383,63 @@ export default function SatelliteDomainsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <AdminNavigation currentPage="satellite-domains" />
 
-        <div className="bg-white rounded-lg shadow mt-8">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex justify-between items-center">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2 flex-wrap">
-                  <FaGlobe className="text-blue-600" />
-                  Satellite Domains
-                  <SatelliteDomainsGuidance showHelp showBanner={false} />
-                </h1>
-                <p className="text-gray-600 mt-1">
-                  Manage satellite domain configurations for multi-tenant authentication and branding.
-                </p>
-                <div className="mt-4 max-w-3xl">
-                  <SatelliteDomainsGuidance showHelp={false} showBanner context="general" />
-                </div>
-              </div>
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-                title="Add Satellite Domain"
-                aria-label="Add Satellite Domain"
-                type="button"
-              >
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                  <FaPlus className="w-6 h-6 text-blue-600" />
-                </div>
-                <span className="font-semibold text-blue-700">Add Domain</span>
-              </button>
-            </div>
-          </div>
+        <AdminBreadcrumb
+          accent="sky-emerald"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Satellite Domains', tone: 'sky' },
+          ]}
+        />
 
-          <div className="p-6">
+        <AdminPageHero
+          tone="sky-indigo"
+          className="mb-0"
+          badges={[
+            { label: 'Multi-Domain', tone: 'sky', uppercase: true },
+            { label: `${totalCount} ${totalCount === 1 ? 'domain' : 'domains'}`, tone: 'indigo' },
+          ]}
+          title={
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <FaGlobe className="text-sky-600" />
+              Satellite Domains
+              <SatelliteDomainsGuidance showHelp showBanner={false} />
+            </span>
+          }
+          description="Manage satellite domain configurations for multi-tenant authentication and branding."
+          actions={
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Satellite Domain"
+              aria-label="Add Satellite Domain"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <FaPlus className="w-5 h-5 text-indigo-600" />
+              </div>
+              <span className="font-semibold text-indigo-700">Add Domain</span>
+            </button>
+          }
+          footer={<SatelliteDomainsGuidance showHelp={false} showBanner context="general" />}
+        />
+
+        <AdminViewSectionCard
+          title="Search & Filters"
+          subtitle="Filter satellite domains by tenant, name, key, or hostname"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          }
+        >
             {/* Search and Filter */}
-            <AdminFilterToolbar className="mb-6">
+            <AdminFilterToolbar>
               <AdminTenantFilterField className="w-full" />
               <div className="w-full min-w-0">
                 <div className="relative">
@@ -435,14 +457,25 @@ export default function SatelliteDomainsPage() {
                 </div>
               </div>
             </AdminFilterToolbar>
+        </AdminViewSectionCard>
 
             {/* Error message */}
             {error && (
-              <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+              <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
                 {error}
               </div>
             )}
 
+        <AdminViewSectionCard
+          title="Configured Satellite Domains"
+          subtitle="Enable, disable, edit branding, or delete satellite domain records"
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+            </svg>
+          }
+        >
             {/* Data Table */}
             <AdminMobileCardList>
               {sortedDomains.length > 0 ? (
@@ -590,8 +623,7 @@ export default function SatelliteDomainsPage() {
                 )}
               </div>
             </div>
-          </div>
-        </div>
+        </AdminViewSectionCard>
 
         {/* Toast Message */}
         {toastMessage && (

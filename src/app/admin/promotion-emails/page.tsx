@@ -21,6 +21,13 @@ import {
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '@/app/admin/ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 
 type ViewMode = 'list' | 'form' | 'history';
 
@@ -292,48 +299,73 @@ export default function PromotionEmailsPage() {
       </div>
       {/* Main Content Section - Constrained Width */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="mb-6 sm:mb-8">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 flex-wrap">
-            <div className="flex flex-wrap items-center gap-4">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white text-center sm:text-left">
-                Promotional Emails for Events
-              </h1>
-              <AdminTenantFilterField />
+        <AdminBreadcrumb
+          accent="rose-amber"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Bulk Email', href: '/admin/bulk-email', tone: 'teal' },
+            { label: 'Promotional Emails', tone: 'amber' },
+          ]}
+        />
+        <AdminPageHero
+          tone="amber-rose"
+          badges={[
+            { label: 'Promotions', tone: 'amber', uppercase: true },
+            {
+              label:
+                viewMode === 'form'
+                  ? 'Creating template'
+                  : viewMode === 'history'
+                    ? 'Send history'
+                    : 'Templates',
+              tone: viewMode === 'form' ? 'emerald' : viewMode === 'history' ? 'indigo' : 'rose',
+            },
+          ]}
+          title="Promotional Emails for Events"
+          description="Create, test, and send event promotional email campaigns and review delivery history."
+          titleAddon={<AdminTenantFilterField />}
+          actions={
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              {viewMode !== 'list' ? (
+                <AdminBackButton onClick={() => setViewMode('list')} label="Back to Templates" />
+              ) : (
+                <AdminBackButton href="/admin/bulk-email" label="Bulk Email" />
+              )}
+              {viewMode !== 'history' && (
+                <button
+                  onClick={() => setViewMode('history')}
+                  className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
+                  title="Email History"
+                  aria-label="Email History"
+                  type="button"
+                >
+                  <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-indigo-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">Email History</span>
+                </button>
+              )}
+              {viewMode !== 'form' && (
+                <button
+                  onClick={handleCreateNew}
+                  className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
+                  title="Create New Template"
+                  aria-label="Create New Template"
+                  type="button"
+                >
+                  <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-green-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">Create New Template</span>
+                </button>
+              )}
             </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setViewMode('history')}
-              className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
-              title="Email History"
-              aria-label="Email History"
-              type="button"
-            >
-              <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
-                <svg className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <span className="font-semibold text-indigo-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">Email History</span>
-            </button>
-            {viewMode !== 'form' && (
-              <button
-                onClick={handleCreateNew}
-                className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6"
-                title="Create New Template"
-                aria-label="Create New Template"
-                type="button"
-              >
-                <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-green-200 flex items-center justify-center">
-                  <svg className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                </div>
-                <span className="font-semibold text-green-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">Create New Template</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+          }
+        />
 
       {successMessage && (
         <div className="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md">
@@ -366,28 +398,61 @@ export default function PromotionEmailsPage() {
       )}
 
       {viewMode === 'form' && (
-        <PromotionEmailTemplateCreateForm
-          onSave={handleFormSave}
-          onCancel={handleFormCancel}
-          tenantId={tenantId}
-        />
+        <AdminViewSectionCard
+          title="Create Promotional Template"
+          subtitle="Design an event promotional email template and save."
+          tone={ADMIN_VIEW_TONES.emerald}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          }
+        >
+          <PromotionEmailTemplateCreateForm
+            onSave={handleFormSave}
+            onCancel={handleFormCancel}
+            tenantId={tenantId}
+          />
+        </AdminViewSectionCard>
       )}
 
       {viewMode === 'list' && (
-        <PromotionEmailTemplateList
-          onEdit={handleEdit}
-          onDuplicate={handleDuplicate}
-          onSendTest={handleSendTest}
-          onSendBulk={handleSendBulk}
-          onSendToSubscribed={handleSendToSubscribed}
-          events={events}
-          refreshKey={refreshKey}
-          tenantId={tenantId}
-        />
+        <AdminViewSectionCard
+          title="Promotional Templates"
+          subtitle="Edit, duplicate, test, or send promotional emails to your audience."
+          tone={ADMIN_VIEW_TONES.amber}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+            </svg>
+          }
+        >
+          <PromotionEmailTemplateList
+            onEdit={handleEdit}
+            onDuplicate={handleDuplicate}
+            onSendTest={handleSendTest}
+            onSendBulk={handleSendBulk}
+            onSendToSubscribed={handleSendToSubscribed}
+            events={events}
+            refreshKey={refreshKey}
+            tenantId={tenantId}
+          />
+        </AdminViewSectionCard>
       )}
 
       {viewMode === 'history' && (
-        <PromotionEmailHistory events={events} />
+        <AdminViewSectionCard
+          title="Email Delivery History"
+          subtitle="Review previously sent promotional email campaigns."
+          tone={ADMIN_VIEW_TONES.indigo}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          }
+        >
+          <PromotionEmailHistory events={events} />
+        </AdminViewSectionCard>
       )}
 
       {/* Test Email Dialog */}
@@ -660,8 +725,10 @@ function BulkEmailDialog({
 
         <div className="space-y-4">
           <div className="flex items-start space-x-3">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center">
-              ⚠️
+            <div className="flex-shrink-0 w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
             </div>
             <div className="flex-1">
               <p className="text-gray-700 font-medium mb-2">

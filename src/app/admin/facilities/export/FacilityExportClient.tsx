@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import { exportFacilityBookingsServer } from '../ApiServerActions';
 import {
@@ -141,17 +144,47 @@ export default function FacilityExportClient({
   const backHref = `/admin/facilities${tenantQuerySuffix(searchParams)}`;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <AdminBackButton href={backHref} label="Back to Facility Rentals" />
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Export facility bookings</h1>
-        <p className="text-gray-600 mt-1">
-          Download Excel for a month, calendar year, financial year (Apr–Mar), or custom dates.
-          Custom ranges cannot exceed {MAX_EXPORT_SPAN_DAYS} days.
-        </p>
-      </div>
+    <div className="max-w-4xl mx-auto space-y-6 mt-4">
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className="mb-2"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Facility Rentals', href: backHref, tone: 'sky' },
+          {
+            label: 'Export bookings',
+            tone: 'amber',
+            icon: (
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
-      <div className="bg-white border border-amber-200 shadow-sm rounded-xl p-4 sm:p-6 space-y-4">
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        title="Export facility bookings"
+        description={`Download Excel for a month, calendar year, financial year (Apr–Mar), or custom dates. Custom ranges cannot exceed ${MAX_EXPORT_SPAN_DAYS} days.`}
+        badges={[
+          { label: 'Facility Rentals', tone: 'sky', uppercase: true },
+          { label: `${spaces.length} space${spaces.length === 1 ? '' : 's'}`, tone: 'amber' },
+        ]}
+        actions={<AdminBackButton href={backHref} label="Back to Facility Rentals" />}
+      />
+
+      <AdminViewSectionCard
+        title="Export parameters"
+        subtitle="Choose a date range and optional filters before downloading the Excel workbook."
+        tone={ADMIN_VIEW_TONES.amber}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label htmlFor="export-mode" className="block text-sm font-semibold text-gray-800 mb-1">
@@ -281,23 +314,37 @@ export default function FacilityExportClient({
         {exportError ? <p className="text-sm text-red-600">{exportError}</p> : null}
         {exportOk ? <p className="text-sm text-green-700">{exportOk}</p> : null}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 pt-2">
           <button
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting}
-            className="flex-shrink-0 h-14 px-6 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            className="flex-shrink-0 h-14 px-6 rounded-xl bg-amber-100 hover:bg-amber-200 flex items-center justify-center gap-3 text-amber-800 font-semibold transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            title="Download Excel"
+            aria-label="Download Excel"
           >
-            {exporting ? 'Exporting…' : 'Download Excel'}
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </div>
+            <span>{exporting ? 'Exporting…' : 'Download Excel'}</span>
           </button>
           <Link
             href={`/admin/facilities${tenantQuerySuffix(searchParams)}`}
-            className="flex-shrink-0 h-14 px-6 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold flex items-center transition-all hover:scale-105"
+            className="flex-shrink-0 h-14 px-6 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 text-indigo-800 font-semibold transition-all duration-300 hover:scale-105"
+            title="Open booking inbox"
+            aria-label="Open booking inbox"
           >
-            Open booking inbox
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+              </svg>
+            </div>
+            <span>Open booking inbox</span>
           </Link>
         </div>
-      </div>
+      </AdminViewSectionCard>
     </div>
   );
 }

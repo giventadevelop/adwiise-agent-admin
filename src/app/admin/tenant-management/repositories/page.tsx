@@ -1,4 +1,7 @@
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import { searchRepositoryDirectory } from './ApiServerActions';
@@ -9,24 +12,43 @@ export default async function RepositoryDirectoryPage() {
   const initial = await searchRepositoryDirectory('', 0);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" style={adminPageTopStyle}>
-      <div className="mb-6">
-        <AdminBackButton href="/admin" label="Back to Admin Dashboard" />
-      </div>
-      <div className="mb-6 flex items-center gap-4 rounded-2xl border-2 border-pink-300 bg-pink-50 px-5 py-4 shadow-sm">
-        <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-pink-200">
-          <svg className="h-8 w-8 text-pink-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <div
+      className="w-full max-w-[var(--sf-max-width)] mx-auto px-[var(--sf-page-inline)] py-8 space-y-6"
+      style={adminPageTopStyle}
+    >
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Repository folders', tone: 'fuchsia' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="violet-fuchsia"
+        className="mb-0"
+        badges={[
+          { label: 'Tenant management', tone: 'fuchsia', uppercase: true },
+          { label: 'Super admin only', tone: 'amber' },
+        ]}
+        title="Repository folders"
+        description="Existing tenant websites, the organization that owns them, the git repository URL, and the local project folder."
+        actions={<AdminBackButton href="/admin" label="Back to Admin Dashboard" />}
+      />
+
+      <AdminViewSectionCard
+        title="Repository directory"
+        subtitle="Search by local folder, organization name, or tenant ID"
+        tone={ADMIN_VIEW_TONES.fuchsia}
+        icon={
+          <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
           </svg>
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold text-pink-900">Repository folders</h1>
-          <p className="mt-1 text-pink-800">
-            Existing tenant websites, the organization that owns them, the git repository URL, and the local project folder.
-          </p>
-        </div>
-      </div>
-      <RepositoryDirectoryClient initial={initial} />
+        }
+      >
+        <RepositoryDirectoryClient initial={initial} />
+      </AdminViewSectionCard>
     </div>
   );
 }

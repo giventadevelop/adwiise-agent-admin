@@ -259,7 +259,8 @@ export class CoverageTracker {
 
     console.log(`[harness] Coverage written: ${file}`);
     console.log(`[harness] HTML report: ${htmlFile}`);
-    console.log(`[harness] Summary:`, s);
+    // Per-suite only. The global totals are printed by writeConsolidatedCoverageReport.
+    console.log(`[harness] Summary (${this.suiteName} only):`, s);
 
     if (process.env.E2E_AUTO_CONSOLIDATED !== 'false') {
       try {
@@ -768,8 +769,16 @@ export function writeConsolidatedCoverageReport(options = {}) {
   console.log(`[harness] Global consolidated HTML: ${htmlPath}`);
   console.log(`[harness] Global latest (stable name): ${latestPath}`);
   console.log(
-    `[harness] Overall: ${overallOk ? 'SUCCESS' : 'FAILED'} across ${suitePayloads.length} suite(s)`
+    `[harness] Overall: ${overallOk ? 'SUCCESS' : 'FAILED'} across ${suitePayloads.length} suite(s) — ` +
+      `pass ${totals.pass}, fail ${totals.fail}, skip ${totals.skip}, todo ${totals.todo}`
   );
+  for (const sp of suitePayloads) {
+    if (sp.ok) continue;
+    console.log(`[harness]   ✗ ${sp.suite}: ${sp.summary.fail} fail`);
+    for (const r of sp.results.filter((x) => x.status === 'fail').slice(0, 5)) {
+      console.log(`[harness]       - ${r.path}: ${String(r.message || '').split('\n')[0].slice(0, 160)}`);
+    }
+  }
 
   return {
     jsonPath,
@@ -777,6 +786,7 @@ export function writeConsolidatedCoverageReport(options = {}) {
     latestPath,
     suites: suitePayloads.map((s) => s.suite),
     overallSuccess: overallOk,
+    summary: totals,
   };
 }
 

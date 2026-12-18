@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import {
   fetchFacilityListServer,
@@ -146,26 +149,55 @@ export default function FacilityManualPaymentsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-3 items-center justify-between">
-        <AdminBackButton href="/admin/facilities" label="Back to Facility Rentals" />
-        <Link
-          href={inboxHref}
-          className="text-sm text-indigo-700 hover:underline"
-          title="Deep link to this filter (right-click → new tab)"
-        >
-          Permalink to current filters
-        </Link>
-      </div>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Facility Rentals', href: '/admin/facilities', tone: 'sky' },
+          { label: 'Facility Manual Payments', tone: 'emerald' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        className=""
+        title="Facility manual payments"
+        description="Offline deposit requests for facility bookings. Marking Received confirms the linked booking when possible."
+        badges={[
+          { label: 'Facility rentals', tone: 'emerald', uppercase: true },
+          { label: `${totalCount} request${totalCount === 1 ? '' : 's'}`, tone: 'teal' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin/facilities" label="Back to Facility Rentals" />
+            <Link
+              href={inboxHref}
+              className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
+              title="Deep link to this filter (right-click → new tab)"
+              aria-label="Permalink to current filters"
+            >
+              <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+              </span>
+              <span className="font-semibold text-teal-700">Permalink</span>
+            </Link>
+          </>
+        }
+      />
 
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Facility manual payments</h1>
-        <p className="text-gray-600 mt-1">
-          Offline deposit requests for facility bookings. Marking Received confirms the linked booking when
-          possible.
-        </p>
-      </div>
-
-      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row flex-wrap gap-4 items-end">
+      <AdminViewSectionCard
+        title="Filter deposit requests"
+        subtitle="Filter by facility space, payment status, or search term."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
+      <div className="flex flex-col sm:flex-row flex-wrap gap-4 items-end">
         <div className="min-w-[12rem]">
           <label htmlFor="fmp-space" className="block text-sm font-semibold text-gray-800 mb-1">
             Space
@@ -234,6 +266,7 @@ export default function FacilityManualPaymentsClient({
           Search
         </button>
       </div>
+      </AdminViewSectionCard>
 
       {error ? (
         <div
@@ -248,6 +281,16 @@ export default function FacilityManualPaymentsClient({
         </div>
       ) : null}
 
+      <AdminViewSectionCard
+        title="Payment requests"
+        subtitle={`${totalCount} matching request${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.emerald}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        }
+      >
       {loading ? (
         <p className="text-gray-500">Loading…</p>
       ) : error && error.includes('not available yet') ? (
@@ -347,6 +390,7 @@ export default function FacilityManualPaymentsClient({
           </div>
         </div>
       ) : null}
+      </AdminViewSectionCard>
     </div>
   );
 }

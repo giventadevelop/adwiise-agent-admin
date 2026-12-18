@@ -17,6 +17,9 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   fetchEventProgramDirectorsServer,
   createEventProgramDirectorServer,
@@ -212,25 +215,45 @@ export default function EventProgramDirectorsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Event Program Directors
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage program directors for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Program Directors', tone: 'indigo' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="blue-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'Program Directors', tone: 'indigo', uppercase: true },
+          { label: `${programDirectors.length} Total`, tone: 'blue' },
+        ]}
+        title="Event Program Directors"
+        description={event ? `Manage program directors for ${event.title}` : 'Manage program directors for this event'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Add Program Director"
+              intent="create"
+              onClick={() => setIsCreateModalOpen(true)}
+            />
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
-        <div className={`mb-4 p-4 rounded-lg ${toastMessage.type === 'success'
-          ? 'bg-green-50 border border-green-200 text-green-700'
-          : 'bg-red-50 border border-red-200 text-red-700'
+        <div className={`p-4 rounded-xl border-2 ${toastMessage.type === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}>
           {toastMessage.message}
         </div>
@@ -239,7 +262,16 @@ export default function EventProgramDirectorsPage() {
       <EventSectionTiles eventId={eventId} current="directors" showTickets showDiscounts  />
 
       {/* Search and Filter Bar */}
-      <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+      <AdminViewSectionCard
+        title="Search & Filter"
+        subtitle="Search program directors by name or bio"
+        tone={ADMIN_VIEW_TONES.blue}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
         <AdminFilterToolbar>
           <div className="w-full min-w-0">
             <div className="relative">
@@ -256,21 +288,31 @@ export default function EventProgramDirectorsPage() {
               ) : null}
             </div>
           </div>
-          <button
+          <AdminLabeledIconButton
+            label="Add Program Director"
+            intent="create"
             onClick={() => setIsCreateModalOpen(true)}
-            className="w-full h-14 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold flex items-center justify-center gap-3 px-6"
-          >
-            <FaPlus />
-            Add Program Director
-          </button>
+            className="w-full"
+          />
         </AdminFilterToolbar>
-      </div>
+      </AdminViewSectionCard>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-sm font-medium">
           {error}
         </div>
       )}
+
+      <AdminViewSectionCard
+        title="Program Directors Directory"
+        subtitle={`${filteredDirectors.length} director${filteredDirectors.length === 1 ? '' : 's'} shown`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        }
+      >
 
       <AdminMobileCardList>
         {loading ? (
@@ -329,6 +371,7 @@ export default function EventProgramDirectorsPage() {
           emptyMessage="No program directors found for this event"
         />
       </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal
@@ -487,7 +530,7 @@ function ProgramDirectorForm({ formData, setFormData, onSubmit, loading, submitT
         <button
           type="button"
           onClick={() => window.history.back()}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="px-4 py-2 text-sm font-semibold text-blue-700 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
           Cancel
         </button>

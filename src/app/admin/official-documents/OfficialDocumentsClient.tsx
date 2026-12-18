@@ -16,6 +16,9 @@ import { getClientTenantId } from '@/lib/env';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import { useAdminTenantId } from '../AdminTenantContext';
 import {
@@ -751,25 +754,89 @@ export default function OfficialDocumentsClient({
     listLoading || totalElements === 0 || currentPage >= totalPagesForNav - 1;
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation contextLine="Official documents library for this tenant — upload, categorize, and publish." />
-      <nav className="mb-8 flex flex-wrap items-center gap-4 text-sm">
-        <Link
-          href={
-            adminTenantId
-              ? `/admin/official-document-categories?tenant=${encodeURIComponent(adminTenantId)}`
-              : '/admin/official-document-categories'
-          }
-          className="font-medium text-blue-600 hover:text-blue-800"
-        >
-          Browse categories (list)
-        </Link>
-      </nav>
 
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">Official documents</h1>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Official Documents', tone: 'indigo' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Document Library', tone: 'indigo', uppercase: true },
+          { label: `${totalElements} Total`, tone: 'teal' },
+        ]}
+        title="Official Documents"
+        description={
+          <>
+            Bulk upload tenant library files under{' '}
+            <code className="text-xs bg-indigo-50 text-indigo-800 px-1.5 py-0.5 rounded">
+              official_document/&#123;slug&#125;/&#123;year&#125;
+            </code>
+            . Category must exist in{' '}
+            <code className="text-xs bg-indigo-50 text-indigo-800 px-1.5 py-0.5 rounded">
+              official_document_category
+            </code>{' '}
+            for your tenant.
+          </>
+        }
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={
+                adminTenantId
+                  ? `/admin/official-document-categories?tenant=${encodeURIComponent(adminTenantId)}`
+                  : '/admin/official-document-categories'
+              }
+              className="flex-shrink-0 h-14 rounded-xl bg-teal-100 hover:bg-teal-200 flex items-center justify-center gap-3 px-5 transition-all duration-300 hover:scale-105"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-teal-700">Browse Categories</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setQuickAddOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 px-5 transition-all duration-300 hover:scale-105"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-indigo-700">Add One File</span>
+            </button>
+          </div>
+        }
+        footer={
+          <p className="text-sm text-gray-600">
+            Active tenant for uploads:{' '}
+            <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">
+              {tenantId || 'not set — select Tenant ID above the document listing'}
+            </code>
+            {adminTenantId ? (
+              <span className="ml-2 font-medium text-emerald-700">(from search filter)</span>
+            ) : envTenantId ? (
+              <span className="ml-2 font-medium text-amber-700">(env default)</span>
+            ) : null}
+            . Must match <code className="text-xs">tenant_id</code> in the database.
+          </p>
+        }
+      />
+
       {categoryMessage && (
         <div
-          className={`mb-4 rounded-lg border p-4 text-sm ${
+          className={`rounded-xl border p-4 text-sm ${
             categorySource === 'fallback'
               ? 'border-amber-300 bg-amber-50 text-amber-950'
               : 'border-red-200 bg-red-50 text-red-900'
@@ -782,37 +849,18 @@ export default function OfficialDocumentsClient({
           {categoryMessage}
         </div>
       )}
-      <p className="text-gray-600 mb-2">
-        Bulk upload tenant library files under{' '}
-        <code className="text-sm bg-gray-100 px-1 rounded">official_document/&#123;slug&#125;/&#123;year&#125;</code>.
-        Category must exist in{' '}
-        <code className="text-sm bg-gray-100 px-1">official_document_category</code> for your tenant (
-        <Link
-          href={
-            adminTenantId
-              ? `/admin/official-document-categories?tenant=${encodeURIComponent(adminTenantId)}`
-              : '/admin/official-document-categories'
-          }
-          className="text-blue-600 hover:underline"
-        >
-          view slugs
-        </Link>
-        ).
-      </p>
-      <p className="text-sm text-gray-500 mb-6">
-        Active tenant for uploads:{' '}
-        <code className="bg-gray-100 px-1 rounded">{tenantId || 'not set — select Tenant ID above the document listing'}</code>
-        {adminTenantId ? (
-          <span className="ml-2 text-green-700">(from search filter)</span>
-        ) : envTenantId ? (
-          <span className="ml-2 text-amber-700">(env default)</span>
-        ) : null}
-        . Must match <code>tenant_id</code> in the database.
-      </p>
 
-      <div className="mb-8 rounded-lg border border-blue-200 bg-blue-50/80 p-5 text-sm text-gray-800 space-y-3">
-        <h2 className="text-base font-semibold text-gray-900">Workflow &amp; capabilities</h2>
-        <ol className="list-decimal pl-5 space-y-1.5">
+      <AdminViewSectionCard
+        title="Workflow & Capabilities"
+        subtitle="How categories, years, cover images, and multi-file uploads fit together"
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
+        <ol className="list-decimal pl-5 space-y-1.5 text-sm text-gray-800">
           <li>
             <strong>Category</strong> — Pick a slug that already exists in{' '}
             <code className="text-xs bg-white/80 px-1 rounded">official_document_category</code> for this tenant (or
@@ -836,11 +884,19 @@ export default function OfficialDocumentsClient({
             there is no separate folder entity—only the file list is posted.
           </li>
         </ol>
-      </div>
+      </AdminViewSectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Bulk upload</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <AdminViewSectionCard
+          title="Bulk Upload"
+          subtitle="Upload one or more files or a full folder into a category and year"
+          tone={ADMIN_VIEW_TONES.blue}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          }
+        >
           <form onSubmit={handleBulkUpload} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Tenant ID</label>
@@ -992,15 +1048,28 @@ export default function OfficialDocumentsClient({
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex-shrink-0 h-14 rounded-xl bg-purple-100 hover:bg-purple-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span className="font-semibold text-blue-700">{loading ? 'Uploading…' : 'Upload batch'}</span>
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-purple-700">{loading ? 'Uploading…' : 'Upload batch'}</span>
             </button>
           </form>
-        </div>
+        </AdminViewSectionCard>
 
-        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Filters</h2>
+        <AdminViewSectionCard
+          title="Filters & Quick Add"
+          subtitle="Narrow documents by year or category, or upload a single file"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
           <div className="flex flex-wrap gap-4 items-end mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Year</label>
@@ -1036,14 +1105,14 @@ export default function OfficialDocumentsClient({
             <button
               type="button"
               onClick={() => void reloadDocuments(0)}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
+              className="px-4 py-2 bg-teal-100 hover:bg-teal-200 text-teal-800 rounded-xl text-sm font-semibold transition-all"
             >
               Apply
             </button>
             <button
               type="button"
               onClick={() => void reloadCategories()}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
+              className="px-4 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 rounded-xl text-sm font-semibold transition-all"
             >
               Refresh categories
             </button>
@@ -1052,7 +1121,7 @@ export default function OfficialDocumentsClient({
             <button
               type="button"
               onClick={() => setQuickAddOpen(true)}
-              className="px-4 py-2 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-900 text-sm font-semibold transition-all"
+              className="px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-sm font-semibold transition-all"
             >
               Add one file…
             </button>
@@ -1061,14 +1130,21 @@ export default function OfficialDocumentsClient({
               text search above the table updates automatically.
             </p>
           </div>
-        </div>
+        </AdminViewSectionCard>
       </div>
 
-      <div className="mb-12 rounded-lg border border-violet-200 bg-violet-50/60 p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-900 mb-2">Year bundle cover</h2>
+      <AdminViewSectionCard
+        title="Year Bundle Cover"
+        subtitle="Matches the category slug and year from bulk upload above"
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
         <p className="text-sm text-gray-600 mb-4">
-          Matches the <strong>category slug</strong> and <strong>year</strong> from bulk upload above. Create a bundle
-          row, then pick an image already uploaded for that category and year.
+          Create a bundle row, then pick an image already uploaded for that category and year.
         </p>
         <div className="flex flex-wrap gap-6 items-start">
           <div className="min-w-[200px] space-y-1 text-sm">
@@ -1156,17 +1232,19 @@ export default function OfficialDocumentsClient({
         {bundleError && (
           <div className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">{bundleError}</div>
         )}
-      </div>
+      </AdminViewSectionCard>
 
-      <div className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Tenant official documents</h2>
-          {listLoading && (
-            <span className="text-sm text-gray-500">Loading…</span>
-          )}
-        </div>
-
-        <div className="px-6 py-4 border-b border-blue-200 bg-blue-50/70">
+      <AdminViewSectionCard
+        title="Tenant Official Documents"
+        subtitle={listLoading ? 'Loading…' : `Showing ${totalElements} document${totalElements === 1 ? '' : 's'} matching current filters`}
+        tone={ADMIN_VIEW_TONES.emerald}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
+        <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-4 mb-4">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 items-end">
             <AdminTenantFilterField
               inputId="official-documents-list-tenant-filter"
@@ -1459,7 +1537,7 @@ export default function OfficialDocumentsClient({
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       <Modal
         isOpen={!!editing}

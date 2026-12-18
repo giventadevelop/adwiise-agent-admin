@@ -16,6 +16,9 @@ import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   fetchEventEmailsServer,
   createEventEmailServer,
@@ -211,25 +214,45 @@ export default function EventEmailsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Event Emails
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage emails for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Event Analytics', href: '/admin/events-analytics', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}/edit`, tone: 'violet' },
+          { label: 'Emails', tone: 'cyan' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="sky-indigo"
+        className="mb-0"
+        badges={[
+          { label: 'Event Emails', tone: 'sky', uppercase: true },
+          { label: `${emails.length} Total`, tone: 'cyan' },
+        ]}
+        title="Event Emails"
+        description={event ? `Manage email addresses for ${event.title}` : 'Manage emails for this event'}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <AdminLabeledIconButton
+              label="Add Email"
+              intent="create"
+              onClick={() => setIsCreateModalOpen(true)}
+            />
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
-        <div className={`mb-4 p-4 rounded-lg ${toastMessage.type === 'success'
-          ? 'bg-green-50 border border-green-200 text-green-700'
-          : 'bg-red-50 border border-red-200 text-red-700'
+        <div className={`p-4 rounded-xl border-2 ${toastMessage.type === 'success'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}>
           {toastMessage.message}
         </div>
@@ -238,7 +261,16 @@ export default function EventEmailsPage() {
       <EventSectionTiles eventId={eventId} current="emails" showTickets showDiscounts  />
 
       {/* Search and Filter Bar */}
-      <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+      <AdminViewSectionCard
+        title="Search & Filter"
+        subtitle="Filter event email addresses"
+        tone={ADMIN_VIEW_TONES.cyan}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        }
+      >
         <AdminFilterToolbar>
           <div className="w-full min-w-0">
             <div className="relative">
@@ -255,21 +287,31 @@ export default function EventEmailsPage() {
               ) : null}
             </div>
           </div>
-          <button
+          <AdminLabeledIconButton
+            label="Add Email"
+            intent="create"
             onClick={() => setIsCreateModalOpen(true)}
-            className="w-full h-14 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold flex items-center justify-center gap-3 px-6"
-          >
-            <FaPlus />
-            Add Email
-          </button>
+            className="w-full"
+          />
         </AdminFilterToolbar>
-      </div>
+      </AdminViewSectionCard>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border-2 border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-sm font-medium">
           {error}
         </div>
       )}
+
+      <AdminViewSectionCard
+        title="Email Addresses"
+        subtitle={`${filteredEmails.length} email${filteredEmails.length === 1 ? '' : 's'} shown`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        }
+      >
 
       <AdminMobileCardList>
         {loading ? (
@@ -320,6 +362,7 @@ export default function EventEmailsPage() {
           emptyMessage="No emails found for this event"
         />
       </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal
@@ -425,7 +468,7 @@ function EmailForm({ formData, setFormData, onSubmit, loading, submitText }: Ema
         <button
           type="button"
           onClick={() => window.history.back()}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="px-4 py-2 text-sm font-semibold text-blue-700 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         >
           Cancel
         </button>

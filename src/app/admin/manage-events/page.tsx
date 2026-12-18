@@ -13,8 +13,11 @@ import DeleteConfirmationDialog, { type DeleteStatus } from '@/components/Delete
 import { useAdminTenantId } from '../AdminTenantContext';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import {
   fetchEventsFilteredServer,
   fetchEventTypesServer,
@@ -444,16 +447,42 @@ export default function ManageEventsPage() {
   // Layout already verifies auth; no need to block on userId (avoids stuck "Loading events..." when useAuth lags).
   return (
     <AdminPageShell maxWidth="5xl">
-      {/* Header with back button — layout already clears sticky header + tenant banner */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center mb-8 sm:gap-4">
-        <AdminBackButton href="/admin" label="Back to Admin" />
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Manage Events</h1>
-          <p className="text-gray-600 text-sm sm:text-base">
-            Create, edit, and manage all events in the system.
-          </p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        title="Manage Events"
+        description="Create, edit, and manage all events in the system."
+        badges={[
+          { label: 'Events', tone: 'indigo', uppercase: true },
+          { label: `${totalCount} ${totalCount === 1 ? 'event' : 'events'}`, tone: 'teal' },
+          { label: showPastEvents ? 'Past events' : 'Upcoming & ongoing', tone: showPastEvents ? 'sky' : 'violet' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <Link
+              href="/admin/events/new"
+              className="flex-shrink-0 h-14 rounded-xl bg-emerald-100 hover:bg-emerald-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 w-full sm:w-auto"
+              title="Create Event"
+              aria-label="Create Event"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-emerald-800">Create Event</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* Admin Navigation (back only — tenant banner is global) */}
       <AdminNavigation
@@ -461,28 +490,19 @@ export default function ManageEventsPage() {
         contextLine="Events for this tenant — create, edit, and open event sections."
       />
 
-      {/* Create Event Button */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:justify-end mb-6">
-        <Link
-          href="/admin/events/new"
-          className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 w-full sm:w-auto"
-          title="Create Event"
-          aria-label="Create Event"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          </div>
-          <span className="font-semibold text-blue-700">Create Event</span>
-        </Link>
-      </div>
-
       <EventSectionTiles kind="manage-quick" />
 
       <div className="mb-6">
-        <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6">
-          <div className="text-lg font-semibold text-blue-800 mb-4">Search Events</div>
+        <AdminViewSectionCard
+          title="Search & Filter Events"
+          subtitle="Filter by tenant, event ID, text, date range, admission type, or upcoming/past status"
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          }
+        >
           <AdminFilterToolbar>
             <AdminTenantFilterField />
             <div className="min-w-0">
@@ -612,7 +632,7 @@ export default function ManageEventsPage() {
           <p className="text-center text-xs text-gray-500 mt-2">
             Future includes ongoing events (end date today or later). Events without an end date are omitted — set end date on the event, or look up by Event ID.
           </p>
-        </div>
+        </AdminViewSectionCard>
       </div>
 
       {error && (
@@ -695,21 +715,32 @@ export default function ManageEventsPage() {
         </div>
       )}
 
-      <EventList
-        events={events}
-        eventTypes={eventTypes}
-        calendarEvents={calendarEvents}
-        loading={loading}
-        onCancel={(event) => handleDeleteClick(event, 'soft')}
-        onHardDelete={(event) => handleDeleteClick(event, 'hard')}
-        onActivate={(event) => handleActivateClick(event)}
-        onPrevPage={handlePrevPage}
-        onNextPage={handleNextPage}
-        page={page}
-        totalCount={totalCount}
-        pageSize={pageSize}
-        showPastEvents={showPastEvents}
-      />
+      <AdminViewSectionCard
+        title={showPastEvents ? 'Past Events Directory' : 'Upcoming & Ongoing Events'}
+        subtitle={`${totalCount} matching ${totalCount === 1 ? 'event' : 'events'}`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        }
+      >
+        <EventList
+          events={events}
+          eventTypes={eventTypes}
+          calendarEvents={calendarEvents}
+          loading={loading}
+          onCancel={(event) => handleDeleteClick(event, 'soft')}
+          onHardDelete={(event) => handleDeleteClick(event, 'hard')}
+          onActivate={(event) => handleActivateClick(event)}
+          onPrevPage={handlePrevPage}
+          onNextPage={handleNextPage}
+          page={page}
+          totalCount={totalCount}
+          pageSize={pageSize}
+          showPastEvents={showPastEvents}
+        />
+      </AdminViewSectionCard>
 
       {/* Delete Confirmation Dialog */}
       <DeleteConfirmationDialog

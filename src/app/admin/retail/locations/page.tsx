@@ -2,6 +2,10 @@
 
 import React, { useEffect, useState, useTransition } from 'react';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import { ActionButton, IconAction, PageFooter, RetailNav, YellowCheckbox, fieldClass, labelClass } from '@/components/retail/RetailUi';
 import { fetchRetailerTypes } from '@/app/admin/access-catalogs/ApiServerActions';
 import { useAdminTenantId } from '../../AdminTenantContext';
@@ -221,130 +225,191 @@ export default function RetailLocationsPage() {
       <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6">
         <AdminNavigation currentPage="retail" />
       </div>
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Retail locations</h1>
-            <p className="mt-1 text-sm text-gray-600">{totalCount} stores. Dispenser and amenity fields show for a gas station.</p>
-          </div>
-          {canManage && (
-            <div className="w-full sm:w-64">
-              <ActionButton tone="blue" icon="plus" label="Add location" onClick={openCreate} />
-            </div>
-          )}
-        </div>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+        <AdminBreadcrumb
+          accent="blue-cyan"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Retail', href: `/admin/retail${tenantQuery}`, tone: 'teal' },
+            { label: 'Locations', tone: 'blue' },
+          ]}
+        />
+
+        <AdminPageHero
+          tone="blue-indigo"
+          className="mb-0"
+          badges={[
+            { label: 'Retail operations', tone: 'indigo', uppercase: true },
+            { label: 'Locations', tone: 'blue' },
+            { label: `${totalCount} store${totalCount === 1 ? '' : 's'}`, tone: 'sky' },
+            ...(tenantId ? [{ label: tenantId, tone: 'teal' as const }] : []),
+          ]}
+          title="Retail locations"
+          description="Manage stores for this organization. Dispenser and amenity fields show for a gas station."
+          actions={
+            <>
+              <AdminBackButton href={`/admin/retail${tenantQuery}`} label="Back to Retail" />
+              {canManage && (
+                <div className="w-full sm:w-64">
+                  <ActionButton tone="blue" icon="plus" label="Add location" onClick={openCreate} />
+                </div>
+              )}
+            </>
+          }
+        />
+
         {!canManage && (
-          <p className="mt-4 rounded-lg border-2 border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-            To add or remove a location, contact the platform team. You can edit the details of the locations listed here.
-          </p>
+          <div className="flex items-start gap-3 rounded-xl border-2 border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            <svg className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>To add or remove a location, contact the platform team. You can edit the details of the locations listed here.</span>
+          </div>
         )}
-        <div className="mt-6">
-          <RetailNav tenantQuery={tenantQuery} current="locations" />
-        </div>
+
+        <RetailNav tenantQuery={tenantQuery} current="locations" />
 
         {showForm && (
-          <div className="mt-6 bg-white rounded-lg shadow-md p-6 grid gap-4 sm:grid-cols-2">
-            <label className={labelClass}>Tenant
-              <input className={fieldClass} value={form.tenantId} disabled={!canManage} onChange={event => setForm({ ...form, tenantId: event.target.value })} />
-            </label>
-            <label className={labelClass}>Pack
-              <select className={fieldClass} value={form.retailerTypeCode} onChange={event => setForm({ ...form, retailerTypeCode: event.target.value })}>
-                {packChoices.map(pack => <option key={pack.code} value={pack.code}>{pack.label}</option>)}
-              </select>
-            </label>
-            <label className={labelClass}>Name
-              <input className={fieldClass} value={form.locationName} onChange={event => setForm({ ...form, locationName: event.target.value })} />
-            </label>
-            <label className={labelClass}>Code
-              <input className={fieldClass} value={form.locationCode} onChange={event => setForm({ ...form, locationCode: event.target.value })} />
-            </label>
-            <label className={labelClass}>Brand
-              <input className={fieldClass} value={form.brand || ''} onChange={event => setForm({ ...form, brand: event.target.value })} />
-            </label>
-            <label className={labelClass}>Region
-              <input className={fieldClass} value={form.region || ''} onChange={event => setForm({ ...form, region: event.target.value })} />
-            </label>
-            <label className={labelClass}>City
-              <input className={fieldClass} value={form.city || ''} onChange={event => setForm({ ...form, city: event.target.value })} />
-            </label>
-            <label className={labelClass}>State
-              <input className={fieldClass} value={form.stateProvince || ''} onChange={event => setForm({ ...form, stateProvince: event.target.value })} />
-            </label>
-            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <YellowCheckbox checked={form.is24Hours === true} onChange={checked => setForm({ ...form, is24Hours: checked })} label="Open 24 hours" />
-              {canManage && <YellowCheckbox checked={form.isActive !== false} onChange={checked => setForm({ ...form, isActive: checked })} label="Active" />}
-              {canManage && <YellowCheckbox checked={form.includedInSubscription !== false} onChange={checked => setForm({ ...form, includedInSubscription: checked })} label="Counted in the location fee" />}
+          <AdminViewSectionCard
+            title={editingId != null ? 'Edit location' : 'Add location'}
+            subtitle="Update store identity, pack type, schedule, and gas station profile"
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            }
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>Tenant
+                <input className={fieldClass} value={form.tenantId} disabled={!canManage} onChange={event => setForm({ ...form, tenantId: event.target.value })} />
+              </label>
+              <label className={labelClass}>Pack
+                <select className={fieldClass} value={form.retailerTypeCode} onChange={event => setForm({ ...form, retailerTypeCode: event.target.value })}>
+                  {packChoices.map(pack => <option key={pack.code} value={pack.code}>{pack.label}</option>)}
+                </select>
+              </label>
+              <label className={labelClass}>Name
+                <input className={fieldClass} value={form.locationName} onChange={event => setForm({ ...form, locationName: event.target.value })} />
+              </label>
+              <label className={labelClass}>Code
+                <input className={fieldClass} value={form.locationCode} onChange={event => setForm({ ...form, locationCode: event.target.value })} />
+              </label>
+              <label className={labelClass}>Brand
+                <input className={fieldClass} value={form.brand || ''} onChange={event => setForm({ ...form, brand: event.target.value })} />
+              </label>
+              <label className={labelClass}>Region
+                <input className={fieldClass} value={form.region || ''} onChange={event => setForm({ ...form, region: event.target.value })} />
+              </label>
+              <label className={labelClass}>City
+                <input className={fieldClass} value={form.city || ''} onChange={event => setForm({ ...form, city: event.target.value })} />
+              </label>
+              <label className={labelClass}>State
+                <input className={fieldClass} value={form.stateProvince || ''} onChange={event => setForm({ ...form, stateProvince: event.target.value })} />
+              </label>
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <YellowCheckbox checked={form.is24Hours === true} onChange={checked => setForm({ ...form, is24Hours: checked })} label="Open 24 hours" />
+                {canManage && <YellowCheckbox checked={form.isActive !== false} onChange={checked => setForm({ ...form, isActive: checked })} label="Active" />}
+                {canManage && <YellowCheckbox checked={form.includedInSubscription !== false} onChange={checked => setForm({ ...form, includedInSubscription: checked })} label="Counted in the location fee" />}
+              </div>
+              {gasPack && (
+                <>
+                  <label className={labelClass}>Dispensers
+                    <input type="number" className={fieldClass} value={form.fuelDispenserCount ?? ''} onChange={event => setForm({ ...form, fuelDispenserCount: event.target.value ? Number(event.target.value) : undefined })} />
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <YellowCheckbox checked={form.hasCarWash === true} onChange={checked => setForm({ ...form, hasCarWash: checked })} label="Car wash" />
+                    <YellowCheckbox checked={form.hasLottery === true} onChange={checked => setForm({ ...form, hasLottery: checked })} label="Lottery" />
+                    <YellowCheckbox checked={form.hasFoodservice === true} onChange={checked => setForm({ ...form, hasFoodservice: checked })} label="Food service" />
+                  </div>
+                </>
+              )}
+              {error && (
+                <p className="sm:col-span-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+                  {error}
+                </p>
+              )}
+              <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+                <ActionButton tone="blue" icon="save" label="Save" disabled={isPending} onClick={save} />
+                <ActionButton tone="teal" icon="ban" label="Cancel" onClick={() => setShowForm(false)} />
+              </div>
             </div>
-            {gasPack && (
-              <>
-                <label className={labelClass}>Dispensers
-                  <input type="number" className={fieldClass} value={form.fuelDispenserCount ?? ''} onChange={event => setForm({ ...form, fuelDispenserCount: event.target.value ? Number(event.target.value) : undefined })} />
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <YellowCheckbox checked={form.hasCarWash === true} onChange={checked => setForm({ ...form, hasCarWash: checked })} label="Car wash" />
-                  <YellowCheckbox checked={form.hasLottery === true} onChange={checked => setForm({ ...form, hasLottery: checked })} label="Lottery" />
-                  <YellowCheckbox checked={form.hasFoodservice === true} onChange={checked => setForm({ ...form, hasFoodservice: checked })} label="Food service" />
-                </div>
-              </>
-            )}
-            {error && <p className="sm:col-span-2 text-sm text-red-700">{error}</p>}
-            <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
-              <ActionButton tone="blue" icon="save" label="Save" disabled={isPending} onClick={save} />
-              <ActionButton tone="teal" icon="ban" label="Cancel" onClick={() => setShowForm(false)} />
-            </div>
-          </div>
+          </AdminViewSectionCard>
         )}
 
-        <div className="mt-6 overflow-x-auto user-table-scroll-container bg-white rounded-lg shadow-md">
-          <table className="min-w-full text-sm">
-            <thead className="bg-blue-50 text-blue-900 text-left">
-              <tr>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Pack</th>
-                <th className="px-4 py-3">Active</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {locations.map(location => (
-                <tr key={location.id} className="border-t hover:bg-blue-50">
-                  <td className="px-4 py-3">{location.locationCode}</td>
-                  <td className="px-4 py-3">{location.locationName}</td>
-                  <td className="px-4 py-3">{location.retailerTypeCode}</td>
-                  <td className="px-4 py-3">{location.isActive === false ? 'No' : 'Yes'}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <IconAction tone="blue" icon="pencil" label="Edit location" onClick={() => openEdit(location)} />
-                      {canManage && <IconAction
-                        tone="red"
-                        icon="trash"
-                        label="Delete location"
-                        onClick={() => {
-                          if (location.id == null) return;
-                          startTransition(async () => {
-                            await deleteRetailLocationServer(location.id as number);
-                            await reload(page);
-                          });
-                        }}
-                      />}
-                    </div>
-                  </td>
+        <AdminViewSectionCard
+          title="Store directory"
+          subtitle={`${totalCount} store${totalCount === 1 ? '' : 's'} · Page ${page + 1} of ${totalPages}`}
+          tone={ADMIN_VIEW_TONES.blue}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          }
+        >
+          <div className="overflow-x-auto user-table-scroll-container rounded-xl border border-blue-200 bg-white">
+            <table className="min-w-full text-sm">
+              <thead className="bg-blue-50 text-blue-900 text-left">
+                <tr>
+                  <th className="px-4 py-3">Code</th>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Pack</th>
+                  <th className="px-4 py-3">Active</th>
+                  <th className="px-4 py-3"></th>
                 </tr>
-              ))}
-              {!loading && locations.length === 0 && (
-                <tr><td className="px-4 py-4 text-gray-600" colSpan={5}>No locations for this tenant.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <PageFooter
-          page={page}
-          totalPages={totalPages}
-          totalCount={totalCount}
-          onPrev={() => setPage(current => current - 1)}
-          onNext={() => setPage(current => current + 1)}
-        />
+              </thead>
+              <tbody>
+                {locations.map(location => (
+                  <tr key={location.id} className="border-t hover:bg-blue-50">
+                    <td className="px-4 py-3 font-semibold text-slate-900">{location.locationCode}</td>
+                    <td className="px-4 py-3">{location.locationName}</td>
+                    <td className="px-4 py-3">{location.retailerTypeCode}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          location.isActive === false
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {location.isActive === false ? 'No' : 'Yes'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2">
+                        <IconAction tone="blue" icon="pencil" label="Edit location" onClick={() => openEdit(location)} />
+                        {canManage && <IconAction
+                          tone="red"
+                          icon="trash"
+                          label="Delete location"
+                          onClick={() => {
+                            if (location.id == null) return;
+                            startTransition(async () => {
+                              await deleteRetailLocationServer(location.id as number);
+                              await reload(page);
+                            });
+                          }}
+                        />}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!loading && locations.length === 0 && (
+                  <tr><td className="px-4 py-6 text-center text-slate-600" colSpan={5}>No locations for this tenant.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <PageFooter
+            page={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            onPrev={() => setPage(current => current - 1)}
+            onNext={() => setPage(current => current + 1)}
+          />
+        </AdminViewSectionCard>
       </div>
     </div>
   );

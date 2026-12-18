@@ -12,7 +12,7 @@ export default async function FacilityManualPaymentsPage({
 }) {
   const sp = await searchParams;
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation contextLine="Manual / offline deposit requests for facility bookings." />
       <Suspense fallback={<p className="text-gray-500">Loading…</p>}>
         <FacilityManualPaymentsClient initialSpaceId={sp.spaceId || ''} />

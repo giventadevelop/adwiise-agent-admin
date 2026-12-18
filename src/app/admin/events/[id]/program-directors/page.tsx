@@ -27,8 +27,11 @@ import {
 import EventDirectorPosterUploadDialog from '@/components/directors/EventDirectorPosterUploadDialog';
 import EventDirectorMediaGallery from '@/components/directors/EventDirectorMediaGallery';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default function EventProgramDirectorsPage() {
   const { userId } = useAuth();
@@ -481,17 +484,45 @@ export default function EventProgramDirectorsPage() {
   return (
     <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            🎭 Event Program Directors
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage program directors for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Program Directors', tone: 'rose' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="amber-rose"
+        title="Event Program Directors"
+        description="Manage program directors for this event or associate existing tenant directors."
+        badges={[
+          { label: 'Program Directors', tone: 'rose', uppercase: true },
+          ...(event?.title ? [{ label: event.title, tone: 'amber' as const }] : []),
+          { label: `${programDirectors.length} assigned`, tone: 'orange' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-amber-100 hover:bg-amber-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Program Director"
+              aria-label="Add Program Director"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-amber-800">Add Program Director</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
@@ -547,14 +578,21 @@ export default function EventProgramDirectorsPage() {
       )}
 
       {/* Program Directors Table */}
-      <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+      <AdminViewSectionCard
+        title={`Event Program Directors (${filteredDirectors.length})`}
+        subtitle="Program directors currently assigned to this event"
+        tone={ADMIN_VIEW_TONES.rose}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        }
+      >
         <div className="mb-4">
-          <h2 className="text-xl font-semibold mb-2">
-            Event Program Directors ({filteredDirectors.length})
-          </h2>
           <div className="space-y-2">
             <p className="text-sm text-gray-600">
-              💡 <strong>Tip:</strong> Hover over a director's name to view detailed information in a tooltip.
+              <strong>Tip:</strong> Hover over a director&apos;s name to view detailed information in a tooltip.
             </p>
             <div className="text-sm text-gray-600">
               <p className="mb-2"><strong>Action Icons:</strong></p>
@@ -749,17 +787,24 @@ export default function EventProgramDirectorsPage() {
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Available Program Directors Section */}
-      <div className="mb-8">
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold">Available Program Directors to Add</h2>
-          <p className="text-gray-600 text-sm mt-1">
-            Tenant-level program directors that are not yet mapped to this event. Click "Add" to associate them with this event.
-            Showing {availableDirectors.length > 0 ? (availableDirectorsPage * 20) + 1 : 0} to {availableDirectors.length > 0 ? (availableDirectorsPage * 20) + availableDirectors.length : 0} of {availableDirectorsTotalElements} available program directors
-          </p>
-        </div>
+      <AdminViewSectionCard
+        title={`Available Program Directors to Add (${availableDirectorsTotalElements})`}
+        subtitle="Tenant-level program directors not yet mapped to this event"
+        tone={ADMIN_VIEW_TONES.amber}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        }
+      >
+        <p className="text-gray-600 text-sm mb-4">
+          Click &ldquo;Add&rdquo; to associate an existing program director with this event.
+          Showing {availableDirectors.length > 0 ? (availableDirectorsPage * 20) + 1 : 0} to {availableDirectors.length > 0 ? (availableDirectorsPage * 20) + availableDirectors.length : 0} of {availableDirectorsTotalElements} available program directors.
+        </p>
 
         {/* Search Bar for Available Program Directors */}
         <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-6">
@@ -918,7 +963,7 @@ export default function EventProgramDirectorsPage() {
             </>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal

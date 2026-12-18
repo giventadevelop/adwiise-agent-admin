@@ -14,6 +14,9 @@ import GalleryAlbumCoverImageUpload from '@/components/admin/gallery/GalleryAlbu
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import ErrorDialog from '@/components/ErrorDialog';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { FormApiErrorBanner } from '@/components/FormApiErrorBanner';
 import { formatUnknownError, type FormattedBackendError } from '@/lib/api/formatBackendError';
 import { slugifyAlbumTitle, EVENT_SLUG_MAX_LENGTH } from '@/lib/eventSlug';
@@ -149,86 +152,45 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
 
   return (
     <div className="space-y-6">
-      <nav className="flex mb-6" aria-label="Breadcrumb">
-        <ol className="inline-flex items-center space-x-1 md:space-x-3">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
-              title="Admin Dashboard"
-              aria-label="Admin Dashboard"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
-              <span className="font-semibold text-indigo-700">Admin Dashboard</span>
-            </Link>
-          </li>
-          <li>
-            <div className="flex items-center">
-              <svg className="w-6 h-6 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <Link href={albumsListHref} className="ml-1 text-sm font-medium text-slate-500 md:ml-2 hover:text-slate-800 transition-colors duration-200">
-                Albums
-              </Link>
-            </div>
-          </li>
-          <li aria-current="page">
-            <div className="flex items-center">
-              <svg className="w-6 h-6 text-slate-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-              <span className="ml-1 text-sm font-semibold text-slate-700 md:ml-2">Edit Album</span>
-            </div>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Albums', href: albumsListHref, tone: 'indigo' },
+          { label: 'Edit Album', tone: 'violet' },
+        ]}
+      />
 
-      <div className="relative overflow-hidden rounded-3xl border border-indigo-200/60 bg-gradient-to-br from-indigo-50 via-white to-sky-50 shadow-sm mb-2">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-50"
-          style={{ backgroundImage: 'radial-gradient(circle at top left, rgba(99,102,241,0.14), transparent 55%)' }}
-          aria-hidden="true"
-        />
-        <div className="relative px-5 py-6 sm:px-8 sm:py-7">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
-                  <svg className="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </div>
-                <h1 className="text-3xl font-bold text-slate-900 truncate">
-                  {formData.title?.trim() || 'Edit Album'}
-                </h1>
-              </div>
-              <p className="text-sm text-slate-600 max-w-2xl">
-                Update album details, cover, visibility, and category for the public gallery.
-              </p>
-              <AdminTenantIdBanner tenantId={albumTenantId} entityLabel="album" />
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Edit Album', tone: 'indigo', uppercase: true },
+          { label: formData.isPublic ? 'Public' : 'Private', tone: formData.isPublic ? 'emerald' : 'amber' },
+          ...(formData.isFeatured ? [{ label: 'Featured', tone: 'violet' as const }] : []),
+        ]}
+        title={formData.title?.trim() || 'Edit Album'}
+        description="Update album details, cover, visibility, and category for the public gallery."
+        actions={
+          <Link
+            href={`/admin/gallery/albums/${initialAlbum.id}/media${
+              albumTenantId ? `?tenant=${encodeURIComponent(albumTenantId)}` : ''
+            }`}
+            className="flex-shrink-0 h-14 rounded-xl bg-violet-100 hover:bg-violet-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
+            title="Manage album media"
+            aria-label="Manage album media"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-violet-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-violet-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
             </div>
-            <Link
-              href={`/admin/gallery/albums/${initialAlbum.id}/media${
-                albumTenantId ? `?tenant=${encodeURIComponent(albumTenantId)}` : ''
-              }`}
-              className="flex-shrink-0 h-14 rounded-xl bg-violet-100 hover:bg-violet-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 cursor-pointer"
-              title="Manage album media"
-              aria-label="Manage album media"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-violet-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-violet-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <span className="font-semibold text-violet-800">Manage media</span>
-            </Link>
-          </div>
-        </div>
-      </div>
+            <span className="font-semibold text-violet-800">Manage media</span>
+          </Link>
+        }
+        footer={<AdminTenantIdBanner tenantId={albumTenantId} entityLabel="album" />}
+      />
 
       {error && (
         <FormApiErrorBanner error={error} heading="Error updating album" />
@@ -236,18 +198,16 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basics */}
-        <section className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-blue-900">Album details</h2>
-              <p className="text-xs text-blue-700/80">Title, share link, and description</p>
-            </div>
-          </div>
+        <AdminViewSectionCard
+          title="Album details"
+          subtitle="Title, share link, and description"
+          tone={ADMIN_VIEW_TONES.blue}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          }
+        >
           <div className="space-y-5">
             <div>
               <label className="block text-sm font-semibold text-slate-800 mb-1.5" htmlFor="title">
@@ -303,21 +263,19 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
               />
             </div>
           </div>
-        </section>
+        </AdminViewSectionCard>
 
         {/* Cover */}
-        <section className="rounded-2xl border-2 border-violet-200 bg-violet-50 p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-violet-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-violet-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-violet-900">Cover image</h2>
-              <p className="text-xs text-violet-700/80">Upload saves to S3 immediately</p>
-            </div>
-          </div>
+        <AdminViewSectionCard
+          title="Cover image"
+          subtitle="Upload saves to S3 immediately"
+          tone={ADMIN_VIEW_TONES.violet}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          }
+        >
           {initialAlbum.id != null && (
             <GalleryAlbumCoverImageUpload
               albumId={initialAlbum.id}
@@ -365,22 +323,20 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
               </p>
             </div>
           )}
-        </section>
+        </AdminViewSectionCard>
 
         {/* Visibility */}
-        <section className="rounded-2xl border-2 border-teal-200 bg-teal-50 p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
-              <svg className="w-6 h-6 text-teal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-teal-900">Display &amp; visibility</h2>
-              <p className="text-xs text-teal-700/80">Order, public gallery, and portfolio</p>
-            </div>
-          </div>
+        <AdminViewSectionCard
+          title="Display & visibility"
+          subtitle="Order, public gallery, and portfolio"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          }
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-semibold text-slate-800 mb-1.5" htmlFor="displayOrder">
@@ -434,22 +390,20 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
               </p>
             </div>
           </div>
-        </section>
+        </AdminViewSectionCard>
 
         {/* Category — Manage categories CTA highlighted */}
-        <section className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-emerald-50 to-teal-50 p-5 sm:p-6 shadow-md">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-emerald-900">Category</h2>
-                <p className="text-xs text-emerald-800/80">Group this album on the public gallery</p>
-              </div>
-            </div>
+        <AdminViewSectionCard
+          title="Category"
+          subtitle="Group this album on the public gallery"
+          tone={ADMIN_VIEW_TONES.emerald}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+          }
+        >
+          <div className="flex justify-end mb-4">
             <Link
               href={categoriesManageHref}
               className="inline-flex flex-shrink-0 h-14 min-h-[56px] items-center justify-center gap-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-6 text-white shadow-lg shadow-emerald-500/30 transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer ring-4 ring-emerald-200/80"
@@ -511,7 +465,7 @@ export default function AdminAlbumEditClient({ initialAlbum }: AdminAlbumEditCli
               .
             </p>
           )}
-        </section>
+        </AdminViewSectionCard>
 
         <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
           <div className="flex flex-wrap justify-between items-center gap-3">

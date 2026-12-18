@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import AdminTenantFilterField from '../AdminTenantFilterField';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
@@ -191,18 +197,45 @@ export default function UserProfileAccessRolesClient() {
         contextLine="Junction rows from user_profile_access_role joined with user_profile. Super Admin only. Edit roles on Manage Users."
       />
 
-      <div className="flex flex-wrap items-center gap-4 mb-6">
-        <AdminBackButton href="/admin" label="Back to Admin" />
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Profile Role Mappings</h1>
-      </div>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Profile Role Mappings', tone: 'violet' },
+        ]}
+      />
+      <AdminPageHero
+        tone="violet-fuchsia"
+        badges={[
+          { label: 'Access control', tone: 'violet', uppercase: true },
+          ...(listingAllTenants
+            ? [{ label: 'All tenants', tone: 'teal' as const }]
+            : [{ label: 'Scoped tenant', tone: 'sky' as const }]),
+          { label: `${totalCount} mappings`, tone: 'indigo' },
+        ]}
+        title="Profile Role Mappings"
+        description="Review user profile access role assignments stored in user_profile_access_role."
+        actions={<AdminBackButton href="/admin" label="Back to Admin" />}
+        footer={
+          listingAllTenants ? (
+            <p className="text-sm text-violet-900/90">
+              Listing mappings across all tenants. Narrow with the tenant filter if needed.
+            </p>
+          ) : undefined
+        }
+      />
 
-      {listingAllTenants ? (
-        <p className="mb-4 text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-4 py-2">
-          Listing mappings across all tenants. Narrow with the tenant filter if needed.
-        </p>
-      ) : null}
-
-      <div className="bg-gray-50 border border-gray-200 shadow-sm rounded-lg p-4 sm:p-6 mb-6">
+      <AdminViewSectionCard
+        title="Filter Role Mappings"
+        subtitle="Search mappings by tenant, profile, or role."
+        tone={ADMIN_VIEW_TONES.sky}
+        className="mb-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <form className="flex flex-col sm:flex-row flex-wrap gap-4 items-end" onSubmit={applySearch}>
           {isPlatformSuperAdmin ? (
             <div className="w-full sm:w-56">
@@ -311,13 +344,24 @@ export default function UserProfileAccessRolesClient() {
             </button>
           </div>
         </form>
-      </div>
+      </AdminViewSectionCard>
 
       {error ? (
         <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       ) : null}
+
+      <AdminViewSectionCard
+        title="Role Mapping Records"
+        subtitle={`Showing ${totalCount} matching mapping${totalCount === 1 ? '' : 's'}.`}
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        }
+      >
 
       <div
         className="rounded-lg shadow w-full overflow-hidden mb-6"
@@ -492,6 +536,7 @@ export default function UserProfileAccessRolesClient() {
           )}
         </div>
       </div>
+      </AdminViewSectionCard>
     </div>
   );
 }

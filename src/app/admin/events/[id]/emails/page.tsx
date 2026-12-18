@@ -12,8 +12,11 @@ import DataTable, { Column } from '@/components/ui/DataTable';
 import Modal, { ConfirmModal } from '@/components/ui/Modal';
 import type { EventEmailsDTO, EventDetailsDTO } from '@/types';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { textMatchesSearch } from '@/lib/admin/mergeContainsResults';
 import {
   fetchEventEmailsServer,
@@ -448,17 +451,45 @@ export default function EventEmailsPage() {
   return (
     <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      {/* Header with back button */}
-      <div className="flex items-center mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            📧 Event Emails
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Manage emails for this event</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Emails', tone: 'blue' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="sky-indigo"
+        title="Event Emails"
+        description="Manage email addresses associated with this event or link existing tenant emails."
+        badges={[
+          { label: 'Emails', tone: 'sky', uppercase: true },
+          ...(event?.title ? [{ label: event.title, tone: 'indigo' as const }] : []),
+          { label: `${emails.length} assigned`, tone: 'cyan' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-sky-100 hover:bg-sky-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Email"
+              aria-label="Add Email"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-sky-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-sky-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-sky-800">Add Email</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Toast Message */}
       {toastMessage && (
@@ -514,10 +545,17 @@ export default function EventEmailsPage() {
         )}
 
         {/* Emails Table */}
-        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 sm:mb-8">
-          <h2 className="text-lg sm:text-xl font-semibold mb-4">
-            Event Emails ({filteredEmails.length})
-          </h2>
+        <AdminViewSectionCard
+          title={`Event Emails (${filteredEmails.length})`}
+          subtitle="Email addresses currently assigned to this event"
+          tone={ADMIN_VIEW_TONES.blue}
+          className="mb-6 sm:mb-8"
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          }
+        >
           <AdminMobileCardList>
             {loading ? (
               <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
@@ -632,17 +670,24 @@ export default function EventEmailsPage() {
             )}
           </div>
         </div>
-      </div>
+      </AdminViewSectionCard>
 
         {/* Available Emails Section */}
-        <div className="mb-6 sm:mb-8">
-          <div className="mb-4">
-            <h2 className="text-lg sm:text-xl font-semibold">Available Emails to Add</h2>
-            <p className="text-gray-600 text-xs sm:text-sm mt-1">
-              Tenant-level emails that are not yet mapped to this event. Click "Add" to associate them with this event.
-              <span className="hidden sm:inline"> Showing {availableEmails.length > 0 ? (availableEmailsPage * 20) + 1 : 0} to {availableEmails.length > 0 ? (availableEmailsPage * 20) + availableEmails.length : 0} of {availableEmailsTotalElements} available emails</span>
-            </p>
-          </div>
+        <AdminViewSectionCard
+          title={`Available Emails to Add (${availableEmailsTotalElements})`}
+          subtitle="Tenant-level emails not yet mapped to this event"
+          tone={ADMIN_VIEW_TONES.cyan}
+          className="mb-6 sm:mb-8"
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          }
+        >
+          <p className="text-gray-600 text-xs sm:text-sm mb-4">
+            Click &ldquo;Add&rdquo; to associate an existing email with this event.
+            <span className="hidden sm:inline"> Showing {availableEmails.length > 0 ? (availableEmailsPage * 20) + 1 : 0} to {availableEmails.length > 0 ? (availableEmailsPage * 20) + availableEmails.length : 0} of {availableEmailsTotalElements} available emails.</span>
+          </p>
 
         {/* Search Bar for Available Emails */}
         <div className="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6">
@@ -787,7 +832,7 @@ export default function EventEmailsPage() {
             </>
           )}
         </div>
-      </div>
+      </AdminViewSectionCard>
 
       {/* Create Modal */}
       <Modal

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import { assertPlatformSuperAdmin } from '@/app/admin/adminAccessServer';
 import { adminPageTopStyle } from '@/lib/admin/adminPageLayout';
 import {
@@ -33,63 +34,30 @@ export default async function MoveTenantPickOrganizationPage({ searchParams }: P
       style={adminPageTopStyle}
     >
       {/* Breadcrumb Navigation */}
-      <nav
-        className="mb-6 rounded-2xl border-2 border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-white to-teal-50/90 px-3 py-2.5 sm:px-4 shadow-sm"
-        aria-label="Breadcrumb"
-      >
-        <ol className="flex items-center flex-wrap gap-2">
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-indigo-100 hover:bg-indigo-200 px-3 py-1.5 text-xs sm:text-sm font-semibold text-indigo-800 shadow-sm cursor-pointer transition-all duration-200 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-200 text-indigo-700" aria-hidden="true">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </span>
-              <span>Admin Dashboard</span>
-            </Link>
-          </li>
-
-          <li className="inline-flex items-center text-indigo-400" aria-hidden="true">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </li>
-
-          <li className="inline-flex items-center">
-            <Link
-              href="/admin/tenant-management/organizations"
-              className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-sky-100 hover:bg-sky-200 px-3 py-1.5 text-xs sm:text-sm font-semibold text-sky-800 shadow-sm cursor-pointer transition-all duration-200 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-200 text-sky-700" aria-hidden="true">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </span>
-              <span>Organizations</span>
-            </Link>
-          </li>
-
-          <li className="inline-flex items-center text-sky-400" aria-hidden="true">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </li>
-
-          <li aria-current="page" className="inline-flex items-center">
-            <span className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-teal-600 px-3 py-1.5 text-xs sm:text-sm font-bold text-white shadow-sm">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500 text-white" aria-hidden="true">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                </svg>
-              </span>
-              <span>Move tenant ID</span>
-            </span>
-          </li>
-        </ol>
-      </nav>
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          {
+            label: 'Organizations',
+            href: '/admin/tenant-management/organizations',
+            icon: (
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Move tenant ID',
+            tone: 'teal',
+            icon: (
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+            ),
+          },
+        ]}
+      />
 
       {/* Gradient Hero Header */}
       <header className="mb-8 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-teal-50 p-5 sm:p-7 shadow-sm">

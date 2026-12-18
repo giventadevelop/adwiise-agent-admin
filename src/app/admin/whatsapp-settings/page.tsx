@@ -1,9 +1,15 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
-// import { FaArrowLeft, FaWhatsapp, FaCog, FaMessage, FaChartBar } from 'react-icons/fa';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  AdminViewStatTile,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import WhatsAppSettingsFormSimple from './WhatsAppSettingsFormSimple';
-// import { WhatsAppErrorBoundary } from '@/components/whatsapp/WhatsAppErrorBoundary';
 
 export default async function WhatsAppSettingsPage() {
   return (
@@ -16,154 +22,122 @@ export default async function WhatsAppSettingsPage() {
         Skip to main content
       </a>
       <AdminNavigation contextLine="WhatsApp integration credentials and templates for this tenant." />
-
-      {/* Page Header */}
-      <header className="mb-8">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-              <span role="img" aria-label="WhatsApp">📱</span>
-              WhatsApp Settings
-            </h1>
-            <p className="mt-2 text-sm text-gray-600">
-              Configure WhatsApp integration settings for your organization
-            </p>
-          </div>
-          <nav className="flex gap-3" aria-label="WhatsApp actions">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'WhatsApp Settings', tone: 'emerald' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        badges={[
+          { label: 'WhatsApp', tone: 'emerald', uppercase: true },
+          { label: 'Integration settings', tone: 'sky' },
+        ]}
+        title="WhatsApp Settings"
+        description="Configure WhatsApp integration credentials, templates, and delivery defaults for your organization."
+        actions={
+          <nav className="flex flex-wrap items-center gap-3" aria-label="WhatsApp actions">
+            <AdminBackButton href="/admin" label="Back to Admin" />
             <Link
               href="/admin/whatsapp/bulk-messaging"
-              className="bg-green-500 hover:bg-green-600 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 text-white px-4 py-2 rounded-md flex items-center gap-2 transition-colors"
+              className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
               aria-describedby="send-messages-description"
+              title="Send Messages"
             >
-              <span role="img" aria-label="Send messages">💬</span>
-              Send Messages
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-green-800">Send Messages</span>
             </Link>
             <span id="send-messages-description" className="sr-only">
               Navigate to bulk messaging interface to send WhatsApp messages
             </span>
             <Link
               href="/admin/whatsapp/dashboard"
-              className="bg-blue-500 hover:bg-blue-600 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-white px-4 py-2 rounded-md flex items-center gap-2 transition-colors"
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-5"
               aria-describedby="analytics-description"
+              title="Analytics"
             >
-              <span role="img" aria-label="Analytics">📊</span>
-              Analytics
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Analytics</span>
             </Link>
             <span id="analytics-description" className="sr-only">
               View WhatsApp messaging analytics and performance metrics
             </span>
           </nav>
-        </div>
-      </header>
+        }
+      />
 
       {/* Quick Stats */}
       <section aria-labelledby="stats-heading" className="mb-8">
         <h2 id="stats-heading" className="sr-only">WhatsApp Integration Statistics</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-white overflow-hidden shadow rounded-lg">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span role="img" aria-label="Integration status">📱</span>
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Integration Status
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900">
-                      <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"
-                        aria-label="Integration status: Not configured"
-                      >
-                        Not Configured
-                      </span>
-                    </dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white overflow-hidden shadow rounded-lg">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span role="img" aria-label="Templates">⚙️</span>
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Templates
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900" aria-label="0 templates">0</dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white overflow-hidden shadow rounded-lg">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span role="img" aria-label="Messages sent">💬</span>
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Messages Sent
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900" aria-label="0 messages sent">0</dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white overflow-hidden shadow rounded-lg">
-            <div className="p-5">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span role="img" aria-label="Delivery rate">📊</span>
-                </div>
-                <div className="ml-5 w-0 flex-1">
-                  <dl>
-                    <dt className="text-sm font-medium text-gray-500 truncate">
-                      Delivery Rate
-                    </dt>
-                    <dd className="text-lg font-medium text-gray-900" aria-label="Delivery rate not available">--</dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <AdminViewStatTile
+            label="Integration Status"
+            value="Not Configured"
+            tone="bg-amber-50 border-amber-300 text-amber-950"
+          />
+          <AdminViewStatTile
+            label="Templates"
+            value="0"
+            tone="bg-indigo-50 border-indigo-300 text-indigo-950"
+          />
+          <AdminViewStatTile
+            label="Messages Sent"
+            value="0"
+            tone="bg-emerald-50 border-emerald-300 text-emerald-950"
+          />
+          <AdminViewStatTile
+            label="Delivery Rate"
+            value="--"
+            tone="bg-sky-50 border-sky-300 text-sky-950"
+          />
         </div>
       </section>
 
       {/* Settings Form */}
       <main id="main-content" aria-labelledby="settings-heading">
         <h2 id="settings-heading" className="sr-only">WhatsApp Integration Settings</h2>
-        <Suspense
-          fallback={
-            <div className="bg-white rounded-lg shadow-md p-6" role="status" aria-live="polite">
-              <div className="animate-pulse">
-                <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
-                <div className="space-y-4">
-                  {[...Array(6)].map((_, i) => (
-                    <div key={i} className="space-y-2">
-                      <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                      <div className="h-10 bg-gray-200 rounded"></div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <span className="sr-only">Loading WhatsApp settings form...</span>
-            </div>
+        <AdminViewSectionCard
+          title="Integration Configuration"
+          subtitle="Credentials, sender ID, and webhook configuration for this tenant."
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
           }
         >
-          <WhatsAppSettingsFormSimple />
-        </Suspense>
+          <Suspense
+            fallback={
+              <div className="p-4" role="status" aria-live="polite">
+                <div className="animate-pulse">
+                  <div className="h-6 bg-gray-200 rounded w-1/3 mb-4"></div>
+                  <div className="space-y-4">
+                    {[...Array(6)].map((_, i) => (
+                      <div key={i} className="space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                        <div className="h-10 bg-gray-200 rounded"></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <span className="sr-only">Loading WhatsApp settings form...</span>
+              </div>
+            }
+          >
+            <WhatsAppSettingsFormSimple />
+          </Suspense>
+        </AdminViewSectionCard>
       </main>
     </div>
   );

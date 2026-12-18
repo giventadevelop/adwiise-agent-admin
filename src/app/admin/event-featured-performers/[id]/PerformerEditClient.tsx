@@ -12,6 +12,9 @@ import PaginatedMediaList from './PaginatedMediaList';
 import Modal from '@/components/ui/Modal';
 import AdminTenantIdBanner from '@/components/admin/AdminTenantIdBanner';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 interface PerformerEditClientProps {
   performer: EventFeaturedPerformersDTO;
@@ -82,25 +85,32 @@ export default function PerformerEditClient({
   };
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <AdminBackButton href="/admin/event-featured-performers" label="Back to Performers" />
-        </div>
-      </div>
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <AdminNavigation currentPage="event-featured-performers" />
 
-      <h1 className="font-heading font-semibold text-3xl text-foreground mb-2">Edit Performer</h1>
-      <p className="font-body text-muted-foreground mb-2">
-        {performer.name || 'Performer Details'}
-      </p>
-      <AdminTenantIdBanner
-        tenantId={performer.tenantId}
-        entityLabel="performer"
-        className="mb-8"
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Global Performers', href: '/admin/event-featured-performers', tone: 'rose' },
+          { label: performer.name || `Performer #${performer.id}`, tone: 'amber' },
+        ]}
       />
 
-      <AdminNavigation currentPage="event-featured-performers" />
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        badges={[
+          { label: 'Performer', tone: 'rose', uppercase: true },
+          ...(performer.isHeadliner ? [{ label: 'Headliner', tone: 'amber' as const }] : []),
+          { label: performer.isActive !== false ? 'Active' : 'Inactive', tone: performer.isActive !== false ? 'emerald' : 'rose' },
+        ]}
+        title="Edit Performer"
+        description={performer.stageName ? `${performer.name} (${performer.stageName})` : (performer.name || 'Performer Details')}
+        actions={<AdminBackButton href="/admin/event-featured-performers" label="Back to Performers" />}
+        footer={<AdminTenantIdBanner tenantId={performer.tenantId} entityLabel="performer" />}
+      />
 
       {/* Toast Message */}
       {toastMessage && (
@@ -114,8 +124,17 @@ export default function PerformerEditClient({
       )}
 
       {/* Edit Form */}
-      <div className="bg-card rounded-lg sacred-shadow p-6 mb-8">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <AdminViewSectionCard
+          title="Performer Details"
+          subtitle="Name, stage name, role, ordering, and status"
+          tone={ADMIN_VIEW_TONES.rose}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          }
+        >
           {/* Basic Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -212,7 +231,19 @@ export default function PerformerEditClient({
               </label>
             </div>
           </div>
+        </AdminViewSectionCard>
 
+        <AdminViewSectionCard
+          title="Biography & Performance"
+          subtitle="Public bio and performance description"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+          }
+        >
+          <div className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">
               Bio
@@ -240,7 +271,20 @@ export default function PerformerEditClient({
               placeholder="Enter performance description"
             />
           </div>
+          </div>
+        </AdminViewSectionCard>
 
+        <AdminViewSectionCard
+          title="Contact & Social Links"
+          subtitle="Email, phone, website, and social profiles"
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+          }
+        >
+          <div className="space-y-6">
           {/* Contact Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -338,14 +382,21 @@ export default function PerformerEditClient({
               />
             </div>
           </div>
+          </div>
+        </AdminViewSectionCard>
 
-          {/* Image Upload Section with Drag-and-Drop */}
-          <div className="border-t border-border pt-6">
-            <h3 className="text-lg font-heading font-medium text-foreground mb-4">Images</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Upload multiple images per type. Drag and drop images directly or click to browse. All images will appear in the Overview section below.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Image Upload Section with Drag-and-Drop */}
+        <AdminViewSectionCard
+          title="Images"
+          subtitle="Upload multiple images per type. Drag and drop images directly or click to browse."
+          tone={ADMIN_VIEW_TONES.amber}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          }
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <PerformerImageUploadArea
                 performerId={performer.id!}
                 imageType="portrait"
@@ -361,54 +412,57 @@ export default function PerformerEditClient({
                 disabled={loading || !performer.id}
               />
             </div>
-          </div>
+        </AdminViewSectionCard>
 
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={() => router.push('/admin/event-featured-performers')}
-              className="flex-shrink-0 h-14 rounded-xl bg-red-100 hover:bg-red-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-              title="Cancel"
-              aria-label="Cancel"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-200 flex items-center justify-center">
-                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        <div className="flex justify-end space-x-3 pt-2">
+          <button
+            type="button"
+            onClick={() => router.push('/admin/event-featured-performers')}
+            className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+            title="Cancel"
+            aria-label="Cancel"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <span className="font-semibold text-blue-700">Cancel</span>
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            title="Update Performer"
+            aria-label="Update Performer"
+          >
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+              {loading ? (
+                <FaSpinner className="w-6 h-6 text-green-600 animate-spin" />
+              ) : (
+                <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-              </div>
-              <span className="font-semibold text-red-700">Cancel</span>
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 disabled:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-              title="Update Performer"
-              aria-label="Update Performer"
-            >
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                {loading ? (
-                  <FaSpinner className="w-6 h-6 text-blue-600 animate-spin" />
-                ) : (
-                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </div>
-              <span className="font-semibold text-blue-700">
-                {loading ? 'Saving...' : 'Update Performer'}
-              </span>
-            </button>
-          </div>
-        </form>
-      </div>
+              )}
+            </div>
+            <span className="font-semibold text-green-700">
+              {loading ? 'Saving...' : 'Update Performer'}
+            </span>
+          </button>
+        </div>
+      </form>
 
       {/* Overview Section with Paginated Media Files */}
-      <div className="bg-card rounded-lg sacred-shadow p-6">
-        <h2 className="font-heading font-semibold text-2xl text-foreground mb-4">Overview</h2>
-        <p className="font-body text-muted-foreground mb-6">
-          Media files associated with this performer. Files are sorted by priority ranking (lower = higher priority).
-        </p>
-
+      <AdminViewSectionCard
+        title="Media Overview"
+        subtitle="Media files associated with this performer. Sorted by priority ranking (lower = higher priority)."
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        }
+      >
         <PaginatedMediaList
           performerId={performer.id!}
           initialMediaList={initialMediaList}
@@ -418,7 +472,7 @@ export default function PerformerEditClient({
           totalPages={totalPages}
           refreshKey={mediaRefreshKey}
         />
-      </div>
+      </AdminViewSectionCard>
 
       <Modal
         isOpen={saveSuccessModalOpen}

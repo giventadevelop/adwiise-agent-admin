@@ -13,8 +13,11 @@ import {
 } from '../ApiServerActions';
 import { hydrateCompetitionResults, parseResultsPodiumFromBlocks } from '@/lib/competitions/resultsPodium';
 import type { EventCompetitionResultDTO } from '@/types';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
-import Link from 'next/link';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 export default async function CompetitionResultsPage(props: {
   params: Promise<{ id: string }> | { id: string };
@@ -48,25 +51,56 @@ export default async function CompetitionResultsPage(props: {
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminRecordTenantLabel />
-      <Link href={`/admin/events/${eventId}/competitions/list`} className="text-blue-600 text-sm hover:underline">
-        ← Competitions catalog
-      </Link>
-      <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-4">Results</h1>
+      <AdminBreadcrumb
+        accent="rose-amber"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Competitions', href: `/admin/events/${eventId}/competitions/list`, tone: 'indigo' },
+          { label: 'Results', tone: 'amber' },
+        ]}
+      />
+      <AdminPageHero
+        tone="amber-rose"
+        title="Competition Results"
+        description="Enter, import, and publish judged placements along with winner and submission photos."
+        badges={[
+          { label: 'Judging', tone: 'amber', uppercase: true },
+          { label: `${results.length} ${results.length === 1 ? 'result' : 'results'}`, tone: 'rose' },
+          { label: `${competitions.length} contests`, tone: 'orange' },
+        ]}
+        actions={
+          <AdminBackButton href={`/admin/events/${eventId}/competitions/list`} label="Back to Catalog" />
+        }
+      />
       <CompetitionAdminHelpStrip
         title="Competition results"
         summary="Enter and publish placements. Mouse over the question mark for details."
         help="Enter and publish placements for this event. Upload a winner photo (portrait) and a photo of the winning work (painting, product, or still). If the public event page already shows Official results from a podium block, import those names here so they become editable table rows."
       />
       <CompetitionAdminNav eventId={eventId} />
-      <CompetitionResultsEntryGrid
-        eventId={eventId}
-        competitions={competitions}
-        registrations={registrations}
-        initialResults={results}
-        settings={settings}
-        podiumDrafts={podiumDrafts}
-        fetchError={fetchError}
-      />
+      <AdminViewSectionCard
+        title="Results & Placements"
+        subtitle="Manage winner rows, podium drafts, and publication status"
+        tone={ADMIN_VIEW_TONES.amber}
+        className="mt-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        }
+      >
+        <CompetitionResultsEntryGrid
+          eventId={eventId}
+          competitions={competitions}
+          registrations={registrations}
+          initialResults={results}
+          settings={settings}
+          podiumDrafts={podiumDrafts}
+          fetchError={fetchError}
+        />
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

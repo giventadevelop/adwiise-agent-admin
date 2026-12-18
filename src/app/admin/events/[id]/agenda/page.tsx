@@ -19,7 +19,10 @@ import {
 } from './ApiServerActions';
 import AgendaFlyerPanel from './AgendaFlyerPanel';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { IMAGE_MAX_BYTES, IMAGE_MAX_LABEL, IMAGE_TOO_LARGE_MESSAGE } from '@/lib/media/uploadLimits';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
@@ -755,16 +758,45 @@ export default function EventAgendaPage() {
   return (
     <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={event?.tenantId} />
-      <div className="flex items-center gap-4 mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Event Day Agenda
-            {event && <span className="text-lg font-normal text-gray-600 ml-2">- {event.title}</span>}
-          </h1>
-          <p className="text-gray-600">Timed program items for this event day. Overlapping times are allowed.</p>
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="blue-cyan"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Agenda', tone: 'cyan' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="sky-indigo"
+        title="Event Day Agenda"
+        description="Timed program items for this event day. Overlapping times are allowed."
+        badges={[
+          { label: 'Schedule', tone: 'cyan', uppercase: true },
+          ...(event?.title ? [{ label: event.title, tone: 'indigo' as const }] : []),
+          { label: `${items.length} ${items.length === 1 ? 'item' : 'items'}`, tone: 'teal' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/edit`} label="Back to Event" />
+            <button
+              type="button"
+              onClick={openCreate}
+              className="flex-shrink-0 h-14 rounded-xl bg-cyan-100 hover:bg-cyan-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Agenda Item"
+              aria-label="Add Agenda Item"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-cyan-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-cyan-700">Add Agenda Item</span>
+            </button>
+          </>
+        }
+      />
 
       {toastMessage && (
         <div
@@ -782,7 +814,7 @@ export default function EventAgendaPage() {
       <div className="flex justify-center mb-8">
         <div className="bg-gradient-to-br from-purple-50 to-blue-50 border-2 border-purple-200 rounded-xl shadow-lg p-6 w-full max-w-4xl">
           <div className="text-center mb-4">
-            <h2 className="text-xl font-bold text-purple-800 mb-2">🎭 Event Management Features</h2>
+            <h2 className="text-xl font-bold text-purple-800 mb-2">Event Management Features</h2>
             <p className="text-sm text-purple-600">Manage performers, contacts, sponsors, emails, program directors, and agenda for this event</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -845,6 +877,17 @@ export default function EventAgendaPage() {
         </button>
       </div>
 
+      <AdminViewSectionCard
+        title={`Program Schedule (${items.length})`}
+        subtitle="Timed program entries shown on the event page"
+        tone={ADMIN_VIEW_TONES.cyan}
+        className="mb-8"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        }
+      >
       <AdminMobileCardList>
         {loading ? (
           <div className="rounded-xl border-2 border-indigo-200 bg-white p-6 text-center text-indigo-700">
@@ -932,6 +975,7 @@ export default function EventAgendaPage() {
           emptyMessage="No agenda items yet. Add the day’s program (Pookkalam, Sadya, cultural sets…)."
         />
       </div>
+      </AdminViewSectionCard>
 
       <Modal isOpen={isCreateModalOpen} onClose={closeCreateModal} title="Add Agenda Item" size="lg">
         {isCreateModalOpen ? renderForm('create') : null}

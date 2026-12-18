@@ -17,6 +17,9 @@ import AdminTenantFilterField from '@/app/admin/AdminTenantFilterField';
 import { CreateTestPlansButton } from './create-test-plans-button';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 
 interface AdminMembershipPlansClientProps {
   plans: MembershipPlanDTO[];
@@ -252,17 +255,46 @@ export function AdminMembershipPlansClient({
   }
 
   return (
-    <AdminPageShell maxWidth="5xl">
-      {/* Header with back button */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center mb-8">
-        <AdminBackButton href="/admin" label="Back to Admin" />
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Membership Plans</h1>
-          <p className="text-gray-600">
-            Create, edit, and manage all membership plans in the system.
-          </p>
-        </div>
-      </div>
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Membership Plans', tone: 'violet' },
+        ]}
+      />
+      <AdminPageHero
+        tone="violet-fuchsia"
+        className=""
+        title="Membership Plans"
+        description="Create, edit, and manage all membership plans in the system."
+        badges={[
+          { label: 'Membership', tone: 'violet', uppercase: true },
+          { label: `${totalCount} plan${totalCount === 1 ? '' : 's'}`, tone: 'fuchsia' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <Button
+              onClick={() => {
+                setEditingPlan(null);
+                setIsModalOpen(true);
+              }}
+              className="flex-shrink-0 h-14 flex items-center justify-center gap-3 px-6 rounded-xl bg-blue-100 hover:bg-blue-200 transition-all duration-300 hover:scale-105"
+              title="Create Plan"
+              aria-label="Create Plan"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Create Plan</span>
+            </Button>
+          </>
+        }
+      />
 
       {/* Admin Navigation */}
       <AdminNavigation
@@ -270,33 +302,30 @@ export function AdminMembershipPlansClient({
         contextLine="Membership plans for this tenant — prices, benefits, and public visibility."
       />
 
-      <div className="mb-6 bg-white rounded-xl shadow border border-gray-200 p-4">
+      <AdminViewSectionCard
+        title="Tenant scope & quick tools"
+        subtitle="Filter plans by tenant or generate sample test plans."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
         <AdminTenantFilterField />
-      </div>
+        <CreateTestPlansButton />
+      </AdminViewSectionCard>
 
-      {/* Create Test Plans Button */}
-      <CreateTestPlansButton />
-
-      {/* Create Plan Button */}
-      <div className="flex justify-end mb-6">
-        <Button
-          onClick={() => {
-            setEditingPlan(null);
-            setIsModalOpen(true);
-          }}
-          className="flex items-center justify-center gap-3 px-6 py-3 rounded-xl bg-blue-100 hover:bg-blue-200 transition-all duration-300 hover:scale-105"
-          title="Create Plan"
-          aria-label="Create Plan"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          </div>
-          <span className="font-semibold text-blue-700">Create Plan</span>
-        </Button>
-      </div>
-
+      <AdminViewSectionCard
+        title="Membership plans catalog"
+        subtitle={`${totalCount} total plan${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        }
+      >
       {plans.length === 0 && totalCount === 0 ? (
         <div className="bg-white rounded-lg shadow-md p-12 text-center">
           <p className="font-body text-lg text-muted-foreground mb-6">No membership plans found.</p>
@@ -391,6 +420,7 @@ export function AdminMembershipPlansClient({
           )}
         </div>
       </div>
+      </AdminViewSectionCard>
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

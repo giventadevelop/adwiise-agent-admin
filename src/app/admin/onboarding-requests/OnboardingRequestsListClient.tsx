@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
 import AdminListSearchCombobox, {
   type AdminListSearchSuggestion,
 } from '@/components/admin/AdminListSearchCombobox';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import { ONBOARDING_STATUS_STYLES } from '@/lib/onboarding/onboardingShared';
 import { siteTypeOptionsWithCurrent, useRetailerTypeOptions } from '@/lib/onboarding/useRetailerTypeOptions';
 import type { OnboardingRequestStatus, TenantOnboardingRequestDTO } from '@/types';
@@ -92,34 +96,62 @@ export default function OnboardingRequestsListClient() {
   const endItem = totalCount > 0 ? Math.min((page + 1) * PAGE_SIZE, totalCount) : 0;
 
   return (
-    <AdminPageShell maxWidth="7xl">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
       <AdminNavigation currentPage="onboarding-requests" />
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Onboarding Requests', tone: 'sky' },
+        ]}
+      />
+      <AdminPageHero
+        tone="sky-indigo"
+        className=""
+        title="Onboarding Requests"
+        description={
+          <>
+            New customers request a site at <span className="font-mono">/get-started</span>. Review, edit and approve to create the
+            tenant, settings, email addresses, satellite domain and admin access in one step.
+          </>
+        }
+        badges={[
+          { label: 'Onboarding', tone: 'sky', uppercase: true },
+          { label: `${totalCount} request${totalCount === 1 ? '' : 's'}`, tone: 'indigo' },
+          ...(status !== 'ALL' ? [{ label: status.charAt(0) + status.slice(1).toLowerCase(), tone: 'teal' as const }] : []),
+        ]}
+        actions={
+          <>
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <Link
+              href="/admin/onboarding-requests/new"
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 min-h-[44px]"
+              title="Add Request Manually"
+              aria-label="Add Request Manually"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700 text-sm sm:text-base">Add Request Manually</span>
+            </Link>
+          </>
+        }
+      />
 
-      <div className="bg-white rounded-lg shadow mt-6 sm:mt-8">
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Onboarding Requests</h1>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">
-              New customers request a site at <span className="font-mono">/get-started</span>. Review, edit and approve to create the
-              tenant, settings, email addresses, satellite domain and admin access in one step.
-            </p>
-          </div>
-          <Link
-            href="/admin/onboarding-requests/new"
-            className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-4 sm:px-6 min-h-[44px]"
-            title="Add Request Manually"
-            aria-label="Add Request Manually"
-          >
-            <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-              <svg className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-            </div>
-            <span className="font-semibold text-blue-700 text-sm sm:text-base">Add Request Manually</span>
-          </Link>
-        </div>
-
-        <div className="px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center gap-4 border-b border-gray-200">
+      <AdminViewSectionCard
+        title="Filter & search"
+        subtitle="Filter by request status or search by organization, email, domain, tenant ID, or ONB- code."
+        tone={ADMIN_VIEW_TONES.sky}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
+        <div className="flex flex-col md:flex-row md:items-center gap-4">
           <div className="flex flex-wrap gap-2">
             {STATUS_FILTERS.map((s) => (
               <button
@@ -150,6 +182,19 @@ export default function OnboardingRequestsListClient() {
             />
           </div>
         </div>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Requests"
+        subtitle={`${totalCount} matching request${totalCount === 1 ? '' : 's'}`}
+        tone={ADMIN_VIEW_TONES.indigo}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
+        <div>
 
         {error && (
           <div className="mx-4 sm:mx-6 mt-4 p-3 bg-red-50 border border-red-300 rounded-lg">
@@ -342,7 +387,8 @@ export default function OnboardingRequestsListClient() {
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

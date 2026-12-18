@@ -6,7 +6,6 @@ import type { EventDetailsDTO, EventFocusGroupDTO, EventMediaDTO, FocusGroupMemb
 import { fetchAssociatedEvents } from '@/app/admin/focus-groups/[id]/edit/ApiServerActions';
 import {
   fetchEventFocusGroupsByFocusGroupIdServer,
-  fetchMediaByEventAndAssociationServer,
 } from '@/app/admin/focus-groups/[id]/media/ApiServerActions';
 
 export type FocusGroupMemberPublic = {
@@ -142,13 +141,33 @@ export async function fetchFocusGroupGalleryMediaServer(
     if (!byId.has(key)) byId.set(key, item);
   };
 
-  // 1) Media explicitly tagged to this focus group's event associations
+  // 1) Media explicitly tagged to this focus group's event associations (public-safe read, no admin mutation helper)
+  const publicTenantId = getTenantId();
   for (const assoc of associations) {
     const eventId = assoc.eventId;
     const assocId = assoc.id;
     if (!eventId || !assocId) continue;
-    const items = await fetchMediaByEventAndAssociationServer(eventId, assocId);
-    for (const item of items) pushMedia(item);
+    try {
+      const assocParams = new URLSearchParams({
+        'eventId.equals': String(eventId),
+        'eventFocusGroupId.equals': String(assocId),
+        'isEventManagementOfficialDocument.equals': 'false',
+        sort: 'updatedAt,desc',
+        'tenantId.equals': (assoc.tenantId && String(assoc.tenantId).trim()) || publicTenantId,
+        page: '0',
+        size: '500',
+      });
+      const assocRes = await fetchWithJwtRetry(
+        `${getApiBaseUrl()}/api/event-medias?${assocParams.toString()}`,
+        { cache: 'no-store' }
+      );
+      if (!assocRes.ok) continue;
+      const assocData = await assocRes.json();
+      const items = Array.isArray(assocData) ? assocData : [assocData];
+      for (const item of items) pushMedia(item);
+    } catch {
+      /* skip */
+    }
   }
 
   // 2) Public media from all linked events (even if not FG-tagged)

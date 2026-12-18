@@ -22,6 +22,9 @@ import ProfileBookingPanel from './ProfileBookingPanel';
 import ProfileAppointmentsPanel from './ProfileAppointmentsPanel';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 /* ------------------------------------------------------------------------ */
 /* Config-driven collection sections                                         */
@@ -605,43 +608,73 @@ export default function ProfileSiteAdminPage() {
   };
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 mb-6 sm:mb-8">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <div className="w-full px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8">
         <AdminNavigation />
       </div>
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8 space-y-6">
-        <div>
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-            Personal Profile Site
-          </h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Administer a tenant&apos;s public personal-profile site (PERSONAL_PROFILE / HYBRID site
-            types): profile type, hero profile, writings, achievements, stats, affiliations, projects,
-            media/talks, and audience CRM
-          </p>
-        </div>
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 space-y-6">
+        <AdminBreadcrumb
+          accent="indigo-violet"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Personal Profile Site', tone: 'violet' },
+          ]}
+        />
+
+        <AdminPageHero
+          tone="violet-fuchsia"
+          className="mb-0"
+          badges={[
+            { label: 'Profile Site', tone: 'violet', uppercase: true },
+            ...(tenantId ? [{ label: tenantId, tone: 'indigo' as const }] : [{ label: 'Select Tenant', tone: 'amber' as const }]),
+            ...(profile.profilePackCode ? [{ label: profile.profilePackCode, tone: 'teal' as const }] : []),
+          ]}
+          title="Personal Profile Site"
+          description="Administer a tenant's public personal-profile site (PERSONAL_PROFILE / HYBRID site types): profile type, hero profile, writings, achievements, stats, affiliations, projects, media/talks, and audience CRM."
+          actions={
+            tenantId ? (
+              <AdminLabeledIconButton
+                label={isPending ? 'Saving…' : 'Save Profile'}
+                intent="save"
+                onClick={saveProfile}
+                disabled={isPending || !loaded}
+              />
+            ) : undefined
+          }
+        />
 
         {!tenantId && (
-          <TenantSiteTypePicker
-            siteTypes={['PERSONAL_PROFILE', 'HYBRID']}
-            title="Personal profile tenants"
-          />
+          <AdminViewSectionCard
+            title="Select a Profile Tenant"
+            subtitle="Choose a PERSONAL_PROFILE or HYBRID tenant to configure"
+            tone={ADMIN_VIEW_TONES.amber}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            }
+          >
+            <TenantSiteTypePicker
+              siteTypes={['PERSONAL_PROFILE', 'HYBRID']}
+              title="Personal profile tenants"
+            />
+          </AdminViewSectionCard>
         )}
 
         {tenantId && (
           <>
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Public Profile — {tenantId}
-                </h2>
-                <AdminLabeledIconButton
-                  label={isPending ? 'Saving…' : 'Save Profile'}
-                  intent="save"
-                  onClick={saveProfile}
-                  disabled={isPending || !loaded}
-                />
-              </div>
+            <AdminViewSectionCard
+              title={`Public Profile — ${tenantId}`}
+              subtitle="Profile pack, identity, bio, and hero fields"
+              tone={ADMIN_VIEW_TONES.violet}
+              icon={
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              }
+              bodyClassName="space-y-4"
+            >
 
               {!loaded && <p className="text-sm text-gray-500">Loading…</p>}
 
@@ -706,7 +739,7 @@ export default function ProfileSiteAdminPage() {
               )}
 
               {message && <p className="text-sm text-gray-700">{message}</p>}
-            </div>
+            </AdminViewSectionCard>
 
             <ProfileBookingPanel
               tenantId={tenantId}

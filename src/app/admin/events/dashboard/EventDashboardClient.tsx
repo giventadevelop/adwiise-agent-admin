@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import type { EventDashboardData } from './ApiServerActions';
@@ -59,22 +62,44 @@ export default function EventDashboardClient({ data }: EventDashboardClientProps
 
   return (
     <AdminPageShell maxWidth="7xl">
+      <AdminBreadcrumb
+        accent="indigo-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          ...(eventDetails?.id
+            ? [{ label: eventDetails.title || `Event #${eventDetails.id}`, href: `/admin/events/${eventDetails.id}`, tone: 'violet' as const }]
+            : []),
+          { label: 'Dashboard', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="indigo-teal"
+        title={eventDetails ? `${eventDetails.title} — Dashboard` : 'Event Management Dashboard'}
+        description={
+          eventDetails
+            ? 'Manage registrations, attendance metrics, and analytics for this event.'
+            : 'Overview of all events, registrations, guests, and capacity utilization.'
+        }
+        badges={[
+          { label: 'Analytics', tone: 'indigo', uppercase: true },
+          { label: `${totalAttendees.toLocaleString()} attendees`, tone: 'blue' },
+          { label: `${totalGuests.toLocaleString()} guests`, tone: 'emerald' },
+          { label: `${capacityUtilization}% capacity`, tone: 'amber' },
+        ]}
+        actions={
+          <AdminBackButton
+            href={eventDetails?.id ? `/admin/events/${eventDetails.id}` : '/admin/manage-events'}
+            label={eventDetails?.id ? 'Back to Event' : 'Back to Manage Events'}
+          />
+        }
+      />
+
       <AdminNavigation
         tenantId={eventDetails?.tenantId}
         contextLine="Registration and attendance overview for this event."
       />
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          {eventDetails ? `${eventDetails.title} - Dashboard` : 'Event Management Dashboard'}
-        </h1>
-        <p className="text-gray-600">
-          {eventDetails
-            ? `Manage registrations and analytics for this event`
-            : 'Overview of all events and registrations'
-          }
-        </p>
-      </div>
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

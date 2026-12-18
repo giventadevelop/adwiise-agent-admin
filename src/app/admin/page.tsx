@@ -7,6 +7,8 @@ import AdminTenantWorkspacePicker from './AdminTenantWorkspacePicker';
 import { tileMatchesSearch } from '@/components/admin/FeatureTileGrid';
 import { fetchTenantSiteTypeServer } from './tournaments/ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 const BUTTON_GUIDES: Record<string, string> = {
   'admin-home': 'Returns to this dashboard so you can open another admin area. It does not edit tenant data.',
@@ -1160,16 +1162,17 @@ export default function AdminPage() {
 
   return (
     <AdminPageShell maxWidth="7xl">
-      <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-indigo-800 mb-4 sm:mb-8 flex flex-wrap items-center justify-center gap-2 text-center">
-        Admin [
-        <span className="flex items-center gap-1 text-blue-600">
-          <svg className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          Home
-        </span>
-        ] Event Management
-      </h1>
+      <AdminPageHero
+        tone="indigo-teal"
+        className="mb-6"
+        badges={[
+          { label: 'Control center', tone: 'indigo', uppercase: true },
+          { label: `${visibleButtons.length} tools available`, tone: 'teal' },
+          ...(isPlatformSuperAdmin ? [{ label: 'Platform super admin', tone: 'amber' as const }] : []),
+        ]}
+        title="Admin Home — Event & Tenant Management"
+        description="Select a workspace below, search for any tool by name or keyword, or jump straight into a section."
+      />
 
       <AdminTenantWorkspacePicker onSelectionChange={setWorkspaceReady} />
 
@@ -1245,10 +1248,25 @@ export default function AdminPage() {
       </div>
 
       {/* Responsive Button Group */}
-      <div
-        className={`w-full mb-8 ${workspaceReady ? '' : 'pointer-events-none opacity-40'}`}
-        aria-disabled={!workspaceReady}
+      <AdminViewSectionCard
+        title="Admin tools & modules"
+        subtitle={
+          featureQuery.trim()
+            ? `Showing ${visibleButtons.length} matching tool${visibleButtons.length === 1 ? '' : 's'}`
+            : 'Choose a module to manage events, tenants, billing, content, or operations'
+        }
+        tone={ADMIN_VIEW_TONES.indigo}
+        className={`mb-8 ${workspaceReady ? '' : 'pointer-events-none opacity-40'}`}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+        }
       >
+        <div
+          className="w-full"
+          aria-disabled={!workspaceReady}
+        >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleButtons.map((button) => {
             const colorClasses = getColorClasses(button.color);
@@ -1325,7 +1343,8 @@ export default function AdminPage() {
             No features match your search.
           </div>
         )}
-      </div>
+        </div>
+      </AdminViewSectionCard>
 
       {cursorTip && (
         <div

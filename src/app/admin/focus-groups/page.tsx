@@ -4,6 +4,13 @@ import { fetchWithJwtRetry } from '@/lib/proxyHandler';
 import { mergeById, searchQueryVariants, slicePage } from '@/lib/admin/mergeContainsResults';
 import AdminNavigation from '@/components/AdminNavigation';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTenantFilterBar from '@/components/admin/AdminTenantFilterBar';
 import AdminFilterToolbar from '@/components/admin/AdminFilterToolbar';
@@ -141,31 +148,73 @@ export default async function AdminFocusGroupsPage({ searchParams }: { searchPar
   return (
     <AdminPageShell maxWidth="7xl">
       <AdminNavigation contextLine="Focus groups for this tenant." />
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white text-center sm:text-left">Manage Focus Groups</h1>
-        <a href={newGroupHref} className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6 min-h-[44px]">
-          <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-            <svg className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Focus Groups', tone: 'violet' },
+        ]}
+      />
+      <AdminPageHero
+        tone="violet-fuchsia"
+        badges={[
+          { label: 'Community', tone: 'violet', uppercase: true },
+          { label: `${total} groups`, tone: 'indigo' },
+          ...(tenantId ? [{ label: `Tenant: ${tenantId}`, tone: 'teal' as const }] : []),
+        ]}
+        title="Manage Focus Groups"
+        description="Create and organize community focus groups, manage members, and link associated events."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <AdminBackButton href="/admin" label="Back to Admin" />
+            <a href={newGroupHref} className="flex-shrink-0 h-12 sm:h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-2 sm:gap-3 transition-all duration-300 hover:scale-105 px-3 sm:px-6 min-h-[44px]">
+              <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">New Group</span>
+            </a>
           </div>
-          <span className="font-semibold text-blue-700 text-xs sm:text-sm lg:text-base whitespace-nowrap">New Group</span>
-        </a>
-      </div>
+        }
+      />
 
-      <AdminTenantFilterBar />
+      <AdminViewSectionCard
+        title="Search & Filter"
+        subtitle="Filter focus groups by tenant or search by name and slug."
+        tone={ADMIN_VIEW_TONES.sky}
+        className="mb-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+        }
+      >
+        <AdminTenantFilterBar />
 
-      <AdminFilterToolbar className="mb-4">
-        <form action="/admin/focus-groups" method="get" className="min-w-0">
-          {tenantId ? <input type="hidden" name="tenant" value={tenantId} /> : null}
-          <input type="hidden" name="sort" value={sort} />
-          <input type="hidden" name="size" value={String(size)} />
-          <label htmlFor="focus-group-search" className="block text-sm font-medium text-gray-700 mb-1">
-            Search
-          </label>
-          <FocusGroupSearchField initialQuery={q} />
-        </form>
-      </AdminFilterToolbar>
+        <AdminFilterToolbar className="mb-0">
+          <form action="/admin/focus-groups" method="get" className="min-w-0">
+            {tenantId ? <input type="hidden" name="tenant" value={tenantId} /> : null}
+            <input type="hidden" name="sort" value={sort} />
+            <input type="hidden" name="size" value={String(size)} />
+            <label htmlFor="focus-group-search" className="block text-sm font-medium text-gray-700 mb-1">
+              Search
+            </label>
+            <FocusGroupSearchField initialQuery={q} />
+          </form>
+        </AdminFilterToolbar>
+      </AdminViewSectionCard>
+
+      <AdminViewSectionCard
+        title="Focus Groups Directory"
+        subtitle={`Showing ${groups.length} of ${total} focus group${total === 1 ? '' : 's'}.`}
+        tone={ADMIN_VIEW_TONES.violet}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        }
+      >
 
       {groups.length > 0 ? (
         <AdminMobileCardList>
@@ -315,6 +364,7 @@ export default async function AdminFocusGroupsPage({ searchParams }: { searchPar
           )}
         </div>
       </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

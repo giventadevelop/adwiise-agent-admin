@@ -23,6 +23,9 @@ import {
 } from './ApiServerActions';
 import { fetchEventsFilteredServer } from '../ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 
 export default function GlobalEventProgramDirectorsPage() {
@@ -303,35 +306,56 @@ export default function GlobalEventProgramDirectorsPage() {
   }
 
   return (
-    <AdminPageShell maxWidth="7xl">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <AdminPageShell maxWidth="7xl" className="space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <AdminNavigation currentPage="event-program-directors" />
 
-        <div className="bg-white rounded-lg shadow mt-8">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex justify-between items-center">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">Global Program Directors</h1>
-                <p className="text-gray-600 mt-1">(You can add or disassociate these items with any events. Please go to the corresponding event page to manage these associated entities.)</p>
-              </div>
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-                title="Add Director"
-                aria-label="Add Director"
-                type="button"
-              >
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
-                  <FaPlus className="w-6 h-6 text-blue-600" />
-                </div>
-                <span className="font-semibold text-blue-700">Add Director</span>
-              </button>
-            </div>
-          </div>
+        <AdminBreadcrumb
+          accent="emerald-teal"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Global Program Directors', tone: 'emerald' },
+          ]}
+        />
 
-          <div className="p-6">
+        <AdminPageHero
+          tone="emerald-teal"
+          className="mb-0"
+          badges={[
+            { label: 'Global Directory', tone: 'emerald', uppercase: true },
+            { label: `${totalCount} ${totalCount === 1 ? 'director' : 'directors'}`, tone: 'teal' },
+          ]}
+          title="Global Program Directors"
+          description="Manage reusable program directors. Associate or disassociate directors from any event's management page."
+          actions={
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex-shrink-0 h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              title="Add Director"
+              aria-label="Add Director"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-200 flex items-center justify-center">
+                <FaPlus className="w-5 h-5 text-indigo-600" />
+              </div>
+              <span className="font-semibold text-indigo-700">Add Director</span>
+            </button>
+          }
+        />
+
+        <AdminViewSectionCard
+          title="Search & Filters"
+          subtitle="Filter directors by tenant, name, or assigned event"
+          tone={ADMIN_VIEW_TONES.teal}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
             {/* Search and Filter */}
-            <AdminFilterToolbar className="mb-6">
+            <AdminFilterToolbar>
               <AdminTenantFilterField className="w-full" />
               <div className="w-full min-w-0">
                 <div className="relative">
@@ -361,7 +385,18 @@ export default function GlobalEventProgramDirectorsPage() {
                     ))}
               </select>
             </AdminFilterToolbar>
+        </AdminViewSectionCard>
 
+        <AdminViewSectionCard
+          title="Program Directors Directory"
+          subtitle="Edit bios, photos, event links, or remove directors"
+          tone={ADMIN_VIEW_TONES.emerald}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          }
+        >
             {/* Data Table */}
             <AdminMobileCardList>
               {sortedDirectors.length > 0 ? (
@@ -491,8 +526,7 @@ export default function GlobalEventProgramDirectorsPage() {
                 )}
               </div>
             </div>
-          </div>
-        </div>
+        </AdminViewSectionCard>
 
         {/* Toast Message */}
         {toastMessage && (

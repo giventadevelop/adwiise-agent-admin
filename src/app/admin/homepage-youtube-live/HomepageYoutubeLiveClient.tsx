@@ -9,6 +9,9 @@ import {
 } from './ApiServerActions';
 import type { HomepageYoutubeOverrideDTO } from '@/types';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 
 function toDatetimeLocal(iso?: string | null): string {
   if (!iso) return '';
@@ -132,18 +135,40 @@ export default function HomepageYoutubeLiveClient() {
     }`;
 
   return (
-    <AdminPageShell maxWidth="5xl">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
       <AdminNavigation contextLine="Homepage YouTube live stream override for this tenant." />
-      <div className="mb-6">
-        <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-indigo-800">Homepage YouTube live</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          This URL is shown on the MOSC redesign homepage player while it is active and has not passed its end time,
-          including when the start time is still in the future. After it expires, or when this form is empty or turned
-          off, the page uses the automatic Devalokam Aramana stream.
-        </p>
-      </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-lg p-6 space-y-5">
+      <AdminBreadcrumb
+        accent="rose-amber"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Homepage YouTube Live', tone: 'rose' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="amber-rose"
+        className="mb-0"
+        badges={[
+          { label: 'Livestream', tone: 'rose', uppercase: true },
+          { label: isActive && youtubeUrl.trim() ? 'Override Active' : 'Auto Stream', tone: isActive && youtubeUrl.trim() ? 'emerald' : 'amber' },
+        ]}
+        title="Homepage YouTube Live"
+        description="This URL is shown on the MOSC redesign homepage player while it is active and has not passed its end time, including when the start time is still in the future. After it expires, or when this form is empty or turned off, the page uses the automatic Devalokam Aramana stream."
+      />
+
+      <AdminViewSectionCard
+        title="Stream Override Settings"
+        subtitle="Configure the temporary YouTube URL, schedule window, and display metadata"
+        tone={ADMIN_VIEW_TONES.rose}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-5">
         {loading ? <p className="text-sm text-gray-600">Loading the current override...</p> : null}
         {error ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-800">{error}</div>
@@ -243,12 +268,18 @@ export default function HomepageYoutubeLiveClient() {
           <button
             type="submit"
             disabled={saving || loading}
-            className="h-14 rounded-xl bg-indigo-100 hover:bg-indigo-200 px-6 font-semibold text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 px-6 flex items-center justify-center gap-3 font-semibold text-green-700 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            {saving ? 'Saving...' : 'Save YouTube URL'}
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span>{saving ? 'Saving...' : 'Save YouTube URL'}</span>
           </button>
         </div>
-      </form>
+        </form>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

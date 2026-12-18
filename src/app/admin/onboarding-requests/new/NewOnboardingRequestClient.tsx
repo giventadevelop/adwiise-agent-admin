@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import EventFormHelpTooltip from '@/components/EventFormHelpTooltip';
 import { validateOnboardingSubmit, onboardingInputClass } from '@/lib/onboarding/onboardingShared';
 import {
@@ -291,55 +294,82 @@ export default function NewOnboardingRequestClient({
   const errorCount = Object.keys(errors).length;
 
   return (
-    <AdminPageShell maxWidth="5xl">
+    <AdminPageShell maxWidth="5xl" className="space-y-6">
         <AdminNavigation currentPage="onboarding-requests" />
-        <form onSubmit={handleSubmit} noValidate className="bg-white rounded-lg shadow mt-6 sm:mt-8 p-4 sm:p-6 space-y-6">
-          <div>
-            <AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />
-            <div className="flex items-start justify-between gap-3 mt-2">
-              <h1 className="text-2xl font-bold text-gray-900">Add onboarding request</h1>
-              <EventFormHelpTooltip
-                fieldName="onboarding-org-required"
-                title="Organization ID required first"
-                customContent={
-                  <p className="text-sm text-gray-700 leading-relaxed">
-                    Create the company under <strong>Organizations</strong> first (contact and
-                    address live there). On this page, <strong>select</strong> that organization,
-                    then provision the website Tenant ID / hostname. Approve creates the site Tenant
-                    ID and can add it to that organization&apos;s portfolio.
-                  </p>
-                }
-              />
-            </div>
-            <p className="text-gray-600 mt-1 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm">
-              Select an existing company organization (contact and address already live there). Then
-              set the website Tenant ID prefix, domain, site type, branding, and optional
-              subscription details. The request stays PENDING until you approve it on the review
-              screen.
-            </p>
-          </div>
-
-          <OnboardingRequestFields
-            values={values}
-            errors={errors}
-            onChange={onChange}
-            onBlurField={onBlurField}
-            registerRef={registerRef}
-            onSelectExistingOrganization={onSelectExistingOrganization}
-            onClearExistingOrganization={onClearExistingOrganization}
-            requireContactDetails={false}
-            hideCrmFields
-            selectExistingOnly
-            tenantIdForLogoUpload={draft.tenantId}
-          />
+        <AdminBreadcrumb
+          accent="emerald-teal"
+          className=""
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Onboarding Requests', href: '/admin/onboarding-requests', tone: 'sky' },
+            { label: 'New Request', tone: 'emerald' },
+          ]}
+        />
+        <AdminPageHero
+          tone="emerald-teal"
+          className=""
+          title="Add onboarding request"
+          description="Select an existing company organization, then set the website Tenant ID prefix, domain, site type, branding, and optional subscription details. The request stays PENDING until you approve it on the review screen."
+          titleAddon={
+            <EventFormHelpTooltip
+              fieldName="onboarding-org-required"
+              title="Organization ID required first"
+              customContent={
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  Create the company under <strong>Organizations</strong> first (contact and
+                  address live there). On this page, <strong>select</strong> that organization,
+                  then provision the website Tenant ID / hostname. Approve creates the site Tenant
+                  ID and can add it to that organization&apos;s portfolio.
+                </p>
+              }
+            />
+          }
+          badges={[
+            { label: 'Onboarding', tone: 'emerald', uppercase: true },
+            { label: 'Manual entry', tone: 'teal' },
+          ]}
+          actions={<AdminBackButton href="/admin/onboarding-requests" label="Back to onboarding requests" />}
+        />
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          <AdminViewSectionCard
+            title="Organization & site details"
+            subtitle="Select an existing organization and enter hostname, site type, and branding."
+            tone={ADMIN_VIEW_TONES.indigo}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
+              </svg>
+            }
+          >
+            <OnboardingRequestFields
+              values={values}
+              errors={errors}
+              onChange={onChange}
+              onBlurField={onBlurField}
+              registerRef={registerRef}
+              onSelectExistingOrganization={onSelectExistingOrganization}
+              onClearExistingOrganization={onClearExistingOrganization}
+              requireContactDetails={false}
+              hideCrmFields
+              selectExistingOnly
+              tenantIdForLogoUpload={draft.tenantId}
+            />
+          </AdminViewSectionCard>
 
           {/* Site / Tenant provisioning (saved in session draft for approve) */}
-          <div className="border-t border-gray-200 pt-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900">Website Tenant ID &amp; subscription</h2>
+          <AdminViewSectionCard
+            title="Website Tenant ID & subscription"
+            subtitle="These values prefill the approve screen. The real Tenant ID is created when you approve the request."
+            tone={ADMIN_VIEW_TONES.teal}
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+            }
+          >
             <p className="text-sm text-gray-600">
-              These values prefill the approve screen. The real Tenant ID is created when you approve
-              the request. Selecting an organization above suggests a name prefix; once the Tenant ID
-              appears, optional logo upload above becomes available.
+              Selecting an organization above suggests a name prefix; once the Tenant ID appears,
+              optional logo upload above becomes available.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -500,7 +530,7 @@ export default function NewOnboardingRequestClient({
                 />
               </div>
             </div>
-          </div>
+          </AdminViewSectionCard>
 
           {showErrors && errorCount > 0 && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">

@@ -8,6 +8,9 @@ import EventSectionTiles from '@/components/admin/EventSectionTiles';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import { Modal } from '@/components/Modal';
 import SearchFieldClearButton from '@/components/admin/SearchFieldClearButton';
@@ -185,6 +188,45 @@ export default function DiscountCodeListClient({
   return (
     <AdminPageShell maxWidth="5xl">
       <AdminRecordTenantLabel tenantId={eventDetails?.tenantId} />
+      <AdminBreadcrumb
+        accent="rose-amber"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Discount Codes', tone: 'rose' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="amber-rose"
+        title={`Discount Codes${eventDetails?.title ? ` — ${eventDetails.title}` : ''}`}
+        description="Create, edit, search, and toggle promotional discount codes for this event."
+        badges={[
+          { label: 'Promotions', tone: 'rose', uppercase: true },
+          { label: `${discountCodes.length} codes`, tone: 'amber' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
+            <button
+              onClick={handleAddNewClick}
+              className="flex-shrink-0 h-14 rounded-xl bg-blue-100 hover:bg-blue-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6 whitespace-nowrap"
+              title="Add New Discount Code"
+              aria-label="Add New Discount Code"
+              type="button"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <span className="font-semibold text-blue-700">Add New Discount Code</span>
+            </button>
+          </>
+        }
+      />
+
       {/* Concise Event Summary */}
       {eventDetails && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">

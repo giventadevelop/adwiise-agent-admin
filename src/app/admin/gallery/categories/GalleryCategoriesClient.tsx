@@ -12,6 +12,9 @@ import {
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import { Modal } from '@/components/Modal';
 import ErrorDialog from '@/components/ErrorDialog';
 import { FormApiErrorBanner } from '@/components/FormApiErrorBanner';
@@ -201,19 +204,32 @@ export default function GalleryCategoriesClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Gallery Categories</h1>
-          <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Tenant-scoped groups for public gallery albums (e.g. Ecumenical Visits, Major Events).
-            Albums pick one category on create/edit. Deleting a category unassigns it from albums.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <AdminLabeledIconButton label="Back to albums" intent="cancel" href={albumsHref} size="sm" />
-          <AdminLabeledIconButton label="Add category" intent="create" onClick={openCreate} size="sm" />
-        </div>
-      </div>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className="mb-0"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Gallery Albums', href: albumsHref, tone: 'emerald' },
+          { label: 'Categories', tone: 'teal' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="emerald-teal"
+        className="mb-0"
+        badges={[
+          { label: 'Gallery', tone: 'emerald', uppercase: true },
+          { label: `${categories.length} Categor${categories.length === 1 ? 'y' : 'ies'}`, tone: 'teal' },
+        ]}
+        title="Gallery Categories"
+        description="Tenant-scoped groups for public gallery albums (e.g. Ecumenical Visits, Major Events). Albums pick one category on create/edit. Deleting a category unassigns it from albums."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <AdminLabeledIconButton label="Back to albums" intent="cancel" href={albumsHref} size="sm" />
+            <AdminLabeledIconButton label="Add category" intent="create" onClick={openCreate} size="sm" />
+          </div>
+        }
+      />
 
       {!tenantId ? (
         <div className="rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -226,7 +242,16 @@ export default function GalleryCategoriesClient({
         <div className="rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
       ) : null}
 
-      <div className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-slate-300">
+      <AdminViewSectionCard
+        title="Category List"
+        subtitle="Manage display names, slugs, sort order, and active state"
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+        }
+      >
         {loading && categories.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">Loading categories…</div>
         ) : categories.length === 0 ? (
@@ -291,7 +316,7 @@ export default function GalleryCategoriesClient({
             </table>
           </div>
         )}
-      </div>
+      </AdminViewSectionCard>
 
       <p className="text-xs text-slate-500">
         After you add categories, assign them on{' '}

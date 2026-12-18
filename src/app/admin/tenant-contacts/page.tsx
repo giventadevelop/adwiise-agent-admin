@@ -4,6 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom';
 import { useAuth } from '@clerk/nextjs';
 import AdminNavigation from '@/components/AdminNavigation';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import {
+  AdminViewSectionCard,
+  AdminViewStatTile,
+  ADMIN_VIEW_TONES,
+} from '@/components/admin/AdminViewSectionCard';
 import AdminLabeledIconButton, { AdminFormActionBar } from '@/components/admin/AdminLabeledIconButton';
 import AdminMobileCardList from '@/components/admin/AdminMobileCardList';
 import AdminTableActionButtons from '@/components/admin/AdminTableActionButtons';
@@ -427,41 +434,84 @@ export default function TenantContactsPage() {
         : 'border-gray-300 focus:border-blue-500 focus:ring-blue-200'
     }`;
 
+  const activeCount = items.filter((i) => i.isActive !== false).length;
+  const publicCount = items.filter((i) => i.isPublic !== false).length;
+
   return (
-    <div className="min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-8 pb-16" style={adminPageTopStyle}>
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-slate-50/70 px-4 sm:px-6 lg:px-8 pb-16" style={adminPageTopStyle}>
+      <div className="max-w-7xl mx-auto space-y-6">
         <AdminNavigation
           currentPage="tenant-contacts"
           contextLine="Additional department contacts (phone, email, chat links, hours) shown beneath the public contact form."
         />
 
+        <AdminBreadcrumb
+          accent="sky-emerald"
+          className="mb-0"
+          items={[
+            { label: 'Admin Dashboard', href: '/admin' },
+            { label: 'Additional Contacts', tone: 'teal' },
+          ]}
+        />
+
         {toast && (
           <div
             role="status"
-            className={`mb-4 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm ${
+            className={`rounded-2xl border-2 px-4 py-3 text-sm font-semibold shadow-sm ${
               toast.type === 'success'
-                ? 'bg-green-50 border-green-300 text-green-800'
-                : 'bg-red-50 border-red-300 text-red-800'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : 'bg-rose-50 border-rose-300 text-rose-900'
             }`}
           >
             {toast.message}
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Additional Contacts</h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Manage department contact entries (Customer Support, Tech Support, General Inquiry, etc.) with lower priority
-              order shown first.
-            </p>
-          </div>
-          <div className="flex-shrink-0">
+        <AdminPageHero
+          tone="sky-indigo"
+          className="mb-0"
+          badges={[
+            { label: 'Tenant contacts', tone: 'sky', uppercase: true },
+            { label: 'Public directory', tone: 'teal' },
+          ]}
+          title="Additional Contacts"
+          description="Manage department contact entries (Customer Support, Tech Support, General Inquiry, etc.) with lower priority order shown first."
+          actions={
             <AdminLabeledIconButton label="Add Contact" intent="create" onClick={openCreateModal} />
-          </div>
+          }
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <AdminViewStatTile
+            label="Total Contacts"
+            value={String(totalCount)}
+            hint="Matching current query"
+            tone="bg-indigo-50 border-indigo-300 text-indigo-950"
+          />
+          <AdminViewStatTile
+            label="Active (this page)"
+            value={String(activeCount)}
+            hint="Enabled entries shown on page"
+            tone="bg-emerald-50 border-emerald-300 text-emerald-950"
+          />
+          <AdminViewStatTile
+            label="Public (this page)"
+            value={String(publicCount)}
+            hint="Visible on the public contact page"
+            tone="bg-sky-50 border-sky-300 text-sky-950"
+          />
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 mb-6">
+        <AdminViewSectionCard
+          title="Filter & search contacts"
+          subtitle="Narrow by tenant, keyword, department type, or status"
+          tone={ADMIN_VIEW_TONES.sky}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          }
+        >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
             <div className="md:col-span-4">
               <AdminTenantFilterField />
@@ -521,11 +571,22 @@ export default function TenantContactsPage() {
               <AdminLabeledIconButton label="Clear" intent="clear" size="sm" onClick={clearFilters} />
             </div>
           </div>
-        </div>
+        </AdminViewSectionCard>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+          <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">{error}</div>
         )}
+
+        <AdminViewSectionCard
+          title="Contact entries"
+          subtitle="Ordered by priority ranking (lower numbers appear first)"
+          tone={ADMIN_VIEW_TONES.indigo}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+          }
+        >
 
         {loading ? (
           <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-sm text-gray-600">
@@ -743,6 +804,7 @@ export default function TenantContactsPage() {
             )}
           </div>
         </div>
+        </AdminViewSectionCard>
       </div>
 
       <Modal

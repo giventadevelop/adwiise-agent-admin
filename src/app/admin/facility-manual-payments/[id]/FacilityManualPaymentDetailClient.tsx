@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
+import { ADMIN_VIEW_TONES, AdminViewSectionCard } from '@/components/admin/AdminViewSectionCard';
 import { updateFacilityManualPaymentStatusServer } from '../../facilities/ApiServerActions';
 import { useAdminTenantId } from '@/app/admin/AdminTenantContext';
 import type { FacilityManualPaymentRequestDTO } from '@/types/facility';
@@ -69,25 +72,88 @@ export default function FacilityManualPaymentDetailClient({
   ];
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <AdminBackButton href={backHref} label="Back to facility payments" />
-      <h1 className="text-2xl font-bold text-gray-900">Payment #{row.id}</h1>
-      {error ? (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>
-      ) : null}
-      <table className="w-full border border-gray-300 rounded-lg overflow-hidden">
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.label} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-              <th className="text-left px-4 py-2 text-sm font-semibold text-gray-700 w-40">{r.label}</th>
-              <td className="px-4 py-2 text-sm text-gray-900 whitespace-pre-wrap">{r.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex flex-wrap gap-3">
-        {row.status === 'REQUESTED' ? (
+    <div className="space-y-6">
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        className=""
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Facility Rentals', href: '/admin/facilities', tone: 'sky' },
+          { label: 'Facility Manual Payments', href: backHref, tone: 'teal' },
+          { label: `Payment #${row.id}`, tone: 'emerald' },
+        ]}
+      />
+      <AdminPageHero
+        tone="emerald-teal"
+        className=""
+        title={`Payment #${row.id}`}
+        description="Inspect offline facility deposit details and record status updates."
+        badges={[
+          { label: 'Facility payment', tone: 'emerald', uppercase: true },
+          {
+            label: row.status,
+            tone: row.status === 'RECEIVED' ? 'emerald' : row.status === 'VOIDED' || row.status === 'CANCELLED' ? 'rose' : 'amber',
+          },
+          { label: money(row.amountDue), tone: 'teal' },
+          ...(row.manualPaymentMethodType ? [{ label: row.manualPaymentMethodType, tone: 'indigo' as const }] : []),
+        ]}
+        actions={
           <>
+            <AdminBackButton href={backHref} label="Back to facility payments" />
+            {row.facilityBookingId != null ? (
+              <Link
+                href={`/admin/facilities?tab=bookings`}
+                className="flex-shrink-0 h-14 px-5 rounded-xl bg-teal-100 hover:bg-teal-200 text-teal-800 font-semibold flex items-center gap-3 transition-all duration-300 hover:scale-105"
+              >
+                <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-teal-200 flex items-center justify-center">
+                  <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </span>
+                Open booking inbox
+              </Link>
+            ) : null}
+          </>
+        }
+      />
+      {error ? (
+        <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm font-medium text-red-800">{error}</div>
+      ) : null}
+      <AdminViewSectionCard
+        title="Payment details"
+        subtitle="Submitted amounts, method, requester contact, and timestamps."
+        tone={ADMIN_VIEW_TONES.teal}
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        }
+      >
+        <div className="overflow-x-auto rounded-lg border border-gray-200">
+          <table className="w-full overflow-hidden">
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.label} className={i % 2 === 0 ? 'bg-white' : 'bg-teal-50/40'}>
+                  <th className="text-left px-4 py-2.5 text-sm font-semibold text-gray-700 w-44">{r.label}</th>
+                  <td className="px-4 py-2.5 text-sm text-gray-900 whitespace-pre-wrap">{r.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </AdminViewSectionCard>
+      {row.status === 'REQUESTED' ? (
+        <AdminViewSectionCard
+          title="Status actions"
+          subtitle="Mark this offline deposit as received, voided, or cancelled."
+          tone={ADMIN_VIEW_TONES.amber}
+          icon={
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          }
+        >
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               disabled={busy}
@@ -111,17 +177,9 @@ export default function FacilityManualPaymentDetailClient({
               disabled={busy}
               onClick={() => void mark('CANCELLED')}
             />
-          </>
-        ) : null}
-        {row.facilityBookingId != null ? (
-          <Link
-            href={`/admin/facilities?tab=bookings`}
-            className="h-12 px-5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold flex items-center"
-          >
-            Open booking inbox
-          </Link>
-        ) : null}
-      </div>
+          </div>
+        </AdminViewSectionCard>
+      ) : null}
     </div>
   );
 }

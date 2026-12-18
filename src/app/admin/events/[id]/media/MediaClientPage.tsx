@@ -12,7 +12,10 @@ import Link from 'next/link';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { MediaPreviewButton, toMediaPreviewItem } from '@/components/admin/MediaPreview';
 import AdminLabeledIconButton from '@/components/admin/AdminLabeledIconButton';
+import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
 import AdminImagePreviewCard from '@/components/admin/AdminImagePreviewCard';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import CopyInstructionsButton from '@/components/admin/CopyInstructionsButton';
 
@@ -1043,43 +1046,66 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
   }
 
   return (
-    <AdminPageShell maxWidth="5xl"><div className="bg-white rounded shadow p-4 sm:p-8">
+    <AdminPageShell maxWidth="5xl"><div className="bg-white rounded-2xl shadow p-4 sm:p-8">
       <AdminRecordTenantLabel tenantId={eventTenantId} />
+      <AdminBreadcrumb
+        accent="indigo-violet"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: eventDetails?.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Media Files', href: `/admin/events/${eventId}/media/list`, tone: 'amber' },
+          { label: 'Upload Media', tone: 'fuchsia' },
+        ]}
+      />
+
+      <AdminPageHero
+        tone="violet-fuchsia"
+        title="Upload Media Files for Event"
+        description="Upload images, videos, flyers, and official documents directly to this event."
+        badges={[
+          { label: 'Media Upload', tone: 'violet', uppercase: true },
+          ...(eventDetails?.title ? [{ label: eventDetails.title, tone: 'fuchsia' as const }] : []),
+          { label: `${mediaList.length} files`, tone: 'sky' },
+        ]}
+        actions={
+          <>
+            <AdminBackButton href={`/admin/events/${eventId}/media/list`} label="Back to Media List" />
+            <button
+              type="button"
+              className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              onClick={() => uploadFormDivRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              title="Upload Files"
+              aria-label="Upload Files"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <span className="font-semibold text-green-700">Upload Files</span>
+            </button>
+            <button
+              type="button"
+              className="flex-shrink-0 h-14 rounded-xl bg-amber-100 hover:bg-amber-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
+              onClick={() => uploadedMediaSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              title="Go to Uploaded Media Files"
+              aria-label="Go to Uploaded Media Files"
+            >
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center">
+                <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <span className="font-semibold text-amber-700">Uploaded Media</span>
+            </button>
+          </>
+        }
+      />
+
       <EventSectionTiles eventId={eventId} current="media" showTickets showDiscounts />
 
-      {/* Upload Files and Go to Uploaded Media buttons at the top */}
-      <div className="flex justify-end mb-4 gap-2">
-        <button
-          type="button"
-          className="flex-shrink-0 h-14 rounded-xl bg-green-100 hover:bg-green-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-          onClick={() => uploadFormDivRef.current?.scrollIntoView({ behavior: 'smooth' })}
-          title="Upload Files"
-          aria-label="Upload Files"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-          </div>
-          <span className="font-semibold text-green-700">Upload Files</span>
-        </button>
-        <button
-          type="button"
-          className="flex-shrink-0 h-14 rounded-xl bg-yellow-100 hover:bg-yellow-200 flex items-center justify-center gap-3 transition-all duration-300 hover:scale-105 px-6"
-          onClick={() => uploadedMediaSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-          title="Go to Uploaded Media Files"
-          aria-label="Go to Uploaded Media Files"
-        >
-          <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-yellow-200 flex items-center justify-center">
-            <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <span className="font-semibold text-yellow-700">Go to Uploaded Media Files</span>
-        </button>
-      </div>
-      <h1 className="text-2xl font-bold mb-4">
-        Upload Media Files for Event
+      <div className="mb-4">
         <div className="mt-3 mb-2 flex items-center gap-4 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 shadow-sm text-lg font-semibold text-blue-900">
           {eventDetails ? (
             <div className="mt-2 w-full max-w-2xl">
@@ -1122,7 +1148,7 @@ export function MediaClientPage({ eventId, mediaList: initialMediaList, eventDet
             <span className="text-red-600 text-base font-medium">Event not found</span>
           )}
         </div>
-      </h1>
+      </div>
 
       {/* Upload form */}
       <div ref={uploadFormDivRef} className="mt-8 mb-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm">

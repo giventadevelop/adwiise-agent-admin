@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
+import AdminBreadcrumb from '@/components/admin/AdminBreadcrumb';
+import AdminPageHero from '@/components/admin/AdminPageHero';
 import AdminRecordTenantLabel from '@/components/admin/AdminRecordTenantLabel';
+import { AdminViewSectionCard, ADMIN_VIEW_TONES } from '@/components/admin/AdminViewSectionCard';
 import type { EventDetailsDTO, EventManualPaymentMethodDTO, ManualPaymentMethodType } from '@/types';
 import { saveEventManualPaymentMethodsServer } from './ApiServerActions';
 import AdminPageShell from '@/components/admin/AdminPageShell';
@@ -158,19 +161,30 @@ export default function EventManualPaymentMethodsClient({
 
   return (
     <AdminPageShell maxWidth="5xl">
-      <div className="flex flex-wrap gap-3 mb-6">
-        <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
-      </div>
+      <AdminBreadcrumb
+        accent="emerald-teal"
+        items={[
+          { label: 'Admin Dashboard', href: '/admin' },
+          { label: 'Manage Events', href: '/admin/manage-events', tone: 'sky' },
+          { label: event.title || `Event #${eventId}`, href: `/admin/events/${eventId}`, tone: 'violet' },
+          { label: 'Manual Payment Methods', tone: 'teal' },
+        ]}
+      />
 
-      <h1 className="text-2xl font-bold text-gray-900">Manual payment methods</h1>
-      <p className="text-gray-600 mt-1">{event.title}</p>
-      <AdminRecordTenantLabel tenantId={event.tenantId} className="mt-2" />
-
-      <p className="mt-4 text-sm text-gray-700">
-        Turn on the methods this event accepts and tell buyers where to send the money. Only the methods you
-        turn on appear on the manual checkout, in this order. If none are on, checkout shows the
-        tenant&apos;s default manual methods.
-      </p>
+      <AdminPageHero
+        tone="emerald-teal"
+        title="Manual Payment Methods"
+        description="Turn on the manual methods this event accepts and tell buyers where to send the money. If none are on, checkout falls back to the tenant default manual methods."
+        badges={[
+          { label: 'Payments', tone: 'teal', uppercase: true },
+          { label: `${enabledCount} of ${rows.length} enabled`, tone: enabledCount > 0 ? 'emerald' : 'amber' },
+          ...(manualOff ? [{ label: 'Manual Flow Off', tone: 'rose' as const }] : []),
+        ]}
+        actions={
+          <AdminBackButton href={`/admin/events/${eventId}`} label="Back to Event" />
+        }
+        footer={<AdminRecordTenantLabel tenantId={event.tenantId} />}
+      />
 
       {manualOff && (
         <div className="mt-4 rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
@@ -190,7 +204,18 @@ export default function EventManualPaymentMethodsClient({
         </div>
       )}
 
-      <div className="mt-6 space-y-4">
+      <AdminViewSectionCard
+        title="Accepted Methods & Checkout Order"
+        subtitle="Only enabled methods appear on manual checkout, in the order shown below"
+        tone={ADMIN_VIEW_TONES.teal}
+        className="mt-6"
+        icon={
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        }
+      >
+        <div className="space-y-4">
         {rows.map((row, index) => {
           const fields = METHOD_FIELDS.find((f) => f.type === row.paymentMethodType)!;
           const id = `mpm-${row.paymentMethodType}`;
@@ -299,6 +324,7 @@ export default function EventManualPaymentMethodsClient({
           <span className="font-semibold text-green-700">{saving ? 'Saving…' : 'Save payment methods'}</span>
         </button>
       </div>
+      </AdminViewSectionCard>
     </AdminPageShell>
   );
 }

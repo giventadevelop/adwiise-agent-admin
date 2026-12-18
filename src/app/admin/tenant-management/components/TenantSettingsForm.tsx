@@ -1335,7 +1335,7 @@ export default function TenantSettingsForm({
                 )}
               </div>
 
-              <SocialUrlInputs register={register} errors={errors} />
+              <SocialUrlInputs register={register} errors={errors} values={watchedValues} />
               </div>
             </AdminViewSubsection>
 
