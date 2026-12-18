@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help Chat AI Architecture (Admin Hub + Satellites)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6578; --line:#d7dce5; --hub:#e8f0fe; --hubb:#3b6fd8; --sat:#eaf7ef; --satb:#2f8f57; --aws:#fff4e5; --awsb:#d9822b; --warn:#fff6e0; --warnb:#c98a00; --bad:#fdecec; --badb:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:#f7f8fb; }
+  main { max-width:1080px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:30px; margin:0 0 4px; }
+  h2 { font-size:22px; margin:40px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+  h3 { font-size:17px; margin:22px 0 6px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:14px 0; }
+  .tldr { border-left:5px solid var(--hubb); }
+  .warn { background:var(--warn); border-color:var(--warnb); }
+  table { border-collapse:collapse; width:100%; background:#fff; font-size:14.5px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#eef1f6; }
+  code { font-family:Consolas, "SFMono-Regular", monospace; font-size:13.5px; background:#eef1f6; padding:1px 5px; border-radius:4px; }
+  pre { background:#1d2433; color:#e8ecf3; padding:14px 16px; border-radius:8px; overflow:auto; font-size:13px; line-height:1.5; }
+  pre code { background:none; color:inherit; padding:0; }
+  .diagram { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; overflow-x:auto; }
+  .legend span { display:inline-block; margin-right:16px; font-size:13.5px; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:5px; border:1.5px solid; }
+  .pill { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; }
+  .yes { background:#dff3e6; color:#1f6b3e; } .part { background:#fff0cc; color:#7a5600; } .no { background:#fbe0de; color:#8e2a20; }
+  ol li, ul li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Help Chat AI Architecture</h1>
+<p class="sub">Admin hub (<code>adwiise-agent-admin</code>) and satellite sites (reference caller: <code>mosc-in</code>). Written 18 Dec 2026 from the code on HP-OMEN: admin hub branch <code>feature/admin-media-preview</code> (the hub proxy commit <code>c67bc87b</code> is also on <code>main</code> and <code>release/v1.0.0</code>), and <code>mosc-in</code> on <code>main</code>.</p>
+
+<div class="card tldr">
+<h3 style="margin-top:0">The short version</h3>
+<p>There are <b>two chat assistants</b> that share <b>one AI engine</b>:</p>
+<ol>
+  <li><b>Admin Help chat</b>: the floating help bubble inside the admin hub. Only signed-in admins can use it. It answers "how do I do X on this admin page?" from a knowledge pack that lives in the hub, including page guides that the <code>npm run help:guides</code> script writes.</li>
+  <li><b>Satellite site chat</b>: the public visitor chat on a satellite website (today <code>mosc-in</code>). It answers questions about that website's own content.</li>
+</ol>
+<p>Only the admin hub talks to AWS Bedrock (the Claude model). A satellite never holds AWS keys, an IAM role, or <code>BEDROCK_*</code> settings. Its server signs a request with a shared secret and sends it to the hub's endpoint <code>POST /api/public/site-chat-llm</code>. The hub checks the signature, calls Bedrock, and returns the text.</p>
+<p><b>How reusable is it today?</b> The <i>AI engine</i> is fully shared: model, region, AWS access, on/off switch and cost all live in one place. The <i>knowledge and the chat logic</i> are not shared yet. Each satellite still carries its own widget, API route, search over its own pages and CMS, system prompt and offline fallback (about 1,800 lines in <code>mosc-in</code>). So a satellite does not "just call the hub API" yet. It calls the hub only for the final AI step. Section 6 lists what would make it truly plug-in.</p>
+</div>
+
+<h2>1. Big-picture diagram</h2>
+<div class="legend">
+  <span><i class="sw" style="background:var(--sat);border-color:var(--satb)"></i>Satellite site (mosc-in)</span>
+  <span><i class="sw" style="background:var(--hub);border-color:var(--hubb)"></i>Admin hub (adwiise-agent-admin)</span>
+  <span><i class="sw" style="background:var(--aws);border-color:var(--awsb)"></i>AWS</span>
+  <span><i class="sw" style="background:#f2f2f2;border-color:#888"></i>Browser</span>
+</div>
+<div class="diagram">
+<svg viewBox="0 0 1040 760" width="100%" role="img" aria-label="Help chat architecture diagram" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a4356"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f8f57"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b6fd8"/></marker>
+  </defs>
+
+  <!-- Satellite zone -->
+  <rect x="10" y="10" width="330" height="560" rx="12" fill="#eaf7ef" stroke="#2f8f57" stroke-width="1.5"/>
+  <text x="24" y="34" font-weight="700" font-size="15" fill="#1f6b3e">Satellite site: mosc-in (Amplify)</text>
+
+  <rect x="30" y="50" width="290" height="58" rx="8" fill="#f2f2f2" stroke="#888"/>
+  <text x="44" y="72" font-weight="700">Visitor's browser</text>
+  <text x="44" y="92">MoscSiteChat widget (layout.tsx)</text>
+
+  <rect x="30" y="140" width="290" height="70" rx="8" fill="#fff" stroke="#2f8f57"/>
+  <text x="44" y="162" font-weight="700">POST /api/public/site-chat</text>
+  <text x="44" y="181">same-origin check, 15 questions/min per IP,</text>
+  <text x="44" y="199">question ≤ 500 chars, last 6 turns of history</text>
+
+  <rect x="30" y="234" width="290" height="92" rx="8" fill="#fff" stroke="#2f8f57"/>
+  <text x="44" y="256" font-weight="700">Retrieve (src/lib/siteChat)</text>
+  <text x="44" y="275">• static page index (npm run chat:index)</text>
+  <text x="44" y="293">• live Strapi CMS loaders, 5 min cache</text>
+  <text x="44" y="311">• keyword scoring → top 10 chunks</text>
+
+  <rect x="30" y="350" width="290" height="74" rx="8" fill="#fff" stroke="#2f8f57"/>
+  <text x="44" y="372" font-weight="700">Build prompt + sign</text>
+  <text x="44" y="391">MOSC system prompt + JSON payload</text>
+  <text x="44" y="409">HMAC-SHA256 with the shared secret</text>
+
+  <rect x="30" y="448" width="290" height="104" rx="8" fill="#fff" stroke="#2f8f57" stroke-dasharray="5 4"/>
+  <text x="44" y="470" font-weight="700">Offline fallback (stub)</text>
+  <text x="44" y="489">used when hub is off, rate limited,</text>
+  <text x="44" y="507">unreachable, or 18 s timeout passes:</text>
+  <text x="44" y="525">quotes the best 3 saved page snippets</text>
+  <text x="44" y="543">with links</text>
+
+  <line x1="175" y1="108" x2="175" y2="138" stroke="#2f8f57" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="175" y1="210" x2="175" y2="232" stroke="#2f8f57" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="175" y1="326" x2="175" y2="348" stroke="#2f8f57" stroke-width="2" marker-end="url(#ag)"/>
+
+  <!-- Hub zone -->
+  <rect x="380" y="10" width="420" height="740" rx="12" fill="#e8f0fe" stroke="#3b6fd8" stroke-width="1.5"/>
+  <text x="394" y="34" font-weight="700" font-size="15" fill="#1d4fb0">Admin hub: adwiise-agent-admin (Amplify SSR)</text>
+
+  <!-- satellite proxy path -->
+  <rect x="400" y="350" width="380" height="96" rx="8" fill="#fff" stroke="#3b6fd8"/>
+  <text x="414" y="372" font-weight="700">POST /api/public/site-chat-llm</text>
+  <text x="414" y="391">1. verify HMAC, 5 min replay window (no Clerk login)</text>
+  <text x="414" y="409">2. limits: system ≤ 4,000 chars, userText ≤ 30,000</text>
+  <text x="414" y="427">3. 60 calls/min per tenantId (in memory) → 4. Bedrock</text>
+
+  <!-- shared engine -->
+  <rect x="400" y="480" width="380" height="104" rx="8" fill="#fff" stroke="#3b6fd8" stroke-width="2.5"/>
+  <text x="414" y="502" font-weight="700">Shared engine: src/lib/adminHelp/bedrock.ts</text>
+  <text x="414" y="521">invokeSharedBedrockText()</text>
+  <text x="414" y="540">env: BEDROCK_ENABLED, _REGION, _MODEL_ID</text>
+  <text x="414" y="559">default us.anthropic.claude-sonnet-5-5, us-east-1,</text>
+  <text x="414" y="576">max 1,200 output tokens</text>
+
+  <!-- admin path -->
+  <rect x="400" y="50" width="380" height="58" rx="8" fill="#f2f2f2" stroke="#888"/>
+  <text x="414" y="72" font-weight="700">Admin's browser (/admin/...)</text>
+  <text x="414" y="92">AdminHelpChat bubble (AdminTenantContext.tsx)</text>
+
+  <rect x="400" y="140" width="380" height="70" rx="8" fill="#fff" stroke="#3b6fd8"/>
+  <text x="414" y="162" font-weight="700">POST /api/admin/help-chat</text>
+  <text x="414" y="181">Clerk sign-in required + admin role (401 / 403)</text>
+  <text x="414" y="199">question, pathname, siteType, tenantId</text>
+
+  <rect x="400" y="234" width="380" height="92" rx="8" fill="#fff" stroke="#3b6fd8"/>
+  <text x="414" y="256" font-weight="700">Retrieve (src/lib/adminHelp)</text>
+  <text x="414" y="275">• knowledge pack: routes, how-tos, concepts, guides</text>
+  <text x="414" y="293">• current page's guide first, 3 slots for other pages</text>
+  <text x="414" y="311">• top 8 chunks; super-admin topics blocked for others</text>
+
+  <rect x="400" y="610" width="380" height="124" rx="8" fill="#fff" stroke="#3b6fd8" stroke-dasharray="5 4"/>
+  <text x="414" y="632" font-weight="700">Build time: npm run help:guides</text>
+  <text x="414" y="651">scans admin page.tsx + imported components</text>
+  <text x="414" y="669">+ src/app/admin/**/help/*.help.md business rules</text>
+  <text x="414" y="687">→ asks Bedrock to write a guide per page</text>
+  <text x="414" y="705">→ pageGuides.generated.json (70 guides)</text>
+  <text x="414" y="723">help:guides:check = hash check, no AI call</text>
+
+  <line x1="590" y1="108" x2="590" y2="138" stroke="#3b6fd8" stroke-width="2" marker-end="url(#ab)"/>
+  <line x1="590" y1="210" x2="590" y2="232" stroke="#3b6fd8" stroke-width="2" marker-end="url(#ab)"/>
+  <path d="M780,280 C830,280 830,530 782,530" fill="none" stroke="#3b6fd8" stroke-width="2" marker-end="url(#ab)"/>
+  <text x="818" y="300" fill="#1d4fb0" font-size="12">admin</text>
+  <text x="818" y="314" fill="#1d4fb0" font-size="12">prompt</text>
+  <line x1="590" y1="446" x2="590" y2="478" stroke="#3b6fd8" stroke-width="2" marker-end="url(#ab)"/>
+  <path d="M400,672 L390,672 L390,280 L398,280" fill="none" stroke="#3b6fd8" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ab)"/>
+  <text x="414" y="602" fill="#1d4fb0" font-size="11.5">feeds the knowledge pack (dashed line, left)</text>
+
+  <!-- cross-zone call -->
+  <path d="M320,387 L398,397" fill="none" stroke="#3a4356" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="326" y="366" font-size="11.5" font-weight="700" fill="#3a4356">signed</text><text x="326" y="380" font-size="11.5" font-weight="700" fill="#3a4356">HTTPS</text>
+  <path d="M398,420 C360,440 350,470 322,488" fill="none" stroke="#2f8f57" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+  <text x="326" y="452" font-size="11.5" fill="#1f6b3e">on error</text>
+
+  <!-- AWS -->
+  <rect x="840" y="440" width="190" height="184" rx="12" fill="#fff4e5" stroke="#d9822b" stroke-width="1.5"/>
+  <text x="854" y="464" font-weight="700" font-size="15" fill="#a35a10">AWS</text>
+  <text x="854" y="488" font-weight="700">Bedrock Runtime</text>
+  <text x="854" y="506">InvokeModel</text>
+  <text x="854" y="524">Claude Sonnet 5.5</text>
+  <text x="854" y="550" font-weight="700">Credentials</text>
+  <text x="854" y="568">Amplify: compute role</text>
+  <text x="854" y="586">AmplifySSRLoggingRole</text>
+  <text x="854" y="604">Local: ~/.aws default</text>
+  <line x1="780" y1="532" x2="838" y2="532" stroke="#d9822b" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- response note -->
+  <text x="24" y="600" font-weight="700" fill="#3a4356">Reply path</text>
+  <text x="24" y="620" fill="#3a4356">Hub returns { reply, modelId } (or 401 / 429 / 502 / 503).</text>
+  <text x="24" y="638" fill="#3a4356">mosc-in route adds sources + suggested chips and</text>
+  <text x="24" y="656" fill="#3a4356">returns { reply, sources, suggestedChips, backend }</text>
+  <text x="24" y="674" fill="#3a4356">to the widget, which renders the Markdown.</text>
+  <text x="24" y="704" fill="#3a4356">The visitor's browser never talks to the hub.</text>
+</svg>
+</div>
+
+<h2>2. Flow A: Admin Help chat (inside the hub)</h2>
+<ol>
+  <li>An admin opens any <code>/admin/...</code> page. <code>AdminTenantContext.tsx</code> mounts the <code>AdminHelpChat</code> bubble. On open it calls <code>GET /api/admin/help-chat?pathname=...</code> for suggested question chips (no AI call).</li>
+  <li>The admin asks a question. The bubble sends <code>POST /api/admin/help-chat</code> with the question, current <code>pathname</code>, <code>siteType</code> and <code>tenantId</code>.</li>
+  <li>The route checks the Clerk session (401 if missing) and the admin role through <code>getCurrentAdminAccess()</code> (403 if not an admin). If the browser does not send a tenant, it uses the admin's default tenant.</li>
+  <li><code>answerAdminHelpQuestion()</code> blocks platform-only topics (satellite domains, tenant creation, onboarding approval) for non super-admins, then <code>retrieveAdminHelpKnowledge()</code> picks the 8 most relevant knowledge chunks. The guide for the page the admin is on comes first; 3 slots are kept for other pages so "where do I go to..." questions work.</li>
+  <li>The admin system prompt plus the chunks go to Bedrock through the shared engine. The reply comes back with <code>backend: "bedrock"</code>, the model id, and the chunk ids used.</li>
+  <li>If Bedrock is switched off or fails, the hub answers from saved help text instead (<code>backend: "stub"</code>, with <code>fallbackReason</code> <code>disabled</code>, <code>error</code> or <code>empty</code>) and says that AI help is not available right now.</li>
+</ol>
+
+<h3>Where the admin knowledge comes from</h3>
+<table>
+  <tr><th>Source</th><th>File</th><th>Written by</th></tr>
+  <tr><td>Route map (what each admin page is, related pages)</td><td><code>src/lib/adminHelp/knowledge/routeMap.ts</code></td><td>Hand</td></tr>
+  <tr><td>How-to answers with keywords</td><td><code>knowledge/howTos.ts</code>, <code>hubGuides.ts</code>, <code>operatorGuides.ts</code></td><td>Hand</td></tr>
+  <tr><td>Business terms (organization, tenant, location)</td><td><code>knowledge/concepts.ts</code></td><td>Hand</td></tr>
+  <tr><td>Hand-written page guides</td><td><code>knowledge/pageGuides.ts</code></td><td>Hand</td></tr>
+  <tr><td>Generated page guides (70 today)</td><td><code>knowledge/generated/pageGuides.generated.json</code></td><td><code>npm run help:guides</code></td></tr>
+  <tr><td>Business rules the UI does not show</td><td><code>src/app/admin/&lt;feature&gt;/help/*.help.md</code> (10 files)</td><td>Hand, fed to the generator as trusted facts</td></tr>
+</table>
+
+<h3>The page guide generator (<code>npm run help:guides</code>)</h3>
+<p>This is a build-time step, not something that runs when an admin asks a question. For each admin page group, <code>scripts/generate-admin-help-page-guides.ts</code> collects the <code>page.tsx</code> files and the admin components they import (2 levels deep), adds the colocated <code>*.help.md</code> notes, pulls out what an admin actually sees (headings, labels, buttons, help text, limits, tab names), and asks Bedrock to write a section-by-section guide from only those facts. Each guide stores a hash of its source files, so the script only regenerates guides whose pages changed.</p>
+<pre><code>npm run help:guides                      # regenerate stale or missing guides (calls Bedrock)
+npm run help:guides:check                # hash check only, exits 1 if a guide is stale
+npx tsx scripts/generate-admin-help-page-guides.ts --only manage-events --force
+npx tsx scripts/generate-admin-help-page-guides.ts --dump school-site   # show what the model sees</code></pre>
+<p>On HP-OMEN run it from Windows PowerShell with <code>NODE_OPTIONS=--use-system-ca</code>, because the Node certificate store otherwise rejects the AWS endpoint. It uses the same AWS credentials as the chat.</p>
+
+<h2>3. Flow B: Satellite site chat (mosc-in calling the hub)</h2>
+<ol>
+  <li>A visitor opens the floating chat (<code>src/components/mosc-redesign/MoscSiteChat.tsx</code>, mounted in <code>src/app/layout.tsx</code>) and asks a question. The browser calls its <b>own</b> site: <code>POST /api/public/site-chat</code> with <code>question</code>, <code>pathname</code> and recent <code>history</code>.</li>
+  <li>The mosc-in route rejects cross-origin calls, allows 15 questions per minute per IP, limits a question to 500 characters, and keeps the last 6 turns.</li>
+  <li><code>answerSiteChatQuestion()</code> loads live Strapi content that matches the question (bishops, dioceses, parishes, priests, news, and so on, cached 5 minutes) and merges it with the static page index. It keeps the top 10 chunks.</li>
+  <li><code>invokeSiteChatBedrock()</code> builds the MOSC system prompt and a JSON payload (question, current page, last 4 turns, chunks). It signs <code>timestamp + "." + body</code> with HMAC-SHA256 and posts to the hub with headers <code>x-hub-timestamp</code>, <code>x-hub-signature</code> and <code>x-tenant-id</code>. It waits up to 18 seconds.</li>
+  <li>The hub's <code>/api/public/site-chat-llm</code> verifies the signature (constant-time compare, 5 minute window), checks sizes, applies 60 calls per minute per tenant, and calls Bedrock through the same <code>invokeSharedBedrockText()</code> the admin chat uses. It returns <code>{ reply, modelId }</code>.</li>
+  <li>mosc-in adds up to 4 source links and suggested chips and returns the answer to the widget. On any hub failure (401, 429, 502, 503, timeout, empty reply) it falls back to its local saved-info answer.</li>
+</ol>
+
+<h3>The request on the wire</h3>
+<pre><code>POST https://www.adwiiseagent.ai/api/public/site-chat-llm     (dev pool: https://dev.adwiiseagent.ai/...)
+Content-Type: application/json
+x-hub-timestamp: 1766090000000
+x-hub-signature: hex( HMAC_SHA256( secret, "1766090000000." + rawBody ) )
+x-tenant-id: &lt;satellite tenant id&gt;
+
+{ "system": "&lt;site system prompt, ≤ 4,000 chars&gt;",
+  "userText": "&lt;JSON with question, page, history, knowledge, ≤ 30,000 chars&gt;",
+  "maxTokens": 1000,
+  "tenantId": "&lt;satellite tenant id&gt;" }
+
+200 { "reply": "...markdown...", "modelId": "us.anthropic.claude-sonnet-5-5" }
+401 Unauthorized | 400 bad input | 429 rate limited (Retry-After) | 503 Bedrock off on hub | 502 Bedrock failed</code></pre>
+
+<h2>4. What is configured, and where</h2>
+<table>
+  <tr><th>Setting</th><th>Admin hub</th><th>Satellite (mosc-in)</th></tr>
+  <tr><td>AI on/off</td><td><code>BEDROCK_ENABLED</code> (or <code>ADMIN_HELP_BEDROCK_ENABLED</code>), default on. Turning it off stops both admin help and every satellite (hub returns 503).</td><td><code>SITE_CHAT_ENABLED</code> (or <code>BEDROCK_ENABLED</code>), default on. Off = local saved-info answers only.</td></tr>
+  <tr><td>Model</td><td><code>BEDROCK_MODEL_ID</code>, default <code>us.anthropic.claude-sonnet-5-5</code></td><td>None. Uses whatever the hub runs.</td></tr>
+  <tr><td>Region</td><td><code>BEDROCK_REGION</code>, default <code>us-east-1</code></td><td>None</td></tr>
+  <tr><td>AWS access</td><td>Amplify compute role <code>AmplifySSRLoggingRole</code>; local runs use the <code>~/.aws</code> default profile</td><td>None. No AWS SDK, no IAM role.</td></tr>
+  <tr><td>Hub address</td><td>n/a</td><td>Defaults to <code>https://&lt;auth primary host&gt;/api/public/site-chat-llm</code>, where the host is <code>NEXT_PUBLIC_PRIMARY_DOMAIN</code> (default <code>www.adwiiseagent.ai</code>) or <code>dev.adwiiseagent.ai</code> for dev-pool sites. <code>SITE_CHAT_HUB_URL</code> overrides it, for example <code>http://localhost:3000/...</code>.</td></tr>
+  <tr><td>Shared secret</td><td colspan="2">First one found of <code>SITE_CHAT_HUB_SECRET</code>, <code>AMPLIFY_SITE_CHAT_HUB_SECRET</code>, <code>CLERK_SECRET_KEY</code>, <code>AMPLIFY_CLERK_SECRET_KEY</code>. Both sides must resolve to the same value. Today it is the shared Clerk secret key, so no new setting was needed.</td></tr>
+  <tr><td>Sign-in</td><td>Admin chat: Clerk session + admin role. Satellite proxy: <code>/api/public(.*)</code> is public in <code>middleware.ts</code>, so the HMAC signature is the only gate.</td><td>Visitor chat is public (no sign-in).</td></tr>
+  <tr><td>CORS</td><td><code>next.config.mjs</code> sends <code>Access-Control-Allow-Origin: *</code> on all <code>/api/*</code>, but only allows the <code>Content-Type</code> and <code>Authorization</code> headers. A browser therefore cannot send the <code>x-hub-*</code> headers, which is fine: the call is server to server and CORS does not apply.</td><td>Own route rejects any cross-origin browser call.</td></tr>
+  <tr><td>Rate limits</td><td>60 per minute per tenant on the proxy (in memory, per server instance)</td><td>15 per minute per visitor IP (in memory)</td></tr>
+  <tr><td>Tenant</td><td>Admin chat: tenant from the request or the admin's default tenant; used as page context. Proxy: tenant id only used for the rate-limit bucket and logs.</td><td><code>getTenantId()</code> from the site's env (falls back to <code>mosc-in</code>); Strapi loaders are tenant scoped.</td></tr>
+</table>
+
+<h2>5. How reusable is it?</h2>
+<table>
+  <tr><th>Piece</th><th>Shared from the hub?</th><th>Notes</th></tr>
+  <tr><td>Bedrock access, model, region, on/off, cost</td><td><span class="pill yes">Yes</span></td><td>One place. Changing the model on the hub changes it for every site.</td></tr>
+  <tr><td>Calling code for Bedrock (request body, reading Claude's reply)</td><td><span class="pill yes">Yes</span></td><td><code>invokeSharedBedrockText()</code> is used by both the admin chat and the satellite proxy.</td></tr>
+  <tr><td>Auth between satellite and hub</td><td><span class="pill yes">Yes</span></td><td>Any satellite that has the same Clerk secret (or <code>SITE_CHAT_HUB_SECRET</code>) can sign requests. No per-site registration.</td></tr>
+  <tr><td>Signing client on the satellite</td><td><span class="pill part">Copied</span></td><td>About 60 lines in <code>mosc-in/src/lib/siteChat/bedrock.ts</code>. Not in a shared package.</td></tr>
+  <tr><td>Chat widget</td><td><span class="pill no">No</span></td><td><code>MoscSiteChat.tsx</code> (387 lines) is MOSC-specific.</td></tr>
+  <tr><td>Public chat route, IP rate limit</td><td><span class="pill no">No</span></td><td>Lives in each satellite.</td></tr>
+  <tr><td>Knowledge: page index, CMS loaders, search</td><td><span class="pill no">No</span></td><td>Each satellite indexes its own pages and CMS. This is the biggest part of the work per site.</td></tr>
+  <tr><td>System prompt and tone</td><td><span class="pill no">No</span></td><td>Each satellite writes its own (the hub accepts any prompt up to 4,000 chars).</td></tr>
+  <tr><td>Admin page guides (<code>help:guides</code>)</td><td><span class="pill no">Admin only</span></td><td>They describe the admin hub screens. Satellites do not use them.</td></tr>
+</table>
+
+<div class="card warn">
+<h3 style="margin-top:0">Things to know (found while reading the code)</h3>
+<ul>
+  <li><b>The secret is the Clerk secret key.</b> This works only while the satellite and the hub use the same Clerk instance (prod pool with <code>www</code>, dev pool with <code>dev</code>). If the Clerk key is rotated on one side only, every satellite chat silently drops to saved-info answers. A dedicated secret is safer.</li>
+  <li><b>If you add a dedicated secret, use the <code>AMPLIFY_</code> name.</b> Both <code>amplify.yml</code> files copy only some prefixes (<code>NEXT_PUBLIC_</code>, <code>AMPLIFY_</code>, <code>CLERK_</code>, ... ) into <code>.env.production</code>. <code>SITE_CHAT_HUB_SECRET</code> is not in that list, so on Amplify it must be set as <code>AMPLIFY_SITE_CHAT_HUB_SECRET</code> (the code already reads that name), or the prefix must be added to the grep.</li>
+  <li><b>The tenant id is not checked.</b> The satellite says which tenant it is, and the hub trusts it. It only affects the rate-limit bucket and logs, but anyone holding the secret can use any tenant name.</li>
+  <li><b>The proxy is a general prompt runner.</b> Whoever holds the secret can send any system prompt and text to Claude on the hub's AWS bill, within the size and rate limits. That is fine for servers you own; do not put the secret in browser code.</li>
+  <li><b>Rate limits are per server instance.</b> They live in memory, so with several Amplify instances the real limit is higher than 60 per minute.</li>
+  <li><b>Switching Bedrock off on the hub also switches off every satellite.</b> They all fall back to saved-info answers.</li>
+</ul>
+</div>
+
+<h2>6. To make satellites "just call the hub"</h2>
+<p>Two ways to go further. Neither is built yet.</p>
+<ol>
+  <li><b>Package it (smaller step).</b> Move the widget, the public route handler, the signing client, the rate limiter and the stub into the shared <code>@adwiise/site-features</code> package that the six satellites already use. Each site would then supply only its system prompt text and a list of knowledge loaders. The hub stays a pure AI proxy.</li>
+  <li><b>Hub-hosted chat (bigger step).</b> Add a hub endpoint that takes <code>{ tenantId, question, pathname, history }</code> and does the retrieval itself from the tenant's data in the backend (events, sponsors, team, pages from <code>tenant_settings</code>), with a prompt built from tenant settings. A satellite would then only need the widget and one signed call. This needs a per-tenant secret or allowlist so the tenant id can be trusted, and a shared store (not memory) for rate limits.</li>
+</ol>
+
+<h2>7. File map</h2>
+<table>
+  <tr><th>Project</th><th>File</th><th>Role</th></tr>
+  <tr><td>hub</td><td><code>src/app/api/admin/help-chat/route.ts</code></td><td>Admin chat API (Clerk + admin role)</td></tr>
+  <tr><td>hub</td><td><code>src/app/api/public/site-chat-llm/route.ts</code></td><td>Satellite AI proxy (HMAC)</td></tr>
+  <tr><td>hub</td><td><code>src/lib/satelliteChatAuth.ts</code></td><td>Signature check</td></tr>
+  <tr><td>hub</td><td><code>src/lib/adminHelp/bedrock.ts</code></td><td>Shared Bedrock engine + admin stub</td></tr>
+  <tr><td>hub</td><td><code>src/lib/adminHelp/{answer,retrieve,prompt,types}.ts</code></td><td>Admin chat logic</td></tr>
+  <tr><td>hub</td><td><code>src/lib/adminHelp/knowledge/**</code></td><td>Admin knowledge pack</td></tr>
+  <tr><td>hub</td><td><code>scripts/generate-admin-help-page-guides.ts</code></td><td><code>npm run help:guides</code></td></tr>
+  <tr><td>hub</td><td><code>src/components/admin/AdminHelpChat.tsx</code></td><td>Admin chat bubble</td></tr>
+  <tr><td>mosc-in</td><td><code>src/components/mosc-redesign/MoscSiteChat.tsx</code></td><td>Visitor chat widget</td></tr>
+  <tr><td>mosc-in</td><td><code>src/app/api/public/site-chat/route.ts</code></td><td>Visitor chat API</td></tr>
+  <tr><td>mosc-in</td><td><code>src/lib/siteChat/bedrock.ts</code></td><td>Signs and calls the hub, local stub</td></tr>
+  <tr><td>mosc-in</td><td><code>src/lib/siteChat/{answer,retrieve,prompt,liveStrapi,rateLimit}.ts</code></td><td>Site chat logic and knowledge</td></tr>
+  <tr><td>mosc-in</td><td><code>documentation/site_chat/README.md</code></td><td>Setup notes for the satellite side</td></tr>
+</table>
+
+</main>
+</body>
+</html>
