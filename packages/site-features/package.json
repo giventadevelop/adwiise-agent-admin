@@ -1,6 +1,6 @@
 {
   "name": "@adwiise/site-features",
-  "version": "0.11.2",
+  "version": "0.13.1",
   "description": "Shared public-site features for Adwiise satellite sites, built once and themed per site.",
   "license": "UNLICENSED",
   "sideEffects": [
@@ -9,6 +9,7 @@
   "exports": {
     "./manual-checkout": "./src/manual-checkout/index.ts",
     "./event-registration": "./src/event-registration/index.ts",
+    "./event-competitions": "./src/event-competitions/index.ts",
     "./focus-groups": "./src/focus-groups/index.ts",
     "./calendar": "./src/calendar/index.ts",
     "./team": "./src/team/index.ts",
@@ -19,6 +20,7 @@
     "./contact-form": "./src/contact-form/index.ts",
     "./sports": "./src/sports/index.ts",
     "./facility-rentals": "./src/facility-rentals/index.ts",
+    "./platform-credit": "./src/platform-credit/index.ts",
     "./site-flags": "./src/site-flags/index.ts",
     "./core": "./src/core/index.ts",
     "./ui": "./src/ui/index.ts",
@@ -39,3 +41,4 @@
     "react-dom": ">=18.2"
   }
 }
+

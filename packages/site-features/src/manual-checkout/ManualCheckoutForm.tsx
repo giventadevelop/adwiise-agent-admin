@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import type {
@@ -16,6 +16,8 @@ import { MANUAL_PAYMENT_METHODS, payToLines } from './paymentMethods';
 export interface ManualCheckoutOptions {
   /** Show the optional "Notes for the organizer" field (stored as buyer_notes, max 1000). Default true. */
   buyerNotes?: boolean;
+  /** Require a phone number (requesterPhone) on manual checkout. Default false (read from event.manualPaymentPhoneRequired in ManualCheckoutPage). */
+  requirePhone?: boolean;
   /** Image shown on sold-out ticket rows. */
   soldOutImageSrc?: string;
   /** Base path of the event routes (default "/events"). */
@@ -69,10 +71,18 @@ export default function ManualCheckoutForm({
 }: ManualCheckoutFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const formTopRef = useRef<HTMLDivElement>(null);
   const { cn, components } = useSiteFeaturesUI();
+
+  const scrollToFormTop = () => {
+    requestAnimationFrame(() => {
+      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    });
+  };
   const { SubmitButton } = components;
   const basePath = options.eventsBasePath ?? '/events';
   const showBuyerNotes = options.buyerNotes ?? true;
+  const requirePhone = options.requirePhone ?? false;
   const soldOutImageSrc = options.soldOutImageSrc ?? '/images/tickets_sold_out.jpg';
 
   const eventData = initialData.event;
@@ -112,6 +122,7 @@ export default function ManualCheckoutForm({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [firstNameError, setFirstNameError] = useState(false);
   const [lastNameError, setLastNameError] = useState(false);
+  const [phoneError, setPhoneError] = useState(false);
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const [ticketSelectionError, setTicketSelectionError] = useState(false);
   const [acknowledgmentChecked, setAcknowledgmentChecked] = useState(false);
@@ -232,6 +243,7 @@ export default function ManualCheckoutForm({
     setEmailError(null);
     setFirstNameError(false);
     setLastNameError(false);
+    setPhoneError(false);
     setTicketSelectionError(false);
     setPaymentMethodError(false);
     setAcknowledgmentError(false);
@@ -242,12 +254,15 @@ export default function ManualCheckoutForm({
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
     const trimmedFirst = firstName.trim();
     const trimmedLast = lastName.trim();
+    const trimmedPhone = phone.trim();
+    const hasPhoneError = requirePhone && !trimmedPhone;
 
     if (!hasTickets) validationErrors.push('Please select at least one ticket');
     if (!trimmedEmail) validationErrors.push('Email is required');
     else if (!emailValid) validationErrors.push('Please enter a valid email address');
     if (!trimmedFirst) validationErrors.push('First name is required');
     if (!trimmedLast) validationErrors.push('Last name is required');
+    if (hasPhoneError) validationErrors.push('Phone number is required');
     if (!selectedPaymentMethod) validationErrors.push('Please select a payment method');
     if (!acknowledgmentChecked) {
       validationErrors.push('Please acknowledge that tickets will be issued after payment confirmation');
@@ -256,14 +271,15 @@ export default function ManualCheckoutForm({
     if (validationErrors.length > 0) {
       const hasEmailError = !trimmedEmail || !emailValid;
       setTicketSelectionError(!hasTickets);
-      setContactInfoError(hasEmailError || !trimmedFirst || !trimmedLast);
+      setContactInfoError(hasEmailError || !trimmedFirst || !trimmedLast || hasPhoneError);
       setFirstNameError(!trimmedFirst);
       setLastNameError(!trimmedLast);
+      setPhoneError(hasPhoneError);
       setEmailError(hasEmailError ? (trimmedEmail ? 'Please enter a valid email address' : 'Email is required') : null);
       setPaymentMethodError(!selectedPaymentMethod);
       setAcknowledgmentError(!acknowledgmentChecked);
       setError(validationErrors.join('. '));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormTop();
       return;
     }
 
@@ -305,7 +321,7 @@ export default function ManualCheckoutForm({
           : 'We could not submit your payment request. Please try again, or contact the organizer if it keeps failing.';
       setError(message);
       setIsSubmitting(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormTop();
     }
   };
 
@@ -321,7 +337,7 @@ export default function ManualCheckoutForm({
       )}
 
       <div className="sf-container">
-        <div className={cn('card', 'sf-card--page')}>
+        <div ref={formTopRef} className={cn('card', 'sf-card--page')} style={{ scrollMarginTop: '6rem' }}>
           <h2 className={cn('title')}>Manual Payment Checkout</h2>
 
           {error && (
@@ -509,8 +525,23 @@ export default function ManualCheckoutForm({
                   {lastNameError && <p className="sf-field-error">Last name is required</p>}
                 </div>
                 <div>
-                  <label className={cn('label')} htmlFor="sf-mc-phone">Phone</label>
-                  <input id="sf-mc-phone" type="tel" autoComplete="tel" value={phone} className={cn('input')} onChange={(e) => setPhone(e.target.value)} />
+                  <label className={cn('label')} htmlFor="sf-mc-phone">
+                    Phone {requirePhone && <span className="sf-required">*</span>}
+                  </label>
+                  <input
+                    id="sf-mc-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    aria-invalid={phoneError}
+                    aria-required={requirePhone || undefined}
+                    className={cn('input', phoneError && 'is-invalid')}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (phoneError && e.target.value.trim()) setPhoneError(false);
+                    }}
+                  />
+                  {phoneError && <p className="sf-field-error">Phone number is required</p>}
                 </div>
               </div>
             </section>

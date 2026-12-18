@@ -24,6 +24,7 @@ export interface SfEventDetails {
   timezone?: string | null;
   location?: string | null;
   manualPaymentEnabled?: boolean | null;
+  manualPaymentPhoneRequired?: boolean | null;
   paymentFlowMode?: string | null;
 }
 
