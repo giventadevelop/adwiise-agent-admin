@@ -194,6 +194,7 @@ export interface EventDetailsDTO {
   paymentFlowMode?: 'STRIPE_ONLY' | 'MANUAL_ONLY' | 'HYBRID';
   /** Is manual payment enabled for this event */
   manualPaymentEnabled?: boolean;
+  manualPaymentPhoneRequired?: boolean;
   /** Created at (ISO date-time) */
   createdAt: string;
   /** Updated at (ISO date-time) */

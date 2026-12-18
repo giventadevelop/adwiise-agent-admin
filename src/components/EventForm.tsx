@@ -60,6 +60,7 @@ export const defaultEvent: EventDetailsDTO = {
   fromEmail: '',
   paymentFlowMode: 'STRIPE_ONLY',
   manualPaymentEnabled: false,
+  manualPaymentPhoneRequired: false,
   createdBy: undefined,
   createdAt: '',
   updatedAt: '',
@@ -1094,6 +1095,7 @@ export function EventForm({
       liveEventPriorityRanking: Number(form.liveEventPriorityRanking) || 0,
       paymentFlowMode: form.paymentFlowMode || 'STRIPE_ONLY',
       manualPaymentEnabled: !!form.manualPaymentEnabled,
+      manualPaymentPhoneRequired: !!form.manualPaymentPhoneRequired,
       externalTicketUrl: useExternalTicketUrl ? (externalTicketUrl?.trim() || undefined) : undefined,
     };
     onSubmit(sanitizedForm);
@@ -1641,7 +1643,7 @@ export function EventForm({
           Configure how payments are processed for this event. Choose between Stripe-only, Manual-only (Zelle, Venmo, Cash App, etc.), or Hybrid mode.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div>
             <label className="block font-medium mb-2">Payment Flow Mode *</label>
             <select
@@ -1701,6 +1703,39 @@ export function EventForm({
                 </a>
               </p>
             )}
+          </div>
+
+          <div className="flex flex-col justify-start">
+            <label className="block font-medium mb-2">Require Phone Number (Manual Checkout)</label>
+            <div className="custom-grid-cell">
+              <label className="flex flex-col items-center">
+                <span className="relative flex items-center justify-center">
+                  <input
+                    ref={(el) => { if (el) fieldRefs.current.manualPaymentPhoneRequired = el; }}
+                    type="checkbox"
+                    name="manualPaymentPhoneRequired"
+                    checked={form.manualPaymentPhoneRequired ?? false}
+                    onChange={e => setForm(f => ({ ...f, manualPaymentPhoneRequired: e.target.checked }))}
+                    onClick={(e) => e.stopPropagation()}
+                    className="custom-checkbox custom-checkbox--yellow"
+                    disabled={form.paymentFlowMode === 'STRIPE_ONLY' || !(form.manualPaymentEnabled ?? false)}
+                  />
+                  <span className="custom-checkbox-tick">
+                    {(form.manualPaymentPhoneRequired ?? false) && (
+                      <svg className="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" strokeWidth="4" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l5 5L19 7" />
+                      </svg>
+                    )}
+                  </span>
+                </span>
+                <span className="mt-2 text-sm font-semibold text-center select-none break-words max-w-[9rem]">Require Phone Number</span>
+              </label>
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              {form.paymentFlowMode === 'STRIPE_ONLY' || !(form.manualPaymentEnabled ?? false)
+                ? 'Enable Manual Payment first to require a phone number at manual checkout.'
+                : 'When enabled, buyers must enter a phone number on /events/[id]/manual-checkout before submitting.'}
+            </p>
           </div>
         </div>
       </AdminViewSectionCard>

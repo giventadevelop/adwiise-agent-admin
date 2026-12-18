@@ -102,7 +102,7 @@ Deploy backend and SQL first: manual checkout needs the buyer_notes column, the 
 
 ## Manual checkout reference
 
-- Required: first name, last name, email. Optional buyer notes (buyer_notes varchar(1000)), shown by default.
+- Required: first name, last name, email (and phone number when the event has `manualPaymentPhoneRequired` enabled in the Event form, since 0.13.1). Optional buyer notes (buyer_notes varchar(1000)), shown by default.
 - Methods shown: the event's accepted methods from table event_manual_payment_method, edited in admin at `/admin/events/[id]/manual-payment-methods` (Manual Payment Methods tile on the event page). If the event has none: the tenant's manual payment provider rows; if none: all six methods (Zelle, Venmo, Cash App, cash, check, other).
 - Each method can carry pay-to name (for example who a check is payable to), a handle (Zelle email or phone, Venmo or Cash App handle) and instructions. Buyers see a "How to pay" panel with copy buttons; the request stores payment_handle and payment_instructions.
 - Backend: GET/PUT `/api/event-manual-payment-methods/event/{eventId}`, buyer view GET `/api/event-manual-payment-methods/event/{eventId}/checkout`.

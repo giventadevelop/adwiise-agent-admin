@@ -5,7 +5,7 @@ routing, layout, tenant ID and look; the package owns the fields, validation and
 
 Features:
 
-- **manual checkout** (`@adwiise/site-features/manual-checkout`): `/events/[id]/manual-checkout` and its success page.
+- **manual checkout** (`@adwiise/site-features/manual-checkout`): `/events/[id]/manual-checkout` and its success page. Honors `event.manualPaymentPhoneRequired` (overridable via `options.requirePhone`, default `false`, since 0.13.1).
 - **event registration** (`@adwiise/site-features/event-registration`, since 0.2.0): `/events/[id]/register` and its success page, with guests and up to two attachments.
 - **focus groups** (`@adwiise/site-features/focus-groups`, since 0.3.0): `/focus-groups` body (`FocusGroupsList`) and `/focus-groups/[slug]` (`FocusGroupDetailPage`, `focusGroupMetadata`), with join, leave and guest interest.
 - **calendar** (`@adwiise/site-features/calendar`, since 0.3.0): `CalendarClient` (month, week, day) and `loadCalendarMonth` / `loadCalendarEvents` (events that overlap the range).

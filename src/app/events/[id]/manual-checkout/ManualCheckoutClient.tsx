@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import type { CheckoutData } from '../checkout/CheckoutServerData';
@@ -68,9 +68,17 @@ const MANUAL_PAYMENT_METHODS: Array<{
 export default function ManualCheckoutClient({ initialData, eventId, event }: ManualCheckoutClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const formTopRef = useRef<HTMLDivElement>(null);
+
+  const scrollToFormTop = () => {
+    requestAnimationFrame(() => {
+      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    });
+  };
 
   // Initialize with server data
   const [eventData] = useState(initialData.event);
+  const requirePhone = Boolean(eventData?.manualPaymentPhoneRequired);
   const [ticketTypes] = useState(initialData.ticketTypes);
   const [availableDiscounts] = useState(initialData.discounts);
   const [heroImageUrl] = useState(initialData.heroImageUrl);
@@ -108,6 +116,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
   const [paymentMethodError, setPaymentMethodError] = useState(false);
   const [contactInfoError, setContactInfoError] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [ticketSelectionError, setTicketSelectionError] = useState(false);
   const [acknowledgmentChecked, setAcknowledgmentChecked] = useState(false);
   const [acknowledgmentError, setAcknowledgmentError] = useState(false);
@@ -265,6 +274,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
     setError(null);
     setContactInfoError(false);
     setEmailError(null);
+    setPhoneError(null);
     setTicketSelectionError(false);
     setPaymentMethodError(false);
     setAcknowledgmentError(false);
@@ -298,6 +308,12 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
       }
     }
 
+    let hasPhoneError = false;
+    if (requirePhone && (!phone || phone.trim() === '')) {
+      validationErrors.push('Phone number is required');
+      hasPhoneError = true;
+    }
+
     // Payment Method Validation
     if (!selectedPaymentMethod) {
       validationErrors.push('Please select a payment method');
@@ -313,14 +329,15 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
     // If there are any validation errors, set all error states and return
     if (validationErrors.length > 0) {
       setTicketSelectionError(hasTicketError);
-      setContactInfoError(hasEmailError);
+      setContactInfoError(hasEmailError || hasPhoneError);
       setEmailError(hasEmailError ? (email && email.trim() ? 'Please enter a valid email address' : 'Email is required') : null);
+      setPhoneError(hasPhoneError ? 'Phone number is required' : null);
       setPaymentMethodError(hasPaymentMethodError);
       setAcknowledgmentError(hasAcknowledgmentError);
       setError(validationErrors.join('. '));
 
       // Scroll to first error
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormTop();
       return;
     }
 
@@ -392,7 +409,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
       setIsSubmitting(false);
 
       // Scroll to top to show error message
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFormTop();
     }
   };
 
@@ -415,7 +432,7 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
       )}
 
       <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-lg shadow-lg p-8">
+        <div ref={formTopRef} className="bg-white rounded-lg shadow-lg p-8 scroll-mt-24">
           <h2 className="text-2xl font-bold mb-6">Manual Payment Checkout</h2>
 
           {/* Error Display - User-friendly error message */}
@@ -744,21 +761,39 @@ export default function ManualCheckoutClient({ initialData, eventId, event }: Ma
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Phone
+                    Phone {requirePhone && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     type="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                    aria-invalid={Boolean(phoneError)}
+                    aria-required={requirePhone || undefined}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (phoneError && e.target.value.trim()) {
+                        setPhoneError(null);
+                      }
+                    }}
+                    className={`w-full border rounded-lg px-4 py-2 focus:ring-2 ${
+                      phoneError
+                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                        : 'border-gray-300 focus:ring-teal-500 focus:border-teal-500'
+                    }`}
                   />
                 </div>
               </div>
-              {contactInfoError && emailError && (
-                <div className="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg">
-                  <p className="text-sm text-red-700 font-medium">
-                    ⚠️ {emailError}
-                  </p>
+              {contactInfoError && (emailError || phoneError) && (
+                <div className="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg space-y-1">
+                  {emailError && (
+                    <p className="text-sm text-red-700 font-medium">
+                      {emailError}
+                    </p>
+                  )}
+                  {phoneError && (
+                    <p className="text-sm text-red-700 font-medium">
+                      {phoneError}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

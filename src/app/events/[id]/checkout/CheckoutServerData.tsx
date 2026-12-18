@@ -23,6 +23,7 @@ interface EventData {
   venueName?: string;
   tenantId?: string;
   isActive?: boolean;
+  manualPaymentPhoneRequired?: boolean | null;
 }
 
 interface TicketType {

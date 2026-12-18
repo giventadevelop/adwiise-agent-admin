@@ -510,12 +510,15 @@ export default function EventOverviewPage() {
               </svg>
             }
           >
-            <dl className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <dl className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <AdminViewField label="Payment flow mode">
                 {paymentModeLabel(event.paymentFlowMode)}
               </AdminViewField>
               <AdminViewField label="Manual payment enabled">
                 {yesNo(event.manualPaymentEnabled)}
+              </AdminViewField>
+              <AdminViewField label="Require phone (manual checkout)">
+                {yesNo(event.manualPaymentPhoneRequired)}
               </AdminViewField>
             </dl>
             {event.id && event.paymentFlowMode && event.paymentFlowMode !== 'STRIPE_ONLY' ? (
