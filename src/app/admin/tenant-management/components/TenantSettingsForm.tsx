@@ -239,6 +239,7 @@ export default function TenantSettingsForm({
       gasAiEngineWebhookToken: initialData?.gasAiEngineWebhookToken || '',
       gasDailyBriefHourLocal: initialData?.gasDailyBriefHourLocal ?? undefined,
       enableRetailModule: initialData?.enableRetailModule ?? false,
+      enableVcard: initialData?.enableVcard ?? false,
       retailAiEngineBaseUrl: initialData?.retailAiEngineBaseUrl || '',
       retailAiEngineApiKeyRef: initialData?.retailAiEngineApiKeyRef || '',
       retailAiEngineWebhookToken: initialData?.retailAiEngineWebhookToken || '',
@@ -1405,6 +1406,27 @@ export default function TenantSettingsForm({
                     checked={watchedValues.enableGuestRegistration || false}
                     onChange={(checked) => setValue('enableGuestRegistration', checked)}
                   />
+                  <div className="space-y-2">
+                    <ToggleCard
+                      toneClass="border-teal-200 bg-teal-50/60"
+                      name="enableVcard"
+                      label="Enable Save Contact (vCard)"
+                      description="Master switch to show the Save Contact (.vcf) download and QR code on the public website"
+                      checked={watchedValues.enableVcard || false}
+                      onChange={(checked) => setValue('enableVcard', checked)}
+                    />
+                    {watchedValues.enableVcard && (
+                      <div className="px-4 py-2 rounded-xl border border-teal-200 bg-teal-50/40 text-xs text-teal-900 flex items-center justify-between gap-2">
+                        <span>Configure contact card details, QR code, or upload a custom .vcf file.</span>
+                        <Link
+                          href="/admin/tenant-vcards"
+                          className="font-semibold text-teal-700 underline hover:text-teal-900 whitespace-nowrap"
+                        >
+                          Manage vCards →
+                        </Link>
+                      </div>
+                    )}
+                  </div>
                   <div className="rounded-xl border-2 border-sky-200 bg-sky-50/50 p-4 shadow-sm">
                     <label className="block text-sm font-semibold text-slate-900 mb-2">
                       Max Guests Per Attendee

@@ -404,6 +404,9 @@ export default function TenantSettingsViewClient({ settings, settingsId, organiz
                 <AdminViewField label="Guest Registration">
                   <BoolBadge value={settings?.enableGuestRegistration} />
                 </AdminViewField>
+                <AdminViewField label="Save Contact (vCard)">
+                  <BoolBadge value={settings?.enableVcard} />
+                </AdminViewField>
                 <AdminViewField label="Membership Subscription Enabled">
                   <BoolBadge value={settings?.isMembershipSubscriptionEnabled} />
                 </AdminViewField>

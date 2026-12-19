@@ -158,6 +158,7 @@ export async function createWebsiteForOrganization(organizationId: number, tenan
     showNewsAdvertisements: true,
     enableGasStationModule: false,
     enableRetailModule: false,
+    enableVcard: false,
   });
 }
 

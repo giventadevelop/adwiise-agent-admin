@@ -865,6 +865,7 @@ export interface TenantSettingsDTO {
   gasDailyBriefHourLocal?: number;
   /** Master on/off for the shared retail morning brief (gas and liquor packs). */
   enableRetailModule?: boolean;
+  enableVcard?: boolean;
   /** Base URL of the retail AI engine. Invoked server-side only. */
   retailAiEngineBaseUrl?: string;
   /** Secrets-manager reference to the retail AI engine API key. */
@@ -1207,6 +1208,42 @@ export interface TenantContactDTO {
   isPublic: boolean;
   isActive: boolean;
   priorityRanking: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * DTO for tenant-scoped downloadable vCard (.vcf) contact card.
+ * Blank contact fields fall back to TenantOrganization / TenantSettings on the backend.
+ */
+export interface TenantVcardDTO {
+  id?: number;
+  tenantId: string;
+  slug: string;
+  isPrimary: boolean;
+  isActive: boolean;
+  enableQrCode: boolean;
+  includeSocialLinks: boolean;
+  firstName?: string | null;
+  lastName?: string | null;
+  displayName?: string | null;
+  jobTitle?: string | null;
+  organizationName?: string | null;
+  department?: string | null;
+  workPhone?: string | null;
+  mobilePhone?: string | null;
+  email?: string | null;
+  websiteUrl?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  stateProvince?: string | null;
+  zipCode?: string | null;
+  country?: string | null;
+  photoUrl?: string | null;
+  note?: string | null;
+  downloadFilename?: string | null;
+  customVcfUrl?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

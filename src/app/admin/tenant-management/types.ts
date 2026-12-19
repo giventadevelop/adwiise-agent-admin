@@ -215,6 +215,7 @@ export interface TenantSettingsDTO {
   /** Local hour (0-23) the morning brief is expected/delivered */
   gasDailyBriefHourLocal?: number;
   enableRetailModule?: boolean;
+  enableVcard?: boolean;
   retailAiEngineBaseUrl?: string;
   retailAiEngineApiKeyRef?: string;
   retailAiEngineWebhookToken?: string;
